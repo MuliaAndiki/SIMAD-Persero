@@ -1,4 +1,5 @@
 import { AppError } from '@/http/error';
+import { ErrorCodes } from '@/http/error-codes';
 import type {
   AttendanceExportQuery,
   AttendanceHistoryQuery,
@@ -18,18 +19,54 @@ import {
   ViolationSeverity,
   ViolationType,
 } from '@/types/attendance.types';
+import {
+  ATTENDANCE_EXPORT_BATCH_SIZE,
+  DEFAULT_ATTENDANCE_TIME_DATES,
+  DEFAULT_LATE_AFTER_MINUTES,
+  MAX_ATTENDANCE_EXPORT_ROWS,
+} from '@/constants/attendance.constants';
+import { getWibMonthRange, getWibTodayRange } from '@/utils/date.util';
 import { checkInsideGeofence } from '@/utils/geofence.util';
 import type { Prisma } from '@prisma/client';
 import ExcelJS from 'exceljs';
+import { getLogger } from '@/utils/logger';
 import prisma from '../../prisma/client';
 import calendarService from './calendar.service';
+import { formatFullDateId } from './email.service';
 
 /**
  * Attendance service — 10 endpoints.
  * Implements BR-ATT-001 through BR-ATT-007, BR-CHECKIN-*, BR-CHECKOUT-*,
  * BR-GEO-*, BR-FGPS-*, BR-OVERRIDE-*, BR-VIOLATION-*.
  */
+const OFFICE_CACHE_TTL_MS = 5 * 60 * 1000; // 5 menit
+
 class AttendanceService {
+  private officeListCache: {
+    data: Array<{
+      id: string;
+      name: string | null;
+      latitude: Prisma.Decimal | null;
+      longitude: Prisma.Decimal | null;
+      radiusMeter: number | null;
+    }>;
+    expiresAt: number;
+  } | null = null;
+
+  private readonly settingCache = new Map<
+    string,
+    {
+      data: Awaited<ReturnType<typeof prisma.attendanceSetting.findFirst>>;
+      expiresAt: number;
+    }
+  >();
+
+  /** Invalidasi cache daftar kantor & jam absensi (dipanggil oleh OfficeService saat mutasi). */
+  public invalidateOfficeCache(): void {
+    this.officeListCache = null;
+    this.settingCache.clear();
+  }
+
   // ── helpers ──────────────────────────────────────────────────────────
 
   private decimalToNumber(v: Prisma.Decimal | null | undefined): number | null {
@@ -38,41 +75,164 @@ class AttendanceService {
   }
 
   /**
+   * Aktivasi otomatis satu internship PENDING -> ACTIVE jika tanggal masuk (WIB) sudah tiba.
+   * Atomik & idempoten: aman dipanggil bersamaan dari cron maupun request intern.
+   */
+  public async startInternshipIfDue(internshipId: string): Promise<boolean> {
+    const internship = await prisma.internship.findUnique({
+      where: { id: internshipId },
+      select: {
+        id: true,
+        status: true,
+        actualStartDate: true,
+        actualEndDate: true,
+        application: { select: { requestedEndDate: true } },
+      },
+    });
+
+    if (!internship || internship.status !== 'PENDING' || !internship.actualStartDate) {
+      return false;
+    }
+
+    const { todayDate } = this.getTodayRange();
+    if (internship.actualStartDate > todayDate) {
+      return false;
+    }
+
+    const actualStartDate = internship.actualStartDate;
+    const endDate = internship.actualEndDate ?? internship.application?.requestedEndDate;
+
+    const initialAttendances = endDate
+      ? await this.buildInitialAttendances(internship.id, actualStartDate, endDate)
+      : [];
+
+    const didStart = await prisma.$transaction(
+      async (tx) => {
+        const transition = await tx.internship.updateMany({
+          where: { id: internship.id, status: 'PENDING' },
+          data: {
+            status: 'ACTIVE',
+            onboardingCompleted: true,
+            actualStartDate,
+          },
+        });
+        if (transition.count === 0) {
+          return false;
+        }
+
+        await tx.internshipStatusHistory.create({
+          data: {
+            internshipId: internship.id,
+            oldStatus: 'PENDING',
+            newStatus: 'ACTIVE',
+            changedById: null,
+            notes: 'Auto-started automatically (start date reached)',
+          },
+        });
+
+        if (initialAttendances.length > 0) {
+          await tx.attendance.createMany({
+            data: initialAttendances,
+            skipDuplicates: true,
+          });
+        }
+        return true;
+      },
+      { timeout: 30000, maxWait: 10000 },
+    );
+
+    if (didStart) {
+      getLogger().info(
+        { internshipId: internship.id, actualStartDate },
+        '[attendance] Internship PENDING otomatis aktif karena tanggal masuk telah tiba',
+      );
+    }
+    return didStart;
+  }
+
+  /**
+   * Blokir akses absensi & riwayat apabila status magang masih PENDING sebelum tanggal masuk.
+   * Jika tanggal masuk WIB sudah tiba, otomatis aktifkan terlebih dahulu.
+   */
+  private async assertInternshipNotPending(internship: {
+    id: string;
+    status: string | null;
+    actualStartDate: Date | null;
+  }): Promise<boolean> {
+    if (internship.status !== 'PENDING') {
+      return false;
+    }
+
+    const autoStarted = await this.startInternshipIfDue(internship.id);
+    if (autoStarted) {
+      return true;
+    }
+
+    const startDateLabel = internship.actualStartDate
+      ? formatFullDateId(internship.actualStartDate)
+      : null;
+
+    throw new AppError(
+      403,
+      startDateLabel
+        ? `Akses absensi dan riwayat belum tersedia karena status magang Anda masih PENDING. Absensi akan otomatis terbuka pada tanggal masuk ${startDateLabel}.`
+        : 'Akses absensi dan riwayat belum tersedia karena status magang Anda masih PENDING. Absensi akan otomatis terbuka pada tanggal masuk yang telah ditentukan.',
+    );
+  }
+
+  /**
    * Get the active internship for a user, ensuring BR-ATT-001:
    * status = ACTIVE, onboarding completed.
    */
   private async getActiveInternship(userId: string) {
-    const internship = await prisma.internship.findFirst({
+    const fetchActive = () =>
+      prisma.internship.findFirst({
+        where: {
+          internProfile: { userId },
+          status: 'ACTIVE',
+          onboardingCompleted: true,
+        },
+        include: {
+          officeLocation: true,
+          department: true,
+        },
+      });
+
+    const internship = await fetchActive();
+    if (internship) {
+      return internship;
+    }
+
+    // Jika user memiliki magang berstatus PENDING: coba auto-start bila sudah tanggal masuk,
+    // atau tolak 403 dengan pesan tanggal masuk yang jelas.
+    const latestPending = await prisma.internship.findFirst({
       where: {
         internProfile: { userId },
-        status: 'ACTIVE',
-        onboardingCompleted: true,
+        status: 'PENDING',
       },
-      include: {
-        officeLocation: true,
-        department: true,
-      },
+      orderBy: { createdAt: 'desc' },
+      select: { id: true, status: true, actualStartDate: true },
     });
-    if (!internship) {
-      throw new AppError(
-        400,
-        'Tidak ada internship aktif. Pastikan status ACTIVE dan onboarding selesai.',
-      );
+
+    if (latestPending) {
+      const autoStarted = await this.assertInternshipNotPending(latestPending);
+      if (autoStarted) {
+        const activated = await fetchActive();
+        if (activated) return activated;
+      }
     }
-    return internship;
+
+    throw new AppError(
+      400,
+      'Tidak ada internship aktif. Pastikan status ACTIVE dan onboarding selesai.',
+    );
   }
 
   /**
    * Get today's start/end boundaries (Asia/Jakarta — UTC+7).
    */
   private getTodayRange(): { start: Date; end: Date; todayDate: Date } {
-    const now = new Date();
-    // Shift to UTC+7
-    const utc7 = new Date(now.getTime() + 7 * 60 * 60 * 1000);
-    const dateStr = utc7.toISOString().slice(0, 10); // YYYY-MM-DD
-    const todayDate = new Date(`${dateStr}T00:00:00.000Z`);
-    const start = new Date(`${dateStr}T00:00:00.000+07:00`);
-    const end = new Date(`${dateStr}T23:59:59.999+07:00`);
+    const { start, end, todayDate } = getWibTodayRange();
     return { start, end, todayDate };
   }
 
@@ -80,8 +240,19 @@ class AttendanceService {
    * Get attendance setting for an office location.
    */
   private async getAttendanceSetting(officeLocationId: string) {
+    if (!officeLocationId) return null;
+    const now = Date.now();
+    const cached = this.settingCache.get(officeLocationId);
+    if (cached && cached.expiresAt > now) {
+      return cached.data;
+    }
+
     const setting = await prisma.attendanceSetting.findFirst({
       where: { officeLocationId },
+    });
+    this.settingCache.set(officeLocationId, {
+      data: setting,
+      expiresAt: now + OFFICE_CACHE_TTL_MS,
     });
     return setting;
   }
@@ -133,10 +304,10 @@ class AttendanceService {
 
     const utc7 = new Date(now.getTime() + 7 * 60 * 60 * 1000);
     const currentMinutes = utc7.getUTCHours() * 60 + utc7.getUTCMinutes();
-    // Default batas tepat waktu: 08:00 WIB (8 * 60 = 480 menit)
+    // Default batas tepat waktu terpusat di DEFAULT_ATTENDANCE_HOURS (08:00 WIB)
     const lateMinutes = lateAfter
       ? lateAfter.getUTCHours() * 60 + lateAfter.getUTCMinutes()
-      : 8 * 60;
+      : DEFAULT_LATE_AFTER_MINUTES;
 
     return currentMinutes > lateMinutes ? CheckInStatus.LATE : CheckInStatus.PRESENT;
   }
@@ -219,13 +390,32 @@ class AttendanceService {
    * or null if none.
    */
   private async findNearestOfficeWithinGeofence(latitude: number, longitude: number) {
-    const offices = await prisma.officeLocation.findMany({
-      where: {
-        latitude: { not: null },
-        longitude: { not: null },
-        radiusMeter: { not: null },
-      },
-    });
+    const now = Date.now();
+    let offices =
+      this.officeListCache && this.officeListCache.expiresAt > now
+        ? this.officeListCache.data
+        : null;
+
+    if (!offices) {
+      offices = await prisma.officeLocation.findMany({
+        where: {
+          latitude: { not: null },
+          longitude: { not: null },
+          radiusMeter: { not: null },
+        },
+        select: {
+          id: true,
+          name: true,
+          latitude: true,
+          longitude: true,
+          radiusMeter: true,
+        },
+      });
+      this.officeListCache = {
+        data: offices,
+        expiresAt: now + OFFICE_CACHE_TTL_MS,
+      };
+    }
 
     let best: { office: (typeof offices)[number]; distance: number } | null = null;
     for (const office of offices) {
@@ -264,7 +454,7 @@ class AttendanceService {
       },
     });
     if (existing?.checkInAt) {
-      throw new AppError(400, 'Anda sudah melakukan Check In hari ini.');
+      throw new AppError(400, 'Anda sudah melakukan Check In hari ini.', ErrorCodes.ATT_003);
     }
 
     // Check Non-Working Days (Weekend / Holiday)
@@ -282,13 +472,11 @@ class AttendanceService {
     }
 
     const setting = await this.getAttendanceSetting(internship.officeLocationId ?? '');
-    // BR-CHECKIN-002/004/005: validate check-in time window (default 08:00 - 10:00 WIB)
-    const defaultCheckInStart = new Date('1970-01-01T06:00:00.000Z');
-    const defaultCheckInEnd = new Date('1970-01-01T10:00:00.000Z');
+    // BR-CHECKIN-002/004/005: validate check-in time window (default terpusat di DEFAULT_ATTENDANCE_HOURS)
     this.validateTimeWindow(
       now,
-      setting?.checkInStart ?? defaultCheckInStart,
-      setting?.checkInEnd ?? defaultCheckInEnd,
+      setting?.checkInStart ?? DEFAULT_ATTENDANCE_TIME_DATES.checkInStart,
+      setting?.checkInEnd ?? DEFAULT_ATTENDANCE_TIME_DATES.checkInEnd,
       'Check In',
     );
 
@@ -321,11 +509,25 @@ class AttendanceService {
     const checkInStatus = this.determineCheckInStatus(now, setting?.lateAfter, fakeGps);
     const attendanceStatus = this.deriveAttendanceStatus(checkInStatus, null);
 
-    // Create or update attendance record
+    // Create or update attendance record secara atomik dengan advisory lock per (internshipId, date)
     const attendance = await prisma.$transaction(async (tx) => {
-      const att = existing
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`att_${internship.id}_${dateStr}`}))`;
+
+      const current = await tx.attendance.findUnique({
+        where: {
+          internshipId_attendanceDate: {
+            internshipId: internship.id,
+            attendanceDate: todayDate,
+          },
+        },
+      });
+      if (current?.checkInAt) {
+        throw new AppError(400, 'Anda sudah melakukan Check In hari ini.', ErrorCodes.ATT_003);
+      }
+
+      const att = current
         ? await tx.attendance.update({
-            where: { id: existing.id },
+            where: { id: current.id },
             data: {
               checkInAt: now,
               checkInStatus,
@@ -434,17 +636,15 @@ class AttendanceService {
 
     // BR-ATT-002: only one check-out per day
     if (attendance.checkOutAt) {
-      throw new AppError(400, 'Anda sudah melakukan Check Out hari ini.');
+      throw new AppError(400, 'Anda sudah melakukan Check Out hari ini.', ErrorCodes.ATT_004);
     }
 
-    // BR-CHECKOUT-002/003: validate check-out time window (default 17:00 - 20:00 WIB)
+    // BR-CHECKOUT-002/003: validate check-out time window (default terpusat di DEFAULT_ATTENDANCE_HOURS)
     const setting = await this.getAttendanceSetting(internship.officeLocationId ?? '');
-    const defaultCheckOutStart = new Date('1970-01-01T17:00:00.000Z');
-    const defaultCheckOutEnd = new Date('1970-01-01T20:00:00.000Z');
     this.validateTimeWindow(
       now,
-      setting?.checkOutStart ?? defaultCheckOutStart,
-      setting?.checkOutEnd ?? defaultCheckOutEnd,
+      setting?.checkOutStart ?? DEFAULT_ATTENDANCE_TIME_DATES.checkOutStart,
+      setting?.checkOutEnd ?? DEFAULT_ATTENDANCE_TIME_DATES.checkOutEnd,
       'Check Out',
     );
 
@@ -469,15 +669,36 @@ class AttendanceService {
     }
     const geo = { distance: matched.distance, inside: true };
 
-    // BR-CHECKOUT-005: calculate total work minutes
-    const totalWorkMinutes = Math.round((now.getTime() - attendance.checkInAt.getTime()) / 60_000);
-
-    const checkOutStatus = this.determineCheckOutStatus(false);
-    const attendanceStatus = this.deriveAttendanceStatus(attendance.checkInStatus, checkOutStatus);
+    const fakeGps = (body as CheckOutBody & { fakeGpsDetected?: boolean }).fakeGpsDetected ?? false;
+    const checkOutStatus = this.determineCheckOutStatus(fakeGps);
 
     const updated = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`att_${internship.id}_${dateStr}`}))`;
+
+      const current = await tx.attendance.findUnique({
+        where: {
+          internshipId_attendanceDate: {
+            internshipId: internship.id,
+            attendanceDate: todayDate,
+          },
+        },
+      });
+      if (!current?.checkInAt) {
+        throw new AppError(400, 'Anda belum melakukan Check In hari ini.');
+      }
+      if (current.checkOutAt) {
+        throw new AppError(400, 'Anda sudah melakukan Check Out hari ini.', ErrorCodes.ATT_004);
+      }
+
+      // BR-CHECKOUT-005: calculate total work minutes
+      const totalWorkMinutes = Math.max(
+        0,
+        Math.round((now.getTime() - current.checkInAt.getTime()) / 60_000),
+      );
+      const attendanceStatus = this.deriveAttendanceStatus(current.checkInStatus, checkOutStatus);
+
       const att = await tx.attendance.update({
-        where: { id: attendance.id },
+        where: { id: current.id },
         data: {
           checkOutAt: now,
           checkOutStatus,
@@ -498,9 +719,20 @@ class AttendanceService {
           insideGeofence: geo.inside,
           ipAddress: meta.ipAddress ?? null,
           userAgent: meta.userAgent ?? null,
-          fakeGpsDetected: false,
+          fakeGpsDetected: fakeGps,
         },
       });
+
+      if (fakeGps) {
+        await tx.attendanceViolation.create({
+          data: {
+            attendanceId: att.id,
+            violationType: ViolationType.FAKE_GPS,
+            severity: ViolationSeverity.HIGH,
+            description: 'Terdeteksi indikasi Fake GPS saat Check Out.',
+          },
+        });
+      }
 
       return att;
     });
@@ -525,6 +757,8 @@ class AttendanceService {
       throw new AppError(404, 'Internship tidak ditemukan.');
     }
 
+    await this.assertInternshipNotPending(internship);
+
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
     const skip = (page - 1) * limit;
@@ -534,11 +768,7 @@ class AttendanceService {
     };
 
     if (query.month || query.year) {
-      const now = new Date();
-      const year = query.year ?? now.getFullYear();
-      const month = query.month ?? now.getMonth() + 1;
-      const start = new Date(`${year}-${String(month).padStart(2, '0')}-01T00:00:00.000Z`);
-      const end = new Date(year, month, 0, 23, 59, 59, 999);
+      const { start, end } = getWibMonthRange(query.year, query.month);
       where.attendanceDate = { gte: start, lte: end };
     }
 
@@ -603,6 +833,9 @@ class AttendanceService {
     if (userId && attendance.internship?.internProfile?.userId !== userId) {
       throw new AppError(403, 'Anda tidak memiliki akses ke data absensi ini.');
     }
+    if (userId && attendance.internship?.status === 'PENDING') {
+      await this.assertInternshipNotPending(attendance.internship);
+    }
     return this.serializeAttendanceDetail(attendance);
   }
 
@@ -624,6 +857,8 @@ class AttendanceService {
     if (!internship) {
       throw new AppError(404, 'Internship tidak ditemukan.');
     }
+
+    await this.assertInternshipNotPending(internship);
 
     const { todayDate } = this.getTodayRange();
 
@@ -660,11 +895,11 @@ class AttendanceService {
           lateAfter: rawSetting.lateAfter,
         }
       : {
-          checkInStart: new Date('1970-01-01T08:00:00.000Z'),
-          checkInEnd: new Date('1970-01-01T10:00:00.000Z'),
-          checkOutStart: new Date('1970-01-01T17:00:00.000Z'),
-          checkOutEnd: new Date('1970-01-01T20:00:00.000Z'),
-          lateAfter: new Date('1970-01-01T08:30:00.000Z'),
+          checkInStart: DEFAULT_ATTENDANCE_TIME_DATES.checkInStart,
+          checkInEnd: DEFAULT_ATTENDANCE_TIME_DATES.checkInEnd,
+          checkOutStart: DEFAULT_ATTENDANCE_TIME_DATES.checkOutStart,
+          checkOutEnd: DEFAULT_ATTENDANCE_TIME_DATES.checkOutEnd,
+          lateAfter: DEFAULT_ATTENDANCE_TIME_DATES.lateAfter,
         };
 
     const serializedAttendance = attendance ? this.serializeAttendance(attendance) : null;
@@ -706,15 +941,13 @@ class AttendanceService {
       throw new AppError(404, 'Internship tidak ditemukan.');
     }
 
+    await this.assertInternshipNotPending(internship);
+
     const where: Record<string, unknown> = {
       internshipId: internship.id,
     };
 
-    const now = new Date();
-    const year = query.year ?? now.getFullYear();
-    const month = query.month ?? now.getMonth() + 1;
-    const start = new Date(`${year}-${String(month).padStart(2, '0')}-01T00:00:00.000Z`);
-    const end = new Date(year, month, 0, 23, 59, 59, 999);
+    const { year, month, start, end } = getWibMonthRange(query.year, query.month);
     where.attendanceDate = { gte: start, lte: end };
 
     const attendances = await prisma.attendance.findMany({
@@ -983,11 +1216,7 @@ class AttendanceService {
       where.attendanceStatus = query.status;
     }
     if (query.month || query.year) {
-      const now = new Date();
-      const year = query.year ?? now.getFullYear();
-      const month = query.month ?? now.getMonth() + 1;
-      const start = new Date(`${year}-${String(month).padStart(2, '0')}-01`);
-      const end = new Date(year, month, 0);
+      const { start, end } = getWibMonthRange(query.year, query.month);
       where.attendanceDate = { gte: start, lte: end };
     }
 
@@ -1070,31 +1299,18 @@ class AttendanceService {
     }
 
     if (query.month || query.year) {
-      const now = new Date();
-      const year = query.year ?? now.getFullYear();
-      const month = query.month ?? now.getMonth() + 1;
-      const start = new Date(`${year}-${String(month).padStart(2, '0')}-01T00:00:00.000Z`);
-      const end = new Date(year, month, 0, 23, 59, 59, 999);
+      const { start, end } = getWibMonthRange(query.year, query.month);
       where.attendanceDate = { gte: start, lte: end };
     }
 
-    const data = await prisma.attendance.findMany({
-      where,
-      include: {
-        internship: {
-          include: {
-            internProfile: {
-              include: {
-                user: { select: { fullName: true, email: true } },
-              },
-            },
-            department: { select: { name: true } },
-            officeLocation: { select: { name: true } },
-          },
-        },
-      },
-      orderBy: { attendanceDate: 'desc' },
-    });
+    // Batasi ukuran export agar tidak menghabiskan RAM saat filter tidak diset (M2)
+    const totalRows = await prisma.attendance.count({ where });
+    if (totalRows > MAX_ATTENDANCE_EXPORT_ROWS) {
+      throw new AppError(
+        400,
+        `Data export (${totalRows} baris) melebihi batas maksimum ${MAX_ATTENDANCE_EXPORT_ROWS} baris. Silakan persempit filter bulan, tahun, atau departemen.`,
+      );
+    }
 
     const workbook = new ExcelJS.Workbook();
     const worksheet = workbook.addWorksheet('Attendance History');
@@ -1113,28 +1329,51 @@ class AttendanceService {
       { header: 'Total Menit Kerja', key: 'totalWorkMinutes', width: 15 },
     ];
 
-    for (const a of data) {
-      worksheet.addRow({
-        date: a.attendanceDate.toISOString().slice(0, 10),
-        intern: a.internship?.internProfile?.user?.fullName ?? '-',
-        email: a.internship?.internProfile?.user?.email ?? '-',
-        department: a.internship?.department?.name ?? '-',
-        office: a.internship?.officeLocation?.name ?? '-',
-        checkIn: a.checkInAt
-          ? `${new Date(a.checkInAt.getTime() + 7 * 60 * 60 * 1000)
-              .toISOString()
-              .slice(11, 16)} WIB`
-          : '-',
-        checkOut: a.checkOutAt
-          ? `${new Date(a.checkOutAt.getTime() + 7 * 60 * 60 * 1000)
-              .toISOString()
-              .slice(11, 16)} WIB`
-          : '-',
-        checkInStatus: a.checkInStatus ?? '-',
-        checkOutStatus: a.checkOutStatus ?? '-',
-        status: a.attendanceStatus ?? '-',
-        totalWorkMinutes: a.totalWorkMinutes ?? 0,
+    // Muat data secara bertahap (batched) agar puncak penggunaan RAM tetap terkendali
+    for (let offset = 0; offset < totalRows; offset += ATTENDANCE_EXPORT_BATCH_SIZE) {
+      const batch = await prisma.attendance.findMany({
+        where,
+        include: {
+          internship: {
+            include: {
+              internProfile: {
+                include: {
+                  user: { select: { fullName: true, email: true } },
+                },
+              },
+              department: { select: { name: true } },
+              officeLocation: { select: { name: true } },
+            },
+          },
+        },
+        orderBy: [{ attendanceDate: 'desc' }, { id: 'desc' }],
+        skip: offset,
+        take: ATTENDANCE_EXPORT_BATCH_SIZE,
       });
+
+      for (const a of batch) {
+        worksheet.addRow({
+          date: a.attendanceDate.toISOString().slice(0, 10),
+          intern: a.internship?.internProfile?.user?.fullName ?? '-',
+          email: a.internship?.internProfile?.user?.email ?? '-',
+          department: a.internship?.department?.name ?? '-',
+          office: a.internship?.officeLocation?.name ?? '-',
+          checkIn: a.checkInAt
+            ? `${new Date(a.checkInAt.getTime() + 7 * 60 * 60 * 1000)
+                .toISOString()
+                .slice(11, 16)} WIB`
+            : '-',
+          checkOut: a.checkOutAt
+            ? `${new Date(a.checkOutAt.getTime() + 7 * 60 * 60 * 1000)
+                .toISOString()
+                .slice(11, 16)} WIB`
+            : '-',
+          checkInStatus: a.checkInStatus ?? '-',
+          checkOutStatus: a.checkOutStatus ?? '-',
+          status: a.attendanceStatus ?? '-',
+          totalWorkMinutes: a.totalWorkMinutes ?? 0,
+        });
+      }
     }
 
     worksheet.getRow(1).font = { bold: true };

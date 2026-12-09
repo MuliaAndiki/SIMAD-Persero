@@ -5,6 +5,7 @@ import type {
   InternshipReportRow,
   ReportingQuery,
 } from '@/types/reporting.types';
+import { getWibMonthRange, getWibTodayDate } from '@/utils/date.util';
 import prisma from '../../prisma/client';
 
 /**
@@ -40,11 +41,10 @@ class ReportingService {
     }
 
     if (query.month || query.year) {
-      const now = new Date();
-      const year = query.year ? Number(query.year) : now.getFullYear();
-      const month = query.month ? Number(query.month) : now.getMonth() + 1;
-      const start = new Date(`${year}-${String(month).padStart(2, '0')}-01`);
-      const end = new Date(year, month, 0, 23, 59, 59, 999);
+      const { start, end } = getWibMonthRange(
+        query.year ? Number(query.year) : undefined,
+        query.month ? Number(query.month) : undefined,
+      );
       where.attendanceDate = { gte: start, lte: end };
     }
 
@@ -197,7 +197,7 @@ class ReportingService {
       totalAttendance,
       attendanceToday,
       certificatesGenerated,
-    ] = await prisma.$transaction([
+    ] = await Promise.all([
       prisma.department.count(),
       prisma.officeLocation.count(),
       prisma.internProfile.count(),
@@ -209,10 +209,15 @@ class ReportingService {
       prisma.internship.count({ where: { status: 'ACTIVE' } }),
       prisma.internship.count({ where: { status: 'COMPLETED' } }),
       prisma.user.count({
-        where: { userRoles: { some: { role: { code: 'SUPERVISOR' } } } },
+        where: {
+          deletedAt: null,
+          userRoles: { some: { role: { code: { equals: 'supervisor', mode: 'insensitive' } } } },
+        },
       }),
       prisma.attendance.count(),
-      prisma.attendance.count({ where: { attendanceDate: todayDate } }),
+      prisma.attendance.count({
+        where: { attendanceDate: todayDate, checkInAt: { not: null } },
+      }),
       prisma.certificate.count(),
     ]);
 
@@ -232,11 +237,9 @@ class ReportingService {
     };
   }
 
-  /** Tanggal hari ini dalam zona UTC+7 (pola sama dengan AttendanceService.getTodayRange). */
+  /** Tanggal hari ini dalam zona WIB (UTC+7). */
   private getTodayDate(): Date {
-    const now = new Date();
-    const dateStr = new Date(now.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 10);
-    return new Date(`${dateStr}T00:00:00.000Z`);
+    return getWibTodayDate();
   }
 }
 

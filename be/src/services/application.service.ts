@@ -10,8 +10,15 @@ import {
   type UpdateApplicationBody,
 } from "@/types/application.types";
 import type { AuthUser } from "@/types/auth.types";
+import { DEFAULT_ATTENDANCE_HOURS } from "@/constants/attendance.constants";
+import { calculateLockedEndDate, parseIsoDateUtc } from "@/utils/duration.util";
 import { InternshipStatus } from "@/types/internship.types";
-import { sendStartDateEmail, sendSupervisorAssignmentEmail } from "@/services/email.service";
+import {
+  formatTimeWib,
+  sendApplicationSubmittedEmail,
+  sendStartDateEmail,
+  sendSupervisorAssignmentEmail,
+} from "@/services/email.service";
 import FileService from "@/services/file.service";
 import { getLogger } from "../utils/logger";
 import prisma from "../../prisma/client";
@@ -66,7 +73,49 @@ class ApplicationService {
     if (!profile || profile.deletedAt) {
       throw new AppError(
         422,
-        "Intern profile not found. Please complete your profile first.",
+        "Profil magang belum lengkap. Silakan lengkapi profil magang terlebih dahulu.",
+      );
+    }
+    return profile.id;
+  }
+
+  /**
+   * Memastikan intern telah melengkapi kedua prasyarat pengajuan:
+   * 1. Profil magang (institusi, jurusan, NIM/NPM, nomor telepon)
+   * 2. Minimal 1 keterampilan (skill) pada profil magang
+   */
+  private async assertInternReadyForApplication(userId: string): Promise<string> {
+    const profile = await prisma.internProfile.findUnique({
+      where: { userId },
+      select: {
+        id: true,
+        deletedAt: true,
+        institutionId: true,
+        majorId: true,
+        studentNumber: true,
+        phone: true,
+        _count: {
+          select: { profileSkills: true },
+        },
+      },
+    });
+    if (
+      !profile ||
+      profile.deletedAt ||
+      !profile.institutionId ||
+      !profile.majorId ||
+      !profile.studentNumber?.trim() ||
+      !profile.phone?.trim()
+    ) {
+      throw new AppError(
+        422,
+        "Profil magang belum lengkap. Silakan lengkapi profil magang terlebih dahulu.",
+      );
+    }
+    if (profile._count.profileSkills < 1) {
+      throw new AppError(
+        422,
+        "Keterampilan (skill) belum diisi. Tambahkan minimal 1 keterampilan di profil magang terlebih dahulu.",
       );
     }
     return profile.id;
@@ -133,7 +182,7 @@ class ApplicationService {
   // ─── 14.1 Create Application ────────────────────────────────
 
   public async create(userId: string, input: CreateApplicationBody) {
-    const internProfileId = await this.getInternProfileId(userId);
+    const internProfileId = await this.assertInternReadyForApplication(userId);
     await this.assertNoActiveApplication(internProfileId);
     this.validateDates(input.requestedStartDate, input.requestedEndDate);
     await this.assertOfficeExists(input.officeLocationId);
@@ -159,6 +208,21 @@ class ApplicationService {
     }
 
     return prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`app_create_${internProfileId}`}))`;
+      const activeExisting = await tx.internshipApplication.findFirst({
+        where: {
+          internProfileId,
+          status: { in: ACTIVE_APPLICATION_STATUSES },
+        },
+        select: { id: true },
+      });
+      if (activeExisting) {
+        throw new AppError(
+          409,
+          "You already have an active application. Please wait until it is resolved.",
+        );
+      }
+
       const app = await tx.internshipApplication.create({
         data: {
           internProfileId,
@@ -217,7 +281,14 @@ class ApplicationService {
   // ─── 14.2 Get My Applications ───────────────────────────────
 
   public async getMyApplications(userId: string) {
-    const internProfileId = await this.getInternProfileId(userId);
+    const profile = await prisma.internProfile.findUnique({
+      where: { userId },
+      select: { id: true, deletedAt: true },
+    });
+    if (!profile || profile.deletedAt) {
+      return [];
+    }
+    const internProfileId = profile.id;
 
     const apps = await prisma.internshipApplication.findMany({
       where: { internProfileId },
@@ -379,6 +450,7 @@ class ApplicationService {
   // ─── 14.4 Submit Application ────────────────────────────────
 
   public async submit(id: string, userId: string) {
+    await this.assertInternReadyForApplication(userId);
     const app = await this.findOwnedApplication(id, userId);
 
     if (
@@ -415,19 +487,61 @@ class ApplicationService {
       );
     }
 
-    return prisma.internshipApplication.update({
-      where: { id },
-      data: { status: ApplicationStatus.SUBMITTED },
-      include: {
-        documents: {
-          include: {
-            file: {
-              select: { id: true, originalName: true, mimeType: true, url: true },
+    const updated = await prisma.$transaction(async (tx) => {
+      const transition = await tx.internshipApplication.updateMany({
+        where: {
+          id,
+          status: { in: [ApplicationStatus.DRAFT, ApplicationStatus.RESUBMITTED] },
+        },
+        data: { status: ApplicationStatus.SUBMITTED },
+      });
+      if (transition.count === 0) {
+        throw new AppError(
+          400,
+          "Only DRAFT or RESUBMITTED applications can be submitted",
+        );
+      }
+
+      return tx.internshipApplication.findUniqueOrThrow({
+        where: { id },
+        include: {
+          documents: {
+            include: {
+              file: {
+                select: { id: true, originalName: true, mimeType: true, url: true },
+              },
             },
           },
+          internProfile: {
+            select: {
+              user: { select: { id: true, fullName: true, email: true } },
+            },
+          },
+          officeLocation: { select: { id: true, name: true } },
         },
-      },
+      });
     });
+
+    // Kirim email terima kasih & konfirmasi submit ke calon peserta (best-effort).
+    const internUser = updated.internProfile?.user;
+    if (internUser?.email) {
+      await sendApplicationSubmittedEmail({
+        to: internUser.email,
+        fullName: internUser.fullName,
+        applicationNumber: updated.applicationNumber,
+        officeName: updated.officeLocation?.name ?? null,
+        requestedStartDate: updated.requestedStartDate,
+        requestedEndDate: updated.requestedEndDate,
+      }).catch((err) => {
+        getLogger().warn(
+          { err, applicationId: id },
+          "[submit] Gagal mengirim email konfirmasi pengajuan magang",
+        );
+      });
+    }
+
+    const { internProfile: _ip, officeLocation: _ol, ...responseApp } = updated;
+    return responseApp;
   }
 
   // ─── 14.5 Cancel Application ────────────────────────────────
@@ -688,15 +802,18 @@ class ApplicationService {
 
     // Validate office location — default ke kantor pilihan intern saat pengajuan.
     let officeLocationId: string | null = null;
+    let officeRecord: { id: string; name: string | null; address: string | null } | null = null;
     const requestedOfficeId = input.officeLocationId ?? app.officeLocationId;
     if (requestedOfficeId) {
       const office = await prisma.officeLocation.findUnique({
         where: { id: requestedOfficeId },
+        select: { id: true, name: true, address: true },
       });
       if (!office) {
         throw new AppError(404, "Office location not found");
       }
       officeLocationId = office.id;
+      officeRecord = office;
     }
 
     // Validate supervisor (must be user with SUPERVISOR role)
@@ -726,23 +843,33 @@ class ApplicationService {
       throw new AppError(422, "Tanggal mulai aktual (actualStartDate) wajib diisi saat menyetujui pengajuan");
     }
 
-    const actualStart = new Date(input.actualStartDate);
-    if (isNaN(actualStart.getTime())) {
+    const actualStart = parseIsoDateUtc(input.actualStartDate);
+    if (!actualStart) {
       throw new AppError(422, "Format tanggal mulai aktual (actualStartDate) tidak valid");
     }
 
-    // actualEndDate opsional — jika kosong, fallback ke requestedEndDate
+    // Durasi magang terkunci mengikuti pengajuan awal pelamar:
+    // HR hanya menentukan tanggal masuk (actualStartDate), tanggal keluar dihitung otomatis.
     let actualEnd: Date;
-    if (input.actualEndDate) {
-      actualEnd = new Date(input.actualEndDate);
-      if (isNaN(actualEnd.getTime())) {
+    const lockedEnd = calculateLockedEndDate(
+      actualStart,
+      app.requestedStartDate,
+      app.requestedEndDate,
+    );
+    if (lockedEnd) {
+      actualEnd = lockedEnd;
+    } else if (input.actualEndDate) {
+      const parsedEnd = parseIsoDateUtc(input.actualEndDate);
+      if (!parsedEnd) {
         throw new AppError(422, "Format tanggal selesai aktual (actualEndDate) tidak valid");
       }
+      actualEnd = parsedEnd;
     } else if (app.requestedEndDate) {
-      actualEnd = new Date(app.requestedEndDate);
-      if (isNaN(actualEnd.getTime())) {
+      const parsedReqEnd = parseIsoDateUtc(app.requestedEndDate);
+      if (!parsedReqEnd) {
         throw new AppError(422, "Format tanggal selesai pengajuan (requestedEndDate) tidak valid");
       }
+      actualEnd = parsedReqEnd;
     } else {
       throw new AppError(422, "Tanggal selesai aktual (actualEndDate) wajib diisi karena tanggal selesai pengajuan tidak tersedia");
     }
@@ -757,7 +884,7 @@ class ApplicationService {
 
       if (officeLocationId && input.departmentId) {
         // Concurrency Lock: Lock per officeLocationId during quota check & allocation (OPT-004)
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'quota_' + officeLocationId}))`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`quota_${officeLocationId}`}))`;
 
         // Cari kuota aktif kantor
         const quota = await tx.internshipQuota.findUnique({
@@ -815,9 +942,12 @@ class ApplicationService {
         }
       }
 
-      // 1. Update application status to APPROVED
-      const updatedApp = await tx.internshipApplication.update({
-        where: { id },
+      // 1. Atomic conditional update: mencegah race condition approve/reject paralel
+      const transition = await tx.internshipApplication.updateMany({
+        where: {
+          id,
+          status: { in: [ApplicationStatus.SUBMITTED, ApplicationStatus.UNDER_REVIEW] },
+        },
         data: {
           status: ApplicationStatus.APPROVED,
           actualStartDate: actualStart,
@@ -826,6 +956,16 @@ class ApplicationService {
           reviewedAt: new Date(),
           rejectionReason: null,
         },
+      });
+      if (transition.count === 0) {
+        throw new AppError(
+          409,
+          "Pengajuan ini sudah diproses sebelumnya (tidak lagi berstatus SUBMITTED/UNDER_REVIEW).",
+        );
+      }
+
+      const updatedApp = await tx.internshipApplication.findUniqueOrThrow({
+        where: { id },
       });
 
       // 2. Create internship record
@@ -876,39 +1016,74 @@ class ApplicationService {
       return { application: updatedApp, internship };
     });
 
-    // Kirim email pemberitahuan tanggal masuk ke akun terdaftar (best-effort,
-    // tidak menggagalkan approval bila pengiriman gagal).
+    // Ambil batas jam masuk kantor (fallback ke default WIB terpusat) untuk arahan hari pertama.
+    const attendanceSetting = officeLocationId
+      ? await prisma.attendanceSetting.findFirst({
+          where: { officeLocationId },
+          orderBy: { createdAt: "desc" },
+          select: { lateAfter: true },
+        })
+      : null;
+    const checkInTime = formatTimeWib(
+      attendanceSetting?.lateAfter,
+      DEFAULT_ATTENDANCE_HOURS.lateAfter,
+    );
+
+    // Kirim email persetujuan (tanggal masuk + penempatan departemen) ke peserta dan
+    // email penunjukan ke mentor secara paralel & best-effort di luar transaksi DB.
     const internUser = app.internProfile?.user;
+    const mailTasks: Promise<unknown>[] = [];
+
     if (internUser?.email) {
-      await sendStartDateEmail({
-        to: internUser.email,
-        fullName: internUser.fullName,
-        applicationNumber: app.applicationNumber,
-        oldStartDate: app.requestedStartDate,
-        newStartDate: actualStart,
-        headline: "Pengajuan magang Anda telah disetujui.",
-      }).catch((err) => {
-        getLogger().warn({ err, applicationId: id }, "[approve] Gagal mengirim email tanggal masuk");
-      });
+      mailTasks.push(
+        sendStartDateEmail({
+          to: internUser.email,
+          fullName: internUser.fullName,
+          applicationNumber: app.applicationNumber,
+          oldStartDate: app.requestedStartDate,
+          newStartDate: actualStart,
+          endDate: actualEnd,
+          departmentName: department.name,
+          departmentCode: department.code,
+          officeName: officeRecord?.name ?? null,
+          officeAddress: officeRecord?.address ?? null,
+          supervisorName: supervisorUser.fullName,
+          checkInTime,
+          notes: input.notes ?? null,
+          badgeText: "Pengajuan Disetujui",
+          badgeTone: "success",
+          headline: "Selamat! Pengajuan magang Anda telah disetujui oleh HR.",
+        }).catch((err) => {
+          getLogger().warn(
+            { err, applicationId: id },
+            "[approve] Gagal mengirim email penetapan tanggal masuk & departemen",
+          );
+        }),
+      );
     }
 
-    // Email penunjukan ke supervisor/mentor yang ditunjuk (best-effort).
     if (supervisorUser.email) {
-      const officeRecord = officeLocationId
-        ? await prisma.officeLocation.findUnique({ where: { id: officeLocationId } })
-        : null;
-      await sendSupervisorAssignmentEmail({
-        to: supervisorUser.email,
-        supervisorName: supervisorUser.fullName,
-        internName: app.internProfile?.user?.fullName ?? "-",
-        applicationNumber: app.applicationNumber,
-        departmentName: department.name,
-        officeName: officeRecord?.name,
-        startDate: actualStart,
-        endDate: actualEnd,
-      }).catch((err) => {
-        getLogger().warn({ err, applicationId: id }, "[approve] Gagal mengirim email penunjukan supervisor");
-      });
+      mailTasks.push(
+        sendSupervisorAssignmentEmail({
+          to: supervisorUser.email,
+          supervisorName: supervisorUser.fullName,
+          internName: internUser?.fullName ?? "-",
+          applicationNumber: app.applicationNumber,
+          departmentName: department.name,
+          officeName: officeRecord?.name ?? null,
+          startDate: actualStart,
+          endDate: actualEnd,
+        }).catch((err) => {
+          getLogger().warn(
+            { err, applicationId: id },
+            "[approve] Gagal mengirim email penunjukan supervisor",
+          );
+        }),
+      );
+    }
+
+    if (mailTasks.length > 0) {
+      await Promise.allSettled(mailTasks);
     }
 
     return result;
@@ -938,14 +1113,26 @@ class ApplicationService {
       );
     }
 
-    return prisma.internshipApplication.update({
-      where: { id },
-      data: {
-        status: ApplicationStatus.REJECTED,
-        reviewedById: reviewerId,
-        reviewedAt: new Date(),
-        rejectionReason: input.reason.trim(),
-      },
+    return prisma.$transaction(async (tx) => {
+      const transition = await tx.internshipApplication.updateMany({
+        where: {
+          id,
+          status: { in: [ApplicationStatus.SUBMITTED, ApplicationStatus.UNDER_REVIEW] },
+        },
+        data: {
+          status: ApplicationStatus.REJECTED,
+          reviewedById: reviewerId,
+          reviewedAt: new Date(),
+          rejectionReason: input.reason.trim(),
+        },
+      });
+      if (transition.count === 0) {
+        throw new AppError(
+          409,
+          "Pengajuan ini sudah diproses sebelumnya (tidak lagi berstatus SUBMITTED/UNDER_REVIEW).",
+        );
+      }
+      return tx.internshipApplication.findUniqueOrThrow({ where: { id } });
     });
   }
 

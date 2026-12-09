@@ -10,7 +10,14 @@ import type {
   SupervisorAttendanceTrendPoint,
   SupervisorDashboardData,
 } from '@/types/dashboard.types';
+import {
+  buildWibDayLabels,
+  buildWibMonthWindow,
+  formatWibDayLabel,
+  getWibTodayDate,
+} from '@/utils/date.util';
 import prisma from '../../prisma/client';
+import internshipService from './internship.service';
 
 /**
  * Service layer modul Dashboard.
@@ -18,47 +25,19 @@ import prisma from '../../prisma/client';
  * Sumber aturan: docs/07-api-specification.md §19, docs/04-business-rules.md §27.
  */
 class DashboardService {
-  private readonly notificationInclude = {
-    notificationReads: { where: { userId: '' }, select: { readAt: true } },
-  };
-
-  /** Tanggal hari ini dalam zona UTC+7 (pola sama dengan AttendanceService.getTodayRange). */
+  /** Tanggal hari ini dalam zona WIB (UTC+7). */
   private getTodayDate(): Date {
-    const now = new Date();
-    const dateStr = new Date(now.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 10);
-    return new Date(`${dateStr}T00:00:00.000Z`);
+    return getWibTodayDate();
   }
 
-  /** Label bulan "YYYY-MM" untuk tanggal (UTC+7). */
-  private monthLabelOf(date: Date): string {
-    return new Date(date.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 7);
-  }
-
-  /** Label bulan "YYYY-MM" untuk n bulan terakhir (dimulai bulan ini). */
-  private buildMonthLabels(months: number): string[] {
-    const labels: string[] = [];
-    const now = new Date();
-    for (let i = months - 1; i >= 0; i--) {
-      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      labels.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
-    }
-    return labels;
-  }
-
-  /** Label tanggal "YYYY-MM-DD" untuk n hari terakhir (dimulai hari ini). */
+  /** Label tanggal "YYYY-MM-DD" untuk n hari terakhir (dimulai hari ini WIB). */
   private buildDayLabels(days: number): string[] {
-    const today = this.getTodayDate();
-    const labels: string[] = [];
-    for (let i = days - 1; i >= 0; i--) {
-      const d = new Date(today.getTime() - i * 24 * 3600 * 1000);
-      labels.push(d.toISOString().slice(0, 10));
-    }
-    return labels;
+    return buildWibDayLabels(days);
   }
 
   /** Label tanggal "YYYY-MM-DD" untuk attendanceDate (UTC+7). */
   private dayLabelOf(date: Date): string {
-    return new Date(date.getTime() + 7 * 3600 * 1000).toISOString().slice(0, 10);
+    return formatWibDayLabel(date);
   }
 
   // ── 19.1 Intern Dashboard ───────────────────────────────────────────
@@ -84,6 +63,19 @@ class DashboardService {
       : null;
 
     const todayDate = this.getTodayDate();
+
+    // Otomatis aktifkan magang PENDING saat tanggal masuk WIB telah tiba.
+    if (
+      internship &&
+      internship.status === 'PENDING' &&
+      internship.actualStartDate &&
+      internship.actualStartDate <= todayDate
+    ) {
+      const autoStarted = await internshipService.startSingleInternshipIfDue(internship.id);
+      if (autoStarted) {
+        internship.status = 'ACTIVE';
+      }
+    }
 
     const [todayAttendance, notifications] = await Promise.all([
       internship
@@ -152,15 +144,20 @@ class DashboardService {
       attendanceToday,
       certificatesGenerated,
       totalSupervisors,
-    ] = await prisma.$transaction([
+    ] = await Promise.all([
       prisma.internshipApplication.count({
         where: { status: { in: ['SUBMITTED', 'UNDER_REVIEW'] } },
       }),
       prisma.internship.count({ where: { status: 'ACTIVE' } }),
-      prisma.attendance.count({ where: { attendanceDate: todayDate } }),
+      prisma.attendance.count({
+        where: { attendanceDate: todayDate, checkInAt: { not: null } },
+      }),
       prisma.certificate.count(),
       prisma.user.count({
-        where: { userRoles: { some: { role: { code: 'SUPERVISOR' } } } },
+        where: {
+          deletedAt: null,
+          userRoles: { some: { role: { code: { equals: 'supervisor', mode: 'insensitive' } } } },
+        },
       }),
     ]);
 
@@ -195,7 +192,7 @@ class DashboardService {
             internshipId: { in: internshipIds },
             attendanceDate: todayDate,
           },
-          select: { attendanceStatus: true },
+          select: { attendanceStatus: true, checkInAt: true },
         })
       : [];
 
@@ -208,7 +205,8 @@ class DashboardService {
     const invalidAttendance = todayAttendances.filter(
       (a) => a.attendanceStatus === 'INVALID',
     ).length;
-    const notCheckedIn = Math.max(departmentParticipants - todayAttendances.length, 0);
+    const checkedInCount = todayAttendances.filter((a) => a.checkInAt !== null).length;
+    const notCheckedIn = Math.max(departmentParticipants - checkedInCount, 0);
 
     return {
       departmentParticipants,
@@ -396,7 +394,7 @@ class DashboardService {
       totalAttendance,
       attendanceToday,
       certificatesGenerated,
-    ] = await prisma.$transaction([
+    ] = await Promise.all([
       prisma.user.count(),
       prisma.internProfile.count(),
       prisma.department.count(),
@@ -409,10 +407,15 @@ class DashboardService {
       prisma.internship.count({ where: { status: 'ACTIVE' } }),
       prisma.internship.count({ where: { status: 'COMPLETED' } }),
       prisma.user.count({
-        where: { userRoles: { some: { role: { code: 'SUPERVISOR' } } } },
+        where: {
+          deletedAt: null,
+          userRoles: { some: { role: { code: { equals: 'supervisor', mode: 'insensitive' } } } },
+        },
       }),
       prisma.attendance.count(),
-      prisma.attendance.count({ where: { attendanceDate: todayDate } }),
+      prisma.attendance.count({
+        where: { attendanceDate: todayDate, checkInAt: { not: null } },
+      }),
       prisma.certificate.count(),
     ]);
 
@@ -437,25 +440,40 @@ class DashboardService {
 
   public async getCharts(): Promise<ChartsResponse> {
     const months = 6;
-    const labels = this.buildMonthLabels(months);
-    const now = new Date();
-    const startMonth = new Date(now.getFullYear(), now.getMonth() - (months - 1), 1);
-    const endMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+    const { labels, startDateStr, endDateStr, startUtc, endUtc } = buildWibMonthWindow(months);
 
-    const [attendances, internships, grouped] = await Promise.all([
-      prisma.attendance.findMany({
-        where: { attendanceDate: { gte: startMonth, lte: endMonth } },
-        select: { attendanceDate: true, attendanceStatus: true },
-      }),
-      prisma.internship.findMany({
-        where: {
-          OR: [
-            { actualStartDate: { gte: startMonth, lte: endMonth } },
-            { completedAt: { gte: startMonth, lte: endMonth } },
-          ],
-        },
-        select: { actualStartDate: true, completedAt: true },
-      }),
+    const [attendanceAgg, startedAgg, completedAgg, grouped] = await Promise.all([
+      prisma.$queryRaw<
+        Array<{ month: string; present: number; late: number; invalid: number }>
+      >`
+        SELECT
+          TO_CHAR(attendance_date, 'YYYY-MM') AS month,
+          COUNT(*) FILTER (WHERE attendance_status IN ('PRESENT', 'COMPLETED'))::int AS present,
+          COUNT(*) FILTER (WHERE attendance_status = 'LATE')::int AS late,
+          COUNT(*) FILTER (WHERE attendance_status = 'INVALID')::int AS invalid
+        FROM attendances
+        WHERE attendance_date >= ${startDateStr}::date
+          AND attendance_date <= ${endDateStr}::date
+        GROUP BY 1
+      `,
+      prisma.$queryRaw<Array<{ month: string; started: number }>>`
+        SELECT
+          TO_CHAR(actual_start_date, 'YYYY-MM') AS month,
+          COUNT(*)::int AS started
+        FROM internships
+        WHERE actual_start_date >= ${startDateStr}::date
+          AND actual_start_date <= ${endDateStr}::date
+        GROUP BY 1
+      `,
+      prisma.$queryRaw<Array<{ month: string; completed: number }>>`
+        SELECT
+          TO_CHAR(completed_at + INTERVAL '7 hours', 'YYYY-MM') AS month,
+          COUNT(*)::int AS completed
+        FROM internships
+        WHERE completed_at >= ${startUtc}
+          AND completed_at <= ${endUtc}
+        GROUP BY 1
+      `,
       prisma.internship.groupBy({
         by: ['departmentId'],
         where: { departmentId: { not: null } },
@@ -476,16 +494,12 @@ class DashboardService {
         invalid: 0,
       };
     }
-    for (const a of attendances) {
-      const bucket = attendanceBuckets[this.monthLabelOf(a.attendanceDate)];
+    for (const row of attendanceAgg) {
+      const bucket = attendanceBuckets[row.month];
       if (!bucket) continue;
-      if (a.attendanceStatus === 'PRESENT' || a.attendanceStatus === 'COMPLETED') {
-        bucket.present += 1;
-      } else if (a.attendanceStatus === 'LATE') {
-        bucket.late += 1;
-      } else if (a.attendanceStatus === 'INVALID') {
-        bucket.invalid += 1;
-      }
+      bucket.present = Number(row.present ?? 0);
+      bucket.late = Number(row.late ?? 0);
+      bucket.invalid = Number(row.invalid ?? 0);
     }
     const attendanceTrend = labels.map((label) => attendanceBuckets[label]);
 
@@ -495,15 +509,13 @@ class DashboardService {
     for (const label of labels) {
       internshipBuckets[label] = { month: label, started: 0, completed: 0 };
     }
-    for (const i of internships) {
-      if (i.actualStartDate) {
-        const bucket = internshipBuckets[this.monthLabelOf(i.actualStartDate)];
-        if (bucket) bucket.started += 1;
-      }
-      if (i.completedAt) {
-        const bucket = internshipBuckets[this.monthLabelOf(i.completedAt)];
-        if (bucket) bucket.completed += 1;
-      }
+    for (const row of startedAgg) {
+      const bucket = internshipBuckets[row.month];
+      if (bucket) bucket.started = Number(row.started ?? 0);
+    }
+    for (const row of completedAgg) {
+      const bucket = internshipBuckets[row.month];
+      if (bucket) bucket.completed = Number(row.completed ?? 0);
     }
     const internshipTrend = labels.map((label) => internshipBuckets[label]);
 
@@ -534,7 +546,7 @@ class DashboardService {
     const page = query.page && query.page > 0 ? query.page : 1;
     const limit = query.limit && query.limit > 0 ? Math.min(query.limit, 100) : 20;
 
-    const [total, activities] = await prisma.$transaction([
+    const [total, activities] = await Promise.all([
       prisma.activityLog.count(),
       prisma.activityLog.findMany({
         include: {

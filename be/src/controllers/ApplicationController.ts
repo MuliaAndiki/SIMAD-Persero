@@ -55,7 +55,11 @@ class ApplicationController {
   public async submit(c: AppContext) {
     try {
       const data = await applicationService.submit(c.params.id, c.user!.id);
-      return HttpResponse(c).ok(data, undefined, 'Application submitted');
+      return HttpResponse(c).ok(
+        data,
+        undefined,
+        'Pengajuan magang berhasil dikirim. Email konfirmasi telah dikirim ke alamat email terdaftar Anda.',
+      );
     } catch (error) {
       return this.handleError(c, error);
     }

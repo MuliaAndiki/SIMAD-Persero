@@ -5,6 +5,7 @@ import {
   ApplicationApproveForm,
   type ApproveApplicationFormField,
   type ApproveApplicationFormState,
+  type ApproveQuotaStatus,
 } from '@/components/organisms/application/ApplicationApproveForm';
 import {
   ApplicationRejectForm,
@@ -12,14 +13,30 @@ import {
   type RejectApplicationFormState,
 } from '@/components/organisms/application/ApplicationRejectForm';
 import { ApplicationReviewDetail } from '@/components/organisms/application/ApplicationReviewDetail';
+import { QuotaScheduleSidebar } from '@/components/organisms/application/QuotaScheduleSidebar';
 import type { ApplicationResponse } from '@/types/api/application.types';
 import type { DepartmentResponse } from '@/types/api/department.types';
 import type { OfficeResponse } from '@/types/api/office.types';
+import type { QuotaAvailabilityResult } from '@/types/api/quota.types';
 import type { SupervisorResponse } from '@/types/api/supervisor.types';
 import { AlertCircle, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 
 export type ApplicationReviewMode = 'view' | 'approve' | 'reject';
+
+export interface ApplicationReviewQuotaContext {
+  officeId: string;
+  officeName?: string | null;
+  departmentId: string;
+  startDate: string;
+  endDate: string;
+  durationLabel?: string | null;
+  officeAvailability?: QuotaAvailabilityResult | null;
+  isOfficeLoading: boolean;
+  allOfficesAvailability?: QuotaAvailabilityResult | null;
+  isAllOfficesLoading: boolean;
+  quotaStatus?: ApproveQuotaStatus;
+}
 
 export interface ApplicationReviewSectionState {
   isPending: boolean;
@@ -34,6 +51,7 @@ export interface ApplicationReviewSectionState {
   supervisors: SupervisorResponse[];
   approveForm: ApproveApplicationFormState;
   rejectForm: RejectApplicationFormState;
+  quotaContext: ApplicationReviewQuotaContext;
 }
 
 export interface ApplicationReviewSectionActions {
@@ -42,6 +60,9 @@ export interface ApplicationReviewSectionActions {
   onBackToView: () => void;
   onApproveFieldChange: (field: ApproveApplicationFormField, value: string) => void;
   onRejectFieldChange: (field: RejectApplicationFormField, value: string) => void;
+  onSelectSidebarOffice: (officeId: string) => void;
+  onSelectSidebarDepartment: (departmentId: string) => void;
+  onApplySuggestedStartDate: (isoDate: string) => void;
   onSubmitApprove: () => void | Promise<void>;
   onSubmitReject: () => void | Promise<void>;
 }
@@ -65,13 +86,16 @@ export function ApplicationReviewSection({ state, actions }: ApplicationReviewSe
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-bold text-foreground">Detail Pengajuan Magang</h1>
           <p className="text-sm text-muted-foreground">
-            Review dan berikan keputusan untuk pengajuan ini.
+            Review pengajuan, pantau kuota kantor & jadwal keluar peserta, lalu tetapkan tanggal masuk.
           </p>
         </div>
       </header>
 
       {state.isPending ? (
-        <Card className="h-64 animate-pulse bg-muted/20" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <Card className="lg:col-span-7 h-72 animate-pulse bg-muted/20" />
+          <Card className="lg:col-span-5 h-72 animate-pulse bg-muted/20" />
+        </div>
       ) : state.isError ? (
         <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
           <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
@@ -81,34 +105,59 @@ export function ApplicationReviewSection({ state, actions }: ApplicationReviewSe
           </div>
         </div>
       ) : state.detail ? (
-        <Card className="p-4 sm:p-6 overflow-x-auto">
-          {state.mode === 'approve' ? (
-            <ApplicationApproveForm
-              departments={state.departments}
-              offices={state.offices}
-              supervisors={state.supervisors}
-              form={state.approveForm}
-              isSubmitting={state.isApproving}
-              onFieldChange={actions.onApproveFieldChange}
-              onBack={actions.onBackToView}
-              onSubmit={actions.onSubmitApprove}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Kolom Kiri: Detail Pengajuan / Form Persetujuan / Form Penolakan */}
+          <Card className="lg:col-span-7 p-4 sm:p-6 overflow-x-auto">
+            {state.mode === 'approve' ? (
+              <ApplicationApproveForm
+                departments={state.departments}
+                offices={state.offices}
+                supervisors={state.supervisors}
+                targetApplication={state.detail}
+                quotaStatus={state.quotaContext.quotaStatus}
+                form={state.approveForm}
+                isSubmitting={state.isApproving}
+                onFieldChange={actions.onApproveFieldChange}
+                onBack={actions.onBackToView}
+                onSubmit={actions.onSubmitApprove}
+              />
+            ) : state.mode === 'reject' ? (
+              <ApplicationRejectForm
+                form={state.rejectForm}
+                isSubmitting={state.isRejecting}
+                onFieldChange={actions.onRejectFieldChange}
+                onBack={actions.onBackToView}
+                onSubmit={actions.onSubmitReject}
+              />
+            ) : (
+              <ApplicationReviewDetail
+                app={state.detail}
+                onApprove={actions.onOpenApprove}
+                onReject={actions.onOpenReject}
+              />
+            )}
+          </Card>
+
+          {/* Kolom Kanan (Sticky di Desktop): Monitor Kuota & Jadwal Keluar Anak Magang */}
+          <aside className="lg:col-span-5 lg:sticky lg:top-6">
+            <QuotaScheduleSidebar
+              mode={state.mode}
+              selectedOfficeId={state.quotaContext.officeId}
+              selectedOfficeName={state.quotaContext.officeName}
+              selectedDepartmentId={state.quotaContext.departmentId}
+              startDate={state.quotaContext.startDate}
+              endDate={state.quotaContext.endDate}
+              durationLabel={state.quotaContext.durationLabel}
+              officeAvailability={state.quotaContext.officeAvailability}
+              isOfficeLoading={state.quotaContext.isOfficeLoading}
+              allOfficesAvailability={state.quotaContext.allOfficesAvailability}
+              isAllOfficesLoading={state.quotaContext.isAllOfficesLoading}
+              onSelectOffice={actions.onSelectSidebarOffice}
+              onSelectDepartment={actions.onSelectSidebarDepartment}
+              onApplySuggestedDate={actions.onApplySuggestedStartDate}
             />
-          ) : state.mode === 'reject' ? (
-            <ApplicationRejectForm
-              form={state.rejectForm}
-              isSubmitting={state.isRejecting}
-              onFieldChange={actions.onRejectFieldChange}
-              onBack={actions.onBackToView}
-              onSubmit={actions.onSubmitReject}
-            />
-          ) : (
-            <ApplicationReviewDetail
-              app={state.detail}
-              onApprove={actions.onOpenApprove}
-              onReject={actions.onOpenReject}
-            />
-          )}
-        </Card>
+          </aside>
+        </div>
       ) : null}
     </section>
   );

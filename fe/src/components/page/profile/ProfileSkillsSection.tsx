@@ -45,11 +45,24 @@ export interface SelectedSkill {
   proficiency: ProficiencyValue;
 }
 
+/** Skill yang sudah tersimpan di profil intern. */
+export interface SavedProfileSkillItem {
+  skillId: string;
+  proficiency?: string | null;
+  skill?: {
+    id?: string;
+    name?: string | null;
+    category?: string | null;
+  } | null;
+}
+
 export interface ProfileSkillsSectionProps {
+  embedded?: boolean;
   state: {
     search: string;
     proficiency: ProficiencyValue;
     skills: SkillResponse[];
+    savedSkills?: SavedProfileSkillItem[];
     isLoading: boolean;
     isSearching?: boolean;
     isError: boolean;
@@ -60,7 +73,7 @@ export interface ProfileSkillsSectionProps {
     hasProfile: boolean;
     selectedSkills: SelectedSkill[];
     isSubmitting: boolean;
-    router: AppRouterInstance;
+    router?: AppRouterInstance;
   };
   service: {
     onSearchChange: (value: string) => void;
@@ -72,15 +85,22 @@ export interface ProfileSkillsSectionProps {
   };
 }
 
+function formatProficiencyLabel(proficiency?: string | null): string {
+  if (!proficiency) return '';
+  const upper = proficiency.toUpperCase() as ProficiencyValue;
+  return PROFICIENCY_LABEL[upper] ?? proficiency;
+}
+
 /**
- * Section halaman "Kelola Keterampilan".
- *
- * Skill dipilih/disimpan dulu ke array lokal (selectedSkills), baru dikirim
- * sekaligus lewat satu request POST /internships/add-skills saat tombol
- * "Simpan" ditekan. Skill yang sudah tersimpan bisa dihapus lewat
- * DELETE /internships/remove-skill/:skillId. Section murni presentasi.
+ * Section "Kelola Keterampilan".
+ * Dapat digunakan secara standalone (`/intern/profile/skills`) maupun embedded
+ * sebagai Langkah 2 di halaman terpadu `/intern/profile/intern`.
  */
-export function ProfileSkillsSection({ state, service }: ProfileSkillsSectionProps) {
+export function ProfileSkillsSection({
+  embedded = false,
+  state,
+  service,
+}: ProfileSkillsSectionProps) {
   if (state.isProfileLoading || state.isLoading) {
     return (
       <PhantomSkeleton loading>
@@ -91,45 +111,111 @@ export function ProfileSkillsSection({ state, service }: ProfileSkillsSectionPro
 
   const isSelected = (skillId: string) =>
     state.selectedSkills.some((item) => item.skill.id === skillId);
+  const savedSkills = state.savedSkills ?? [];
 
   return (
-    <section className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <div>
-          <Button onClick={() => state.router.back()} size={'sm'} variant={'outline'}>
-            <ArrowLeft className="size-4" />
-            Kembali
-          </Button>
-        </div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-foreground">
-          <Sparkles className="size-5 text-primary" />
-          Kelola Keterampilan
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Pilih keterampilan yang Anda miliki, lalu simpan semuanya sekaligus.
-        </p>
-      </header>
+    <section id="skills" className="flex flex-col gap-6 scroll-mt-6">
+      {embedded ? (
+        <header className="flex flex-col gap-1">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
+            <Sparkles className="size-5 text-primary" />
+            Langkah 2: Keterampilan (Skill)
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Tambahkan minimal 1 keterampilan yang Anda kuasai agar menu Pengajuan Magang terbuka.
+          </p>
+        </header>
+      ) : (
+        <header className="flex flex-col gap-1">
+          {state.router && (
+            <div>
+              <Button onClick={() => state.router?.back()} size={'sm'} variant={'outline'}>
+                <ArrowLeft className="size-4" />
+                Kembali
+              </Button>
+            </div>
+          )}
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-foreground">
+            <Sparkles className="size-5 text-primary" />
+            Kelola Keterampilan
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Pilih keterampilan yang Anda miliki, lalu simpan semuanya sekaligus.
+          </p>
+        </header>
+      )}
 
       {!state.hasProfile && (
         <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm">
           <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-500" />
           <div className="flex flex-col gap-0.5">
-            <span className="font-medium text-foreground">Profil magang belum lengkap</span>
+            <span className="font-medium text-foreground">Profil magang belum disimpan</span>
             <span className="text-muted-foreground">
-              Lengkapi profil magang terlebih dahulu sebelum menambahkan keterampilan.
+              Simpan data <strong>Profil Magang</strong> terlebih dahulu di atas sebelum menambahkan
+              keterampilan.
             </span>
           </div>
         </div>
+      )}
+
+      {savedSkills.length > 0 && (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Check className="size-4 text-emerald-500" />
+              Keterampilan Tersimpan ({savedSkills.length})
+            </CardTitle>
+            <CardDescription>
+              Daftar keterampilan yang saat ini tercatat pada profil magang Anda.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap gap-2">
+              {savedSkills.map((item) => {
+                const isRemoving = state.removingSkillIds.has(item.skillId);
+                const level = formatProficiencyLabel(item.proficiency);
+                return (
+                  <div
+                    key={item.skillId}
+                    className="inline-flex items-center gap-2 rounded-full border bg-muted/50 py-1 pl-3 pr-1.5 text-sm"
+                  >
+                    <span className="font-medium text-foreground">
+                      {item.skill?.name || 'Keterampilan'}
+                    </span>
+                    {level && (
+                      <Badge variant="secondary" className="text-[11px]">
+                        {level}
+                      </Badge>
+                    )}
+                    <button
+                      type="button"
+                      disabled={isRemoving}
+                      aria-label={`Hapus ${item.skill?.name || 'keterampilan'}`}
+                      onClick={() => service.onRemoveSkill(item.skillId)}
+                      className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                    >
+                      {isRemoving ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <X className="size-3.5" />
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Search className="size-4 text-primary" />
-            Cari Keterampilan
+            Cari & Tambah Keterampilan
           </CardTitle>
           <CardDescription>
-            Ketik nama atau kategori keterampilan, lalu pilih tingkat keahlian.
+            Ketik nama atau kategori keterampilan, pilih tingkat keahlian, lalu klik Simpan.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">

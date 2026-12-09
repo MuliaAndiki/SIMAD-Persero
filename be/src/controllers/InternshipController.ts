@@ -5,6 +5,7 @@ import type { JwtPayload } from '@/types/auth.types';
 import type {
   AddSkillsBody,
   AssignSupervisorBody,
+  BypassCompleteInternshipBody,
   ChangeDepartmentBody,
   ExtendInternshipBody,
   InternshipQuery,
@@ -76,6 +77,35 @@ class InternshipController {
     try {
       const data = await internshipService.finish(c.params.id, c.user!.id);
       return HttpResponse(c).ok(data, undefined, 'Internship completed');
+    } catch (error) {
+      return this.handleError(c, error);
+    }
+  }
+
+  // PATCH /internships/:id/bypass-complete (HR_ADMIN ONLY)
+  public async bypassComplete(c: AppContext) {
+    try {
+      const roles = c.user?.roles ?? [];
+      const isAdmin = roles.some((r) => r.toLowerCase() === 'hr_admin');
+      if (!isAdmin) {
+        return HttpResponse(c).forbidden(
+          'Akses ditolak. Endpoint bypass hanya dapat digunakan oleh HR Admin.',
+        );
+      }
+
+      const body = (c.body ?? {}) as BypassCompleteInternshipBody;
+      const data = await internshipService.bypassComplete(
+        c.params.id,
+        c.user!.id,
+        roles,
+        body,
+        this.getMeta(c),
+      );
+      return HttpResponse(c).ok(
+        data,
+        undefined,
+        'Bypass selesai: seluruh absensi hari kerja telah dilengkapi dan status magang diubah menjadi COMPLETED (menunggu evaluasi mentor & sertifikat).',
+      );
     } catch (error) {
       return this.handleError(c, error);
     }

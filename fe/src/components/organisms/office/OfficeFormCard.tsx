@@ -1,5 +1,7 @@
 'use client';
 
+import { DEFAULT_ATTENDANCE_HOURS } from '@/constants/attendance.constants';
+
 import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
@@ -83,11 +85,14 @@ export function OfficeFormCard({
     radiusMeter: initialData?.radiusMeter != null ? String(initialData.radiusMeter) : '100',
     departmentIds: initialData?.departments ? initialData.departments.map((d) => d.id) : [],
     attendanceSetting: {
-      checkInStart: initialData?.attendanceSetting?.checkInStart ?? '06:00',
-      checkInEnd: initialData?.attendanceSetting?.checkInEnd ?? '10:00',
-      checkOutStart: initialData?.attendanceSetting?.checkOutStart ?? '16:00',
-      checkOutEnd: initialData?.attendanceSetting?.checkOutEnd ?? '20:00',
-      lateAfter: initialData?.attendanceSetting?.lateAfter ?? '08:00',
+      checkInStart:
+        initialData?.attendanceSetting?.checkInStart ?? DEFAULT_ATTENDANCE_HOURS.checkInStart,
+      checkInEnd: initialData?.attendanceSetting?.checkInEnd ?? DEFAULT_ATTENDANCE_HOURS.checkInEnd,
+      checkOutStart:
+        initialData?.attendanceSetting?.checkOutStart ?? DEFAULT_ATTENDANCE_HOURS.checkOutStart,
+      checkOutEnd:
+        initialData?.attendanceSetting?.checkOutEnd ?? DEFAULT_ATTENDANCE_HOURS.checkOutEnd,
+      lateAfter: initialData?.attendanceSetting?.lateAfter ?? DEFAULT_ATTENDANCE_HOURS.lateAfter,
       allowWeekend: initialData?.attendanceSetting?.allowWeekend ?? false,
     },
   });

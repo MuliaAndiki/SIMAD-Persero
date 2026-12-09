@@ -1,4 +1,5 @@
 import { Api } from '@/api/api-entry';
+import { createIdempotencyHeaders } from '@/api/client/client-http';
 import type { TResponse } from '@/api/types/response.types';
 import { ATTENDANCE_ENDPOINTS } from '@/configs/endpoints/attendance.endpoints';
 import type {
@@ -36,7 +37,11 @@ class AttendanceService {
   public async CheckIn(
     body: Pick<CheckInBody, 'latitude' | 'longitude' | 'accuracy' | 'deviceId' | 'fakeGpsDetected'>,
   ): Promise<TResponse<AttendanceResponse>> {
-    const res = await client.PostResponse<AttendanceResponse>(ATTENDANCE_ENDPOINTS.CHECK_IN, body);
+    const res = await client.PostResponse<AttendanceResponse>(
+      ATTENDANCE_ENDPOINTS.CHECK_IN,
+      body,
+      createIdempotencyHeaders(),
+    );
     return toServiceResponse(res, {
       message: 'Masuk berhasil',
       statusCode: 201,
@@ -50,7 +55,11 @@ class AttendanceService {
   public async CheckOut(
     body: Pick<CheckOutBody, 'latitude' | 'longitude' | 'accuracy'>,
   ): Promise<TResponse<AttendanceResponse>> {
-    const res = await client.PostResponse<AttendanceResponse>(ATTENDANCE_ENDPOINTS.CHECK_OUT, body);
+    const res = await client.PostResponse<AttendanceResponse>(
+      ATTENDANCE_ENDPOINTS.CHECK_OUT,
+      body,
+      createIdempotencyHeaders(),
+    );
     return toServiceResponse(res, { message: 'Pulang berhasil' });
   }
 

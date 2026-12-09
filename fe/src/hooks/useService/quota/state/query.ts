@@ -30,7 +30,7 @@ export function useQuotaAvailability(
     enabled:
       options?.enabled !== undefined
         ? options.enabled
-        : !!(query.officeLocationId && query.departmentId && query.startDate && query.endDate),
+        : !!(query.officeLocationId && query.startDate && query.endDate),
   });
 }
 

@@ -1,4 +1,4 @@
-import prisma from "prisma/client";
+import prisma, { pool } from "../../prisma/client";
 import { getLogger } from "../utils/logger";
 
 export async function connectWithRetry(
@@ -31,6 +31,7 @@ export async function connectWithRetry(
 
 export async function disconnectDatabase(): Promise<void> {
   await prisma.$disconnect();
+  await pool.end().catch(() => {});
   getLogger().info("Database disconnected.");
 }
 

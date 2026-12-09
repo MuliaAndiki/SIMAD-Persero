@@ -5,9 +5,81 @@ import type {
   DepartmentAvailabilityInfo,
   QuotaAvailabilityQuery,
   QuotaAvailabilityResult,
+  QuotaOccupantItem,
   QuotaQuery,
   UpdateQuotaBody,
 } from '@/types/quota.types';
+import {
+  addDaysUtc,
+  calculateLockedEndDate,
+  diffDaysUtc,
+  formatIsoDateUtc,
+  nextWorkdayUtc,
+  parseIsoDateUtc,
+} from '@/utils/duration.util';
+
+interface OccupantInterval {
+  departmentId: string | null;
+  start: Date;
+  end: Date;
+}
+
+/**
+ * Mencari tanggal mulai hari kerja terdekat yang aman (bebas bentrok kuota kantor
+ * dan alokasi departemen bila ditentukan) untuk durasi [reqStart, reqEnd].
+ */
+function findNextAvailableStartDate(params: {
+  reqStart: Date;
+  reqEnd: Date;
+  officeCapacity: number;
+  deptCapacity: number | null;
+  departmentId: string | null;
+  intervals: OccupantInterval[];
+}): string | null {
+  const { reqStart, reqEnd, officeCapacity, deptCapacity, departmentId, intervals } = params;
+  if (officeCapacity <= 0) return null;
+  if (deptCapacity !== null && deptCapacity <= 0) return null;
+
+  const fallbackDays = Math.max(1, diffDaysUtc(reqStart, reqEnd));
+  let candidateStart = nextWorkdayUtc(reqStart);
+  const maxIterations = intervals.length + 10;
+
+  for (let i = 0; i < maxIterations; i += 1) {
+    const candidateEnd =
+      calculateLockedEndDate(candidateStart, reqStart, reqEnd) ??
+      addDaysUtc(candidateStart, fallbackDays);
+
+    const officeOverlaps = intervals.filter(
+      (item) => item.start <= candidateEnd && item.end >= candidateStart,
+    );
+    const deptOverlaps =
+      deptCapacity !== null && departmentId
+        ? officeOverlaps.filter((item) => item.departmentId === departmentId)
+        : [];
+
+    const officeFull = officeOverlaps.length >= officeCapacity;
+    const deptFull = deptCapacity !== null && deptOverlaps.length >= deptCapacity;
+
+    if (!officeFull && !deptFull) {
+      return formatIsoDateUtc(candidateStart);
+    }
+
+    const blocking = deptFull && !officeFull ? deptOverlaps : officeOverlaps;
+    let earliestEnd: Date | null = null;
+    for (const item of blocking) {
+      if (item.end >= candidateStart && (!earliestEnd || item.end < earliestEnd)) {
+        earliestEnd = item.end;
+      }
+    }
+
+    if (!earliestEnd) return null;
+    const nextCandidate = nextWorkdayUtc(addDaysUtc(earliestEnd, 1));
+    if (nextCandidate <= candidateStart) return null;
+    candidateStart = nextCandidate;
+  }
+
+  return null;
+}
 
 class QuotaService {
   /**
@@ -220,31 +292,39 @@ class QuotaService {
         );
       }
 
-      // Hapus alokasi lama dan buat alokasi baru dalam transaksi
-      await prisma.$transaction([
-        prisma.quotaDepartmentAllocation.deleteMany({ where: { quotaId: id } }),
-        prisma.quotaDepartmentAllocation.createMany({
-          data: payload.allocations.map((a) => ({
-            quotaId: id,
-            departmentId: a.departmentId,
-            capacity: Number(a.capacity),
-            notes: a.notes ?? null,
-          })),
-        }),
-      ]);
     }
 
-    const updated = await prisma.internshipQuota.update({
-      where: { id },
-      data: updateData,
-      include: {
-        officeLocation: { select: { id: true, name: true, address: true } },
-        departmentAllocations: {
-          include: {
-            department: { select: { id: true, name: true, code: true } },
+    // Satukan pembaruan kuota & alokasi departemen dalam 1 transaksi dengan advisory lock
+    // yang sama dengan ApplicationService.approve() agar bebas race condition.
+    const updated = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`quota_${existing.officeLocationId}`}))`;
+
+      if (payload.allocations !== undefined) {
+        await tx.quotaDepartmentAllocation.deleteMany({ where: { quotaId: id } });
+        if (payload.allocations.length > 0) {
+          await tx.quotaDepartmentAllocation.createMany({
+            data: payload.allocations.map((a) => ({
+              quotaId: id,
+              departmentId: a.departmentId,
+              capacity: Number(a.capacity),
+              notes: a.notes ?? null,
+            })),
+          });
+        }
+      }
+
+      return tx.internshipQuota.update({
+        where: { id },
+        data: updateData,
+        include: {
+          officeLocation: { select: { id: true, name: true, address: true } },
+          departmentAllocations: {
+            include: {
+              department: { select: { id: true, name: true, code: true } },
+            },
           },
         },
-      },
+      });
     });
 
     return updated;
@@ -278,15 +358,17 @@ class QuotaService {
    * Slot dihitung secara dinamis dari kapasitas tetap dikurangi peserta magang yang sedang aktif / masuk.
    */
   public async checkAvailability(params: QuotaAvailabilityQuery): Promise<QuotaAvailabilityResult> {
-    const { officeLocationId, departmentId, startDate, endDate } = params;
+    const { officeLocationId, departmentId, startDate, endDate, includeOccupants } = params;
+    const shouldIncludeOccupants =
+      includeOccupants === true || String(includeOccupants) === 'true';
 
     let reqStart: Date | undefined;
     let reqEnd: Date | undefined;
 
     if (startDate && endDate) {
-      reqStart = new Date(startDate);
-      reqEnd = new Date(endDate);
-      if (reqStart >= reqEnd) {
+      reqStart = parseIsoDateUtc(startDate) ?? undefined;
+      reqEnd = parseIsoDateUtc(endDate) ?? undefined;
+      if (!reqStart || !reqEnd || reqStart >= reqEnd) {
         throw new BadRequestError('Tanggal mulai magang harus sebelum tanggal selesai');
       }
     }
@@ -315,25 +397,35 @@ class QuotaService {
         internshipWhere.actualEndDate = { gte: reqStart };
       }
 
-      // Single grouped count across all offices and departments (OPT-008)
+      // Single grouped count + earliest actualEndDate across all offices & departments (OPT-008)
       const groupedCounts = officeIds.length > 0
         ? await prisma.internship.groupBy({
             by: ['officeLocationId', 'departmentId'],
             where: internshipWhere,
             _count: { _all: true },
+            _min: { actualEndDate: true },
           })
         : [];
 
       const officeOccupancyMap = new Map<string, number>();
+      const officeEarliestEndMap = new Map<string, Date>();
       const deptOccupancyMap = new Map<string, number>();
+      const deptEarliestEndMap = new Map<string, Date>();
 
       for (const row of groupedCounts) {
         const offId = row.officeLocationId;
         const count = row._count._all;
+        const minEnd = row._min?.actualEndDate ?? null;
         if (offId) {
           officeOccupancyMap.set(offId, (officeOccupancyMap.get(offId) ?? 0) + count);
+          if (minEnd) {
+            const cur = officeEarliestEndMap.get(offId);
+            if (!cur || minEnd < cur) officeEarliestEndMap.set(offId, minEnd);
+          }
           if (row.departmentId) {
-            deptOccupancyMap.set(`${offId}:${row.departmentId}`, count);
+            const deptKey = `${offId}:${row.departmentId}`;
+            deptOccupancyMap.set(deptKey, count);
+            if (minEnd) deptEarliestEndMap.set(deptKey, minEnd);
           }
         }
       }
@@ -351,8 +443,10 @@ class QuotaService {
         globalAvailable += officeAvailable;
 
         const departmentBreakdown: DepartmentAvailabilityInfo[] = quota.departmentAllocations.map((alloc) => {
-          const deptOccupied = deptOccupancyMap.get(`${quota.officeLocationId}:${alloc.departmentId}`) ?? 0;
+          const deptKey = `${quota.officeLocationId}:${alloc.departmentId}`;
+          const deptOccupied = deptOccupancyMap.get(deptKey) ?? 0;
           const deptAvailable = Math.max(0, alloc.capacity - deptOccupied);
+          const deptMinEnd = deptEarliestEndMap.get(deptKey);
 
           return {
             departmentId: alloc.departmentId,
@@ -361,8 +455,13 @@ class QuotaService {
             allocatedCapacity: alloc.capacity,
             occupied: deptOccupied,
             available: Math.min(deptAvailable, officeAvailable),
+            ...(shouldIncludeOccupants
+              ? { earliestEndDate: deptMinEnd ? formatIsoDateUtc(deptMinEnd) : null }
+              : {}),
           };
         });
+
+        const officeMinEnd = officeEarliestEndMap.get(quota.officeLocationId);
 
         return {
           officeLocationId: quota.officeLocationId,
@@ -371,6 +470,9 @@ class QuotaService {
           totalOccupied: officeOccupied,
           totalAvailable: officeAvailable,
           isAvailable: officeAvailable > 0,
+          ...(shouldIncludeOccupants
+            ? { earliestEndDate: officeMinEnd ? formatIsoDateUtc(officeMinEnd) : null }
+            : {}),
           departments: departmentBreakdown,
         };
       });
@@ -456,6 +558,7 @@ class QuotaService {
     });
 
     // 3. Jika meminta department spesifik
+    let hasDepartmentAllocation: boolean | undefined;
     let specificDeptCap: number | undefined;
     let specificDeptOcc: number | undefined;
     let specificDeptAvail: number | undefined;
@@ -463,19 +566,127 @@ class QuotaService {
     if (departmentId) {
       const match = departmentBreakdown.find((d) => d.departmentId === departmentId);
       if (match) {
+        hasDepartmentAllocation = true;
         specificDeptCap = match.allocatedCapacity;
         specificDeptOcc = match.occupied;
         specificDeptAvail = match.available;
       } else {
+        hasDepartmentAllocation = false;
         specificDeptCap = 0;
-        specificDeptOcc = 0;
+        specificDeptOcc = deptOccupancyMap.get(departmentId) ?? 0;
         specificDeptAvail = 0;
       }
     }
 
     const isAvailable = departmentId
-      ? (specificDeptAvail ?? 0) > 0
+      ? hasDepartmentAllocation
+        ? (specificDeptAvail ?? 0) > 0
+        : totalAvailable > 0
       : totalAvailable > 0;
+
+    // 4. Opsional: muat daftar peserta magang aktif/terjadwal beserta tanggal keluar & saran tanggal aman
+    let occupants: QuotaOccupantItem[] | undefined;
+    let earliestEndDate: string | null | undefined;
+    let nextAvailableDate: string | null | undefined;
+    let departmentEarliestEndDate: string | null | undefined;
+    let departmentNextAvailableDate: string | null | undefined;
+
+    if (shouldIncludeOccupants) {
+      const activeInternships = await prisma.internship.findMany({
+        where: {
+          officeLocationId,
+          status: { in: ['PENDING', 'ACTIVE'] },
+          actualStartDate: { not: null },
+          actualEndDate: { not: null },
+        },
+        orderBy: [{ actualEndDate: 'asc' }, { actualStartDate: 'asc' }],
+        select: {
+          id: true,
+          status: true,
+          departmentId: true,
+          actualStartDate: true,
+          actualEndDate: true,
+          department: { select: { id: true, name: true, code: true } },
+          internProfile: {
+            select: {
+              studentNumber: true,
+              user: { select: { fullName: true } },
+            },
+          },
+        },
+      });
+
+      const intervals: OccupantInterval[] = [];
+      occupants = [];
+
+      for (const row of activeInternships) {
+        const start = parseIsoDateUtc(row.actualStartDate);
+        const end = parseIsoDateUtc(row.actualEndDate);
+        if (!start || !end) continue;
+
+        intervals.push({ departmentId: row.departmentId, start, end });
+        const overlapsRequestedPeriod =
+          reqStart && reqEnd ? start <= reqEnd && end >= reqStart : true;
+
+        occupants.push({
+          internshipId: row.id,
+          internName: row.internProfile?.user?.fullName ?? 'Peserta Magang',
+          studentNumber: row.internProfile?.studentNumber ?? null,
+          departmentId: row.departmentId ?? null,
+          departmentName: row.department?.name ?? 'Tanpa Departemen',
+          departmentCode: row.department?.code ?? null,
+          status: row.status === 'ACTIVE' ? 'ACTIVE' : 'PENDING',
+          actualStartDate: formatIsoDateUtc(start),
+          actualEndDate: formatIsoDateUtc(end),
+          overlapsRequestedPeriod,
+        });
+      }
+
+      const overlappingAll = occupants.filter((o) => o.overlapsRequestedPeriod);
+      earliestEndDate = overlappingAll[0]?.actualEndDate ?? null;
+
+      if (reqStart && reqEnd) {
+        nextAvailableDate =
+          totalAvailable > 0
+            ? formatIsoDateUtc(reqStart)
+            : findNextAvailableStartDate({
+                reqStart,
+                reqEnd,
+                officeCapacity: quota.totalCapacity,
+                deptCapacity: null,
+                departmentId: null,
+                intervals,
+              });
+
+        // Lengkapi earliestEndDate & nextAvailableDate per departemen
+        for (const deptInfo of departmentBreakdown) {
+          const deptOverlaps = overlappingAll.filter((o) => o.departmentId === deptInfo.departmentId);
+          deptInfo.earliestEndDate = deptOverlaps[0]?.actualEndDate ?? null;
+          deptInfo.nextAvailableDate =
+            deptInfo.available > 0
+              ? formatIsoDateUtc(reqStart)
+              : findNextAvailableStartDate({
+                  reqStart,
+                  reqEnd,
+                  officeCapacity: quota.totalCapacity,
+                  deptCapacity: deptInfo.allocatedCapacity,
+                  departmentId: deptInfo.departmentId,
+                  intervals,
+                });
+        }
+
+        if (departmentId) {
+          const selectedDeptInfo = departmentBreakdown.find((d) => d.departmentId === departmentId);
+          if (selectedDeptInfo) {
+            departmentEarliestEndDate = selectedDeptInfo.earliestEndDate ?? null;
+            departmentNextAvailableDate = selectedDeptInfo.nextAvailableDate ?? null;
+          } else {
+            departmentEarliestEndDate = earliestEndDate;
+            departmentNextAvailableDate = nextAvailableDate;
+          }
+        }
+      }
+    }
 
     return {
       officeLocationId,
@@ -486,9 +697,19 @@ class QuotaService {
       isAvailable,
       quotaId: quota.id,
       departmentId,
+      hasDepartmentAllocation,
       departmentCapacity: specificDeptCap,
       departmentOccupied: specificDeptOcc,
       departmentAvailable: specificDeptAvail,
+      ...(shouldIncludeOccupants
+        ? {
+            earliestEndDate,
+            nextAvailableDate,
+            departmentEarliestEndDate,
+            departmentNextAvailableDate,
+            occupants,
+          }
+        : {}),
       departments: departmentBreakdown,
     };
   }

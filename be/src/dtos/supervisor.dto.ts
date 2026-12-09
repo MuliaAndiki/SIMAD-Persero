@@ -19,6 +19,7 @@ export const SupervisorListQuery = Type.Object({
   keyword: Type.Optional(Type.String()),
   officeId: Type.Optional(Type.String()),
   departmentId: Type.Optional(Type.String()),
+  status: Type.Optional(Type.String()),
 });
 
 // ── Assign body (HR_ADMIN) ─────────────────────────────────────────────
@@ -34,7 +35,8 @@ export const CreateSupervisorDto = Type.Object({
   email: Type.String({ format: 'email', maxLength: 150 }),
   departmentId: Type.String({ format: 'uuid' }),
   officeId: Type.Optional(Type.String({ format: 'uuid' })),
-  password: Type.Optional(Type.String({ minLength: 6 })),
+  password: Type.String({ minLength: 8 }),
+  bypassEmailVerification: Type.Optional(Type.Boolean({ default: false })),
 });
 
 export const UpdateSupervisorDto = Type.Object({
@@ -42,6 +44,7 @@ export const UpdateSupervisorDto = Type.Object({
   email: Type.Optional(Type.String({ format: 'email', maxLength: 150 })),
   departmentId: Type.Optional(Type.String({ format: 'uuid' })),
   officeId: Type.Optional(Type.String({ format: 'uuid' })),
-  password: Type.Optional(Type.String({ minLength: 6 })),
+  password: Type.Optional(Type.String({ minLength: 8 })),
   isActive: Type.Optional(Type.Boolean()),
+  emailVerified: Type.Optional(Type.Boolean()),
 });

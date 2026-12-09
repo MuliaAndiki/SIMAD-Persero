@@ -18,7 +18,7 @@ import {
   VerifyMagicLinkDto,
 } from '@/dtos/auth.dto';
 import { verifyToken } from '@/middlewares/auth';
-import { RateLimitRule, rateLimit } from '@/middlewares/rateLimit';
+import { RateLimitRule, keyByLoginEmail, rateLimit } from '@/middlewares/rateLimit';
 import Elysia from 'elysia';
 
 class AuthRouter {
@@ -65,10 +65,13 @@ class AuthRouter {
       },
     });
 
-    // POST /auth/login
+    // POST /auth/login (Dual-key: 60/min per IP Wi-Fi kantor + 5/min per email anti brute-force)
     this.authRouter.post('/login', (c: AppContext) => AuthController.login(c), {
       body: LoginDto,
-      beforeHandle: [rateLimit(RateLimitRule.LOGIN).beforeHandle],
+      beforeHandle: [
+        rateLimit(RateLimitRule.LOGIN).beforeHandle,
+        rateLimit({ ...RateLimitRule.LOGIN_ACCOUNT, keyGenerator: keyByLoginEmail }).beforeHandle,
+      ],
       detail: {
         summary: 'Login pengguna',
         description:

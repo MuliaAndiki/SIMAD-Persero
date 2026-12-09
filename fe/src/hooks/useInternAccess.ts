@@ -3,15 +3,17 @@
 import { useApi } from '@/hooks/useService/useApi';
 
 /**
- * useInternAccess — status akses modul yang menuntut magang aktif.
+ * useInternAccess — status akses modul intern (magang aktif, status PENDING, & prasyarat pengajuan).
  *
- * Digunakan untuk menyaring menu (Absensi/Riwayat) dan menjaga halaman agar
- * tidak bisa dibuka oleh intern yang belum memiliki pengajuan magang disetujui
- * (`internship` null pada GET /dashboard/intern).
- *
- * - Hanya role INTERN yang dianggap berhak memanggil API dashboard intern.
- * - `hasActiveInternship` bernilai true saat role INTERN dan data
- *   `internship` tidak null.
+ * 1. `hasActiveInternship`: bernilai true jika `internship` tidak null pada GET /dashboard/intern
+ *    (dipakai menampilkan menu Orientasi, Sertifikat, dll.).
+ * 2. `isInternshipPending` & `canAccessAttendance`:
+ *    - Saat status masih `PENDING`, menu & halaman `Absensi` dan `Riwayat` dikunci
+ *      hingga tanggal masuk tiba (`status !== 'PENDING'`).
+ * 3. Prasyarat Pengajuan Magang (dari GET /internships/profile):
+ *    - `hasInternProfile`: profil magang sudah tersimpan (institusi, jurusan, NIM/NPM, telepon).
+ *    - `hasSkills`: minimal 1 keterampilan (skill) telah ditambahkan ke profil magang.
+ *    - `canApply`: true jika KEDUA syarat (`hasInternProfile && hasSkills`) terpenuhi.
  */
 export function useInternAccess() {
   const api = useApi();
@@ -19,13 +21,48 @@ export function useInternAccess() {
   const me = api.auth.query.me();
   const isIntern = me.data?.role?.toUpperCase() === 'INTERN';
   const intern = api.dashboard.query.intern({ enabled: isIntern });
+  const myProfile = api.internship.query.myProfile({ enabled: isIntern });
 
-  const hasActiveInternship = Boolean(isIntern && intern.data?.internship);
+  const internship = isIntern ? (intern.data?.internship ?? null) : null;
+  const hasActiveInternship = Boolean(internship);
+  const internshipStatus = internship?.status ?? null;
+  const isInternshipPending = Boolean(isIntern && internshipStatus === 'PENDING');
+  const internshipStartDate = internship?.actualStartDate ?? null;
+  const internshipEndDate = internship?.actualEndDate ?? null;
+  const canAccessAttendance = Boolean(isIntern && internship && internshipStatus !== 'PENDING');
+
+  const profile = myProfile.data;
+  const hasInternProfile = Boolean(
+    isIntern &&
+      profile?.id &&
+      profile.institutionId &&
+      profile.majorId &&
+      profile.studentNumber?.trim() &&
+      profile.phone?.trim(),
+  );
+  const skillsCount = isIntern ? (profile?.profileSkills?.length ?? 0) : 0;
+  const hasSkills = skillsCount > 0;
+  const canApply = hasInternProfile && hasSkills;
+  const completedPrerequisites = (hasInternProfile ? 1 : 0) + (hasSkills ? 1 : 0);
+
   const isChecking = me.isPending || (isIntern && intern.isPending);
+  const isProfileChecking = me.isPending || (isIntern && myProfile.isPending);
 
   return {
     isIntern,
+    internship,
+    internshipStatus,
+    isInternshipPending,
+    internshipStartDate,
+    internshipEndDate,
+    canAccessAttendance,
     hasActiveInternship,
+    hasInternProfile,
+    hasSkills,
+    skillsCount,
+    canApply,
+    completedPrerequisites,
     isChecking,
+    isProfileChecking,
   };
 }

@@ -1,5 +1,6 @@
 import { env } from '@/config/env.config';
 import { AppError } from '@/http/error';
+import { invalidateAuthUserCache } from '@/middlewares/auth';
 import { buildFrontendUrl, sendEmail } from '@/services/email.service';
 import { generateEmailHtml } from '@/utils/email-template.util';
 import type { AuthUser, JwtPayload } from '@/types/auth.types';
@@ -14,6 +15,7 @@ import {
   validatePasswordPolicy,
   verifyJwtToken,
 } from '@/utils/auth.util';
+import { createHash } from 'node:crypto';
 import bcryptjs from 'bcryptjs';
 import { OAuth2Client, type TokenPayload } from 'google-auth-library';
 import prisma from '../../prisma/client';
@@ -25,8 +27,56 @@ import prisma from '../../prisma/client';
  * mentah; kegagalan bisnis dilempar sebagai `AppError(status, message)`.
  * Controller cukup memanggil method ini dan memetakan hasilnya ke HTTP.
  */
+const MAX_CONSUMED_EMAIL_TOKENS = 10_000;
+
 class AuthService {
   // ===== Private helpers =====
+
+  /**
+   * Single-use replay guard untuk email token sensitif (magic-link & reset-password).
+   * Menyimpan kunci `purpose:jti_or_sha256` hingga waktu `exp` JWT habis.
+   */
+  private readonly consumedEmailTokens = new Map<string, number>();
+
+  /** Bersihkan daftar token sekali pakai (khusus pengujian). */
+  public clearConsumedEmailTokens(): void {
+    this.consumedEmailTokens.clear();
+  }
+
+  /**
+   * Klaim token email secara sinkron agar request paralel atau replay berulang
+   * dengan token yang sama langsung ditolak (M6).
+   */
+  private claimOneTimeEmailToken(
+    token: string,
+    purpose: 'magic-link' | 'reset-password',
+    decoded: { jti?: string; exp?: number },
+  ): string {
+    const now = Date.now();
+    // Bersihkan entri kadaluarsa bila mendekati batas
+    if (this.consumedEmailTokens.size >= MAX_CONSUMED_EMAIL_TOKENS) {
+      for (const [k, expMs] of this.consumedEmailTokens.entries()) {
+        if (expMs <= now) this.consumedEmailTokens.delete(k);
+      }
+      while (this.consumedEmailTokens.size >= MAX_CONSUMED_EMAIL_TOKENS) {
+        const oldestKey = this.consumedEmailTokens.keys().next().value;
+        if (oldestKey === undefined) break;
+        this.consumedEmailTokens.delete(oldestKey);
+      }
+    }
+
+    const tokenId =
+      decoded.jti ?? createHash('sha256').update(token).digest('hex');
+    const key = `${purpose}:${tokenId}`;
+    const existingExp = this.consumedEmailTokens.get(key);
+    if (existingExp !== undefined && existingExp > now) {
+      throw new AppError(400, 'Token has already been used');
+    }
+
+    const expiresAtMs = decoded.exp ? decoded.exp * 1000 : now + 24 * 60 * 60 * 1000;
+    this.consumedEmailTokens.set(key, expiresAtMs);
+    return key;
+  }
 
   /** Klien OAuth2 untuk verifikasi Google ID Token (POST /auth/oauth). */
   private readonly googleClient = new OAuth2Client({
@@ -414,27 +464,36 @@ class AuthService {
     }
 
     const decoded = this.verifyEmailToken(token, 'magic-link');
+    const claimedKey = this.claimOneTimeEmailToken(token, 'magic-link', decoded);
 
-    const user = await this.findLoginUser(decoded.email);
-    if (!user || user.deletedAt) {
-      throw new AppError(401, 'Account not found');
-    }
-    if (!user.isActive) {
-      throw new AppError(403, 'Account is deactivated');
-    }
-    if (!user.emailVerified) {
-      throw new AppError(403, 'Email not verified');
-    }
+    try {
+      const user = await this.findLoginUser(decoded.email);
+      if (!user || user.deletedAt) {
+        throw new AppError(401, 'Account not found');
+      }
+      if (!user.isActive) {
+        throw new AppError(403, 'Account is deactivated');
+      }
+      if (!user.emailVerified) {
+        throw new AppError(403, 'Email not verified');
+      }
 
-    const payload: JwtPayload = {
-      id: user.id,
-      email: user.email,
-      fullName: user.fullName,
-    };
-    const accessToken = signAccessToken(payload);
-    const { refreshToken } = await this.createSession(user.id, payload);
+      const payload: JwtPayload = {
+        id: user.id,
+        email: user.email,
+        fullName: user.fullName,
+      };
+      const accessToken = signAccessToken(payload);
+      const { refreshToken } = await this.createSession(user.id, payload);
 
-    return { accessToken, refreshToken };
+      return { accessToken, refreshToken };
+    } catch (error) {
+      // Lepas klaim hanya bila terjadi error server tak terduga (non-AppError)
+      if (!(error instanceof AppError)) {
+        this.consumedEmailTokens.delete(claimedKey);
+      }
+      throw error;
+    }
   }
 
   // ===== POST /auth/forgot-password =====
@@ -482,20 +541,29 @@ class AuthService {
     }
 
     const decoded = this.verifyEmailToken(token, 'reset-password');
+    const claimedKey = this.claimOneTimeEmailToken(token, 'reset-password', decoded);
 
-    const user = await this.findActiveUserById(decoded.id);
+    try {
+      const user = await this.findActiveUserById(decoded.id);
 
-    const hashedPassword = await bcryptjs.hash(password, 10);
-    await prisma.$transaction([
-      prisma.user.update({
-        where: { id: user.id },
-        data: { password: hashedPassword },
-      }),
-      prisma.refreshToken.updateMany({
-        where: { userId: user.id, revokedAt: null },
-        data: { revokedAt: new Date() },
-      }),
-    ]);
+      const hashedPassword = await bcryptjs.hash(password, 10);
+      await prisma.$transaction([
+        prisma.user.update({
+          where: { id: user.id },
+          data: { password: hashedPassword },
+        }),
+        prisma.refreshToken.updateMany({
+          where: { userId: user.id, revokedAt: null },
+          data: { revokedAt: new Date() },
+        }),
+      ]);
+      invalidateAuthUserCache(user.id);
+    } catch (error) {
+      if (!(error instanceof AppError)) {
+        this.consumedEmailTokens.delete(claimedKey);
+      }
+      throw error;
+    }
   }
 
   // ===== POST /auth/refresh-token =====
@@ -705,6 +773,7 @@ class AuthService {
         data: { revokedAt: new Date() },
       }),
     ]);
+    invalidateAuthUserCache(userId);
   }
 
   // ===== GET /auth/sessions =====

@@ -1,4 +1,7 @@
-import { ResetPasswordForm } from '@/components/organisms/ResetPasswordForm';
+import {
+  ResetPasswordForm,
+  type ResetPasswordFormErrors,
+} from '@/components/organisms/ResetPasswordForm';
 import type { ResetPasswordBody } from '@/types/api/auth.types';
 import Image from 'next/image';
 import type React from 'react';
@@ -6,7 +9,7 @@ import type React from 'react';
 export interface ResetPasswordSectionProps {
   state: {
     formReset: ResetPasswordBody;
-    showPassword?: boolean;
+    errors?: ResetPasswordFormErrors;
     confirmPassword: string;
     setConfirmPassword: React.Dispatch<React.SetStateAction<string>>;
     isPending: boolean;
@@ -14,7 +17,6 @@ export interface ResetPasswordSectionProps {
   service: {
     handleSubmit: (event: React.FormEvent) => void;
     onFormChange: (newForm: Partial<ResetPasswordBody>) => void;
-    setShowPassword?: (show: boolean) => void;
   };
 }
 
@@ -34,6 +36,7 @@ export function ResetPasswordSection({ state, service }: ResetPasswordSectionPro
           <ResetPasswordForm
             formReset={state.formReset}
             isPending={state.isPending}
+            errors={state.errors}
             onSubmit={service.handleSubmit}
             onChange={service.onFormChange}
             confirmPassword={state.confirmPassword}

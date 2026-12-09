@@ -1,14 +1,33 @@
 // lifecycle.ts
-import { type Elysia, StatusMap } from 'elysia';
 import { getLogger } from '@/utils/logger';
+import { type Elysia, StatusMap } from 'elysia';
 import { getFriendlyErrorMessage } from '../http';
-import type { RequestStore } from '../types/request.type';
+
+export interface RequestMeta {
+  startedAt: number;
+  requestId: string;
+  route: string;
+  finalized: boolean;
+}
+
+/**
+ * WeakMap per HTTP Request agar metadata timing/requestId/finalized terisolasi penuh
+ * antar-request paralel (di Elysia.js, `c.store` adalah singleton global yang dibagi
+ * seluruh request sehingga tidak aman untuk state per-request).
+ */
+const requestMetaMap = new WeakMap<Request, RequestMeta>();
+
+export function getRequestMeta(request: Request | undefined): RequestMeta | undefined {
+  if (!request) return undefined;
+  return requestMetaMap.get(request);
+}
 
 function resolveStatus(c: any, error?: unknown): number {
   const status = c.set.status as any;
   if (typeof status === 'number') return status;
-  if (typeof status === 'string' && status in StatusMap)
+  if (typeof status === 'string' && status in StatusMap) {
     return StatusMap[status as keyof typeof StatusMap];
+  }
   if (error && typeof error === 'object' && 'status' in error) return (error as any).status;
   return 200;
 }
@@ -18,28 +37,47 @@ export class Lifecycle {
 
   public setup() {
     this.app.onRequest((c: any) => {
-      const store = c.store as RequestStore;
-      store.startedAt = performance.now();
-      store.requestId = crypto.randomUUID();
-      c.set.headers['X-Request-Id'] = store.requestId;
-      store.route = c.path || new URL(c.request.url).pathname;
+      const requestId = crypto.randomUUID();
+      let route = c.path;
+      if (!route) {
+        try {
+          route = new URL(c.request.url).pathname;
+        } catch {
+          route = '/';
+        }
+      }
+
+      const meta: RequestMeta = {
+        startedAt: performance.now(),
+        requestId,
+        route,
+        finalized: false,
+      };
+      requestMetaMap.set(c.request, meta);
+      c.set.headers['X-Request-Id'] = requestId;
     });
 
     const finalize = (c: any, error?: unknown) => {
-      const store = c.store as RequestStore;
-      if (store.finalized) return;
-      store.finalized = true;
+      let meta = requestMetaMap.get(c.request);
+      if (!meta) {
+        meta = {
+          startedAt: performance.now(),
+          requestId: crypto.randomUUID(),
+          route: c.route || c.path || '/',
+          finalized: false,
+        };
+        requestMetaMap.set(c.request, meta);
+      }
 
-      const matchedRoute = c.route || store.route || c.path;
+      if (meta.finalized) return;
+      meta.finalized = true;
 
+      const matchedRoute = c.route || meta.route || c.path;
       const status = resolveStatus(c, error);
-      const durationMs = Math.max(
-        0,
-        Math.round(performance.now() - (store.startedAt ?? performance.now())),
-      );
+      const durationMs = Math.max(0, Math.round(performance.now() - meta.startedAt));
 
       const logData = {
-        requestId: store.requestId,
+        requestId: meta.requestId,
         method: c.request.method,
         route: matchedRoute,
         status,

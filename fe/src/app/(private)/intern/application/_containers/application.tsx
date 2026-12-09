@@ -2,10 +2,10 @@
 
 import { ApplicationSection } from '@/components/page/application/ApplicationSection';
 import { useAppNameSpace } from '@/hooks/useAppNameSpace';
+import { useInternAccess } from '@/hooks/useInternAccess';
 import { useApi } from '@/hooks/useService/useApi';
 import { getFilePreviewUrl } from '@/utils/file-preview';
 import { createUploadFormData, getErrorMessage } from '@/utils/upload-error';
-import { useEffect, useRef } from 'react';
 
 /**
  * Container untuk modul Internship Application (untuk INTERN).
@@ -14,26 +14,17 @@ import { useEffect, useRef } from 'react';
 export default function ApplicationContainer() {
   const api = useApi();
   const ns = useAppNameSpace();
-  const redirectedRef = useRef(false);
+  const {
+    hasInternProfile,
+    hasSkills,
+    skillsCount,
+    canApply,
+    isProfileChecking,
+  } = useInternAccess();
 
-  // Queries
-  const myApps = api.application.query.my();
+  // Queries — hanya muat daftar pengajuan setelah profil intern eksis
+  const myApps = api.application.query.my({ enabled: hasInternProfile });
   const officesQuery = api.office.query.list({ limit: 100 });
-
-  // Profil intern belum lengkap (422 "Intern profile not found ...") —
-  // arahkan ke halaman profil agar user melengkapi data terlebih dahulu.
-  useEffect(() => {
-    if (!redirectedRef.current && myApps.error?.message?.includes('Intern profile not found')) {
-      redirectedRef.current = true;
-      ns.alert.toast({
-        title: 'Lengkapi Profil Terlebih Dahulu',
-        message:
-          'Profil intern belum lengkap. Silakan lengkapi profil Anda sebelum mengajukan magang.',
-        icon: 'warning',
-      });
-      ns.router.replace('/intern/profile');
-    }
-  }, [myApps.error?.message, ns.alert, ns.router]);
 
   // Mutations
   const createMutation = api.application.mutate.create();
@@ -164,8 +155,8 @@ export default function ApplicationContainer() {
   return (
     <ApplicationSection
       state={{
-        isPending: myApps.isPending,
-        isError: myApps.isError,
+        isPending: isProfileChecking || (hasInternProfile && myApps.isPending),
+        isError: hasInternProfile && myApps.isError,
         errorMessage: myApps.error?.message,
         applications: myApps.data ?? [],
         offices: officesQuery.data ?? [],
@@ -177,6 +168,12 @@ export default function ApplicationContainer() {
           deleteDraftMutation.isPending ||
           cancelMutation.isPending,
         isUploading: uploadFileMutation.isPending,
+        prerequisites: {
+          hasInternProfile,
+          hasSkills,
+          skillsCount,
+          canApply,
+        },
       }}
       service={{
         onCreate: handleCreate,

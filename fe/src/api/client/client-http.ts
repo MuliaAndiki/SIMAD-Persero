@@ -19,6 +19,27 @@ type TokenProvider = () => string | undefined | Promise<string | undefined>;
 type BaseURLProvider = () => string | undefined | Promise<string | undefined>;
 type AuthErrorHandler = (status: number) => void;
 
+const DEFAULT_REQUEST_TIMEOUT_MS = 20_000;
+
+function createTimeoutSignal(timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS): AbortSignal | undefined {
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    return AbortSignal.timeout(timeoutMs);
+  }
+  return undefined;
+}
+
+/**
+ * Menghasilkan header `Idempotency-Key` unik untuk mencegah mutasi ganda pada retry/double-submit.
+ */
+export function createIdempotencyHeaders(key?: string): Record<string, string> {
+  const idempotencyKey =
+    key ||
+    (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`);
+  return { 'Idempotency-Key': idempotencyKey };
+}
+
 let _tokenProvider: TokenProvider | null = null;
 let _baseURLProvider: BaseURLProvider | null = null;
 let _authErrorHandler: AuthErrorHandler | null = null;
@@ -138,10 +159,11 @@ async function clientCoreFetchResponse<T>(
     body: body !== undefined ? JSON.stringify(body) : undefined,
     credentials: 'same-origin',
     cache,
+    signal: createTimeoutSignal(),
   });
 
   // 401 pada request ber-auth: tukar refresh token -> access token baru,
-  // lalu ulangi request sekali. Bila gagal, cookie dibersihkan & dialihkan.
+  // lalu ulangi request sekali (dengan extraHeaders/Idempotency-Key yang sama).
   if (res.status === 401 && options.withAuth && !isAuthRefresh) {
     const refreshed = await refreshAccessToken();
 
@@ -155,6 +177,7 @@ async function clientCoreFetchResponse<T>(
         body: body !== undefined ? JSON.stringify(body) : undefined,
         credentials: 'same-origin',
         cache,
+        signal: createTimeoutSignal(),
       });
     }
   }
@@ -203,22 +226,25 @@ export async function ClientGetResponse<T>(path: string): Promise<ApiSuccessResp
 export async function ClientPostResponse<T>(
   path: string,
   data?: unknown,
+  headers?: Record<string, string>,
 ): Promise<ApiSuccessResponse<T>> {
-  return clientCoreFetchResponse<T>(path, { method: 'POST', body: data });
+  return clientCoreFetchResponse<T>(path, { method: 'POST', body: data, headers });
 }
 
 export async function ClientPatchResponse<T>(
   path: string,
   data?: unknown,
+  headers?: Record<string, string>,
 ): Promise<ApiSuccessResponse<T>> {
-  return clientCoreFetchResponse<T>(path, { method: 'PATCH', body: data });
+  return clientCoreFetchResponse<T>(path, { method: 'PATCH', body: data, headers });
 }
 
 export async function ClientPutResponse<T>(
   path: string,
   data?: unknown,
+  headers?: Record<string, string>,
 ): Promise<ApiSuccessResponse<T>> {
-  return clientCoreFetchResponse<T>(path, { method: 'PUT', body: data });
+  return clientCoreFetchResponse<T>(path, { method: 'PUT', body: data, headers });
 }
 
 export async function ClientDelResponse<T>(path: string): Promise<ApiSuccessResponse<T>> {
@@ -364,12 +390,30 @@ export async function ClientDownloadResponse(path: string): Promise<Response> {
     headers.Authorization = `Bearer ${accessToken}`;
   }
 
-  const res = await fetch(endpoint, {
+  let res = await fetch(endpoint, {
     method: 'GET',
     headers,
     credentials: 'same-origin',
     cache: 'no-store',
+    signal: createTimeoutSignal(60_000),
   });
+
+  if (res.status === 401) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) {
+      const nextToken = getAccessToken();
+      res = await fetch(endpoint, {
+        method: 'GET',
+        headers: {
+          'x-internal-api-key': internalApiKey,
+          ...(nextToken ? { Authorization: `Bearer ${nextToken}` } : {}),
+        },
+        credentials: 'same-origin',
+        cache: 'no-store',
+        signal: createTimeoutSignal(60_000),
+      });
+    }
+  }
 
   if (!res.ok) {
     if (res.status === 401 && typeof window !== 'undefined') {

@@ -1,20 +1,23 @@
 'use client';
 
+import type { TResponse } from '@/api/types/response.types';
 import { VerifyEmailSection } from '@/components/page/auth/verify-email/VerifyEmailSection';
 import { useApi } from '@/hooks/useService/useApi';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type VerifyEmailStatus = 'verifying' | 'success' | 'error';
+
+const REDIRECT_DELAY_MS = 1500;
 
 export default function VerifyEmailContainer() {
   const api = useApi();
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  // Token dikirim lewat URL email: /auth/verify-email?token=... (lihat email.service).
+  // Token dikirim lewat URL email: /verify-email?token=... (lihat email.service).
   const token = searchParams?.get('token') || '';
-  const verifyEmail = api.auth.mutate.verifyEmail();
+  const { mutateAsync } = api.auth.mutate.verifyEmail();
 
   const [status, setStatus] = useState<VerifyEmailStatus>(token ? 'verifying' : 'error');
   const [message, setMessage] = useState(
@@ -22,44 +25,70 @@ export default function VerifyEmailContainer() {
       ? 'Memverifikasi email Anda, mohon tunggu sebentar...'
       : 'Token verifikasi tidak ditemukan.',
   );
-  const hasRunRef = useRef(false);
+  const [retryCount, setRetryCount] = useState(0);
 
-  const runVerify = useCallback(() => {
+  // Simpan promise in-flight per (token, attempt) agar aman dari React 19 StrictMode
+  // unmount/remount: hanya 1 request POST yang dikirim dan mount ke-2 tetap menerima
+  // hasil resolve/reject (berbeda dengan callback mutate(..., { onSuccess }) yang
+  // dibatalkan TanStack Query saat observer unsubscribe).
+  const inFlightRef = useRef<{
+    token: string;
+    attempt: number;
+    promise: Promise<TResponse<null>>;
+  } | null>(null);
+  const mutateAsyncRef = useRef(mutateAsync);
+  mutateAsyncRef.current = mutateAsync;
+
+  useEffect(() => {
     if (!token) {
       setStatus('error');
       setMessage('Token verifikasi tidak ditemukan. Gunakan tautan yang dikirim ke email Anda.');
       return;
     }
 
+    let active = true;
     setStatus('verifying');
     setMessage('Memverifikasi email Anda, mohon tunggu sebentar...');
 
-    verifyEmail.mutate(
-      { token },
-      {
-        onSuccess: (res) => {
-          setStatus('success');
-          setMessage(
-            res.message || 'Email berhasil diverifikasi. Silakan masuk menggunakan akun Anda.',
-          );
-        },
-        onError: (err) => {
-          setStatus('error');
-          setMessage(
-            err.message || 'Verifikasi gagal. Token mungkin tidak valid atau kedaluwarsa.',
-          );
-        },
-      },
-    );
-  }, [token, verifyEmail]);
+    let promise: Promise<TResponse<null>>;
+    if (inFlightRef.current?.token === token && inFlightRef.current.attempt === retryCount) {
+      promise = inFlightRef.current.promise;
+    } else {
+      promise = mutateAsyncRef.current({ token });
+      inFlightRef.current = { token, attempt: retryCount, promise };
+    }
 
-  // Auto-verifikasi sekali saat halaman terbuka dengan token valid
-  // (ref guard anti double-run StrictMode; tunggu token tersedia dulu).
+    promise
+      .then((res) => {
+        if (!active) return;
+        setStatus('success');
+        setMessage(
+          `${res.message || 'Email berhasil diverifikasi.'} Mengalihkan ke halaman masuk...`,
+        );
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        const errMessage =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Verifikasi gagal. Token mungkin tidak valid atau kedaluwarsa.';
+        setStatus('error');
+        setMessage(errMessage);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [token, retryCount]);
+
+  // Auto-redirect ke halaman /login setelah verifikasi berhasil.
   useEffect(() => {
-    if (!token || hasRunRef.current) return;
-    hasRunRef.current = true;
-    runVerify();
-  }, [token, runVerify]);
+    if (status !== 'success') return;
+    const timer = setTimeout(() => {
+      router.replace('/login');
+    }, REDIRECT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [status, router]);
 
   // Failsafe: spinner tidak boleh jalan selamanya — bila 30 detik belum selesai,
   // tampilkan error agar pengguna bisa coba lagi.
@@ -75,11 +104,11 @@ export default function VerifyEmailContainer() {
   }, [status]);
 
   const handleRetry = () => {
-    runVerify();
+    setRetryCount((c) => c + 1);
   };
 
   const handleGoToLogin = () => {
-    router.push('/login');
+    router.replace('/login');
   };
 
   return (

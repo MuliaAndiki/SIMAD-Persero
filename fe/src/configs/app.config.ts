@@ -144,18 +144,38 @@ export interface SidebarMenuItem {
   icon: LucideIcon;
   subMenu?: SidebarSubMenuItem[];
   /**
-   * Menu hanya boleh diakses jika intern memiliki magang aktif
+   * Menu hanya ditampilkan jika intern sudah memiliki catatan magang
    * (`internship` tidak null pada GET /dashboard/intern).
    */
   requiresInternship?: boolean;
+  /**
+   * Menu terkunci selama status magang masih PENDING (menunggu tanggal masuk).
+   * Otomatis terbuka begitu tanggal masuk tiba dan status menjadi ACTIVE.
+   */
+  requiresStartedInternship?: boolean;
+  /**
+   * Menu terkunci sampai intern melengkapi Profil Magang & minimal 1 Keterampilan.
+   */
+  requiresProfileComplete?: boolean;
+  /**
+   * Menampilkan badge progres prasyarat (0/2 atau 1/2) saat belum lengkap.
+   */
+  showOnboardingProgress?: boolean;
 }
 
 export const SIDEBAR_MENU: SidebarMenuItem[] = [
   { name: 'Beranda', url: '/intern/dashboard', icon: Home },
   {
+    name: 'Profil Magang',
+    url: '/intern/profile/intern',
+    icon: GraduationCap,
+    showOnboardingProgress: true,
+  },
+  {
     name: 'Pengajuan',
     url: '/intern/application',
     icon: FileText,
+    requiresProfileComplete: true,
   },
   {
     name: 'Orientasi',
@@ -168,12 +188,14 @@ export const SIDEBAR_MENU: SidebarMenuItem[] = [
     url: '/intern/attendance',
     icon: Clock,
     requiresInternship: true,
+    requiresStartedInternship: true,
   },
   {
     name: 'Riwayat',
     url: '/intern/history',
     icon: History,
     requiresInternship: true,
+    requiresStartedInternship: true,
   },
   {
     name: 'Sertifikat',

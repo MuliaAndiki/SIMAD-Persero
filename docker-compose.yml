@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: rootpassword
       POSTGRES_DB: simad_db
     ports:
-      - "5432:5432"
+      - "5434:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     networks:
@@ -21,6 +21,7 @@ services:
 
 volumes:
   pgdata:
+    name: simad_pgdata
 
 networks:
   simad-network:

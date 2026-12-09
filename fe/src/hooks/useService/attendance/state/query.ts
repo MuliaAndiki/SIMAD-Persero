@@ -10,33 +10,36 @@ import type {
 } from '@/types/api/attendance.types';
 import { useQuery } from '@tanstack/react-query';
 
-export function useAttendanceMy(query?: AttendanceQuery) {
+export function useAttendanceMy(query?: AttendanceQuery, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKey.attendance.my(query),
     queryFn: async () => {
       const res = await Api.Attendance.My(query);
       return res.data;
     },
+    enabled: options?.enabled,
   });
 }
 
-export function useAttendanceToday() {
+export function useAttendanceToday(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKey.attendance.today(),
     queryFn: async () => {
       const res = await Api.Attendance.Today();
       return res.data;
     },
+    enabled: options?.enabled,
   });
 }
 
-export function useAttendanceSummary(query?: AttendanceQuery) {
+export function useAttendanceSummary(query?: AttendanceQuery, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKey.attendance.summary(query),
     queryFn: async () => {
       const res = await Api.Attendance.Summary(query);
       return res.data;
     },
+    enabled: options?.enabled,
   });
 }
 

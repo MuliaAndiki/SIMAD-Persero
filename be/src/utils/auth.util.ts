@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { JwtPayload } from '@/types/auth.types';
 import jwt from 'jsonwebtoken';
 
@@ -100,16 +101,18 @@ export function signEmailToken(
   purpose: EmailTokenPurpose,
   extra: Record<string, unknown> = {},
 ): string {
-  return jwt.sign({ ...payload, purpose, ...extra }, getJwtSecret(), {
+  return jwt.sign({ ...payload, purpose, jti: randomUUID(), ...extra }, getJwtSecret(), {
     expiresIn: EMAIL_TOKEN_TTL,
   });
 }
 
 export function verifyJwtToken(
   token: string,
-): JwtPayload & { purpose?: EmailTokenPurpose; newEmail?: string } {
+): JwtPayload & { purpose?: EmailTokenPurpose; newEmail?: string; jti?: string; exp?: number } {
   return jwt.verify(token, getJwtSecret()) as JwtPayload & {
     purpose?: EmailTokenPurpose;
     newEmail?: string;
+    jti?: string;
+    exp?: number;
   };
 }
