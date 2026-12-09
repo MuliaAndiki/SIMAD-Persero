@@ -38,13 +38,14 @@ export function useInternshipDetail(
   });
 }
 
-export function useMyInternProfile() {
+export function useMyInternProfile(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKey.internship.profile(),
     queryFn: async () => {
       const res = await Api.Internship.MyProfile();
       return res.data;
     },
+    enabled: options?.enabled,
   });
 }
 

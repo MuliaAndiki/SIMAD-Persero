@@ -1,4 +1,5 @@
 import { Api } from '@/api/api-entry';
+import { createIdempotencyHeaders } from '@/api/client/client-http';
 import type { TResponse } from '@/api/types/response.types';
 import { CERTIFICATE_ENDPOINTS } from '@/configs/endpoints/certificate.endpoints';
 import type {
@@ -104,6 +105,7 @@ class CertificateService {
     const res = await client.PostResponse<CertificateResponse>(
       CERTIFICATE_ENDPOINTS.GENERATE,
       body,
+      createIdempotencyHeaders(),
     );
     return toServiceResponse(res, {
       message: 'Sertifikat berhasil di-generate',

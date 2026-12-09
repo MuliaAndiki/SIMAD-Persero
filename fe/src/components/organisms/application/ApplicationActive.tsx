@@ -1,9 +1,15 @@
-import { Button } from '@/components/atoms';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
-import type { ApplicationSectionService } from '@/components/page/application/ApplicationSection';
-import type { ApplicationResponse } from '@/types/api/application.types';
-import type { OfficeResponse } from '@/types/api/office.types';
-import { formatDate } from '@/utils/string.format';
+import { Button } from "@/components/atoms";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/atoms/card";
+import type { ApplicationSectionService } from "@/components/page/application/ApplicationSection";
+import type { ApplicationResponse } from "@/types/api/application.types";
+import type { OfficeResponse } from "@/types/api/office.types";
+import { formatDate } from "@/utils/string.format";
 import {
   Building2,
   CalendarCheck,
@@ -13,11 +19,11 @@ import {
   Send,
   Trash2,
   XCircle,
-} from 'lucide-react';
-import { useState } from 'react';
-import EditDraftForm from './ApplicationEditForm';
-import { ApplicationStatusBadge } from './ApplicationStatusBadge';
-import { DOCUMENT_LABELS, DocumentPreview } from './DocumentPreview';
+} from "lucide-react";
+import { useState } from "react";
+import EditDraftForm from "./ApplicationEditForm";
+import { ApplicationStatusBadge } from "./ApplicationStatusBadge";
+import { DOCUMENT_LABELS, DocumentPreview } from "./DocumentPreview";
 
 interface ApplicationStatusCardProps {
   app: ApplicationResponse;
@@ -34,8 +40,8 @@ const ApplicationStatusCard: React.FC<ApplicationStatusCardProps> = ({
   isSubmitting,
 }) => {
   const [isEditing, setIsEditing] = useState(false);
-  const isDraft = app.status === 'DRAFT';
-  const isTerminal = app.status === 'APPROVED' || app.status === 'REJECTED';
+  const isDraft = app.status === "DRAFT";
+  const isTerminal = app.status === "APPROVED" || app.status === "REJECTED";
   const documents = (app.documents ?? []).filter((d) => d.file?.url);
 
   // Jika sedang edit dan status adalah DRAFT, tampilkan form edit
@@ -59,86 +65,25 @@ const ApplicationStatusCard: React.FC<ApplicationStatusCardProps> = ({
           <CardTitle>Pengajuan Aktif</CardTitle>
           <CardDescription className="flex items-center gap-2">
             <FileText className="size-3.5" />
-            {app.applicationNumber ?? 'Belum ada nomor pengajuan'}
+            {app.applicationNumber ?? "Belum ada nomor pengajuan"}
           </CardDescription>
         </div>
         <ApplicationStatusBadge status={app.status} />
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="flex items-start gap-3 rounded-lg border bg-muted/40 p-4">
-            <CalendarCheck className="mt-0.5 size-4 shrink-0 text-primary" />
-            <div className="flex flex-col gap-0.5">
-              <span className="text-xs text-muted-foreground">Tanggal Mulai</span>
-              <span className="text-sm font-medium">{formatDate(app.requestedStartDate)}</span>
-            </div>
-          </div>
-          <div className="flex items-start gap-3 rounded-lg border bg-muted/40 p-4">
-            <CalendarClock className="mt-0.5 size-4 shrink-0 text-primary" />
-            <div className="flex flex-col gap-0.5">
-              <span className="text-xs text-muted-foreground">Tanggal Selesai</span>
-              <span className="text-sm font-medium">{formatDate(app.requestedEndDate)}</span>
-            </div>
-          </div>
-        </div>
-
-        {app.officeLocation && (
-          <div className="flex items-start gap-3 rounded-lg border bg-muted/40 p-4">
-            <Building2 className="mt-0.5 size-4 shrink-0 text-primary" />
-            <div className="flex flex-col gap-0.5">
-              <span className="text-xs text-muted-foreground">Lokasi Kantor Tujuan</span>
-              <span className="text-sm font-medium">{app.officeLocation.name ?? '-'}</span>
-            </div>
-          </div>
-        )}
-
-        {app.motivation && (
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-muted-foreground">Motivasi</span>
-            <p className="rounded-lg border bg-muted/30 p-3 text-sm">{app.motivation}</p>
-          </div>
-        )}
-
-        {documents.length > 0 ? (
-          <div className="flex flex-col gap-3">
-            <span className="text-xs font-medium text-muted-foreground">
-              Dokumen Pelamar ({documents.length})
-            </span>
-            {documents.map((doc) => (
-              <DocumentPreview
-                key={doc.id}
-                subtitle={DOCUMENT_LABELS[doc.type] ?? doc.type}
-                file={doc.file!}
-              />
-            ))}
-          </div>
-        ) : (
-          app.introductionLetterFile?.url && (
-            <DocumentPreview
-              subtitle="Surat Pengantar Universitas"
-              file={app.introductionLetterFile}
-            />
-          )
-        )}
-
-        {app.status === 'REJECTED' && app.rejectionReason && (
-          <div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
-            <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-            <div className="flex flex-col gap-0.5">
-              <span className="text-xs font-medium text-destructive">Alasan Penolakan</span>
-              <p className="text-sm text-destructive/90">{app.rejectionReason}</p>
-            </div>
-          </div>
-        )}
-
         <div className="flex flex-col gap-3 border-t pt-4 sm:flex-row">
           {isDraft && (
             <>
-              <Button onClick={() => service.onSubmitDraft(app.id)} disabled={isSubmitting}>
+              <Button
+                onClick={() => service.onSubmitDraft(app.id)}
+                disabled={isSubmitting}
+              >
                 <Send className="size-4" />
-                {isSubmitting ? 'Mengirim…' : 'Kirim Pengajuan'}
+                {isSubmitting ? "Mengirim…" : "Submit Pengajuan"}
               </Button>
-              <Button variant="outline" onClick={() => setIsEditing(true)} disabled={isSubmitting}>
+              <Button
+                variant="outline"
+                onClick={() => setIsEditing(true)}
+                disabled={isSubmitting}
+              >
                 <Edit className="size-4" />
                 Ubah Draf
               </Button>
@@ -170,6 +115,93 @@ const ApplicationStatusCard: React.FC<ApplicationStatusCardProps> = ({
             </Button>
           )}
         </div>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-6">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex items-start gap-3 rounded-lg border bg-muted/40 p-4">
+            <CalendarCheck className="mt-0.5 size-4 shrink-0 text-primary" />
+            <div className="flex flex-col gap-0.5">
+              <span className="text-xs text-muted-foreground">
+                Tanggal Mulai
+              </span>
+              <span className="text-sm font-medium">
+                {formatDate(app.requestedStartDate)}
+              </span>
+            </div>
+          </div>
+          <div className="flex items-start gap-3 rounded-lg border bg-muted/40 p-4">
+            <CalendarClock className="mt-0.5 size-4 shrink-0 text-primary" />
+            <div className="flex flex-col gap-0.5">
+              <span className="text-xs text-muted-foreground">
+                Tanggal Selesai
+              </span>
+              <span className="text-sm font-medium">
+                {formatDate(app.requestedEndDate)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {app.officeLocation && (
+          <div className="flex items-start gap-3 rounded-lg border bg-muted/40 p-4">
+            <Building2 className="mt-0.5 size-4 shrink-0 text-primary" />
+            <div className="flex flex-col gap-0.5">
+              <span className="text-xs text-muted-foreground">
+                Lokasi Kantor Tujuan
+              </span>
+              <span className="text-sm font-medium">
+                {app.officeLocation.name ?? "-"}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {app.motivation && (
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-muted-foreground">
+              Motivasi
+            </span>
+            <p className="rounded-lg border bg-muted/30 p-3 text-sm">
+              {app.motivation}
+            </p>
+          </div>
+        )}
+
+        {documents.length > 0 ? (
+          <div className="flex flex-col gap-3">
+            <span className="text-xs font-medium text-muted-foreground">
+              Dokumen Pelamar ({documents.length})
+            </span>
+            {documents.map((doc) => (
+              <DocumentPreview
+                key={doc.id}
+                subtitle={DOCUMENT_LABELS[doc.type] ?? doc.type}
+                file={doc.file!}
+              />
+            ))}
+          </div>
+        ) : (
+          app.introductionLetterFile?.url && (
+            <DocumentPreview
+              subtitle="Surat Pengantar Universitas"
+              file={app.introductionLetterFile}
+            />
+          )
+        )}
+
+        {app.status === "REJECTED" && app.rejectionReason && (
+          <div className="flex items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+            <XCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+            <div className="flex flex-col gap-0.5">
+              <span className="text-xs font-medium text-destructive">
+                Alasan Penolakan
+              </span>
+              <p className="text-sm text-destructive/90">
+                {app.rejectionReason}
+              </p>
+            </div>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

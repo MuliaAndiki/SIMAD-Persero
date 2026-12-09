@@ -1,5 +1,7 @@
 'use client';
 
+import { DEFAULT_ATTENDANCE_HOURS } from '@/constants/attendance.constants';
+
 import { Badge } from '@/components/atoms/badge';
 import { DataTableCard } from '@/components/organisms/table/DataTableCard';
 import { RowActionsMenu } from '@/components/organisms/table/RowActionsMenu';
@@ -73,12 +75,12 @@ export function OfficeTable({ offices, isDeleting, onDelete }: OfficeTableProps)
                 <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
                   <Clock className="size-3.5 text-primary" />
                   <span>
-                    Batas: <strong>{setting?.lateAfter ?? '08:00'} WIB</strong>
+                    Batas: <strong>{setting?.lateAfter ?? DEFAULT_ATTENDANCE_HOURS.lateAfter} WIB</strong>
                   </span>
                 </div>
                 <span className="text-[11px] text-muted-foreground">
-                  Masuk {setting?.checkInStart ?? '06:00'}–{setting?.checkInEnd ?? '10:00'} • Pulang{' '}
-                  {setting?.checkOutStart ?? '16:00'}–{setting?.checkOutEnd ?? '20:00'}
+                  Masuk {setting?.checkInStart ?? DEFAULT_ATTENDANCE_HOURS.checkInStart}–{setting?.checkInEnd ?? DEFAULT_ATTENDANCE_HOURS.checkInEnd} • Pulang{' '}
+                  {setting?.checkOutStart ?? DEFAULT_ATTENDANCE_HOURS.checkOutStart}–{setting?.checkOutEnd ?? DEFAULT_ATTENDANCE_HOURS.checkOutEnd}
                 </span>
               </div>
             </td>

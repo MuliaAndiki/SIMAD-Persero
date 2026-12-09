@@ -18,15 +18,20 @@ export type ReceptionistResponse = Pick<
   | 'officeId'
   | 'departmentId'
 > & {
+  emailVerified: boolean;
   department?: Pick<IDepartment, 'id' | 'name' | 'code'> | null;
   officeLocation?: { id: string; name: string } | null;
 };
 
 export type CreateReceptionistBody = Pick<IUser, 'fullName' | 'email' | 'officeId'> & {
-  password?: string;
+  password: string;
   departmentId?: string | null;
+  bypassEmailVerification?: boolean;
 };
 
-export type UpdateReceptionistBody = Partial<CreateReceptionistBody> & {
+export type UpdateReceptionistBody = Partial<
+  Omit<CreateReceptionistBody, 'bypassEmailVerification'>
+> & {
   isActive?: boolean;
+  emailVerified?: boolean;
 };

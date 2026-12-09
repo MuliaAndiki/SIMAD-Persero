@@ -1,16 +1,11 @@
+import {
+  DEFAULT_ATTENDANCE_HOURS,
+  parseTimeStringToDate as parseTimeString,
+} from '@/constants/attendance.constants';
 import { AppError } from '@/http/error';
 import type { CreateOfficeBody, OfficeQuery, UpdateOfficeBody } from '@/types/office.types';
 import prisma from '../../prisma/client';
-
-function parseTimeString(timeStr?: string | null): Date | null {
-  if (!timeStr) return null;
-  const parts = timeStr.trim().split(':');
-  if (parts.length < 2) return null;
-  const h = String(parseInt(parts[0], 10)).padStart(2, '0');
-  const m = String(parseInt(parts[1], 10)).padStart(2, '0');
-  const s = parts[2] ? String(parseInt(parts[2], 10)).padStart(2, '0') : '00';
-  return new Date(`1970-01-01T${h}:${m}:${s}.000Z`);
-}
+import attendanceService from './attendance.service';
 
 function formatTimeString(date?: Date | null): string | null {
   if (!date) return null;
@@ -72,7 +67,7 @@ class OfficeService {
       where.departments = { some: { id: query.departmentId } };
     }
 
-    const [items, total] = await prisma.$transaction([
+    const [items, total] = await Promise.all([
       prisma.officeLocation.findMany({
         where,
         orderBy: { createdAt: 'desc' },
@@ -153,10 +148,8 @@ class OfficeService {
       throw new AppError(400, 'Office name is required');
     }
 
-    const departmentIds = input.departmentIds ?? [];
-    for (const departmentId of departmentIds) {
-      await this.ensureDepartmentExists(departmentId);
-    }
+    const departmentIds = Array.from(new Set(input.departmentIds ?? []));
+    await this.ensureDepartmentsExist(departmentIds);
 
     const office = await prisma.officeLocation.create({
       data: {
@@ -170,11 +163,21 @@ class OfficeService {
         },
         attendanceSettings: {
           create: {
-            checkInStart: parseTimeString(input.attendanceSetting?.checkInStart ?? '06:00'),
-            checkInEnd: parseTimeString(input.attendanceSetting?.checkInEnd ?? '10:00'),
-            checkOutStart: parseTimeString(input.attendanceSetting?.checkOutStart ?? '16:00'),
-            checkOutEnd: parseTimeString(input.attendanceSetting?.checkOutEnd ?? '20:00'),
-            lateAfter: parseTimeString(input.attendanceSetting?.lateAfter ?? '08:00'),
+            checkInStart: parseTimeString(
+              input.attendanceSetting?.checkInStart ?? DEFAULT_ATTENDANCE_HOURS.checkInStart,
+            ),
+            checkInEnd: parseTimeString(
+              input.attendanceSetting?.checkInEnd ?? DEFAULT_ATTENDANCE_HOURS.checkInEnd,
+            ),
+            checkOutStart: parseTimeString(
+              input.attendanceSetting?.checkOutStart ?? DEFAULT_ATTENDANCE_HOURS.checkOutStart,
+            ),
+            checkOutEnd: parseTimeString(
+              input.attendanceSetting?.checkOutEnd ?? DEFAULT_ATTENDANCE_HOURS.checkOutEnd,
+            ),
+            lateAfter: parseTimeString(
+              input.attendanceSetting?.lateAfter ?? DEFAULT_ATTENDANCE_HOURS.lateAfter,
+            ),
             allowWeekend: Boolean(input.attendanceSetting?.allowWeekend),
           },
         },
@@ -185,6 +188,7 @@ class OfficeService {
       },
     });
 
+    attendanceService.invalidateOfficeCache();
     return this.serialize(office);
   }
 
@@ -195,11 +199,10 @@ class OfficeService {
       throw new AppError(404, 'Office location not found');
     }
 
-    const departmentIds = input.departmentIds;
+    const departmentIds =
+      input.departmentIds !== undefined ? Array.from(new Set(input.departmentIds)) : undefined;
     if (departmentIds !== undefined) {
-      for (const departmentId of departmentIds) {
-        await this.ensureDepartmentExists(departmentId);
-      }
+      await this.ensureDepartmentsExist(departmentIds);
     }
 
     const data: Record<string, unknown> = {};
@@ -254,11 +257,21 @@ class OfficeService {
         await prisma.attendanceSetting.create({
           data: {
             officeLocationId: id,
-            checkInStart: parseTimeString(input.attendanceSetting.checkInStart ?? '06:00'),
-            checkInEnd: parseTimeString(input.attendanceSetting.checkInEnd ?? '10:00'),
-            checkOutStart: parseTimeString(input.attendanceSetting.checkOutStart ?? '16:00'),
-            checkOutEnd: parseTimeString(input.attendanceSetting.checkOutEnd ?? '20:00'),
-            lateAfter: parseTimeString(input.attendanceSetting.lateAfter ?? '08:00'),
+            checkInStart: parseTimeString(
+              input.attendanceSetting.checkInStart ?? DEFAULT_ATTENDANCE_HOURS.checkInStart,
+            ),
+            checkInEnd: parseTimeString(
+              input.attendanceSetting.checkInEnd ?? DEFAULT_ATTENDANCE_HOURS.checkInEnd,
+            ),
+            checkOutStart: parseTimeString(
+              input.attendanceSetting.checkOutStart ?? DEFAULT_ATTENDANCE_HOURS.checkOutStart,
+            ),
+            checkOutEnd: parseTimeString(
+              input.attendanceSetting.checkOutEnd ?? DEFAULT_ATTENDANCE_HOURS.checkOutEnd,
+            ),
+            lateAfter: parseTimeString(
+              input.attendanceSetting.lateAfter ?? DEFAULT_ATTENDANCE_HOURS.lateAfter,
+            ),
             allowWeekend: Boolean(input.attendanceSetting.allowWeekend),
           },
         });
@@ -274,6 +287,7 @@ class OfficeService {
       },
     });
 
+    attendanceService.invalidateOfficeCache();
     return this.serialize(updated);
   }
 
@@ -290,6 +304,7 @@ class OfficeService {
         await tx.attendanceSetting.deleteMany({ where: { officeLocationId: id } });
         await tx.officeLocation.delete({ where: { id } });
       });
+      attendanceService.invalidateOfficeCache();
     } catch (error: any) {
       if (error.code === 'P2003') {
         throw new AppError(
@@ -301,14 +316,20 @@ class OfficeService {
     }
   }
 
-  private async ensureDepartmentExists(departmentId: string) {
-    const department = await prisma.department.findUnique({
-      where: { id: departmentId },
+  /** Validasi batch seluruh departmentId dalam 1 query (menghilangkan N+1 loop). */
+  private async ensureDepartmentsExist(departmentIds: string[]) {
+    if (departmentIds.length === 0) return;
+
+    const departments = await prisma.department.findMany({
+      where: { id: { in: departmentIds } },
+      select: { id: true, isActive: true },
     });
-    if (!department) {
+
+    if (departments.length !== departmentIds.length) {
       throw new AppError(404, 'Department not found');
     }
-    if (!department.isActive) {
+
+    if (departments.some((d) => !d.isActive)) {
       throw new AppError(409, 'Department is inactive');
     }
   }

@@ -3,7 +3,27 @@
  * Haversine formula calculation & WIB (UTC+7) time validation for Check-In and Check-Out.
  */
 
+import { DEFAULT_ATTENDANCE_HOURS } from '@/constants/attendance.constants';
+
 const EARTH_RADIUS_METERS = 6_371_000;
+
+function splitHhmm(hhmm: string): [number, number] {
+  const [h, m] = hhmm.split(':').map(Number);
+  return [h, m];
+}
+
+const [DEFAULT_CHECK_IN_START_H, DEFAULT_CHECK_IN_START_M] = splitHhmm(
+  DEFAULT_ATTENDANCE_HOURS.checkInStart,
+);
+const [DEFAULT_CHECK_IN_END_H, DEFAULT_CHECK_IN_END_M] = splitHhmm(
+  DEFAULT_ATTENDANCE_HOURS.checkInEnd,
+);
+const [DEFAULT_CHECK_OUT_START_H, DEFAULT_CHECK_OUT_START_M] = splitHhmm(
+  DEFAULT_ATTENDANCE_HOURS.checkOutStart,
+);
+const [DEFAULT_CHECK_OUT_END_H, DEFAULT_CHECK_OUT_END_M] = splitHhmm(
+  DEFAULT_ATTENDANCE_HOURS.checkOutEnd,
+);
 
 function toRadians(degrees: number): number {
   return (degrees * Math.PI) / 180;
@@ -71,7 +91,18 @@ function parseTimeMinutes(
   fallbackMinutes = 0,
 ): { minutes: number; label: string } {
   if (timeStr) {
-    const d = new Date(timeStr);
+    const trimmed = timeStr.trim();
+    const hhmm = /^([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/.exec(trimmed);
+    if (hhmm) {
+      const h = Number(hhmm[1]);
+      const m = Number(hhmm[2]);
+      return {
+        minutes: h * 60 + m,
+        label: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} WIB`,
+      };
+    }
+
+    const d = new Date(trimmed);
     if (!Number.isNaN(d.getTime())) {
       const h = d.getUTCHours();
       const m = d.getUTCMinutes();
@@ -95,9 +126,8 @@ export interface TimeWindowValidationResult {
 }
 
 /**
- * Memvalidasi batasan jam absensi:
- * - Check-in: 08:00 s/d 10:00 WIB
- * - Check-out: 17:00 (5 sore) s/d 20:00 (8 malam) WIB
+ * Memvalidasi batasan jam absensi menggunakan setting kantor dengan fallback
+ * terpusat dari DEFAULT_ATTENDANCE_HOURS (06:00–10:00 & 16:00–20:00 WIB).
  */
 export function validateAttendanceTime(
   type: 'CHECK_IN' | 'CHECK_OUT',
@@ -112,8 +142,16 @@ export function validateAttendanceTime(
   const current = getWibTime(now);
 
   if (type === 'CHECK_IN') {
-    const start = parseTimeMinutes(setting?.checkInStart, 8, 0);
-    const end = parseTimeMinutes(setting?.checkInEnd, 10, 0);
+    const start = parseTimeMinutes(
+      setting?.checkInStart,
+      DEFAULT_CHECK_IN_START_H,
+      DEFAULT_CHECK_IN_START_M,
+    );
+    const end = parseTimeMinutes(
+      setting?.checkInEnd,
+      DEFAULT_CHECK_IN_END_H,
+      DEFAULT_CHECK_IN_END_M,
+    );
     const windowLabel = `${start.label.replace(' WIB', '')} - ${end.label}`;
 
     if (current.totalMinutes < start.minutes) {
@@ -142,9 +180,17 @@ export function validateAttendanceTime(
     };
   }
 
-  // CHECK_OUT: 17:00 - 20:00 WIB
-  const start = parseTimeMinutes(setting?.checkOutStart, 17, 0);
-  const end = parseTimeMinutes(setting?.checkOutEnd, 20, 0);
+  // CHECK_OUT fallback dari DEFAULT_ATTENDANCE_HOURS
+  const start = parseTimeMinutes(
+    setting?.checkOutStart,
+    DEFAULT_CHECK_OUT_START_H,
+    DEFAULT_CHECK_OUT_START_M,
+  );
+  const end = parseTimeMinutes(
+    setting?.checkOutEnd,
+    DEFAULT_CHECK_OUT_END_H,
+    DEFAULT_CHECK_OUT_END_M,
+  );
   const windowLabel = `${start.label.replace(' WIB', '')} - ${end.label}`;
 
   if (current.totalMinutes < start.minutes) {

@@ -1,4 +1,5 @@
 import { Api } from '@/api/api-entry';
+import { createIdempotencyHeaders } from '@/api/client/client-http';
 import type { TResponse } from '@/api/types/response.types';
 import { INTERNSHIP_ENDPOINTS } from '@/configs/endpoints/internship.endpoints';
 import type {
@@ -87,6 +88,7 @@ class InternshipService {
     const res = await client.PatchResponse<InternshipResponse>(
       INTERNSHIP_ENDPOINTS.FINISH(params.id),
       {},
+      createIdempotencyHeaders(),
     );
     return toServiceResponse(res, { message: 'Magang berhasil diselesaikan' });
   }

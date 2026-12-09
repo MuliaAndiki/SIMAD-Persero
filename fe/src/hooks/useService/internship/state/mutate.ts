@@ -120,25 +120,22 @@ export function useArchiveInternship() {
 export function useCreateInternProfile() {
   return useAppMutation<CreateInternProfileResponse, PickMergeInternship>({
     mutationFn: (payload) => Api.Internship.CreateProfile(payload),
-    invalidateKeys: [queryKey.internshipRoot()],
-    showSuccessToast: false,
-    onSuccess: (res, _, __, ns) => {
-      ns.alert.toast({
-        title: res.title,
-        message: res.message,
-        icon: 'success',
-        onVoid: () => {
-          ns.router.replace('/intern/profile');
-        },
-      });
-    },
+    invalidateKeys: [
+      queryKey.internshipRoot(),
+      queryKey.internship.profile(),
+      queryKey.applicationRoot(),
+    ],
   });
 }
 
 export function useAddSkillToIntern() {
   return useAppMutation<AddSkillResponse, AddSkillBody>({
     mutationFn: (body) => Api.Internship.AddSkill(body),
-    invalidateKeys: [queryKey.internshipRoot(), queryKey.internship.profile()],
+    invalidateKeys: [
+      queryKey.internshipRoot(),
+      queryKey.internship.profile(),
+      queryKey.applicationRoot(),
+    ],
   });
 }
 
@@ -166,6 +163,10 @@ export function useDeleteSkill() {
 export function useRemoveSkillFromIntern() {
   return useAppMutation<RemoveSkillResponse, RemoveSkillParams>({
     mutationFn: (params) => Api.Internship.RemoveSkill(params),
-    invalidateKeys: [queryKey.internshipRoot(), queryKey.internship.profile()],
+    invalidateKeys: [
+      queryKey.internshipRoot(),
+      queryKey.internship.profile(),
+      queryKey.applicationRoot(),
+    ],
   });
 }

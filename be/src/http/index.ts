@@ -1,23 +1,20 @@
 import type { AppContext } from '@/contex';
+import { getRequestMeta } from '../utils/lifecycle';
 import { getLogger } from '../utils/logger';
 import { AppError } from './error';
 import type { ErrorCode } from './error-codes';
-
-type RequestTimingStore = {
-  startedAt?: number;
-};
 
 function isGetRequest(c: AppContext) {
   return c.request.method.toUpperCase() === 'GET';
 }
 
 function formatProcessTime(c: AppContext) {
-  const store = c.store as RequestTimingStore | undefined;
-  if (!store?.startedAt) {
+  const meta = getRequestMeta(c.request);
+  if (!meta?.startedAt) {
     return '0ms';
   }
 
-  const durationMs = Math.max(0, Math.round(performance.now() - store.startedAt));
+  const durationMs = Math.max(0, Math.round(performance.now() - meta.startedAt));
 
   return `${durationMs}ms`;
 }

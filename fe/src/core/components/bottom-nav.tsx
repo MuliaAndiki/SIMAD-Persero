@@ -9,9 +9,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/atoms/dropdown-menu';
 import { ROLE_SIDEBAR_MENU, SIDEBAR_MENU, isItemActive, isMenuActive } from '@/configs/app.config';
+import { useAppNameSpace } from '@/hooks/useAppNameSpace';
 import { useInternAccess } from '@/hooks/useInternAccess';
 import { useApi } from '@/hooks/useService/useApi';
 import { cn } from '@/utils/classname';
+import { formatDate } from '@/utils/string.format';
+import { Lock } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
@@ -25,7 +28,18 @@ import { usePathname } from 'next/navigation';
 export function BottomNav() {
   const pathname = usePathname();
   const api = useApi();
-  const { hasActiveInternship } = useInternAccess();
+  const ns = useAppNameSpace();
+  const {
+    isIntern,
+    hasActiveInternship,
+    isInternshipPending,
+    internshipStartDate,
+    hasInternProfile,
+    canApply,
+    completedPrerequisites,
+    isChecking,
+    isProfileChecking,
+  } = useInternAccess();
 
   const role = api.auth.query.me().data?.role?.toUpperCase();
   const roleMenus =
@@ -100,6 +114,85 @@ export function BottomNav() {
             );
           }
 
+          const isProfileLocked = Boolean(
+            item.requiresProfileComplete &&
+              isIntern &&
+              !isProfileChecking &&
+              !canApply &&
+              !hasActiveInternship,
+          );
+          const isPendingStartLocked = Boolean(
+            item.requiresStartedInternship && isIntern && !isChecking && isInternshipPending,
+          );
+          const showProgressBadge = Boolean(
+            item.showOnboardingProgress &&
+              isIntern &&
+              !isProfileChecking &&
+              !canApply &&
+              !hasActiveInternship,
+          );
+
+          if (isProfileLocked) {
+            const lockHint = !hasInternProfile
+              ? 'Lengkapi Profil Magang dan minimal 1 Keterampilan terlebih dahulu.'
+              : 'Tambahkan minimal 1 Keterampilan di Profil Magang terlebih dahulu.';
+            const targetUrl = hasInternProfile
+              ? '/intern/profile/intern#skills'
+              : '/intern/profile/intern';
+
+            return (
+              <li key={item.name} className="flex-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    ns.alert.toast({
+                      title: 'Pengajuan Terkunci',
+                      message: lockHint,
+                      icon: 'warning',
+                    });
+                    ns.router.push(targetUrl);
+                  }}
+                  className="flex w-full cursor-pointer flex-col items-center gap-1 py-2.5 text-[10px] font-medium text-muted-foreground/60 transition-colors hover:text-muted-foreground"
+                >
+                  <span className="relative">
+                    <Icon className="size-5" strokeWidth={1.8} />
+                    <Lock className="absolute -right-1.5 -top-1 size-3 text-amber-500" />
+                  </span>
+                  <span className="truncate max-w-[56px] text-center">{item.name}</span>
+                </button>
+              </li>
+            );
+          }
+
+          if (isPendingStartLocked) {
+            const startLabel = internshipStartDate ? formatDate(internshipStartDate) : null;
+            const pendingHint = startLabel
+              ? `Status magang Anda masih PENDING. Anda akan otomatis bisa mengakses ${item.name.toLowerCase()} mulai tanggal masuk ${startLabel}.`
+              : `Status magang Anda masih PENDING. Anda akan otomatis bisa mengakses ${item.name.toLowerCase()} pada tanggal masuk yang telah ditentukan.`;
+
+            return (
+              <li key={item.name} className="flex-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    ns.alert.toast({
+                      title: `${item.name} Belum Dibuka`,
+                      message: pendingHint,
+                      icon: 'info',
+                    });
+                  }}
+                  className="flex w-full cursor-pointer flex-col items-center gap-1 py-2.5 text-[10px] font-medium text-muted-foreground/60 transition-colors hover:text-muted-foreground"
+                >
+                  <span className="relative">
+                    <Icon className="size-5" strokeWidth={1.8} />
+                    <Lock className="absolute -right-1.5 -top-1 size-3 text-amber-500" />
+                  </span>
+                  <span className="truncate max-w-[56px] text-center">{item.name}</span>
+                </button>
+              </li>
+            );
+          }
+
           return (
             <li key={item.name} className="flex-1">
               <Link
@@ -110,7 +203,14 @@ export function BottomNav() {
                   isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                <Icon className="size-5" strokeWidth={isActive ? 2.2 : 1.8} />
+                <span className="relative">
+                  <Icon className="size-5" strokeWidth={isActive ? 2.2 : 1.8} />
+                  {showProgressBadge && (
+                    <span className="absolute -right-2.5 -top-1.5 rounded-full bg-amber-500 px-1 text-[9px] font-bold leading-tight text-white">
+                      {completedPrerequisites}/2
+                    </span>
+                  )}
+                </span>
                 <span className="truncate max-w-[56px] text-center">{item.name}</span>
               </Link>
             </li>

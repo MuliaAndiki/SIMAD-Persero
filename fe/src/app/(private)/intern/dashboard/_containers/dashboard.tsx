@@ -1,6 +1,7 @@
 'use client';
 
 import { InternDashboardSection } from '@/components/page/dashboard/DashboardSection';
+import { useInternAccess } from '@/hooks/useInternAccess';
 import { useApi } from '@/hooks/useService/useApi';
 
 /**
@@ -15,6 +16,7 @@ export default function InternDashboardContainer() {
 
   const me = api.auth.query.me();
   const intern = api.dashboard.query.intern();
+  const { hasInternProfile, hasSkills, skillsCount, canApply } = useInternAccess();
 
   return (
     <InternDashboardSection
@@ -24,6 +26,12 @@ export default function InternDashboardContainer() {
         isError: intern.isError,
         errorMessage: intern.error?.message,
         userName: me.data?.fullName,
+        prerequisites: {
+          hasInternProfile,
+          hasSkills,
+          skillsCount,
+          canApply,
+        },
       }}
       service={{}}
     />

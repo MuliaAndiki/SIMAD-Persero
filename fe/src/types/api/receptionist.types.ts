@@ -19,6 +19,7 @@ export interface ReceptionistResponse
     | 'officeId'
     | 'departmentId'
   > {
+  emailVerified?: boolean;
   department?: { id: string; name: string; code?: string } | null;
   officeLocation?: { id: string; name: string } | null;
 }
@@ -29,10 +30,14 @@ export interface CreateReceptionistBody {
   officeId: string;
   departmentId?: string;
   password?: string;
+  bypassEmailVerification?: boolean;
 }
 
-export type UpdateReceptionistBody = Partial<CreateReceptionistBody> & {
+export type UpdateReceptionistBody = Partial<
+  Omit<CreateReceptionistBody, 'bypassEmailVerification'>
+> & {
   isActive?: boolean;
+  emailVerified?: boolean;
 };
 
 export interface ReceptionistParams {

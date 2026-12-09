@@ -1,4 +1,5 @@
 import { Api } from '@/api/api-entry';
+import { createIdempotencyHeaders } from '@/api/client/client-http';
 import type { TResponse } from '@/api/types/response.types';
 import { APPLICATION_ENDPOINTS } from '@/configs/endpoints/application.endpoints';
 import type {
@@ -151,6 +152,7 @@ class ApplicationService {
     const res = await client.PatchResponse<ApproveApplicationResponse>(
       APPLICATION_ENDPOINTS.APPROVE(params.id),
       body,
+      createIdempotencyHeaders(),
     );
     return toServiceResponse(res, { message: 'Lamaran berhasil disetujui' });
   }
@@ -166,6 +168,7 @@ class ApplicationService {
     const res = await client.PatchResponse<ApplicationResponse>(
       APPLICATION_ENDPOINTS.REJECT(params.id),
       body,
+      createIdempotencyHeaders(),
     );
     return toServiceResponse(res, { message: 'Lamaran berhasil ditolak' });
   }

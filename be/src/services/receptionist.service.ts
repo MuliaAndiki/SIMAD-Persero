@@ -1,11 +1,15 @@
 import { AppError } from '@/http/error';
+import { invalidateAuthUserCache } from '@/middlewares/auth';
 import type {
   CreateReceptionistBody,
   ReceptionistQuery,
   ReceptionistResponse,
   UpdateReceptionistBody,
 } from '@/types/receptionist.types';
+import authService from '@/services/auth.service';
 import { createAuditLog } from '@/utils/audit.util';
+import { validatePasswordPolicy } from '@/utils/auth.util';
+import { getLogger } from '@/utils/logger';
 import * as bcryptjs from 'bcryptjs';
 import prisma from '../../prisma/client';
 
@@ -23,6 +27,7 @@ class ReceptionistService {
       fullName: user.fullName,
       email: user.email,
       isActive: user.isActive,
+      emailVerified: Boolean(user.emailVerified),
       avatarFileId: user.avatarFileId ?? null,
       createdAt: user.createdAt ?? null,
       officeId: user.officeId ?? null,
@@ -75,7 +80,7 @@ class ReceptionistService {
       ];
     }
 
-    const [total, users] = await prisma.$transaction([
+    const [total, users] = await Promise.all([
       prisma.user.count({ where }),
       prisma.user.findMany({
         where,
@@ -103,12 +108,19 @@ class ReceptionistService {
   }
 
   public async createAccount(actionUserId: string, input: CreateReceptionistBody) {
-    // Hash password di luar transaksi (OPT-021)
-    const hashedPassword = await bcryptjs.hash(input.password || '123456', 10);
+    const normalizedEmail = input.email.toLowerCase().trim();
+    const policyError = validatePasswordPolicy(input.password);
+    if (policyError) {
+      throw new AppError(400, policyError);
+    }
 
-    return prisma.$transaction(async (tx) => {
+    const bypass = Boolean(input.bypassEmailVerification);
+    // Hash password di luar transaksi (OPT-021)
+    const hashedPassword = await bcryptjs.hash(input.password, 10);
+
+    const created = await prisma.$transaction(async (tx) => {
       const existingUser = await tx.user.findFirst({
-        where: { email: input.email },
+        where: { email: normalizedEmail },
       });
       if (existingUser) {
         throw new AppError(400, 'Email sudah terdaftar');
@@ -121,10 +133,12 @@ class ReceptionistService {
 
       const user = await tx.user.create({
         data: {
-          fullName: input.fullName,
-          email: input.email,
+          fullName: input.fullName.trim(),
+          email: normalizedEmail,
           password: hashedPassword,
           isActive: true,
+          emailVerified: bypass,
+          emailVerifiedAt: bypass ? new Date() : null,
           departmentId: input.departmentId ?? null,
           officeId: input.officeId,
           userRoles: {
@@ -143,11 +157,25 @@ class ReceptionistService {
           email: user.email,
           fullName: user.fullName,
           officeId: user.officeId,
+          bypassEmailVerification: bypass,
         },
       });
 
       return this.serializeReceptionist(user);
     });
+
+    if (!bypass) {
+      try {
+        await authService.sendVerifyEmail(created.email);
+      } catch (err) {
+        getLogger().warn(
+          { err, userId: created.id, email: created.email },
+          '[ReceptionistService] Gagal mengirim email verifikasi akun resepsionis baru',
+        );
+      }
+    }
+
+    return created;
   }
 
   public async updateAccount(
@@ -156,13 +184,22 @@ class ReceptionistService {
     input: UpdateReceptionistBody,
   ) {
     const user = await this.findReceptionistUser(receptionistId);
+
+    if (input.password) {
+      const policyError = validatePasswordPolicy(input.password);
+      if (policyError) {
+        throw new AppError(400, policyError);
+      }
+    }
+
+    const normalizedEmail = input.email !== undefined ? input.email.toLowerCase().trim() : undefined;
     // Hash password di luar transaksi (OPT-021)
     const hashedPassword = input.password ? await bcryptjs.hash(input.password, 10) : undefined;
 
-    return prisma.$transaction(async (tx) => {
-      if (input.email && input.email !== user.email) {
+    const result = await prisma.$transaction(async (tx) => {
+      if (normalizedEmail && normalizedEmail !== user.email) {
         const existingUser = await tx.user.findFirst({
-          where: { email: input.email },
+          where: { email: normalizedEmail },
         });
         if (existingUser) {
           throw new AppError(400, 'Email sudah terdaftar');
@@ -170,11 +207,17 @@ class ReceptionistService {
       }
 
       const updateData: any = {};
-      if (input.fullName !== undefined) updateData.fullName = input.fullName;
-      if (input.email !== undefined) updateData.email = input.email;
+      if (input.fullName !== undefined) updateData.fullName = input.fullName.trim();
+      if (normalizedEmail !== undefined) updateData.email = normalizedEmail;
       if (input.isActive !== undefined) updateData.isActive = input.isActive;
       if (input.departmentId !== undefined) updateData.departmentId = input.departmentId;
       if (input.officeId !== undefined) updateData.officeId = input.officeId;
+      if (input.emailVerified !== undefined) {
+        updateData.emailVerified = input.emailVerified;
+        updateData.emailVerifiedAt = input.emailVerified
+          ? (user.emailVerifiedAt ?? new Date())
+          : null;
+      }
       if (hashedPassword) {
         updateData.password = hashedPassword;
       }
@@ -197,11 +240,15 @@ class ReceptionistService {
           email: user.email,
           fullName: user.fullName,
           officeId: user.officeId,
+          emailVerified: user.emailVerified,
         },
       });
 
       return this.serializeReceptionist(updatedUser);
     });
+
+    invalidateAuthUserCache(user.id);
+    return result;
   }
 
   public async deleteAccount(actionUserId: string, receptionistId: string) {
@@ -219,6 +266,7 @@ class ReceptionistService {
         tableName: 'users',
         recordId: deletedUser.id,
       });
+      invalidateAuthUserCache(deletedUser.id);
       return true;
     });
   }

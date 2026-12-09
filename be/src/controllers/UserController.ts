@@ -1,6 +1,5 @@
 import type { AppContext } from "@/contex";
 import { HttpResponse, handleAppError } from "@/http";
-import userService from "@/services/user.service";
 import UserService from "@/services/user.service";
 import type { JwtPayload } from "@/types/auth.types";
 import type { ChangePasswordBody, UpdateProfileBody } from "@/types/user.types";
@@ -123,7 +122,7 @@ class UserController {
         return HttpResponse(c).unauthorized();
       }
 
-      const queryService = await userService.deleteAccount(user.id);
+      const queryService = await UserService.deleteAccount(user.id);
 
       if (!queryService) {
         return HttpResponse(c).badGateway();

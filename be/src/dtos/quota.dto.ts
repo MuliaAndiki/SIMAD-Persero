@@ -38,4 +38,5 @@ export const QuotaAvailabilityQueryDto = t.Object({
   departmentId: t.Optional(t.String()),
   startDate: t.Optional(t.String()),
   endDate: t.Optional(t.String()),
+  includeOccupants: t.Optional(t.Union([t.Boolean(), t.String()])),
 });

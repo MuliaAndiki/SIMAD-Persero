@@ -1,4 +1,5 @@
 import { AppError } from '@/http/error';
+import { invalidateAuthUserCache } from '@/middlewares/auth';
 import { InternshipStatus } from '@/types/internship.types';
 import type {
   AssignInternBody,
@@ -9,7 +10,10 @@ import type {
   SupervisorResponse,
   UpdateSupervisorBody,
 } from '@/types/supervisor.types';
+import authService from '@/services/auth.service';
 import { createAuditLog } from '@/utils/audit.util';
+import { validatePasswordPolicy } from '@/utils/auth.util';
+import { getLogger } from '@/utils/logger';
 import * as bcryptjs from 'bcryptjs';
 import prisma from '../../prisma/client';
 
@@ -74,6 +78,7 @@ class SupervisorService {
       fullName: user.fullName,
       email: user.email,
       isActive: user.isActive,
+      emailVerified: Boolean(user.emailVerified),
       avatarFileId: user.avatarFileId ?? null,
       createdAt: user.createdAt ?? null,
       activeAssignmentsCount,
@@ -126,7 +131,7 @@ class SupervisorService {
       ];
     }
 
-    const [total, users] = await prisma.$transaction([
+    const [total, users] = await Promise.all([
       prisma.user.count({ where }),
       prisma.user.findMany({
         where,
@@ -138,6 +143,7 @@ class SupervisorService {
           fullName: true,
           email: true,
           isActive: true,
+          emailVerified: true,
           avatarFileId: true,
           createdAt: true,
           departmentId: true,
@@ -168,7 +174,7 @@ class SupervisorService {
   public async getById(supervisorId: string) {
     const user = await this.findSupervisorUser(supervisorId);
 
-    const [activeCount, assignments] = await prisma.$transaction([
+    const [activeCount, assignments] = await Promise.all([
       prisma.supervisorAssignment.count({
         where: { supervisorId, isActive: true },
       }),
@@ -303,6 +309,7 @@ class SupervisorService {
             where: {
               internshipId: { in: internshipIds },
               attendanceDate: todayDate,
+              checkInAt: { not: null },
             },
           })
         : 0;
@@ -325,35 +332,39 @@ class SupervisorService {
 
   // ─── 24.6 Create Supervisor (HR_ADMIN) ──────────────────────────
   public async createAccount(actionUserId: string, input: CreateSupervisorBody) {
-    // Hash password di luar transaksi untuk mengurangi waktu tahan koneksi (OPT-021)
-    const hashedPassword = await bcryptjs.hash(input.password || '123456', 10);
+    const normalizedEmail = input.email.toLowerCase().trim();
+    const policyError = validatePasswordPolicy(input.password);
+    if (policyError) {
+      throw new AppError(400, policyError);
+    }
 
-    return prisma.$transaction(async (tx) => {
-      // Validasi email
+    const bypass = Boolean(input.bypassEmailVerification);
+    // Hash password di luar transaksi untuk mengurangi waktu tahan koneksi (OPT-021)
+    const hashedPassword = await bcryptjs.hash(input.password, 10);
+
+    const created = await prisma.$transaction(async (tx) => {
       const existingUser = await tx.user.findFirst({
-        where: { email: input.email },
+        where: { email: normalizedEmail },
       });
       if (existingUser) {
         throw new AppError(400, 'Email sudah terdaftar');
       }
 
-      // Cek peran Supervisor
       const role = await tx.role.findFirst({ where: { code: 'supervisor' } });
       if (!role) {
         throw new AppError(500, 'Role SUPERVISOR tidak ditemukan di sistem');
       }
 
-      const newUserId = require('node:crypto').randomUUID();
-
       const user = await tx.user.create({
         data: {
-          id: newUserId,
-          fullName: input.fullName,
-          email: input.email,
+          fullName: input.fullName.trim(),
+          email: normalizedEmail,
           password: hashedPassword,
           isActive: true,
+          emailVerified: bypass,
+          emailVerifiedAt: bypass ? new Date() : null,
           departmentId: input.departmentId,
-          officeId: input.officeId,
+          officeId: input.officeId ?? null,
           userRoles: {
             create: { roleId: role.id, assignedById: actionUserId },
           },
@@ -370,11 +381,25 @@ class SupervisorService {
           email: user.email,
           fullName: user.fullName,
           departmentId: user.departmentId,
+          bypassEmailVerification: bypass,
         },
       });
 
       return this.serializeSupervisor(user);
     });
+
+    if (!bypass) {
+      try {
+        await authService.sendVerifyEmail(created.email);
+      } catch (err) {
+        getLogger().warn(
+          { err, userId: created.id, email: created.email },
+          '[SupervisorService] Gagal mengirim email verifikasi akun mentor baru',
+        );
+      }
+    }
+
+    return created;
   }
 
   // ─── 24.7 Update Supervisor (HR_ADMIN) ──────────────────────────
@@ -384,13 +409,22 @@ class SupervisorService {
     input: UpdateSupervisorBody,
   ) {
     const user = await this.findSupervisorUser(supervisorId);
+
+    if (input.password) {
+      const policyError = validatePasswordPolicy(input.password);
+      if (policyError) {
+        throw new AppError(400, policyError);
+      }
+    }
+
+    const normalizedEmail = input.email !== undefined ? input.email.toLowerCase().trim() : undefined;
     // Hash password di luar transaksi (OPT-021)
     const hashedPassword = input.password ? await bcryptjs.hash(input.password, 10) : undefined;
 
-    return prisma.$transaction(async (tx) => {
-      if (input.email && input.email !== user.email) {
+    const result = await prisma.$transaction(async (tx) => {
+      if (normalizedEmail && normalizedEmail !== user.email) {
         const existingUser = await tx.user.findFirst({
-          where: { email: input.email },
+          where: { email: normalizedEmail },
         });
         if (existingUser) {
           throw new AppError(400, 'Email sudah terdaftar');
@@ -398,11 +432,17 @@ class SupervisorService {
       }
 
       const updateData: any = {};
-      if (input.fullName !== undefined) updateData.fullName = input.fullName;
-      if (input.email !== undefined) updateData.email = input.email;
+      if (input.fullName !== undefined) updateData.fullName = input.fullName.trim();
+      if (normalizedEmail !== undefined) updateData.email = normalizedEmail;
       if (input.isActive !== undefined) updateData.isActive = input.isActive;
       if (input.departmentId !== undefined) updateData.departmentId = input.departmentId;
       if (input.officeId !== undefined) updateData.officeId = input.officeId;
+      if (input.emailVerified !== undefined) {
+        updateData.emailVerified = input.emailVerified;
+        updateData.emailVerifiedAt = input.emailVerified
+          ? (user.emailVerifiedAt ?? new Date())
+          : null;
+      }
       if (hashedPassword) {
         updateData.password = hashedPassword;
       }
@@ -425,11 +465,15 @@ class SupervisorService {
           email: user.email,
           fullName: user.fullName,
           isActive: user.isActive,
+          emailVerified: user.emailVerified,
         },
       });
 
       return this.serializeSupervisor(updatedUser);
     });
+
+    invalidateAuthUserCache(user.id);
+    return result;
   }
 
   // ─── 24.8 Delete Supervisor (HR_ADMIN) ──────────────────────────
@@ -455,6 +499,7 @@ class SupervisorService {
         tableName: 'users',
         recordId: deletedUser.id,
       });
+      invalidateAuthUserCache(deletedUser.id);
       return true;
     });
   }
@@ -467,13 +512,16 @@ class SupervisorService {
     const limit = Math.min(500, Math.max(1, Number(query?.limit) || 50));
     const skip = (page - 1) * limit;
 
-    const statusFilter = InternshipStatus.COMPLETED;
-
-    const where = {
+    const requestedStatus = query?.status?.trim();
+    const where: Record<string, unknown> = {
       supervisorId,
-      internship: {
-        status: statusFilter,
-      },
+      ...(requestedStatus?.toUpperCase() === 'ALL'
+        ? {}
+        : {
+            internship: {
+              status: requestedStatus || InternshipStatus.COMPLETED,
+            },
+          }),
     };
 
     const [total, intern] = await prisma.$transaction([

@@ -2,7 +2,9 @@
 
 import { useCallback, useState } from 'react';
 
+import { PendingAttendanceNoticeCard } from '@/components/organisms/attendance/PendingAttendanceNoticeCard';
 import { HistorySection } from '@/components/page/intern/HistorySection';
+import { useInternAccess } from '@/hooks/useInternAccess';
 import { useApi } from '@/hooks/useService/useApi';
 import type { AttendanceResponse } from '@/types/api/attendance.types';
 import type { InternshipResponse } from '@/types/api/internship.types';
@@ -20,14 +22,29 @@ export default function InternHistoryContainer() {
   const [month, setMonth] = useState(() => new Date().getMonth() + 1);
   const [year, setYear] = useState(() => new Date().getFullYear());
 
-  const my = api.attendance.query.my({ page: 1, limit: 62, month, year });
+  const {
+    internship: dashboardInternship,
+    isInternshipPending,
+    isChecking: isAccessChecking,
+  } = useInternAccess();
   const internship = api.internship.query.my();
-  const corrections = api.correction.query.myList({ page: 1, limit: 50 });
 
   // Backend GET /internships/me mengembalikan array; tipe FE masih tunggal.
   const internshipData: InternshipResponse | null = Array.isArray(internship.data)
     ? ((internship.data as InternshipResponse[])[0] ?? null)
     : (internship.data ?? null);
+
+  const isStatusPending = isInternshipPending || internshipData?.status === 'PENDING';
+  const canQueryHistory = !isAccessChecking && !internship.isPending && !isStatusPending;
+
+  const my = api.attendance.query.my(
+    { page: 1, limit: 62, month, year },
+    { enabled: canQueryHistory },
+  );
+  const corrections = api.correction.query.myList(
+    { page: 1, limit: 50 },
+    { enabled: canQueryHistory },
+  );
 
   // GET /attendance/me mengembalikan array pada field `data` envelope
   // (meta terpisah). Guard Array.isArray untuk toleransi bentuk wrapper
@@ -65,6 +82,20 @@ export default function InternHistoryContainer() {
     setMonth(date.getMonth() + 1);
     setYear(date.getFullYear());
   }, []);
+
+  if (isStatusPending) {
+    return (
+      <PendingAttendanceNoticeCard
+        section="history"
+        startDate={internshipData?.actualStartDate ?? dashboardInternship?.actualStartDate}
+        endDate={internshipData?.actualEndDate ?? dashboardInternship?.actualEndDate}
+        officeName={
+          internshipData?.officeLocation?.name ?? dashboardInternship?.officeLocation?.name
+        }
+        departmentName={internshipData?.department?.name ?? dashboardInternship?.department?.name}
+      />
+    );
+  }
 
   return (
     <HistorySection

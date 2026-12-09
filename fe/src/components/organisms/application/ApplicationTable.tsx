@@ -1,8 +1,9 @@
 'use client';
 
+import { Button } from '@/components/atoms/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/atoms/tooltip';
 import { REVIEWABLE_STATUSES } from '@/components/organisms/application/ApplicationReviewDetail';
 import { DataTableCard } from '@/components/organisms/table/DataTableCard';
-import { RowActionsMenu } from '@/components/organisms/table/RowActionsMenu';
 import { StatusBadge } from '@/components/organisms/table/StatusBadge';
 import type { ApplicationResponse, ApplicationStatusValue } from '@/types/api/application.types';
 import { formatDate } from '@/utils/string.format';
@@ -63,31 +64,59 @@ export function ApplicationTable({
               <StatusBadge status={app.status} />
             </td>
             <td className="px-6 py-4 text-right">
-              <RowActionsMenu
-                items={[
-                  {
-                    key: 'review',
-                    label: 'Review',
-                    icon: Eye,
-                    onSelect: () => onSelectApplication(app.id),
-                  },
-                  {
-                    key: 'approve',
-                    label: 'Setujui',
-                    icon: CheckCircle2,
-                    hidden: !reviewable,
-                    onSelect: () => onReviewApplication(app),
-                  },
-                  {
-                    key: 'reject',
-                    label: 'Tolak',
-                    icon: XCircle,
-                    variant: 'destructive',
-                    hidden: !reviewable,
-                    onSelect: () => onReviewApplication(app),
-                  },
-                ]}
-              />
+              <div className="flex items-center justify-end gap-1">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-8 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                      aria-label="Review pengajuan"
+                      onClick={() => onSelectApplication(app.id)}
+                    >
+                      <Eye className="size-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Review / Detail</TooltipContent>
+                </Tooltip>
+
+                {reviewable && (
+                  <>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="size-8 text-emerald-600 hover:bg-emerald-500/10 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
+                          aria-label="Setujui pengajuan"
+                          onClick={() => onReviewApplication(app)}
+                        >
+                          <CheckCircle2 className="size-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>Setujui</TooltipContent>
+                    </Tooltip>
+
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="size-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          aria-label="Tolak pengajuan"
+                          onClick={() => onReviewApplication(app)}
+                        >
+                          <XCircle className="size-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>Tolak</TooltipContent>
+                    </Tooltip>
+                  </>
+                )}
+              </div>
             </td>
           </tr>
         );

@@ -22,10 +22,11 @@ function ScrollTriggerSync() {
     // Update ScrollTrigger on Lenis scroll
     lenis.on('scroll', ScrollTrigger.update);
 
-    // Set up GSAP ticker to sync with Lenis
-    gsap.ticker.add((time) => {
+    // Set up GSAP ticker to sync with Lenis (referensi stabil agar cleanup benar-benar melepas listener)
+    const onTick = (time: number) => {
       lenis.raf(time * 1000);
-    });
+    };
+    gsap.ticker.add(onTick);
 
     // Disable Lenis internal RAF since GSAP handles it
     gsap.ticker.lagSmoothing(0);
@@ -35,9 +36,7 @@ function ScrollTriggerSync() {
 
     return () => {
       lenis.off('scroll', ScrollTrigger.update);
-      gsap.ticker.remove((time) => {
-        lenis.raf(time * 1000);
-      });
+      gsap.ticker.remove(onTick);
     };
   }, [lenis]);
 

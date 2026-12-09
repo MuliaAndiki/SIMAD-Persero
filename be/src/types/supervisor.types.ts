@@ -26,6 +26,7 @@ export type SupervisorResponse = Pick<
   IUser,
   'id' | 'fullName' | 'email' | 'isActive' | 'avatarFileId' | 'createdAt' | 'officeId'
 > & {
+  emailVerified: boolean;
   activeAssignmentsCount: number;
   departmentId: IUser['departmentId'];
   department?: Pick<IDepartment, 'id' | 'name' | 'code'> | null;
@@ -70,8 +71,12 @@ export type SupervisorDashboardResponse = {
 
 export type CreateSupervisorBody = Pick<
   IUser,
-  'fullName' | 'email' | 'password' | 'departmentId' | 'officeId'
->;
-export type UpdateSupervisorBody = Partial<CreateSupervisorBody> & {
+  'fullName' | 'email' | 'departmentId' | 'officeId'
+> & {
+  password: string;
+  bypassEmailVerification?: boolean;
+};
+export type UpdateSupervisorBody = Partial<Omit<CreateSupervisorBody, 'bypassEmailVerification'>> & {
   isActive?: boolean;
+  emailVerified?: boolean;
 };

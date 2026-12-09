@@ -1,7 +1,9 @@
 'use client';
 
 import { AttendanceLocationDialog } from '@/components/organisms/attendance/AttendanceLocationDialog';
+import { PendingAttendanceNoticeCard } from '@/components/organisms/attendance/PendingAttendanceNoticeCard';
 import { AttendanceSection } from '@/components/page/attendance/AttendanceSection';
+import { useInternAccess } from '@/hooks/useInternAccess';
 import { useApi } from '@/hooks/useService/useApi';
 import type { AttendanceOfficeInfo, AttendanceSettingInfo } from '@/types/api/attendance.types';
 import type { InternshipResponse } from '@/types/api/internship.types';
@@ -36,13 +38,32 @@ export default function AttendanceContainer() {
 
   const now = new Date();
   const me = api.auth.query.me();
-  const today = api.attendance.query.today();
-  const summary = api.attendance.query.summary({
-    month: now.getMonth() + 1,
-    year: now.getFullYear(),
-  });
-  const history = api.attendance.query.my({ page: 1, limit: 10 });
+  const {
+    internship: dashboardInternship,
+    isInternshipPending,
+    isChecking: isAccessChecking,
+  } = useInternAccess();
   const internship = api.internship.query.my();
+
+  const internshipData: InternshipResponse | null = useMemo(() => {
+    if (!internship.data) return null;
+    return Array.isArray(internship.data)
+      ? ((internship.data as InternshipResponse[])[0] ?? null)
+      : (internship.data as InternshipResponse);
+  }, [internship.data]);
+
+  const isStatusPending = isInternshipPending || internshipData?.status === 'PENDING';
+  const canQueryAttendance = !isAccessChecking && !internship.isPending && !isStatusPending;
+
+  const today = api.attendance.query.today({ enabled: canQueryAttendance });
+  const summary = api.attendance.query.summary(
+    {
+      month: now.getMonth() + 1,
+      year: now.getFullYear(),
+    },
+    { enabled: canQueryAttendance },
+  );
+  const history = api.attendance.query.my({ page: 1, limit: 10 }, { enabled: canQueryAttendance });
 
   const checkIn = api.attendance.mutate.checkIn();
   const checkOut = api.attendance.mutate.checkOut();
@@ -55,13 +76,6 @@ export default function AttendanceContainer() {
     open: false,
     type: 'CHECK_IN',
   });
-
-  const internshipData: InternshipResponse | null = useMemo(() => {
-    if (!internship.data) return null;
-    return Array.isArray(internship.data)
-      ? ((internship.data as InternshipResponse[])[0] ?? null)
-      : (internship.data as InternshipResponse);
-  }, [internship.data]);
 
   // Ekstraksi data lokasi kantor penempatan
   const officeInfo: AttendanceOfficeInfo | null = useMemo(() => {
@@ -143,6 +157,20 @@ export default function AttendanceContainer() {
       );
     }
   };
+
+  if (isStatusPending) {
+    return (
+      <PendingAttendanceNoticeCard
+        section="attendance"
+        startDate={internshipData?.actualStartDate ?? dashboardInternship?.actualStartDate}
+        endDate={internshipData?.actualEndDate ?? dashboardInternship?.actualEndDate}
+        officeName={
+          internshipData?.officeLocation?.name ?? dashboardInternship?.officeLocation?.name
+        }
+        departmentName={internshipData?.department?.name ?? dashboardInternship?.department?.name}
+      />
+    );
+  }
 
   return (
     <>

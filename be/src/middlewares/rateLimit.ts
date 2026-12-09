@@ -4,22 +4,17 @@ import { ErrorCodes } from '@/http/error-codes';
 /**
  * Rate Limiting (API spec §28).
  *
- * Limiter berbasis in-memory fixed window per client (IP, atau userId utk
- * endpoint terautentikasi). Dipakai sebagai `beforeHandle` per route:
+ * Limiter berbasis in-memory fixed window per client (IP, email, atau userId utk
+ * endpoint terautentikasi). Dipakai sebagai `beforeHandle` per route.
  *
- *   beforeHandle: [rateLimit({ windowMs: 60_000, max: 5, keyPrefix: 'login' }).beforeHandle]
- *
- * Batas bawaan PRD (§28):
- *   - Login           5  / menit
- *   - Forgot Password 3  / jam
- *   - Magic Link      5  / jam
- *   - Register        10 / jam
- *   - Attendance      1  / 10 detik
- *   - Upload          10 / menit
- *
- * Catatan: store bersifat per-instance (single-process). Untuk deployment
- * multi-instance gunakan store eksternal (Redis) — dicatat sebagai future
- * enhancement di plan doc.
+ * Catatan Wi-Fi Kantor PLN:
+ *   - LOGIN (per IP)      : 60 / menit — mendukung 40–100 intern login serentak di balik 1 NAT Wi-Fi kantor.
+ *   - LOGIN_ACCOUNT       : 5  / menit per email — tetap melindungi akun individu dari brute-force.
+ *   - FORGOT_PASSWORD     : 3  / jam
+ *   - MAGIC_LINK          : 5  / jam
+ *   - REGISTER            : 10 / jam
+ *   - ATTENDANCE          : 1  / 10 detik per userId
+ *   - UPLOAD              : 10 / menit per userId
  */
 
 type RateLimitOptions = {
@@ -40,6 +35,7 @@ type WindowEntry = {
   resetAt: number;
 };
 
+const MAX_BUCKETS = 10_000;
 const buckets = new Map<string, WindowEntry>();
 
 /** Bersihkan bucket yang sudah lewat jendelanya. */
@@ -50,6 +46,11 @@ function sweepExpiredBuckets(): void {
       buckets.delete(key);
     }
   }
+}
+
+/** Reset seluruh bucket rate limit (khusus keperluan unit test). */
+export function clearRateLimitBuckets(): void {
+  buckets.clear();
 }
 
 // Sweep berkala supaya Map tidak membengkak pada traffic tinggi.
@@ -73,6 +74,15 @@ function getClientIp(c: AppContext): string {
 /** Key generator berbasis userId — dipakai untuk endpoint terautentikasi. */
 export const keyByUser = (c: AppContext): string => c.user?.id ?? 'anonymous';
 
+/** Key generator berbasis email login (fallback ke IP bila body tanpa email). */
+export const keyByLoginEmail = (c: AppContext): string => {
+  const email = (c.body as { email?: unknown } | undefined)?.email;
+  if (typeof email === 'string' && email.trim().length > 0) {
+    return email.trim().toLowerCase();
+  }
+  return getClientIp(c);
+};
+
 export const rateLimit = (options: RateLimitOptions) => ({
   beforeHandle: (c: AppContext) => {
     const now = Date.now();
@@ -81,6 +91,15 @@ export const rateLimit = (options: RateLimitOptions) => ({
 
     let entry = buckets.get(key);
     if (!entry || entry.resetAt <= now) {
+      if (!entry && buckets.size >= MAX_BUCKETS) {
+        sweepExpiredBuckets();
+        if (buckets.size >= MAX_BUCKETS) {
+          const oldestKey = buckets.keys().next().value;
+          if (oldestKey !== undefined) {
+            buckets.delete(oldestKey);
+          }
+        }
+      }
       entry = { count: 0, resetAt: now + options.windowMs };
       buckets.set(key, entry);
     }
@@ -105,9 +124,10 @@ export const rateLimit = (options: RateLimitOptions) => ({
   },
 });
 
-/** Konstanta batas bawaan API spec §28. */
+/** Konstanta batas bawaan API spec §28 (disesuaikan untuk shared NAT Wi-Fi kantor). */
 export const RateLimitRule = {
-  LOGIN: { windowMs: 60_000, max: 5, keyPrefix: 'auth:login' },
+  LOGIN: { windowMs: 60_000, max: 60, keyPrefix: 'auth:login:ip' },
+  LOGIN_ACCOUNT: { windowMs: 60_000, max: 5, keyPrefix: 'auth:login:email' },
   FORGOT_PASSWORD: {
     windowMs: 60 * 60_000,
     max: 3,
@@ -116,5 +136,7 @@ export const RateLimitRule = {
   MAGIC_LINK: { windowMs: 60 * 60_000, max: 5, keyPrefix: 'auth:magic-link' },
   REGISTER: { windowMs: 60 * 60_000, max: 10, keyPrefix: 'auth:register' },
   ATTENDANCE: { windowMs: 10_000, max: 1, keyPrefix: 'attendance' },
+  ATTENDANCE_CHECK_IN: { windowMs: 10_000, max: 1, keyPrefix: 'attendance:check-in' },
+  ATTENDANCE_CHECK_OUT: { windowMs: 10_000, max: 1, keyPrefix: 'attendance:check-out' },
   UPLOAD: { windowMs: 60_000, max: 10, keyPrefix: 'upload' },
 } as const;

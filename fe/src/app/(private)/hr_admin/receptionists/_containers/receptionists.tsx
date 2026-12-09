@@ -27,6 +27,8 @@ export default function HrReceptionistsContainer() {
     officeId: '',
     password: '',
     isActive: true,
+    bypassEmailVerification: true,
+    emailVerified: false,
   });
 
   const [showPassword, setShowPassword] = useState<boolean>(false);
@@ -64,6 +66,7 @@ export default function HrReceptionistsContainer() {
         officeId: editingDetail.data.officeId ?? '',
         password: '',
         isActive: editingDetail.data.isActive,
+        emailVerified: editingDetail.data.emailVerified ?? false,
       });
     }
   }, [editingDetail.data, editingId]);
@@ -71,12 +74,15 @@ export default function HrReceptionistsContainer() {
   // ── Handlers ──────────────────────────────────────────────────────────────
   const handleOpenCreate = useCallback(() => {
     setEditingId(null);
+    setShowPassword(false);
     setFormData({
       fullName: '',
       email: '',
       officeId: '',
       password: '',
       isActive: true,
+      bypassEmailVerification: true,
+      emailVerified: false,
     });
     setFormOpen(true);
   }, []);
@@ -102,6 +108,7 @@ export default function HrReceptionistsContainer() {
         email: formData.email,
         officeId: formData.officeId,
         isActive: formData.isActive,
+        emailVerified: formData.emailVerified,
       };
       if (formData.password) body.password = formData.password;
       await updateMutation.mutateAsync({
@@ -109,7 +116,14 @@ export default function HrReceptionistsContainer() {
         body,
       });
     } else {
-      await createMutation.mutateAsync(formData as CreateReceptionistBody);
+      const createBody: CreateReceptionistBody = {
+        fullName: formData.fullName,
+        email: formData.email,
+        officeId: formData.officeId,
+        password: formData.password,
+        bypassEmailVerification: Boolean(formData.bypassEmailVerification),
+      };
+      await createMutation.mutateAsync(createBody);
     }
     setFormOpen(false);
     setEditingId(null);
