@@ -1,5 +1,7 @@
 'use client';
 
+import { DEFAULT_ATTENDANCE_HOURS } from '@/constants/attendance.constants';
+
 import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
@@ -174,16 +176,16 @@ export function OfficeDetailSection({
                     Sesi Masuk (Check-In)
                   </span>
                   <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-700 border-emerald-300">
-                    Batas: {setting?.lateAfter ?? '08:00'} WIB
+                    Batas: {setting?.lateAfter ?? DEFAULT_ATTENDANCE_HOURS.lateAfter} WIB
                   </Badge>
                 </div>
                 <div className="text-xs text-muted-foreground space-y-1">
                   <p>
-                    Rentang Waktu: <strong>{setting?.checkInStart ?? '06:00'}</strong> s/d{' '}
-                    <strong>{setting?.checkInEnd ?? '10:00'} WIB</strong>
+                    Rentang Waktu: <strong>{setting?.checkInStart ?? DEFAULT_ATTENDANCE_HOURS.checkInStart}</strong> s/d{' '}
+                    <strong>{setting?.checkInEnd ?? DEFAULT_ATTENDANCE_HOURS.checkInEnd} WIB</strong>
                   </p>
                   <p className="text-[11px] text-amber-700 dark:text-amber-400">
-                    * Lewat dari jam <strong>{setting?.lateAfter ?? '08:00'} WIB</strong> otomatis dianggap <span className='font-bold text-red-700'>Terlambat</span>.
+                    * Lewat dari jam <strong>{setting?.lateAfter ?? DEFAULT_ATTENDANCE_HOURS.lateAfter} WIB</strong> otomatis dianggap <span className='font-bold text-red-700'>Terlambat</span>.
                   </p>
                 </div>
               </div>
@@ -196,16 +198,16 @@ export function OfficeDetailSection({
                     Sesi Pulang (Check-Out)
                   </span>
                   <Badge variant="outline" className="text-[10px] bg-blue-500/10 text-blue-700 border-blue-300">
-                    Mulai: {setting?.checkOutStart ?? '16:00'} WIB
+                    Mulai: {setting?.checkOutStart ?? DEFAULT_ATTENDANCE_HOURS.checkOutStart} WIB
                   </Badge>
                 </div>
                 <div className="text-xs text-muted-foreground space-y-1">
                   <p>
-                    Rentang Waktu: <strong>{setting?.checkOutStart ?? '16:00'}</strong> s/d{' '}
-                    <strong>{setting?.checkOutEnd ?? '20:00'} WIB</strong>
+                    Rentang Waktu: <strong>{setting?.checkOutStart ?? DEFAULT_ATTENDANCE_HOURS.checkOutStart}</strong> s/d{' '}
+                    <strong>{setting?.checkOutEnd ?? DEFAULT_ATTENDANCE_HOURS.checkOutEnd} WIB</strong>
                   </p>
                   <p className="text-[11px]">
-                    Presensi pulang wajib dilakukan sebelum jam <strong>{setting?.checkOutEnd ?? '20:00'} WIB</strong>.
+                    Presensi pulang wajib dilakukan sebelum jam <strong>{setting?.checkOutEnd ?? DEFAULT_ATTENDANCE_HOURS.checkOutEnd} WIB</strong>.
                   </p>
                 </div>
               </div>

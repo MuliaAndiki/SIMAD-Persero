@@ -41,6 +41,7 @@ export interface SupervisorInternRef extends Pick<IUser, 'id' | 'fullName' | 'em
 /** Data satu supervisor (GET /supervisors, GET /supervisors/:supervisorId). */
 export interface SupervisorResponse
   extends Pick<IUser, 'id' | 'fullName' | 'email' | 'isActive' | 'avatarFileId' | 'createdAt'> {
+  emailVerified?: boolean;
   activeAssignmentsCount: number;
   departmentId: string | null;
   officeId: string | null;
@@ -85,8 +86,10 @@ export interface CreateSupervisorBody {
   departmentId: string;
   officeId?: string;
   password?: string;
+  bypassEmailVerification?: boolean;
 }
 
-export type UpdateSupervisorBody = Partial<CreateSupervisorBody> & {
+export type UpdateSupervisorBody = Partial<Omit<CreateSupervisorBody, 'bypassEmailVerification'>> & {
   isActive?: boolean;
+  emailVerified?: boolean;
 };

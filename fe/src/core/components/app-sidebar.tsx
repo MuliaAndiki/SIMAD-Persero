@@ -36,10 +36,12 @@ import {
   isItemActive,
   isMenuActive,
 } from '@/configs/app.config';
+import { useAppNameSpace } from '@/hooks/useAppNameSpace';
 import { useInternAccess } from '@/hooks/useInternAccess';
 import { useApi } from '@/hooks/useService/useApi';
 import { cn } from '@/utils/classname';
-import { ChevronRight, ChevronsUpDown, LogOut, User } from 'lucide-react';
+import { formatDate } from '@/utils/string.format';
+import { ChevronRight, ChevronsUpDown, Lock, LogOut, User } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -57,7 +59,18 @@ export function AppSidebar() {
   const pathname = usePathname();
   const { state } = useSidebar();
   const api = useApi();
-  const { hasActiveInternship } = useInternAccess();
+  const ns = useAppNameSpace();
+  const {
+    isIntern,
+    hasActiveInternship,
+    isInternshipPending,
+    internshipStartDate,
+    hasInternProfile,
+    canApply,
+    completedPrerequisites,
+    isChecking,
+    isProfileChecking,
+  } = useInternAccess();
   const isCollapsed = state === 'collapsed';
 
   const profileQuery = api.user.query.profile();
@@ -160,6 +173,95 @@ export function AppSidebar() {
 
                 // Item Tunggal (Top-level Single Item)
                 const isActive = isMenuActive(item.url, pathname);
+                const isProfileLocked = Boolean(
+                  item.requiresProfileComplete &&
+                    isIntern &&
+                    !isProfileChecking &&
+                    !canApply &&
+                    !hasActiveInternship,
+                );
+                const isPendingStartLocked = Boolean(
+                  item.requiresStartedInternship && isIntern && !isChecking && isInternshipPending,
+                );
+                const showProgressBadge = Boolean(
+                  item.showOnboardingProgress &&
+                    isIntern &&
+                    !isProfileChecking &&
+                    !canApply &&
+                    !hasActiveInternship,
+                );
+
+                if (isProfileLocked) {
+                  const lockHint = !hasInternProfile
+                    ? 'Lengkapi Profil Magang dan minimal 1 Keterampilan terlebih dahulu.'
+                    : 'Tambahkan minimal 1 Keterampilan di Profil Magang terlebih dahulu.';
+                  const targetUrl = hasInternProfile
+                    ? '/intern/profile/intern#skills'
+                    : '/intern/profile/intern';
+
+                  return (
+                    <SidebarMenuItem key={item.url}>
+                      <SidebarMenuButton
+                        type="button"
+                        tooltip={isCollapsed ? `${item.name} (Terkunci)` : lockHint}
+                        isActive={isActive}
+                        onClick={() => {
+                          ns.alert.toast({
+                            title: 'Pengajuan Terkunci',
+                            message: lockHint,
+                            icon: 'warning',
+                          });
+                          ns.router.push(targetUrl);
+                        }}
+                        className="h-10 px-3 cursor-pointer opacity-60 hover:opacity-85"
+                      >
+                        <Icon className="size-5 shrink-0" />
+                        {!isCollapsed && <span className="text-sm">{item.name}</span>}
+                        {!isCollapsed && (
+                          <Lock
+                            className="ml-auto size-3.5 shrink-0 text-amber-500"
+                            aria-label="Terkunci"
+                          />
+                        )}
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                }
+
+                if (isPendingStartLocked) {
+                  const startLabel = internshipStartDate ? formatDate(internshipStartDate) : null;
+                  const pendingHint = startLabel
+                    ? `Status magang Anda masih PENDING. Anda akan otomatis bisa mengakses ${item.name.toLowerCase()} mulai tanggal masuk ${startLabel}.`
+                    : `Status magang Anda masih PENDING. Anda akan otomatis bisa mengakses ${item.name.toLowerCase()} pada tanggal masuk yang telah ditentukan.`;
+
+                  return (
+                    <SidebarMenuItem key={item.url}>
+                      <SidebarMenuButton
+                        type="button"
+                        tooltip={isCollapsed ? `${item.name} (Menunggu Tanggal Masuk)` : pendingHint}
+                        isActive={isActive}
+                        onClick={() => {
+                          ns.alert.toast({
+                            title: `${item.name} Belum Dibuka`,
+                            message: pendingHint,
+                            icon: 'info',
+                          });
+                        }}
+                        className="h-10 px-3 cursor-pointer opacity-60 hover:opacity-85"
+                      >
+                        <Icon className="size-5 shrink-0" />
+                        {!isCollapsed && <span className="text-sm">{item.name}</span>}
+                        {!isCollapsed && (
+                          <Lock
+                            className="ml-auto size-3.5 shrink-0 text-amber-500"
+                            aria-label="Menunggu Tanggal Masuk"
+                          />
+                        )}
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                }
+
                 return (
                   <SidebarMenuItem key={item.url}>
                     <SidebarMenuButton
@@ -178,7 +280,12 @@ export function AppSidebar() {
                         )}
                       >
                         <Icon className="size-5 shrink-0" />
-                        <span className="text-sm">{!isCollapsed && item.name}</span>
+                        {!isCollapsed && <span className="text-sm">{item.name}</span>}
+                        {!isCollapsed && showProgressBadge && (
+                          <span className="ml-auto rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                            {completedPrerequisites}/2
+                          </span>
+                        )}
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

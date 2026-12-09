@@ -1,4 +1,5 @@
 import { AppError } from "@/http/error";
+import { invalidateAuthUserCache } from "@/middlewares/auth";
 import FileService from "@/services/file.service";
 import type { AuthUser } from "@/types/auth.types";
 import type { UploadFileInput } from "@/types/file.types";
@@ -69,33 +70,48 @@ class UserService {
       data.fullName = fullName;
     }
 
+    let phoneToUpdate: string | undefined;
     if (input.phone !== undefined) {
       const phone = input.phone.trim();
       if (!phone) {
         throw new AppError(400, "Phone is required");
       }
-
-      // Nomor telepon disimpan di tabel intern_profiles (hanya milik intern).
-      const profile = await prisma.internProfile.findUnique({
-        where: { userId },
-      });
-      if (!profile) {
-        throw new AppError(422, "User profile not found");
-      }
-
-      // Aturan bisnis: nomor telepon harus unik.
-      const existingPhone = await prisma.internProfile.findFirst({
-        where: { phone, userId: { not: userId } },
-      });
-      if (existingPhone) {
-        throw new AppError(409, "Phone number already used");
-      }
-
-      await prisma.internProfile.update({ where: { userId }, data: { phone } });
+      phoneToUpdate = phone;
     }
 
-    if (Object.keys(data).length > 0) {
-      await prisma.user.update({ where: { id: userId }, data });
+    if (phoneToUpdate !== undefined || Object.keys(data).length > 0) {
+      await prisma.$transaction(async (tx) => {
+        if (phoneToUpdate !== undefined) {
+          // Nomor telepon disimpan di tabel intern_profiles (hanya milik intern).
+          const profile = await tx.internProfile.findUnique({
+            where: { userId },
+          });
+          if (!profile) {
+            throw new AppError(422, "User profile not found");
+          }
+
+          // Aturan bisnis: nomor telepon harus unik.
+          const existingPhone = await tx.internProfile.findFirst({
+            where: { phone: phoneToUpdate, userId: { not: userId } },
+          });
+          if (existingPhone) {
+            throw new AppError(409, "Phone number already used");
+          }
+
+          await tx.internProfile.update({
+            where: { userId },
+            data: { phone: phoneToUpdate },
+          });
+        }
+
+        if (Object.keys(data).length > 0) {
+          await tx.user.update({ where: { id: userId }, data });
+        }
+      });
+
+      if (Object.keys(data).length > 0) {
+        invalidateAuthUserCache(userId);
+      }
     }
 
     return this.loadProfile(userId);
@@ -131,6 +147,7 @@ class UserService {
       where: { id: user.id },
       data: { avatarFileId: uploaded.id },
     });
+    invalidateAuthUserCache(user.id);
 
     // Foto lama diganti (soft delete) — kecuali ID file sama dengan yang baru.
     if (dbUser.avatarFileId && dbUser.avatarFileId !== uploaded.id) {
@@ -164,6 +181,7 @@ class UserService {
       where: { id: user.id },
       data: { avatarFileId: file.id },
     });
+    invalidateAuthUserCache(user.id);
 
     if (dbUser.avatarFileId && dbUser.avatarFileId !== file.id) {
       await FileService.remove(dbUser.avatarFileId, user).catch(() => {});
@@ -203,10 +221,17 @@ class UserService {
     }
 
     const hashedPassword = await bcryptjs.hash(body.newPassword, 10);
-    await prisma.user.update({
-      where: { id: userId },
-      data: { password: hashedPassword },
-    });
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: userId },
+        data: { password: hashedPassword },
+      }),
+      prisma.refreshToken.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
+    invalidateAuthUserCache(userId);
   }
   public async deleteAccount(userId: string) {
     const query = await prisma.$transaction(async (tx) => {
@@ -235,6 +260,7 @@ class UserService {
         },
       });
     });
+    invalidateAuthUserCache(userId);
     return { query };
   }
 }

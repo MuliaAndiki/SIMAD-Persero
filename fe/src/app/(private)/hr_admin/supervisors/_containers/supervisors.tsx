@@ -32,6 +32,8 @@ export default function HrSupervisorsContainer() {
     departmentId: '',
     password: '',
     isActive: true,
+    bypassEmailVerification: true,
+    emailVerified: false,
   });
 
   const debouncedKeyword = useDebounce(keyword, 2000);
@@ -85,6 +87,7 @@ export default function HrSupervisorsContainer() {
         departmentId,
         password: '',
         isActive: editingDetail.data.isActive,
+        emailVerified: editingDetail.data.emailVerified ?? false,
       });
     }
   }, [editingDetail.data, editingId, offices.data]);
@@ -130,6 +133,7 @@ export default function HrSupervisorsContainer() {
 
   const handleOpenCreateForm = useCallback(() => {
     setEditingId(null);
+    setShowPassword(false);
     setFormData({
       fullName: '',
       email: '',
@@ -137,6 +141,8 @@ export default function HrSupervisorsContainer() {
       departmentId: '',
       password: '',
       isActive: true,
+      bypassEmailVerification: true,
+      emailVerified: false,
     });
     setFormOpen(true);
   }, []);
@@ -163,6 +169,7 @@ export default function HrSupervisorsContainer() {
         departmentId: formData.departmentId,
         officeId: formData.officeId || undefined,
         isActive: formData.isActive,
+        emailVerified: formData.emailVerified,
       };
       if (formData.password) updateBody.password = formData.password;
       await updateSupervisor.mutateAsync({
@@ -175,8 +182,9 @@ export default function HrSupervisorsContainer() {
         email: formData.email,
         departmentId: formData.departmentId,
         officeId: formData.officeId || undefined,
+        password: formData.password,
+        bypassEmailVerification: Boolean(formData.bypassEmailVerification),
       };
-      if (formData.password) createBody.password = formData.password;
       await createSupervisor.mutateAsync(createBody);
     }
     setFormOpen(false);

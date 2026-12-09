@@ -4,6 +4,7 @@
 import type {
   IDepartment,
   IInstitutionMajor,
+  IInternship,
   IInternProfile,
   IInternProfileSkill,
   IOfficeLocation,
@@ -93,4 +94,36 @@ export type AddSkillItem = Pick<IInternProfileSkill, 'skillId' | 'proficiency'>;
 export type AddSkillsBody = {
   internProfileId: string;
   skills: AddSkillItem[];
+};
+
+/** PATCH /internships/:id/bypass-complete body (semua field opsional, khusus HR_ADMIN) */
+export type BypassCompleteInternshipBody = {
+  /** Jam check-in WIB format HH:mm (default: "07:55", tepat waktu <= 08:00 WIB) */
+  checkInTime?: string;
+  /** Jam check-out WIB format HH:mm (default: "17:05", window 17:00-20:00 WIB) */
+  checkOutTime?: string;
+  /** Catatan/alasan bypass untuk InternshipStatusHistory & AuditLog */
+  reason?: string;
+  /** Buat baris AttendanceLog CHECK_IN & CHECK_OUT (default: true) */
+  includeAttendanceLogs?: boolean;
+  /** Timpa baris hari kerja yang sudah COMPLETED/LATE (default: false) */
+  overwriteExisting?: boolean;
+};
+
+export type BypassCompleteInternshipResult = {
+  internship: IInternship & { quotaId?: string | null };
+  summary: {
+    totalRecords: number;
+    updatedWorkdays: number;
+    alreadyCompleted: number;
+    skippedNonWorkingDays: number;
+    logsCreated: number;
+    checkInTimeWib: string;
+    checkOutTimeWib: string;
+  };
+  nextSteps: {
+    readyForEvaluation: boolean;
+    readyForCertificateAfterEvaluation: boolean;
+    assignedSupervisorId: string | null;
+  };
 };

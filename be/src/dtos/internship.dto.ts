@@ -7,6 +7,29 @@ export const InternshipIdParam = t.Object({
 
 // ─── Body Schemas ────────────────────────────────────────────────
 
+const TIME_HHMM_PATTERN = '^([01]\d|2[0-3]):[0-5]\d$';
+
+/** PATCH /internships/:id/bypass-complete (khusus HR_ADMIN) */
+export const BypassCompleteInternshipDto = t.Optional(
+  t.Object({
+    checkInTime: t.Optional(
+      t.String({
+        pattern: TIME_HHMM_PATTERN,
+        description: 'Jam check-in WIB format HH:mm (default: 07:55)',
+      }),
+    ),
+    checkOutTime: t.Optional(
+      t.String({
+        pattern: TIME_HHMM_PATTERN,
+        description: 'Jam check-out WIB format HH:mm (default: 17:05)',
+      }),
+    ),
+    reason: t.Optional(t.String({ maxLength: 500 })),
+    includeAttendanceLogs: t.Optional(t.Boolean()),
+    overwriteExisting: t.Optional(t.Boolean()),
+  }),
+);
+
 /** PATCH /internships/:id/extend */
 export const ExtendInternshipDto = t.Object({
   newEndDate: t.String({ format: 'date' }),

@@ -1,15 +1,16 @@
 'use client';
 
 import { InternProfileSection } from '@/components/page/profile/InternProfileSection';
+import type { ProficiencyValue, SelectedSkill } from '@/components/page/profile/ProfileSkillsSection';
+import { useDebounce } from '@/hooks/useDebounce';
 import { useApi } from '@/hooks/useService/useApi';
 import type { PickMergeInternship } from '@/types/api/internship.types';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 /**
- * Container halaman profil magang (GET /institutions; GET /internships/my; POST /internships/profile).
- *
- * Institusi di-fetch terlebih dahulu lalu di-map ke dropdown pencarian;
- * userId diambil dari sesi login dan ditambahkan ke payload saat submit.
+ * Container halaman terpadu Profil Magang & Keterampilan (`/intern/profile/intern`).
+ * Menyatukan Langkah 1 (POST /internships/profile) dan Langkah 2 (POST /internships/add-skills)
+ * agar intern baru dapat melengkapi seluruh prasyarat pengajuan dalam 1 halaman.
  */
 export default function InternProfileContainer() {
   const api = useApi();
@@ -37,6 +38,19 @@ export default function InternProfileContainer() {
     userId: '',
   });
 
+  // State Langkah 2: Kelola Keterampilan
+  const [search, setSearch] = useState('');
+  const [proficiency, setProficiency] = useState<ProficiencyValue>('BEGINNER');
+  const [selectedSkills, setSelectedSkills] = useState<SelectedSkill[]>([]);
+  const debouncedSearch = useDebounce(search, 400);
+
+  const skills = api.internship.query.skills({
+    search: debouncedSearch.trim() || undefined,
+    limit: 20,
+  });
+  const addSkill = api.internship.mutate.addSkill();
+  const removeSkill = api.internship.mutate.removeSkill();
+
   useEffect(() => {
     const profile = myProfile.data;
     if (!profile) return;
@@ -60,6 +74,27 @@ export default function InternProfileContainer() {
     setInstitutionId(profile.institutionId ?? '');
   }, [myProfile.data]);
 
+  const savedSkills = myProfile.data?.profileSkills ?? [];
+  const hasInternProfile = Boolean(
+    myProfile.data?.id &&
+      myProfile.data.institutionId &&
+      myProfile.data.majorId &&
+      myProfile.data.studentNumber?.trim() &&
+      myProfile.data.phone?.trim(),
+  );
+  const skillsCount = savedSkills.length;
+  const hasSkills = skillsCount > 0;
+
+  const addedSkillIds = useMemo(
+    () => new Set(savedSkills.map((ps) => ps.skillId)),
+    [savedSkills],
+  );
+
+  const removingSkillIds = useMemo(() => {
+    if (!removeSkill.isPending || !removeSkill.variables) return new Set<string>();
+    return new Set([removeSkill.variables.skillId]);
+  }, [removeSkill.isPending, removeSkill.variables]);
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!userId) return;
@@ -69,16 +104,54 @@ export default function InternProfileContainer() {
       institutionId: institutionId || undefined,
       majorId: formApplication.majorId || undefined,
       userId: formApplication.userId || userId,
-    } as any;
+    } as PickMergeInternship;
 
-    // Filter out empty strings for UUID properties so backend doesn't crash
-    if (!payload.id) payload.id = undefined;
-    // if (!payload.majorId) delete payload.majorId; // Handled by optional chaining
+    if (!payload.id) {
+      payload.id = undefined as unknown as string;
+    }
 
-    // console.log("ini adalah payload", payload);
-
-    createProfile.mutate(payload);
+    createProfile.mutate(payload, {
+      onSuccess: () => {
+        if (skillsCount === 0 && typeof document !== 'undefined') {
+          document.getElementById('skills')?.scrollIntoView({ behavior: 'smooth' });
+        }
+      },
+    });
   };
+
+  const handleToggleSelect = (skill: SelectedSkill['skill']) => {
+    setSelectedSkills((prev) => {
+      const exists = prev.some((item) => item.skill.id === skill.id);
+      if (exists) {
+        return prev.filter((item) => item.skill.id !== skill.id);
+      }
+      return [...prev, { skill, proficiency }];
+    });
+  };
+
+  const handleRemoveSelected = (skillId: string) => {
+    setSelectedSkills((prev) => prev.filter((item) => item.skill.id !== skillId));
+  };
+
+  const handleRemoveSkill = (skillId: string) => {
+    removeSkill.mutate({ skillId });
+  };
+
+  const handleSubmitSkills = () => {
+    if (!myProfile.data?.id || selectedSkills.length === 0) return;
+    addSkill.mutate(
+      {
+        internProfileId: myProfile.data.id,
+        skills: selectedSkills.map(({ skill, proficiency: level }) => ({
+          skillId: skill.id,
+          proficiency: level,
+        })),
+      },
+      { onSuccess: () => setSelectedSkills([]) },
+    );
+  };
+
+  const isSearching = skills.isFetching || search !== debouncedSearch;
 
   return (
     <InternProfileSection
@@ -92,8 +165,37 @@ export default function InternProfileContainer() {
         institutionId,
         setInstitutionId,
         isSubmitting: createProfile.isPending,
+        hasInternProfile,
+        hasSkills,
+        skillsCount,
+        skillsState: {
+          search,
+          proficiency,
+          skills: skills.data ?? [],
+          savedSkills,
+          isLoading: skills.isLoading,
+          isSearching,
+          isError: skills.isError,
+          errorMessage: (skills.error as Error | undefined)?.message,
+          addedSkillIds,
+          removingSkillIds,
+          isProfileLoading: myProfile.isLoading,
+          hasProfile: hasInternProfile,
+          selectedSkills,
+          isSubmitting: addSkill.isPending,
+        },
       }}
-      service={{ handleSubmit }}
+      service={{
+        handleSubmit,
+        skillsService: {
+          onSearchChange: setSearch,
+          onProficiencyChange: setProficiency,
+          onToggleSelect: handleToggleSelect,
+          onRemoveSelected: handleRemoveSelected,
+          onRemoveSkill: handleRemoveSkill,
+          onSubmit: handleSubmitSkills,
+        },
+      }}
     />
   );
 }

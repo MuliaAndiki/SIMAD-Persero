@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import MagicLinkContainer from './_containers/magic-link';
 
 export const metadata: Metadata = {
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function MagicLinkPage() {
-  return <MagicLinkContainer />;
+  return (
+    <Suspense fallback={null}>
+      <MagicLinkContainer />
+    </Suspense>
+  );
 }

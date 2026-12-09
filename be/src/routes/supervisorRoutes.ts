@@ -32,6 +32,16 @@ class SupervisorRouter {
       beforeHandle: [verifyToken().beforeHandle, requireRole(['supervisor']).beforeHandle],
     });
 
+    // GET /supervisors/internships (SUPERVISOR) — wajib didaftarkan sebelum /:supervisorId
+    this.supervisorRouter.get(
+      '/internships',
+      (c: AppContext) => supervisorController.getInternshipsBySupervisor(c),
+      {
+        beforeHandle: [verifyToken().beforeHandle, requireRole(['supervisor']).beforeHandle],
+        query: SupervisorListQuery,
+      },
+    );
+
     // 24.1 GET /supervisors (HR_ADMIN)
     this.supervisorRouter.get('/', (c: AppContext) => supervisorController.list(c), {
       beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
@@ -93,10 +103,6 @@ class SupervisorRouter {
         params: SupervisorAssignmentParam,
       },
     );
-    this.supervisorRouter.get('/internships', (c: AppContext) => supervisorController.getInternshipsBySupervisor(c), {
-      beforeHandle: [verifyToken().beforeHandle, requireRole(['supervisor']).beforeHandle],
-      query:SupervisorListQuery
-    });
   }
 }
 

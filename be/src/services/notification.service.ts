@@ -169,17 +169,20 @@ class NotificationService {
       select: { id: true },
     });
 
+    let createdCount = 0;
     if (unreadBroadcast.length > 0) {
-      await prisma.notificationRead.createMany({
+      const created = await prisma.notificationRead.createMany({
         data: unreadBroadcast.map((n) => ({
           notificationId: n.id,
           userId,
           readAt: now,
         })),
+        skipDuplicates: true,
       });
+      createdCount = created.count;
     }
 
-    return { count: updated.count + unreadBroadcast.length };
+    return { count: updated.count + createdCount };
   }
 
   // ─── 18.5 Delete Notification (soft delete per user) ─────────────
@@ -216,17 +219,14 @@ class NotificationService {
   // ─── 18.7 Send Notification (HR_ADMIN) ───────────────────────────
 
   public async send(userId: string, input: SendNotificationBody) {
-    // Resolve NotificationType berdasarkan code (BR-NOTIF-003).
+    // Resolve NotificationType secara atomik (race-safe terhadap concurrent trigger).
     let typeId: string | null = null;
     if (input.typeCode) {
-      let type = await prisma.notificationType.findUnique({
+      const type = await prisma.notificationType.upsert({
         where: { code: input.typeCode },
+        update: {},
+        create: { code: input.typeCode, name: input.typeCode },
       });
-      if (!type) {
-        type = await prisma.notificationType.create({
-          data: { code: input.typeCode, name: input.typeCode },
-        });
-      }
       typeId = type.id;
     }
 
@@ -238,15 +238,21 @@ class NotificationService {
         isBroadcast: input.isBroadcast ?? false,
         senderId: userId,
       },
+      include: this.notificationInclude,
     });
 
     // Notifikasi personal: buat baris NotificationRead (readAt null = Delivered).
-    if (!notification.isBroadcast && input.userIds && input.userIds.length > 0) {
+    const uniqueTargetUserIds =
+      !notification.isBroadcast && input.userIds && input.userIds.length > 0
+        ? Array.from(new Set(input.userIds))
+        : [];
+    if (uniqueTargetUserIds.length > 0) {
       await prisma.notificationRead.createMany({
-        data: input.userIds.map((targetUserId) => ({
+        data: uniqueTargetUserIds.map((targetUserId) => ({
           notificationId: notification.id,
           userId: targetUserId,
         })),
+        skipDuplicates: true,
       });
     }
 
@@ -261,14 +267,14 @@ class NotificationService {
           typeCode: input.typeCode,
           tag: `notif-${notification.id}`,
         },
-        input.userIds,
+        uniqueTargetUserIds.length > 0 ? uniqueTargetUserIds : input.userIds,
         Boolean(notification.isBroadcast),
       )
       .catch((err) => {
         console.error('[NotificationService] Background bulk web push failed:', err);
       });
 
-    return this.getById(userId, notification.id);
+    return this.serialize(notification, null);
   }
 }
 

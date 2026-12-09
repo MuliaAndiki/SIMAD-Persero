@@ -1,10 +1,16 @@
 import { PhantomSkeleton } from '@/components/atoms/PhantomSkeleton';
-import { Card } from '@/components/atoms/card';
-
+import { Badge } from '@/components/atoms/badge';
+import { Button } from '@/components/atoms/button';
+import { Card, CardContent } from '@/components/atoms/card';
 import InternProfileForm from '@/components/organisms/form/InternForm';
+import {
+  ProfileSkillsSection,
+  type ProfileSkillsSectionProps,
+} from '@/components/page/profile/ProfileSkillsSection';
 import type { InstitutionResponse } from '@/types/api/institution.types';
 import type { PickMergeInternship } from '@/types/api/internship.types';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, CircleDashed, Sparkles } from 'lucide-react';
+import Link from 'next/link';
 import type { FormEvent } from 'react';
 
 export interface InternProfileSectionProps {
@@ -18,9 +24,14 @@ export interface InternProfileSectionProps {
     setFormApplication: React.Dispatch<React.SetStateAction<PickMergeInternship>>;
     institutionId: string;
     setInstitutionId: React.Dispatch<React.SetStateAction<string>>;
+    hasInternProfile: boolean;
+    hasSkills: boolean;
+    skillsCount: number;
+    skillsState: ProfileSkillsSectionProps['state'];
   };
   service: {
     handleSubmit: (e: FormEvent<HTMLFormElement>) => void;
+    skillsService: ProfileSkillsSectionProps['service'];
   };
 }
 
@@ -47,24 +58,120 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
     );
   }
 
+  const completedCount = (state.hasInternProfile ? 1 : 0) + (state.hasSkills ? 1 : 0);
+  const canApply = state.hasInternProfile && state.hasSkills;
+
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-6 pb-8">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold text-foreground">Profil Magang</h1>
+        <h1 className="text-2xl font-bold text-foreground">Profil Magang & Keterampilan</h1>
         <p className="text-sm text-muted-foreground">
-          Lengkapi data institusi pendidikan dan data diri peserta magang.
+          Lengkapi data institusi pendidikan serta minimal 1 keterampilan Anda untuk membuka menu
+          Pengajuan Magang.
         </p>
       </header>
 
-      <InternProfileForm
-        institutions={state.institutions}
-        isPending={state.isSubmitting}
-        //
-        handleSubmit={service.handleSubmit}
-        formApplication={state.formApplication}
-        setFormApplication={state.setFormApplication}
-        institutionId={state.institutionId}
-        setInstitutionId={state.setInstitutionId}
+      {/* Kartu Progres Prasyarat Pengajuan (2 Langkah) */}
+      <Card
+        className={
+          canApply
+            ? 'border-emerald-500/40 bg-emerald-500/5'
+            : 'border-amber-500/40 bg-amber-500/5'
+        }
+      >
+        <CardContent className="flex flex-col gap-4 pt-5">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold text-foreground">
+                  Prasyarat Pengajuan Magang
+                </span>
+                <Badge
+                  variant={canApply ? 'default' : 'secondary'}
+                  className={
+                    canApply
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                  }
+                >
+                  {completedCount}/2 Lengkap
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {canApply
+                  ? 'Kedua prasyarat telah terpenuhi. Menu Pengajuan Magang kini terbuka!'
+                  : 'Menu Pengajuan akan otomatis terbuka setelah kedua langkah berikut terisi.'}
+              </p>
+            </div>
+
+            {canApply && (
+              <Button asChild size="sm" className="w-fit shrink-0">
+                <Link href="/intern/application">
+                  Buka Pengajuan Magang
+                  <ArrowRight className="ml-1.5 size-4" />
+                </Link>
+              </Button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex items-center gap-3 rounded-lg border bg-background/80 p-3">
+              {state.hasInternProfile ? (
+                <CheckCircle2 className="size-5 shrink-0 text-emerald-500" />
+              ) : (
+                <CircleDashed className="size-5 shrink-0 text-amber-500" />
+              )}
+              <div className="flex flex-col">
+                <span className="text-sm font-medium text-foreground">1. Profil Magang</span>
+                <span className="text-xs text-muted-foreground">
+                  {state.hasInternProfile
+                    ? 'Data institusi & peserta lengkap'
+                    : 'Institusi, jurusan, NIM/NPM, & telepon wajib diisi'}
+                </span>
+              </div>
+            </div>
+
+            <a
+              href="#skills"
+              className="flex items-center gap-3 rounded-lg border bg-background/80 p-3 transition-colors hover:bg-accent/50"
+            >
+              {state.hasSkills ? (
+                <CheckCircle2 className="size-5 shrink-0 text-emerald-500" />
+              ) : (
+                <Sparkles className="size-5 shrink-0 text-amber-500" />
+              )}
+              <div className="flex flex-col">
+                <span className="text-sm font-medium text-foreground">2. Keterampilan (Skill)</span>
+                <span className="text-xs text-muted-foreground">
+                  {state.hasSkills
+                    ? `${state.skillsCount} keterampilan tersimpan`
+                    : 'Tambahkan minimal 1 keterampilan'}
+                </span>
+              </div>
+            </a>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Langkah 1: Form Profil Magang */}
+      <div className="flex flex-col gap-2">
+        <h2 className="text-lg font-bold text-foreground">Langkah 1: Data Profil Magang</h2>
+        <InternProfileForm
+          institutions={state.institutions}
+          isPending={state.isSubmitting}
+          handleSubmit={service.handleSubmit}
+          formApplication={state.formApplication}
+          setFormApplication={state.setFormApplication}
+          institutionId={state.institutionId}
+          setInstitutionId={state.setInstitutionId}
+        />
+      </div>
+
+      {/* Langkah 2: Kelola Keterampilan langsung di halaman yang sama */}
+      <ProfileSkillsSection
+        embedded
+        state={state.skillsState}
+        service={service.skillsService}
       />
     </section>
   );

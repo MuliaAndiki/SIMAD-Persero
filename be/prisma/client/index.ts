@@ -3,20 +3,18 @@ import { PrismaClient } from '@prisma/client';
 import { Pool } from 'pg';
 import { env } from '../../src/config/env.config';
 
-function formatDatabaseUrl(rawUrl: string): string {
+const PRISMA_ONLY_URL_PARAMS = ['pool_timeout', 'connection_limit', 'pgbouncer'];
+
+/**
+ * Membersihkan parameter khusus Prisma Engine agar `node-postgres` (`pg.Pool`)
+ * menerima connectionString bersih, sementara batas pool & timeout dibaca
+ * dari environment (`DATABASE_CONNECTION_LIMIT`, `DATABASE_POOL_TIMEOUT`).
+ */
+function buildPgConnectionString(rawUrl: string): string {
   try {
     const url = new URL(rawUrl);
-    // Increase pool timeout from 10s to 30s to prevent P2024 timeouts under load / cold starts
-    if (!url.searchParams.has('pool_timeout')) {
-      url.searchParams.set('pool_timeout', '30');
-    }
-    // Set appropriate connection limit for Prisma client pool
-    if (!url.searchParams.has('connection_limit')) {
-      url.searchParams.set('connection_limit', '20');
-    }
-    // Enable pgbouncer mode if using Neon pooler endpoint
-    if (rawUrl.includes('-pooler.') && !url.searchParams.has('pgbouncer')) {
-      url.searchParams.set('pgbouncer', 'true');
+    for (const param of PRISMA_ONLY_URL_PARAMS) {
+      url.searchParams.delete(param);
     }
     return url.toString();
   } catch {
@@ -24,13 +22,27 @@ function formatDatabaseUrl(rawUrl: string): string {
   }
 }
 
-const connectionString = formatDatabaseUrl(env.DATABASE_URL);
+const maxConnections = Math.max(
+  5,
+  Number(process.env.DATABASE_CONNECTION_LIMIT) || 20,
+);
+const connectionTimeoutMillis = Math.max(
+  5_000,
+  (Number(process.env.DATABASE_POOL_TIMEOUT) || 30) * 1000,
+);
+
+const connectionString = buildPgConnectionString(env.DATABASE_URL);
 
 const pool = new Pool({
   connectionString,
-  max: 20,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 30000,
+  max: maxConnections,
+  idleTimeoutMillis: 30_000,
+  connectionTimeoutMillis,
+});
+
+// Cegah unhandled error event dari idle PG client menjatuhkan proses Bun.
+pool.on('error', (err) => {
+  console.error('[pg.Pool] Unexpected error on idle PostgreSQL client:', err);
 });
 
 const adapter = new PrismaPg(pool);

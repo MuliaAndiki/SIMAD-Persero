@@ -1,7 +1,15 @@
 import { AppError } from "@/http/error";
 import {
+  AttendanceLogAction,
+  AttendanceStatus,
+  CheckInStatus,
+  CheckOutStatus,
+} from "@/types/attendance.types";
+import {
   type AddSkillsBody,
   type AssignSupervisorBody,
+  type BypassCompleteInternshipBody,
+  type BypassCompleteInternshipResult,
   type ChangeDepartmentBody,
   type ExtendInternshipBody,
   type InternshipQuery,
@@ -11,10 +19,225 @@ import {
 } from "@/types/internship.types";
 import { createAuditLog } from "@/utils/audit.util";
 import prisma from "../../prisma/client";
+import { getWibTodayRange } from "@/utils/date.util";
 import { getLogger } from "../utils/logger";
 import attendanceService from "./attendance.service";
 import certificateService from "./certificate.service";
 import { sendStartDateEmail } from "./email.service";
+import notificationService from "./notification.service";
+
+const DEFAULT_BYPASS_CHECK_IN_TIME = "07:55";
+const DEFAULT_BYPASS_CHECK_OUT_TIME = "17:05";
+const HHMM_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const NON_WORKING_ATTENDANCE_STATUSES = new Set(["WEEKEND", "HOLIDAY"]);
+
+export type BypassAttendanceRowInput = {
+  id: string;
+  attendanceDate: Date;
+  checkInAt: Date | null;
+  checkOutAt: Date | null;
+  checkInStatus: string | null;
+  checkOutStatus: string | null;
+  attendanceStatus: string | null;
+  notes: string | null;
+};
+
+export type PlannedAttendanceUpdate = {
+  id: string;
+  data: {
+    checkInAt: Date;
+    checkOutAt: Date;
+    checkInStatus: string;
+    checkOutStatus: string;
+    attendanceStatus: string;
+    totalWorkMinutes: number;
+    notes: string;
+  };
+};
+
+export type PlannedAttendanceLog = {
+  attendanceId: string;
+  action: string;
+  latitude: number | null;
+  longitude: number | null;
+  accuracyMeter: number;
+  distanceMeter: number;
+  insideGeofence: boolean;
+  deviceName: string;
+  platform: string;
+  browser: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+  fakeGpsDetected: boolean;
+  createdAt: Date;
+};
+
+/**
+ * Menggabungkan tanggal absensi (UTC midnight tanggal WIB) dengan jam WIB `HH:mm`
+ * menjadi objek Date UTC yang presisi.
+ */
+export function combineWibDateTime(dateOnly: Date, hhmm: string): Date {
+  const match = HHMM_REGEX.exec(hhmm);
+  if (!match) {
+    throw new AppError(400, `Format waktu tidak valid (${hhmm}). Gunakan HH:mm.`);
+  }
+  const dateStr = dateOnly.toISOString().slice(0, 10);
+  return new Date(`${dateStr}T${match[1]}:${match[2]}:00.000+07:00`);
+}
+
+function hhmmToMinutes(hhmm: string): number {
+  const match = HHMM_REGEX.exec(hhmm);
+  if (!match) {
+    throw new AppError(400, `Format waktu tidak valid (${hhmm}). Gunakan HH:mm.`);
+  }
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+/**
+ * Menyusun rencana update absensi & AttendanceLog secara deterministik untuk bypass penyelesaian magang.
+ * Dipisahkan sebagai pure helper agar mudah diuji melalui unit test.
+ */
+export function planBypassAttendanceUpdates(params: {
+  attendances: BypassAttendanceRowInput[];
+  checkInTime?: string;
+  checkOutTime?: string;
+  includeAttendanceLogs?: boolean;
+  overwriteExisting?: boolean;
+  officeCoords?: { latitude: number | null; longitude: number | null };
+  meta?: { ipAddress?: string; userAgent?: string };
+}) {
+  const checkInTime = params.checkInTime ?? DEFAULT_BYPASS_CHECK_IN_TIME;
+  const checkOutTime = params.checkOutTime ?? DEFAULT_BYPASS_CHECK_OUT_TIME;
+  const includeLogs = params.includeAttendanceLogs ?? true;
+  const overwriteExisting = params.overwriteExisting ?? false;
+
+  const checkInMin = hhmmToMinutes(checkInTime);
+  const checkOutMin = hhmmToMinutes(checkOutTime);
+  if (checkInMin >= checkOutMin) {
+    throw new AppError(400, "Jam check-in harus lebih awal dari jam check-out.");
+  }
+
+  const updates: PlannedAttendanceUpdate[] = [];
+  const logsToCreate: PlannedAttendanceLog[] = [];
+  let alreadyCompleted = 0;
+  let skippedNonWorkingDays = 0;
+
+  const lat = params.officeCoords?.latitude ?? null;
+  const lng = params.officeCoords?.longitude ?? null;
+  const ipAddress = params.meta?.ipAddress ?? null;
+  const userAgent = params.meta?.userAgent ?? null;
+
+  for (const att of params.attendances) {
+    const currentStatus = (att.attendanceStatus ?? "").toUpperCase();
+    if (NON_WORKING_ATTENDANCE_STATUSES.has(currentStatus)) {
+      skippedNonWorkingDays += 1;
+      continue;
+    }
+
+    const isAlreadyComplete =
+      currentStatus === AttendanceStatus.COMPLETED &&
+      att.checkInAt != null &&
+      att.checkOutAt != null;
+
+    if (isAlreadyComplete && !overwriteExisting) {
+      alreadyCompleted += 1;
+      continue;
+    }
+
+    const needFillCheckIn = overwriteExisting || !att.checkInAt;
+    const needFillCheckOut = overwriteExisting || !att.checkOutAt;
+
+    const finalCheckIn = needFillCheckIn
+      ? combineWibDateTime(att.attendanceDate, checkInTime)
+      : att.checkInAt!;
+
+    let finalCheckOut = needFillCheckOut
+      ? combineWibDateTime(att.attendanceDate, checkOutTime)
+      : att.checkOutAt!;
+
+    // Jaga konsistensi kronologis bila check-in asli lebih larut dari default check-out.
+    if (finalCheckOut.getTime() <= finalCheckIn.getTime()) {
+      finalCheckOut = new Date(finalCheckIn.getTime() + 60 * 60_000);
+    }
+
+    const totalWorkMinutes = Math.max(
+      0,
+      Math.round((finalCheckOut.getTime() - finalCheckIn.getTime()) / 60_000),
+    );
+
+    const checkInStatus = needFillCheckIn
+      ? CheckInStatus.PRESENT
+      : att.checkInStatus && att.checkInStatus !== AttendanceStatus.ABSENT
+        ? att.checkInStatus
+        : CheckInStatus.PRESENT;
+
+    updates.push({
+      id: att.id,
+      data: {
+        checkInAt: finalCheckIn,
+        checkOutAt: finalCheckOut,
+        checkInStatus,
+        checkOutStatus: CheckOutStatus.COMPLETED,
+        attendanceStatus: AttendanceStatus.COMPLETED,
+        totalWorkMinutes,
+        notes: att.notes?.trim() ? att.notes : "Auto-completed via admin bypass",
+      },
+    });
+
+    if (includeLogs) {
+      if (needFillCheckIn) {
+        logsToCreate.push({
+          attendanceId: att.id,
+          action: AttendanceLogAction.CHECK_IN,
+          latitude: lat,
+          longitude: lng,
+          accuracyMeter: 10,
+          distanceMeter: 0,
+          insideGeofence: true,
+          deviceName: "SIMAD Admin Bypass",
+          platform: "Server",
+          browser: "Bypass",
+          ipAddress,
+          userAgent,
+          fakeGpsDetected: false,
+          createdAt: finalCheckIn,
+        });
+      }
+      if (needFillCheckOut) {
+        logsToCreate.push({
+          attendanceId: att.id,
+          action: AttendanceLogAction.CHECK_OUT,
+          latitude: lat,
+          longitude: lng,
+          accuracyMeter: 10,
+          distanceMeter: 0,
+          insideGeofence: true,
+          deviceName: "SIMAD Admin Bypass",
+          platform: "Server",
+          browser: "Bypass",
+          ipAddress,
+          userAgent,
+          fakeGpsDetected: false,
+          createdAt: finalCheckOut,
+        });
+      }
+    }
+  }
+
+  return {
+    updates,
+    logsToCreate,
+    summary: {
+      totalRecords: params.attendances.length,
+      updatedWorkdays: updates.length,
+      alreadyCompleted,
+      skippedNonWorkingDays,
+      logsCreated: logsToCreate.length,
+      checkInTimeWib: checkInTime,
+      checkOutTimeWib: checkOutTime,
+    },
+  };
+}
 
 /**
  * Service layer for the Internship module.
@@ -253,6 +476,21 @@ class InternshipService {
       throw new AppError(422, "Intern profile not found");
     }
 
+    // Lazy auto-start: jika ada magang PENDING yang sudah mencapai tanggal masuk WIB,
+    // aktifkan otomatis sebelum membaca data agar status langsung ACTIVE.
+    const { todayDate } = getWibTodayRange();
+    const duePending = await prisma.internship.findMany({
+      where: {
+        internProfileId: profile.id,
+        status: InternshipStatus.PENDING,
+        actualStartDate: { lte: todayDate },
+      },
+      select: { id: true },
+    });
+    for (const item of duePending) {
+      await this.startSingleInternshipIfDue(item.id);
+    }
+
     const internships = await prisma.internship.findMany({
       where: { internProfileId: profile.id },
       orderBy: { createdAt: "desc" },
@@ -368,14 +606,19 @@ class InternshipService {
 
     return prisma.$transaction(
       async (tx) => {
-        const updated = await tx.internship.update({
-          where: { id },
+        const transition = await tx.internship.updateMany({
+          where: { id, status: InternshipStatus.PENDING },
           data: {
             status: InternshipStatus.ACTIVE,
             onboardingCompleted: true,
             actualStartDate,
           },
         });
+        if (transition.count === 0) {
+          throw new AppError(409, "Internship sudah dimulai atau tidak berstatus PENDING.");
+        }
+
+        const updated = await tx.internship.findUniqueOrThrow({ where: { id } });
 
         await this.recordStatusHistory(
           tx,
@@ -410,74 +653,37 @@ class InternshipService {
    * (src/cron/internship.cron.ts); transitions are recorded with
    * changedById = null (system-triggered).
    */
+  /**
+   * Aktivasi otomatis satu internship PENDING jika tanggal masuk (WIB) telah tiba.
+   */
+  public async startSingleInternshipIfDue(internshipId: string): Promise<boolean> {
+    try {
+      return await attendanceService.startInternshipIfDue(internshipId);
+    } catch (error) {
+      getLogger().error(
+        { err: error, internshipId },
+        "[internship] Failed to auto-start due internship",
+      );
+      return false;
+    }
+  }
+
   public async autoStartDueInternships() {
-    const now = new Date();
+    const { todayDate } = getWibTodayRange();
 
     const dueInternships = await prisma.internship.findMany({
       where: {
         status: InternshipStatus.PENDING,
-        actualStartDate: { lte: now },
+        actualStartDate: { lte: todayDate },
       },
-      select: {
-        id: true,
-        status: true,
-        actualStartDate: true,
-        actualEndDate: true,
-        application: { select: { requestedEndDate: true } },
-      },
+      select: { id: true },
     });
 
     let started = 0;
     for (const internship of dueInternships) {
-      try {
-        const actualStartDate = internship.actualStartDate ?? now;
-        const endDate =
-          internship.actualEndDate ?? internship.application?.requestedEndDate;
-
-        // Build attendance records outside transaction to avoid holding DB connection
-        const initialAttendances = endDate
-          ? await attendanceService.buildInitialAttendances(
-              internship.id,
-              actualStartDate,
-              endDate,
-            )
-          : [];
-
-        await prisma.$transaction(
-          async (tx) => {
-            await tx.internship.update({
-              where: { id: internship.id },
-              data: {
-                status: InternshipStatus.ACTIVE,
-                onboardingCompleted: true,
-                actualStartDate,
-              },
-            });
-
-            await this.recordStatusHistory(
-              tx,
-              internship.id,
-              internship.status,
-              InternshipStatus.ACTIVE,
-              null,
-              "Auto-started by scheduled job (start date reached)",
-            );
-
-            if (initialAttendances.length > 0) {
-              await tx.attendance.createMany({
-                data: initialAttendances,
-                skipDuplicates: true,
-              });
-            }
-          },
-          { timeout: 30000, maxWait: 10000 },
-        );
+      const didStart = await this.startSingleInternshipIfDue(internship.id);
+      if (didStart) {
         started += 1;
-      } catch (error) {
-        getLogger().error(
-          { err: error, internshipId: internship.id },
-          "[internship-cron] Failed to auto-start internship",
-        );
       }
     }
 
@@ -522,10 +728,10 @@ class InternshipService {
           internship.application?.requestedEndDate ??
           now;
 
-        await prisma.$transaction(
+        const didComplete = await prisma.$transaction(
           async (tx) => {
-            await tx.internship.update({
-              where: { id: internship.id },
+            const transition = await tx.internship.updateMany({
+              where: { id: internship.id, status: InternshipStatus.ACTIVE },
               data: {
                 status: InternshipStatus.COMPLETED,
                 completedAt: now,
@@ -534,6 +740,9 @@ class InternshipService {
                   : { actualEndDate: resolvedEndDate }),
               },
             });
+            if (transition.count === 0) {
+              return false;
+            }
 
             await this.recordStatusHistory(
               tx,
@@ -543,10 +752,13 @@ class InternshipService {
               null,
               "Auto-completed by scheduled job (end date reached)",
             );
+            return true;
           },
           { timeout: 30000, maxWait: 10000 },
         );
-        completed += 1;
+        if (didComplete) {
+          completed += 1;
+        }
       } catch (error) {
         getLogger().error(
           { err: error, internshipId: internship.id },
@@ -587,13 +799,18 @@ class InternshipService {
     }
 
     return prisma.$transaction(async (tx) => {
-      const updated = await tx.internship.update({
-        where: { id },
+      const transition = await tx.internship.updateMany({
+        where: { id, status: InternshipStatus.ACTIVE },
         data: {
           status: InternshipStatus.COMPLETED,
           completedAt: new Date(),
         },
       });
+      if (transition.count === 0) {
+        throw new AppError(409, "Internship sudah selesai atau tidak berstatus ACTIVE.");
+      }
+
+      const updated = await tx.internship.findUniqueOrThrow({ where: { id } });
 
       await this.recordStatusHistory(
         tx,
@@ -606,6 +823,221 @@ class InternshipService {
 
       return updated;
     });
+  }
+
+  // ─── 15.4b Bypass Complete Internship (HR_ADMIN ONLY) ───────
+
+  /**
+   * Bypass khusus HR_ADMIN untuk internship ACTIVE yang absensinya sudah di-generate:
+   * - Melengkapi seluruh absensi hari kerja (melewati WEEKEND/HOLIDAY) menjadi PRESENT / COMPLETED
+   * - Mencatat AttendanceLog (opsional, default true)
+   * - Mengubah status internship ACTIVE -> COMPLETED (menunggu evaluasi mentor & sertifikat)
+   * - Mencatat InternshipStatusHistory & AuditLog serta mengirim notifikasi ke mentor & intern.
+   */
+  public async bypassComplete(
+    id: string,
+    userId: string,
+    actorRoles: string[] = [],
+    input: BypassCompleteInternshipBody = {},
+    meta?: { ipAddress?: string; userAgent?: string },
+  ): Promise<BypassCompleteInternshipResult> {
+    // Defense-in-depth: pastikan hanya HR_ADMIN yang dapat mengeksekusi bypass
+    const isAdmin = actorRoles.some((r) => r.toLowerCase() === "hr_admin");
+    if (!isAdmin) {
+      throw new AppError(
+        403,
+        "Akses ditolak. Endpoint bypass hanya dapat digunakan oleh HR Admin.",
+      );
+    }
+
+    const internship = await prisma.internship.findUnique({
+      where: { id },
+      include: {
+        officeLocation: {
+          select: { id: true, name: true, latitude: true, longitude: true },
+        },
+        internProfile: {
+          select: {
+            id: true,
+            user: { select: { id: true, fullName: true, email: true } },
+          },
+        },
+        supervisorAssignments: {
+          where: { isActive: true },
+          select: {
+            id: true,
+            supervisorId: true,
+            supervisor: { select: { id: true, fullName: true, email: true } },
+          },
+        },
+        attendances: {
+          orderBy: { attendanceDate: "asc" },
+          select: {
+            id: true,
+            attendanceDate: true,
+            checkInAt: true,
+            checkOutAt: true,
+            checkInStatus: true,
+            checkOutStatus: true,
+            attendanceStatus: true,
+            notes: true,
+          },
+        },
+      },
+    });
+
+    if (!internship) {
+      throw new AppError(404, "Internship tidak ditemukan.");
+    }
+
+    if (internship.status !== InternshipStatus.ACTIVE) {
+      throw new AppError(
+        400,
+        `Hanya internship berstatus ACTIVE yang dapat di-bypass selesai (status saat ini: ${internship.status ?? "UNKNOWN"}).`,
+      );
+    }
+
+    if (internship.attendances.length === 0) {
+      throw new AppError(
+        400,
+        "Data absensi untuk internship ini belum di-generate. Pastikan internship telah dimulai dan memiliki jadwal absensi.",
+      );
+    }
+
+    const plan = planBypassAttendanceUpdates({
+      attendances: internship.attendances,
+      checkInTime: input.checkInTime,
+      checkOutTime: input.checkOutTime,
+      includeAttendanceLogs: input.includeAttendanceLogs,
+      overwriteExisting: input.overwriteExisting,
+      officeCoords: {
+        latitude:
+          internship.officeLocation?.latitude != null
+            ? Number(internship.officeLocation.latitude)
+            : null,
+        longitude:
+          internship.officeLocation?.longitude != null
+            ? Number(internship.officeLocation.longitude)
+            : null,
+      },
+      meta,
+    });
+
+    const reasonNote =
+      input.reason?.trim() ||
+      `Bypass admin: ${plan.summary.updatedWorkdays} absensi hari kerja dilengkapi otomatis dan magang ditandai COMPLETED (menunggu evaluasi mentor & sertifikat).`;
+
+    const updatedInternship = await prisma.$transaction(
+      async (tx) => {
+        const completedAt = new Date();
+        const transition = await tx.internship.updateMany({
+          where: { id, status: InternshipStatus.ACTIVE },
+          data: {
+            status: InternshipStatus.COMPLETED,
+            onboardingCompleted: true,
+            completedAt,
+          },
+        });
+        if (transition.count === 0) {
+          throw new AppError(
+            409,
+            "Internship ini sudah diproses selesai sebelumnya (tidak lagi berstatus ACTIVE).",
+          );
+        }
+
+        // Update absensi secara batch (chunk 20) agar cepat dan aman terhadap pool koneksi
+        const CHUNK_SIZE = 20;
+        for (let i = 0; i < plan.updates.length; i += CHUNK_SIZE) {
+          const chunk = plan.updates.slice(i, i + CHUNK_SIZE);
+          await Promise.all(
+            chunk.map((item) =>
+              tx.attendance.update({
+                where: { id: item.id },
+                data: item.data,
+              }),
+            ),
+          );
+        }
+
+        if (plan.logsToCreate.length > 0) {
+          await tx.attendanceLog.createMany({
+            data: plan.logsToCreate,
+          });
+        }
+
+        const updated = await tx.internship.findUniqueOrThrow({ where: { id } });
+
+        await this.recordStatusHistory(
+          tx,
+          id,
+          InternshipStatus.ACTIVE,
+          InternshipStatus.COMPLETED,
+          userId,
+          reasonNote,
+        );
+
+        await createAuditLog(tx, {
+          userId,
+          module: "INTERNSHIP",
+          action: "BYPASS_COMPLETE",
+          tableName: "internships",
+          recordId: id,
+          oldData: {
+            status: internship.status,
+            completedAt: internship.completedAt,
+          },
+          newData: {
+            status: InternshipStatus.COMPLETED,
+            completedAt: completedAt.toISOString(),
+            reason: reasonNote,
+            summary: plan.summary,
+          },
+          ipAddress: meta?.ipAddress ?? null,
+          userAgent: meta?.userAgent ?? null,
+        });
+
+        return updated;
+      },
+      { timeout: 30000, maxWait: 10000 },
+    );
+
+    const activeSupervisorId = internship.supervisorAssignments[0]?.supervisorId ?? null;
+    const internUserId = internship.internProfile?.user?.id ?? null;
+    const internName = internship.internProfile?.user?.fullName ?? "Peserta magang";
+
+    // Kirim notifikasi ke mentor & intern di luar transaksi (best-effort)
+    if (activeSupervisorId) {
+      await notificationService
+        .send(userId, {
+          userIds: [activeSupervisorId],
+          typeCode: "INTERNSHIP_FINISHED",
+          title: "Peserta Magang Siap Dinilai",
+          message: `Masa magang ${internName} telah selesai (COMPLETED). Silakan isi dan finalisasi evaluasi kinerja agar sertifikat dapat diproses HR Admin.`,
+        })
+        .catch(() => null);
+    }
+
+    if (internUserId) {
+      await notificationService
+        .send(userId, {
+          userIds: [internUserId],
+          typeCode: "INTERNSHIP_FINISHED",
+          title: "Masa Magang Selesai",
+          message:
+            "Seluruh kehadiran magang Anda telah selesai dan status magang kini COMPLETED. Menunggu penilaian pembimbing sebelum penerbitan sertifikat.",
+        })
+        .catch(() => null);
+    }
+
+    return {
+      internship: updatedInternship,
+      summary: plan.summary,
+      nextSteps: {
+        readyForEvaluation: true,
+        readyForCertificateAfterEvaluation: true,
+        assignedSupervisorId: activeSupervisorId,
+      },
+    };
   }
 
   // ─── 15.5 Extend Internship (HR_ADMIN) ──────────────────────
@@ -655,7 +1087,7 @@ class InternshipService {
       async (tx) => {
         // Concurrency Lock: Lock per officeLocationId during quota check & extension (OPT-004)
         if (internship.officeLocationId) {
-          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"quota_" + internship.officeLocationId}))`;
+          await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`quota_${internship.officeLocationId}`}))`;
         }
 
         // Re-validasi kuota kantor untuk periode perpanjangan (slot terbatas)
@@ -767,7 +1199,7 @@ class InternshipService {
     const updated = await prisma.$transaction(async (tx) => {
       // Concurrency Lock: Lock per officeLocationId during quota check & rescheduling (OPT-004)
       if (internship.officeLocationId) {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"quota_" + internship.officeLocationId}))`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`quota_${internship.officeLocationId}`}))`;
       }
 
       // Re-validasi kuota untuk periode baru (slot terbatas) secara atomik di dalam transaksi
@@ -846,16 +1278,27 @@ class InternshipService {
       return res;
     });
 
-    // Kirim email pemberitahuan perubahan tanggal masuk (best-effort).
+    // Kirim email pemberitahuan perubahan tanggal masuk beserta info penempatan (best-effort).
     const internUser = internship.internProfile?.user;
     if (internUser?.email) {
+      const primarySupervisor = internship.supervisorAssignments?.[0]?.supervisor?.fullName ?? null;
       await sendStartDateEmail({
         to: internUser.email,
         fullName: internUser.fullName,
         applicationNumber: internship.application?.applicationNumber,
         oldStartDate,
         newStartDate,
-        headline: "Tanggal masuk magang Anda diubah oleh admin.",
+        endDate: internship.actualEndDate,
+        departmentName: internship.department?.name ?? null,
+        departmentCode: internship.department?.code ?? null,
+        officeName: internship.officeLocation?.name ?? null,
+        officeAddress: internship.officeLocation?.address ?? null,
+        supervisorName: primarySupervisor,
+        notes: input.reason ?? null,
+        isReschedule: true,
+        badgeText: "Perubahan Jadwal Masuk",
+        badgeTone: "warning",
+        headline: "Tanggal masuk magang Anda telah diperbarui oleh HR/Admin.",
       }).catch((err) => {
         getLogger().warn(
           { err, internshipId: id },
@@ -991,7 +1434,7 @@ class InternshipService {
     return prisma.$transaction(async (tx) => {
       // Concurrency Lock: Lock per officeLocationId during quota check & department change (OPT-004)
       if (officeLocationId) {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"quota_" + officeLocationId}))`;
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`quota_${officeLocationId}`}))`;
       }
 
       // Re-validasi kuota di departemen/kantor baru
@@ -1089,10 +1532,23 @@ class InternshipService {
     }
 
     return prisma.$transaction(async (tx) => {
-      const updated = await tx.internship.update({
-        where: { id },
+      const transition = await tx.internship.updateMany({
+        where: {
+          id,
+          status: {
+            in: [InternshipStatus.COMPLETED, InternshipStatus.CERTIFICATE_GENERATED],
+          },
+        },
         data: { status: InternshipStatus.ARCHIVED },
       });
+      if (transition.count === 0) {
+        throw new AppError(
+          409,
+          "Internship sudah diarsipkan atau tidak berstatus COMPLETED/CERTIFICATE_GENERATED.",
+        );
+      }
+
+      const updated = await tx.internship.findUniqueOrThrow({ where: { id } });
 
       await this.recordStatusHistory(
         tx,

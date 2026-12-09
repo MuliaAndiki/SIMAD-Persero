@@ -42,46 +42,52 @@ class CorrectionService {
       throw new ForbiddenError('Anda tidak memiliki akses untuk mengajukan koreksi pada absensi ini');
     }
 
-    // 2. Pastikan tidak ada pengajuan koreksi PENDING untuk absensi ini
-    const existingPending = await prisma.attendanceCorrectionRequest.findFirst({
-      where: {
-        attendanceId,
-        status: AttendanceCorrectionStatus.PENDING,
-      },
-    });
-
-    if (existingPending) {
-      throw new BadRequestError('Sudah ada permohonan koreksi yang sedang diproses untuk tanggal absensi ini');
-    }
-
-    // 3. Ambil supervisor aktif
+    // 2. Ambil supervisor aktif
     const activeSupervisorAssignment = attendance.internship.supervisorAssignments[0];
     const supervisorId = activeSupervisorAssignment?.supervisorId ?? null;
 
-    // 4. Verifikasi file bukti jika ada
+    // 3. Verifikasi file bukti jika ada
     if (evidenceFileId) {
       const file = await prisma.file.findUnique({ where: { id: evidenceFileId } });
       if (!file) throw new NotFoundError('File bukti koreksi tidak ditemukan');
     }
 
-    // 5. Simpan pengajuan koreksi
-    const correction = await prisma.attendanceCorrectionRequest.create({
-      data: {
-        attendanceId,
-        internshipId: attendance.internshipId,
-        internId: userId,
-        supervisorId,
-        correctionType,
-        requestedCheckIn: requestedCheckIn ? new Date(requestedCheckIn) : null,
-        requestedCheckOut: requestedCheckOut ? new Date(requestedCheckOut) : null,
-        reason: reason.trim(),
-        evidenceFileId: evidenceFileId ?? null,
-        status: AttendanceCorrectionStatus.PENDING,
-      },
-      include: {
-        attendance: true,
-        evidenceFile: { select: { id: true, originalName: true, url: true } },
-      },
+    // 4. Kunci per attendanceId & pastikan hanya ada 1 koreksi PENDING secara atomik
+    const correction = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`corr_${attendanceId}`}))`;
+
+      const existingPending = await tx.attendanceCorrectionRequest.findFirst({
+        where: {
+          attendanceId,
+          status: AttendanceCorrectionStatus.PENDING,
+        },
+        select: { id: true },
+      });
+
+      if (existingPending) {
+        throw new BadRequestError(
+          'Sudah ada permohonan koreksi yang sedang diproses untuk tanggal absensi ini',
+        );
+      }
+
+      return tx.attendanceCorrectionRequest.create({
+        data: {
+          attendanceId,
+          internshipId: attendance.internshipId,
+          internId: userId,
+          supervisorId,
+          correctionType,
+          requestedCheckIn: requestedCheckIn ? new Date(requestedCheckIn) : null,
+          requestedCheckOut: requestedCheckOut ? new Date(requestedCheckOut) : null,
+          reason: reason.trim(),
+          evidenceFileId: evidenceFileId ?? null,
+          status: AttendanceCorrectionStatus.PENDING,
+        },
+        include: {
+          attendance: true,
+          evidenceFile: { select: { id: true, originalName: true, url: true } },
+        },
+      });
     });
 
     // Buat notifikasi untuk supervisor jika ada

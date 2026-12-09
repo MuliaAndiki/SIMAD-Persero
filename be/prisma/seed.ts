@@ -19,6 +19,7 @@
  *            docs/03. erd.sql, docs/07-api-specification.md §33.
  */
 import bcryptjs from "bcryptjs";
+import { DEFAULT_ATTENDANCE_TIME_DATES } from "../src/constants/attendance.constants";
 import prisma, { pool } from "./client";
 
 // ─── Helper idempoten ─────────────────────────────────────────────
@@ -623,12 +624,7 @@ async function main() {
       },
     });
 
-    // AttendanceSetting (WIB wall-clock disimpan sebagai nilai time mentah,
-    // dibaca via getUTCHours() di AttendanceService.validateTimeWindow).
-    const time = (hour: number, minute = 0) =>
-      new Date(
-        `1970-01-01T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00.000Z`,
-      );
+    // AttendanceSetting memakai konstanta default terpusat (DEFAULT_ATTENDANCE_TIME_DATES).
     await findOrCreate(
       () =>
         prisma.attendanceSetting.findFirst({
@@ -638,11 +634,11 @@ async function main() {
         prisma.attendanceSetting.create({
           data: {
             officeLocationId: savedOffice.id,
-            checkInStart: time(8, 0),
-            checkInEnd: time(10, 0),
-            checkOutStart: time(17, 0),
-            checkOutEnd: time(20, 0),
-            lateAfter: time(8, 30),
+            checkInStart: DEFAULT_ATTENDANCE_TIME_DATES.checkInStart,
+            checkInEnd: DEFAULT_ATTENDANCE_TIME_DATES.checkInEnd,
+            checkOutStart: DEFAULT_ATTENDANCE_TIME_DATES.checkOutStart,
+            checkOutEnd: DEFAULT_ATTENDANCE_TIME_DATES.checkOutEnd,
+            lateAfter: DEFAULT_ATTENDANCE_TIME_DATES.lateAfter,
             allowWeekend: false,
           },
         }),

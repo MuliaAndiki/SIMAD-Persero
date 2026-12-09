@@ -33,6 +33,9 @@ const SETTINGS_FILE_PATH = path.resolve(__dirname, '../config/certificate-settin
  * Mendukung multi-kantor certificate settings dan approval flow multi-gate (v1.0.1).
  */
 class CertificateService {
+  /** Singleflight per internshipId untuk mencegah double-upload PDF R2 bila klik ganda. */
+  private readonly inFlightGenerate = new Map<string, Promise<CertificateResponse>>();
+
   private readonly certificateInclude = {
     internship: {
       include: {
@@ -220,7 +223,7 @@ class CertificateService {
       }
 
       // 2. Advisory lock per unit kantor dan tahun untuk serialisasi penomoran tanpa collision
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'cert_number_' + officeCode + '_' + year}))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`cert_number_${officeCode}_${year}`}))`;
 
       const prefix = format
         .replace('{OFFICE_CODE}', officeCode)
@@ -462,7 +465,7 @@ class CertificateService {
    * HR Admin menyetujui penerbitan sertifikat (Status: APPROVED) dan otomatis membuat PDF.
    */
   public async approve(certificateIdOrInternshipId: string, hrAdminUserId: string) {
-    let cert = await prisma.certificate.findFirst({
+    const cert = await prisma.certificate.findFirst({
       where: {
         OR: [{ id: certificateIdOrInternshipId }, { internshipId: certificateIdOrInternshipId }],
       },
@@ -542,6 +545,23 @@ class CertificateService {
   // ─── Generate Certificate Engine ───────────────────────────────────
 
   public async generate(
+    userId: string,
+    body: GenerateCertificateBody,
+    isDirectApproval = false,
+  ): Promise<CertificateResponse> {
+    const existingInFlight = this.inFlightGenerate.get(body.internshipId);
+    if (existingInFlight) {
+      return existingInFlight;
+    }
+
+    const promise = this.executeGenerate(userId, body, isDirectApproval).finally(() => {
+      this.inFlightGenerate.delete(body.internshipId);
+    });
+    this.inFlightGenerate.set(body.internshipId, promise);
+    return promise;
+  }
+
+  private async executeGenerate(
     userId: string,
     body: GenerateCertificateBody,
     isDirectApproval = false,
@@ -675,7 +695,7 @@ class CertificateService {
    */
   public async syncCertificateEndDate(
     internshipId: string,
-    newEndDate: Date,
+    _newEndDate: Date,
     userId: string,
   ) {
     const cert = await prisma.certificate.findUnique({

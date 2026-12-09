@@ -32,6 +32,20 @@ export interface QuotaAvailabilityQuery {
   departmentId?: string;
   startDate?: string;
   endDate?: string;
+  includeOccupants?: boolean | string;
+}
+
+export interface QuotaOccupantItem {
+  internshipId: string;
+  internName: string;
+  studentNumber: string | null;
+  departmentId: string | null;
+  departmentName: string;
+  departmentCode: string | null;
+  status: 'PENDING' | 'ACTIVE';
+  actualStartDate: string;
+  actualEndDate: string;
+  overlapsRequestedPeriod: boolean;
 }
 
 export interface DepartmentAvailabilityInfo {
@@ -41,6 +55,8 @@ export interface DepartmentAvailabilityInfo {
   allocatedCapacity: number;
   occupied: number;
   available: number;
+  earliestEndDate?: string | null;
+  nextAvailableDate?: string | null;
 }
 
 export interface OfficeAvailabilityItem {
@@ -50,6 +66,7 @@ export interface OfficeAvailabilityItem {
   totalOccupied: number;
   totalAvailable: number;
   isAvailable: boolean;
+  earliestEndDate?: string | null;
   departments: DepartmentAvailabilityInfo[];
 }
 
@@ -62,9 +79,15 @@ export interface QuotaAvailabilityResult {
   isAvailable: boolean;
   quotaId?: string;
   departmentId?: string;
+  hasDepartmentAllocation?: boolean;
   departmentCapacity?: number;
   departmentOccupied?: number;
   departmentAvailable?: number;
+  earliestEndDate?: string | null;
+  nextAvailableDate?: string | null;
+  departmentEarliestEndDate?: string | null;
+  departmentNextAvailableDate?: string | null;
+  occupants?: QuotaOccupantItem[];
   departments?: DepartmentAvailabilityInfo[];
   offices?: OfficeAvailabilityItem[];
 }

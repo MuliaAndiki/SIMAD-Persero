@@ -22,7 +22,8 @@ export const CreateReceptionistDto = Type.Object({
   email: Type.String({ format: 'email', maxLength: 150 }),
   officeId: Type.String({ format: 'uuid' }),
   departmentId: Type.Optional(Type.String({ format: 'uuid' })),
-  password: Type.Optional(Type.String({ minLength: 6 })),
+  password: Type.String({ minLength: 8 }),
+  bypassEmailVerification: Type.Optional(Type.Boolean({ default: false })),
 });
 
 export const UpdateReceptionistDto = Type.Object({
@@ -30,6 +31,7 @@ export const UpdateReceptionistDto = Type.Object({
   email: Type.Optional(Type.String({ format: 'email', maxLength: 150 })),
   departmentId: Type.Optional(Type.String({ format: 'uuid' })),
   officeId: Type.Optional(Type.String({ format: 'uuid' })),
-  password: Type.Optional(Type.String({ minLength: 6 })),
+  password: Type.Optional(Type.String({ minLength: 8 })),
   isActive: Type.Optional(Type.Boolean()),
+  emailVerified: Type.Optional(Type.Boolean()),
 });

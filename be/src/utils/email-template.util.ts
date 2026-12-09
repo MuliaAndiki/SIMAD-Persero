@@ -1,3 +1,14 @@
+export interface EmailDetailRow {
+  label: string;
+  value: string;
+  highlight?: boolean;
+}
+
+export interface EmailBadge {
+  text: string;
+  tone?: 'info' | 'success' | 'warning';
+}
+
 export interface EmailTemplateOptions {
   recipientName: string;
   title: string;
@@ -6,7 +17,16 @@ export interface EmailTemplateOptions {
   buttonUrl: string;
   token?: string;
   expiryText?: string;
+  badge?: EmailBadge;
+  details?: EmailDetailRow[];
+  note?: string;
 }
+
+const BADGE_STYLES: Record<NonNullable<EmailBadge['tone']>, { bg: string; color: string }> = {
+  info: { bg: '#dbeafe', color: '#1d4ed8' },
+  success: { bg: '#d1fae5', color: '#047857' },
+  warning: { bg: '#fef3c7', color: '#b45309' },
+};
 
 function escapeHtml(text: string): string {
   return text
@@ -23,11 +43,59 @@ function escapeHtml(text: string): string {
 export function generateEmailHtml(options: EmailTemplateOptions): string {
   const name = escapeHtml(options.recipientName || 'Pengguna');
   const title = escapeHtml(options.title);
-  const bodyText = escapeHtml(options.bodyText);
+  const bodyText = escapeHtml(options.bodyText).replace(/\n/g, '<br>');
   const buttonText = escapeHtml(options.buttonText);
-  const buttonUrl = options.buttonUrl;
+  const buttonUrl = escapeHtml(options.buttonUrl);
   const token = options.token ? escapeHtml(options.token) : null;
   const expiryText = escapeHtml(options.expiryText || 'Link dan token ini berlaku selama 24 jam.');
+
+  const badgeHtml = options.badge
+    ? (() => {
+        const tone = options.badge.tone ?? 'info';
+        const style = BADGE_STYLES[tone];
+        return `
+              <div style="margin: 0 0 14px 0;">
+                <span style="display: inline-block; background-color: ${style.bg}; color: ${style.color}; font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 9999px; letter-spacing: 0.02em;">
+                  ${escapeHtml(options.badge.text)}
+                </span>
+              </div>`;
+      })()
+    : '';
+
+  const detailsRows = (options.details ?? []).filter((row) => row.value.trim().length > 0);
+  const detailsHtml =
+    detailsRows.length > 0
+      ? `
+              <!-- Detail Summary Card -->
+              <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; margin: 0 0 24px 0; overflow: hidden;">
+                ${detailsRows
+                  .map((row, idx) => {
+                    const borderStyle =
+                      idx < detailsRows.length - 1 ? 'border-bottom: 1px solid #e2e8f0;' : '';
+                    const valueStyle = row.highlight
+                      ? 'font-size: 14px; font-weight: 700; color: #0f172a;'
+                      : 'font-size: 14px; font-weight: 500; color: #334155;';
+                    return `
+                <tr>
+                  <td style="padding: 12px 16px; ${borderStyle} width: 42%; font-size: 13px; color: #64748b; vertical-align: top;">
+                    ${escapeHtml(row.label)}
+                  </td>
+                  <td style="padding: 12px 16px; ${borderStyle} ${valueStyle} vertical-align: top;">
+                    ${escapeHtml(row.value)}
+                  </td>
+                </tr>`;
+                  })
+                  .join('')}
+              </table>`
+      : '';
+
+  const noteHtml = options.note
+    ? `
+              <!-- Callout Note -->
+              <div style="background-color: #eff6ff; border-left: 4px solid #2563eb; border-radius: 6px; padding: 14px 16px; margin: 0 0 24px 0; font-size: 13px; line-height: 1.6; color: #1e3a8a;">
+                ${escapeHtml(options.note).replace(/\n/g, '<br>')}
+              </div>`
+    : '';
 
   return `
 <!DOCTYPE html>
@@ -57,17 +125,17 @@ export function generateEmailHtml(options: EmailTemplateOptions): string {
 
           <!-- Content Body -->
           <tr>
-            <td style="padding: 36px 32px;">
+            <td style="padding: 36px 32px;">${badgeHtml}
               <h1 style="margin: 0 0 16px 0; font-size: 20px; font-weight: 700; color: #0f172a;">
                 Halo, ${name}!
               </h1>
               
               <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 1.6; color: #334155;">
                 ${bodyText}
-              </p>
+              </p>${detailsHtml}${noteHtml}
 
               <!-- Action Button -->
-              <div style="text-align: center; margin: 32px 0;">
+              <div style="text-align: center; margin: 28px 0;">
                 <a href="${buttonUrl}" target="_blank" style="display: inline-block; background-color: #2563eb; color: #ffffff; font-size: 15px; font-weight: 600; padding: 14px 32px; border-radius: 8px; text-decoration: none; box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.25); text-align: center;">
                   ${buttonText}
                 </a>

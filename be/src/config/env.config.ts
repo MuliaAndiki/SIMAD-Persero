@@ -16,6 +16,7 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string(),
   GOOGLE_CALENDER_API: z.string(),
   LOG_LEVEL: z.string().optional(),
+  OTEL_ENABLED: z.string().optional(),
   CLOUDFLARE_ACCOUNT_ID: z.string(),
   RESEND_FROM_EMAIL: z.string(),
   PUBLIC_R2_URL: z.string().url(),

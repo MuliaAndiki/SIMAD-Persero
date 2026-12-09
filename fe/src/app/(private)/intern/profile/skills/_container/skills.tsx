@@ -26,7 +26,7 @@ export default function ProfileSkillsContainer() {
   const [search, setSearch] = useState('');
   const [proficiency, setProficiency] = useState<ProficiencyValue>('BEGINNER');
   const [selectedSkills, setSelectedSkills] = useState<SelectedSkill[]>([]);
-  const debouncedSearch = useDebounce(search, 2000);
+  const debouncedSearch = useDebounce(search, 400);
 
   const myProfile = api.internship.query.myProfile();
   const skills = api.internship.query.skills({
@@ -86,6 +86,7 @@ export default function ProfileSkillsContainer() {
         search,
         proficiency,
         skills: skills.data ?? [],
+        savedSkills: myProfile.data?.profileSkills ?? [],
         isLoading: skills.isLoading,
         isSearching,
         isError: skills.isError,

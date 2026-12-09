@@ -33,25 +33,25 @@ class AttendanceRouter {
   private routes() {
     // ─── Intern Routes ─────────────────────────────────────────
 
-    // 16.1 POST /attendance/check-in (INTERN)
+    // 16.1 POST /attendance/check-in (INTERN) — idempotency sebelum rateLimit agar retry jaringan terlayani
     this.attendanceRouter.post('/check-in', (c: AppContext) => attendanceController.checkIn(c), {
       beforeHandle: [
         verifyToken().beforeHandle,
         requireRole(['intern']).beforeHandle,
-        rateLimit({ ...RateLimitRule.ATTENDANCE, keyGenerator: keyByUser }).beforeHandle,
         idempotencyMiddleware.beforeHandle,
+        rateLimit({ ...RateLimitRule.ATTENDANCE_CHECK_IN, keyGenerator: keyByUser }).beforeHandle,
       ],
       afterHandle: [idempotencyMiddleware.afterHandle],
       body: CheckInDto,
     });
 
-    // 16.2 POST /attendance/check-out (INTERN)
+    // 16.2 POST /attendance/check-out (INTERN) — idempotency sebelum rateLimit agar retry jaringan terlayani
     this.attendanceRouter.post('/check-out', (c: AppContext) => attendanceController.checkOut(c), {
       beforeHandle: [
         verifyToken().beforeHandle,
         requireRole(['intern']).beforeHandle,
-        rateLimit({ ...RateLimitRule.ATTENDANCE, keyGenerator: keyByUser }).beforeHandle,
         idempotencyMiddleware.beforeHandle,
+        rateLimit({ ...RateLimitRule.ATTENDANCE_CHECK_OUT, keyGenerator: keyByUser }).beforeHandle,
       ],
       afterHandle: [idempotencyMiddleware.afterHandle],
       body: CheckOutDto,

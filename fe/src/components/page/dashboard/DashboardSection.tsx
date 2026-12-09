@@ -33,8 +33,18 @@ export interface DashboardBaseState {
 /** Service yang dibagi seluruh section dashboard per role (placeholder aksi masa depan). */
 export type DashboardService = Record<string, never>;
 
+export interface InternOnboardingPrerequisites {
+  hasInternProfile: boolean;
+  hasSkills: boolean;
+  skillsCount: number;
+  canApply: boolean;
+}
+
 export interface InternDashboardSectionProps {
-  state: DashboardBaseState & { data: InternDashboardResponse | null };
+  state: DashboardBaseState & {
+    data: InternDashboardResponse | null;
+    prerequisites?: InternOnboardingPrerequisites;
+  };
   service: DashboardService;
 }
 
@@ -295,7 +305,9 @@ export function InternDashboardSection({ state, service }: InternDashboardSectio
       skeletonCount={4}
       skeletonColumns="lg:grid-cols-2"
     >
-      {state.data ? <InternOverview data={state.data} /> : null}
+      {state.data ? (
+        <InternOverview data={state.data} prerequisites={state.prerequisites} />
+      ) : null}
     </DashboardFrame>
   );
 }

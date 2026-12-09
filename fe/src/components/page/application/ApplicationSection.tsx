@@ -19,9 +19,26 @@ import type { OfficeResponse } from '@/types/api/office.types';
 import { cn } from '@/utils/classname';
 import { calculateEndDate } from '@/utils/date-utils';
 import { formatDate } from '@/utils/string.format';
-import { AlertCircle, Building2, UploadCloud } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  CircleDashed,
+  Lock,
+  Sparkles,
+  UploadCloud,
+} from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
+export interface ApplicationPrerequisitesState {
+  hasInternProfile: boolean;
+  hasSkills: boolean;
+  skillsCount: number;
+  canApply: boolean;
+}
+
 export interface ApplicationSectionState {
   isPending: boolean;
   isError: boolean;
@@ -31,6 +48,7 @@ export interface ApplicationSectionState {
   isOfficesPending: boolean;
   isSubmitting: boolean;
   isUploading: boolean;
+  prerequisites?: ApplicationPrerequisitesState;
 }
 
 export interface ApplicationSectionService {
@@ -85,6 +103,29 @@ export function ApplicationSection({ state, service }: ApplicationSectionProps) 
         </p>
       </header>
 
+      {state.prerequisites && !state.prerequisites.canApply && activeApp && (
+        <div className="flex flex-col justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm sm:flex-row sm:items-center">
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-500" />
+            <p className="text-muted-foreground">
+              <strong className="text-foreground">Prasyarat belum lengkap:</strong> pastikan Profil
+              Magang dan minimal 1 Keterampilan terisi sebelum mengirim pengajuan.
+            </p>
+          </div>
+          <Button asChild size="sm" variant="outline" className="w-fit shrink-0">
+            <Link
+              href={
+                state.prerequisites.hasInternProfile
+                  ? '/intern/profile/intern#skills'
+                  : '/intern/profile/intern'
+              }
+            >
+              Lengkapi Sekarang
+            </Link>
+          </Button>
+        </div>
+      )}
+
       {activeApp ? (
         <ApplicationStatusCard
           app={activeApp}
@@ -93,6 +134,8 @@ export function ApplicationSection({ state, service }: ApplicationSectionProps) 
           isOfficesPending={state.isOfficesPending}
           isSubmitting={state.isSubmitting}
         />
+      ) : state.prerequisites && !state.prerequisites.canApply ? (
+        <ApplicationLockedCard prerequisites={state.prerequisites} />
       ) : (
         <NewApplicationForm
           service={service}
@@ -103,6 +146,98 @@ export function ApplicationSection({ state, service }: ApplicationSectionProps) 
         />
       )}
     </section>
+  );
+}
+
+function ApplicationLockedCard({
+  prerequisites,
+}: {
+  prerequisites: ApplicationPrerequisitesState;
+}) {
+  const targetUrl = prerequisites.hasInternProfile
+    ? '/intern/profile/intern#skills'
+    : '/intern/profile/intern';
+
+  return (
+    <Card className="border-amber-500/30 bg-amber-500/5">
+      <CardHeader className="items-center text-center">
+        <div className="mb-2 flex size-12 items-center justify-center rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
+          <Lock className="size-6" />
+        </div>
+        <CardTitle>Pengajuan Magang Masih Terkunci</CardTitle>
+        <CardDescription className="max-w-lg">
+          Sebelum membuat pengajuan magang, lengkapi terlebih dahulu{' '}
+          <strong>Profil Magang</strong> dan tambahkan minimal{' '}
+          <strong>1 Keterampilan (Skill)</strong>.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="mx-auto flex w-full max-w-lg flex-col gap-4">
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-3 rounded-lg border bg-background p-3.5">
+            <div className="flex items-center gap-3">
+              {prerequisites.hasInternProfile ? (
+                <CheckCircle2 className="size-5 shrink-0 text-emerald-500" />
+              ) : (
+                <CircleDashed className="size-5 shrink-0 text-amber-500" />
+              )}
+              <div className="flex flex-col">
+                <span className="text-sm font-medium text-foreground">1. Profil Magang</span>
+                <span className="text-xs text-muted-foreground">
+                  Institusi pendidikan, jurusan, NIM/NPM, & nomor telepon
+                </span>
+              </div>
+            </div>
+            <span
+              className={cn(
+                'shrink-0 text-xs font-semibold',
+                prerequisites.hasInternProfile
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-amber-600 dark:text-amber-400',
+              )}
+            >
+              {prerequisites.hasInternProfile ? 'Lengkap' : 'Belum diisi'}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between gap-3 rounded-lg border bg-background p-3.5">
+            <div className="flex items-center gap-3">
+              {prerequisites.hasSkills ? (
+                <CheckCircle2 className="size-5 shrink-0 text-emerald-500" />
+              ) : (
+                <Sparkles className="size-5 shrink-0 text-amber-500" />
+              )}
+              <div className="flex flex-col">
+                <span className="text-sm font-medium text-foreground">
+                  2. Keterampilan (Skill)
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  Minimal 1 keterampilan ditambahkan ke profil magang
+                </span>
+              </div>
+            </div>
+            <span
+              className={cn(
+                'shrink-0 text-xs font-semibold',
+                prerequisites.hasSkills
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-amber-600 dark:text-amber-400',
+              )}
+            >
+              {prerequisites.hasSkills ? `${prerequisites.skillsCount} Skill` : 'Belum ada'}
+            </span>
+          </div>
+        </div>
+
+        <Button asChild className="w-full">
+          <Link href={targetUrl}>
+            {prerequisites.hasInternProfile
+              ? 'Tambah Keterampilan Sekarang'
+              : 'Lengkapi Profil Magang & Keterampilan'}
+            <ArrowRight className="ml-1.5 size-4" />
+          </Link>
+        </Button>
+      </CardContent>
+    </Card>
   );
 }
 

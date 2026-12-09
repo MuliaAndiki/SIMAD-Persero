@@ -89,6 +89,8 @@ model RefreshToken {
   user      User?     @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([userId])
+  @@index([token])
+  @@index([userId, revokedAt, expiresAt])
   @@map("refresh_tokens")
 }
 
@@ -301,6 +303,7 @@ model InternshipApplication {
   @@index([introductionLetterFileId])
   @@index([reviewedById])
   @@index([officeLocationId])
+  @@index([status])
   @@map("internship_applications")
 }
 
@@ -387,6 +390,10 @@ model Internship {
   @@index([departmentId])
   @@index([officeLocationId])
   @@index([quotaId])
+  @@index([status])
+  @@index([officeLocationId, status, actualStartDate, actualEndDate], map: "internships_office_status_dates_idx")
+  @@index([status, actualStartDate])
+  @@index([status, actualEndDate])
   @@map("internships")
 }
 
@@ -405,6 +412,8 @@ model SupervisorAssignment {
   @@index([internshipId])
   @@index([supervisorId])
   @@index([assignedById])
+  @@index([supervisorId, isActive])
+  @@index([internshipId, isActive])
   @@map("supervisor_assignments")
 }
 
@@ -457,6 +466,8 @@ model Attendance {
   internship           Internship                    @relation(fields: [internshipId], references: [id])
 
   @@unique([internshipId, attendanceDate])
+  @@index([attendanceDate])
+  @@index([attendanceDate, attendanceStatus])
   @@map("attendances")
 }
 
@@ -675,6 +686,7 @@ model Notification {
 
   @@index([typeId])
   @@index([senderId])
+  @@index([isBroadcast, createdAt])
   @@map("notifications")
 }
 
@@ -688,6 +700,7 @@ model NotificationRead {
 
   @@id([notificationId, userId])
   @@index([userId])
+  @@index([userId, isDismissed, readAt])
   @@map("notification_reads")
 }
 
@@ -721,6 +734,7 @@ model AuditLog {
   user      User?     @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([userId])
+  @@index([createdAt])
   @@map("audit_logs")
 }
 
@@ -734,5 +748,6 @@ model ActivityLog {
   user        User?     @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([userId])
+  @@index([createdAt])
   @@map("activity_logs")
 }
