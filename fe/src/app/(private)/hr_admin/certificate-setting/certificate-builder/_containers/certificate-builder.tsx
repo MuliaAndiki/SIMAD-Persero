@@ -1,7 +1,11 @@
 'use client';
 
 import { CertificateDragEditor } from '@/components/organisms/certificate/CertificateDragEditor';
+import certificateService from '@/services/api/certificate.service';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+
+const LAYOUT_STORAGE_KEY = 'simad_cert_layout_v4';
 
 export default function CertificateBuilderContainer() {
   // Load all saved certificate settings from localStorage (same keys as certificate-setting page)
@@ -11,6 +15,27 @@ export default function CertificateBuilderContainer() {
     signerName: 'NURLANA',
     signerRole: 'Senior Manager Keuangan, Komunikasi & Umum',
   });
+
+  // Layout tersimpan di server (dipakai juga oleh generator PDF) — muat sebelum editor tampil
+  const [layoutReady, setLayoutReady] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    certificateService
+      .GetLayout()
+      .then((res) => {
+        if (!cancelled && Array.isArray(res?.data) && res.data.length > 0) {
+          localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(res.data));
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setLayoutReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -25,6 +50,8 @@ export default function CertificateBuilderContainer() {
     }
   }, []);
 
+  if (!layoutReady) return null;
+
   return (
     <div className="h-[calc(100vh-4rem)] flex flex-col">
       <CertificateDragEditor
@@ -32,6 +59,11 @@ export default function CertificateBuilderContainer() {
         signatureUrl={settings.signatureUrl || undefined}
         signerName={settings.signerName}
         signerRole={settings.signerRole}
+        onLayoutSaved={(fields) => {
+          certificateService.SaveLayout(fields).catch(() => {
+            toast.error('Layout tersimpan di browser, tetapi gagal disimpan ke server');
+          });
+        }}
       />
     </div>
   );

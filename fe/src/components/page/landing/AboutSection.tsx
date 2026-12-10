@@ -9,7 +9,6 @@ import {
   FileCheck2,
   LineChart,
   ShieldCheck,
-  Sparkles,
   Users2,
   XCircle,
 } from 'lucide-react';
@@ -176,7 +175,6 @@ export function AboutSection() {
                 </div>
                 <div className="mt-6 pt-4 border-t border-border/60">
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
-                    <Sparkles className="w-3.5 h-3.5" />
                     {pillar.tag}
                   </span>
                 </div>

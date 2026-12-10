@@ -83,12 +83,24 @@ export interface DashboardCertificate extends Pick<ICertificate, 'id' | 'certifi
   generatedAt: string;
 }
 
+/** Titik grafik kehadiran bulanan intern (GET /dashboard/intern). */
+export interface InternAttendanceChartPoint {
+  month: string;
+  total: number;
+  present: number;
+  late: number;
+  pendingReview: number;
+  absent: number;
+  invalid: number;
+}
+
 /** Respons dashboard intern (GET /dashboard/intern). */
 export interface InternDashboardResponse {
   internship: DashboardInternship | null;
   todayAttendance: DashboardAttendanceToday | null;
   notifications: DashboardNotification[];
   certificate: DashboardCertificate | null;
+  attendanceChart?: InternAttendanceChartPoint[];
 }
 
 /** Respons dashboard HR (GET /dashboard/hr). */

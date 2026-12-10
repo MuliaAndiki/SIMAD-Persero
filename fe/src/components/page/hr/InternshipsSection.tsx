@@ -12,7 +12,6 @@ import {
 } from '@/components/atoms/select';
 import { GenerateCertificateModal } from '@/components/organisms/certificate/GenerateCertificateModal';
 import {
-  AssignSupervisorModal,
   ChangeDepartmentModal,
   ExtendInternshipModal,
   RescheduleStartDateModal,
@@ -64,9 +63,8 @@ export interface InternshipsSectionActions {
   ) => Promise<void>;
   onChangeDepartmentSubmit?: (
     id: string,
-    data: { departmentId: string; officeLocationId: string },
+    data: { departmentId: string; officeLocationId: string; supervisorId: string },
   ) => Promise<void>;
-  onAssignSupervisorSubmit?: (id: string, data: { supervisorId: string }) => Promise<void>;
   onGenerateCertSubmit?: (internshipId: string) => Promise<void>;
   onArchive?: (id: string) => void;
 }
@@ -93,7 +91,6 @@ export function InternshipsSection({ state, actions }: InternshipsSectionProps) 
   const [extendOpen, setExtendOpen] = useState(false);
   const [rescheduleStartDateOpen, setRescheduleStartDateOpen] = useState(false);
   const [changeDeptOpen, setChangeDeptOpen] = useState(false);
-  const [assignSuperOpen, setAssignSuperOpen] = useState(false);
   const [generateCertOpen, setGenerateCertOpen] = useState(false);
 
   const handleOpenExtend = (internship: InternshipResponse) => {
@@ -109,11 +106,6 @@ export function InternshipsSection({ state, actions }: InternshipsSectionProps) 
   const handleOpenChangeDept = (internship: InternshipResponse) => {
     setSelectedInternship(internship);
     setChangeDeptOpen(true);
-  };
-
-  const handleOpenAssignSupervisor = (internship: InternshipResponse) => {
-    setSelectedInternship(internship);
-    setAssignSuperOpen(true);
   };
 
   const handleOpenGenerateCert = (internship: InternshipResponse) => {
@@ -252,7 +244,6 @@ export function InternshipsSection({ state, actions }: InternshipsSectionProps) 
           onOpenExtend={handleOpenExtend}
           onOpenRescheduleStartDate={handleOpenRescheduleStartDate}
           onOpenChangeDept={handleOpenChangeDept}
-          onOpenAssignSupervisor={handleOpenAssignSupervisor}
           onOpenGenerateCert={handleOpenGenerateCert}
           onArchive={actions.onArchive}
         />
@@ -289,23 +280,11 @@ export function InternshipsSection({ state, actions }: InternshipsSectionProps) 
         internship={selectedInternship}
         departments={state.departments ?? []}
         offices={state.offices ?? []}
+        supervisors={state.supervisors ?? []}
         onClose={() => setChangeDeptOpen(false)}
         onSubmit={async (data) => {
           if (selectedInternship && actions.onChangeDepartmentSubmit) {
             await actions.onChangeDepartmentSubmit(selectedInternship.id, data);
-          }
-        }}
-      />
-
-      <AssignSupervisorModal
-        open={assignSuperOpen}
-        isPending={Boolean(state.isActionPending)}
-        internship={selectedInternship}
-        supervisors={state.supervisors ?? []}
-        onClose={() => setAssignSuperOpen(false)}
-        onSubmit={async (data) => {
-          if (selectedInternship && actions.onAssignSupervisorSubmit) {
-            await actions.onAssignSupervisorSubmit(selectedInternship.id, data);
           }
         }}
       />

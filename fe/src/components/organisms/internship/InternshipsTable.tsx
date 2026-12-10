@@ -29,7 +29,6 @@ export interface InternshipsTableProps {
   onOpenExtend?: (internship: InternshipResponse) => void;
   onOpenRescheduleStartDate?: (internship: InternshipResponse) => void;
   onOpenChangeDept?: (internship: InternshipResponse) => void;
-  onOpenAssignSupervisor?: (internship: InternshipResponse) => void;
   onOpenGenerateCert?: (internship: InternshipResponse) => void;
   onArchive?: (id: string) => void;
 }
@@ -48,7 +47,6 @@ export function InternshipsTable({
   onOpenExtend,
   onOpenRescheduleStartDate,
   onOpenChangeDept,
-  onOpenAssignSupervisor,
   onOpenGenerateCert,
   onArchive,
 }: InternshipsTableProps) {
@@ -169,17 +167,10 @@ export function InternshipsTable({
                   },
                   {
                     key: 'change-dept',
-                    label: 'Pindahkan Departemen',
+                    label: 'Pindahkan Departemen & Mentor',
                     icon: Building2,
                     hidden: !onOpenChangeDept,
                     onSelect: () => onOpenChangeDept?.(internship),
-                  },
-                  {
-                    key: 'assign-supervisor',
-                    label: 'Tugaskan Supervisor',
-                    icon: UserCheck,
-                    hidden: !onOpenAssignSupervisor,
-                    onSelect: () => onOpenAssignSupervisor?.(internship),
                   },
                   {
                     key: 'archive',

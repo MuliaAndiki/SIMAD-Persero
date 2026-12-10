@@ -11,7 +11,6 @@ import {
   CheckCircle2,
   GraduationCap,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import Link from 'next/link';
 import React, { useEffect, useRef } from 'react';

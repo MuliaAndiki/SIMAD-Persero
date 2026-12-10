@@ -11,7 +11,6 @@ import {
   MapPin,
   QrCode,
   ShieldCheck,
-  Sparkles,
   UserCheck,
 } from 'lucide-react';
 import React, { useEffect, useRef } from 'react';

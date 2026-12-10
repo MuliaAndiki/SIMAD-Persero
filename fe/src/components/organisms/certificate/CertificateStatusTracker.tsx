@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { Badge } from '@/components/atoms/badge';
-import { Button } from '@/components/atoms/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
+import { Badge } from "@/components/atoms/badge";
+import { Button } from "@/components/atoms/button";
+import { Card } from "@/components/atoms/card";
 import {
   Award,
   CheckCircle2,
@@ -12,10 +12,8 @@ import {
   FileCheck,
   GraduationCap,
   ShieldCheck,
-  Sparkles,
-} from 'lucide-react';
-import Link from 'next/link';
-import React from 'react';
+} from "lucide-react";
+import Link from "next/link";
 
 export interface CertificateStatusTrackerProps {
   internshipStatus?: string | null;
@@ -34,7 +32,6 @@ export function CertificateStatusTracker({
   generatedAt,
   hasEvaluation,
   hasCertificate,
-  certificateId,
   onDownload,
   isDownloading,
 }: CertificateStatusTrackerProps) {
@@ -42,11 +39,14 @@ export function CertificateStatusTracker({
   let currentStep = 0;
   if (hasCertificate || certificateNumber) {
     currentStep = 3;
-  } else if (internshipStatus === 'COMPLETED' || internshipStatus === 'EVALUATED') {
+  } else if (
+    internshipStatus === "COMPLETED" ||
+    internshipStatus === "EVALUATED"
+  ) {
     currentStep = 2;
   } else if (hasEvaluation) {
     currentStep = 2;
-  } else if (internshipStatus === 'ACTIVE') {
+  } else if (internshipStatus === "ACTIVE") {
     currentStep = 0;
   } else {
     currentStep = 0;
@@ -54,37 +54,37 @@ export function CertificateStatusTracker({
 
   const steps = [
     {
-      id: 'step-1',
+      id: "step-1",
       stepNumber: 1,
-      title: 'Pelaksanaan Magang',
-      desc: 'Peserta aktif presensi dan kegiatan magang',
+      title: "Pelaksanaan Magang",
+      desc: "Peserta aktif presensi dan kegiatan magang",
       icon: GraduationCap,
       isDone: currentStep > 0,
       isActive: currentStep === 0,
     },
     {
-      id: 'step-2',
+      id: "step-2",
       stepNumber: 2,
-      title: 'Penilaian Pembimbing',
-      desc: 'Pengisian evaluasi 6 aspek oleh supervisor',
+      title: "Penilaian Pembimbing",
+      desc: "Pengisian evaluasi 6 aspek oleh supervisor",
       icon: FileCheck,
       isDone: currentStep > 1,
       isActive: currentStep === 1,
     },
     {
-      id: 'step-3',
+      id: "step-3",
       stepNumber: 3,
-      title: 'Validasi & Persetujuan HR',
-      desc: 'Verifikasi nilai & persetujuan Admin HR',
+      title: "Validasi & Persetujuan HR",
+      desc: "Verifikasi nilai & persetujuan Admin HR",
       icon: ShieldCheck,
       isDone: currentStep > 2,
       isActive: currentStep === 2,
     },
     {
-      id: 'step-4',
+      id: "step-4",
       stepNumber: 4,
-      title: 'Sertifikat Elektronik Terbit',
-      desc: 'Sertifikat resmi siap diunduh secara online',
+      title: "Sertifikat Elektronik Terbit",
+      desc: "Sertifikat resmi siap diunduh secara online",
       icon: Award,
       isDone: currentStep === 3,
       isActive: currentStep === 3,
@@ -95,13 +95,13 @@ export function CertificateStatusTracker({
     <Card className="overflow-hidden border-border/70 p-4 shadow-2xs">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b">
         <div className="flex items-center gap-2">
-          <Sparkles className="size-4 text-primary" />
           <div>
             <h3 className="text-sm font-semibold text-foreground">
               Tahapan Penerbitan Sertifikat Elektronik
             </h3>
             <p className="text-xs text-muted-foreground">
-              Progres penilaian pembimbing hingga pengesahan sertifikat digital resmi.
+              Progres penilaian pembimbing hingga pengesahan sertifikat digital
+              resmi.
             </p>
           </div>
         </div>
@@ -127,10 +127,10 @@ export function CertificateStatusTracker({
                 key={s.id}
                 className={`relative flex flex-col gap-1.5 rounded-lg border p-3 transition-colors ${
                   s.isDone
-                    ? 'border-emerald-500/40 bg-emerald-500/5'
+                    ? "border-emerald-500/40 bg-emerald-500/5"
                     : s.isActive
-                      ? 'border-primary/50 bg-primary/5'
-                      : 'border-border/60 bg-muted/20 opacity-70'
+                      ? "border-primary/50 bg-primary/5"
+                      : "border-border/60 bg-muted/20 opacity-70"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -138,13 +138,17 @@ export function CertificateStatusTracker({
                     <div
                       className={`flex size-6 shrink-0 items-center justify-center rounded-md ${
                         s.isDone
-                          ? 'bg-emerald-600 text-white'
+                          ? "bg-emerald-600 text-white"
                           : s.isActive
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-muted text-muted-foreground'
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted text-muted-foreground"
                       }`}
                     >
-                      {s.isDone ? <CheckCircle2 className="size-3.5" /> : <Icon className="size-3.5" />}
+                      {s.isDone ? (
+                        <CheckCircle2 className="size-3.5" />
+                      ) : (
+                        <Icon className="size-3.5" />
+                      )}
                     </div>
                     <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                       Langkah {s.stepNumber}
@@ -163,8 +167,12 @@ export function CertificateStatusTracker({
                 </div>
 
                 <div className="flex flex-col gap-0.5 mt-0.5">
-                  <h4 className="text-xs font-semibold leading-tight text-foreground">{s.title}</h4>
-                  <p className="text-[11px] text-muted-foreground leading-tight">{s.desc}</p>
+                  <h4 className="text-xs font-semibold leading-tight text-foreground">
+                    {s.title}
+                  </h4>
+                  <p className="text-[11px] text-muted-foreground leading-tight">
+                    {s.desc}
+                  </p>
                 </div>
               </div>
             );
@@ -184,13 +192,20 @@ export function CertificateStatusTracker({
                 </span>
                 <span className="text-[11px] text-emerald-800 dark:text-emerald-300">
                   Diterbitkan resmi oleh PT PLN (Persero)
-                  {generatedAt ? ` pada ${new Date(generatedAt).toLocaleDateString('id-ID')}` : ''}
+                  {generatedAt
+                    ? ` pada ${new Date(generatedAt).toLocaleDateString("id-ID")}`
+                    : ""}
                 </span>
               </div>
             </div>
 
             <div className="flex items-center gap-2 self-end sm:self-auto">
-              <Button asChild size="sm" variant="outline" className="h-8 text-xs">
+              <Button
+                asChild
+                size="sm"
+                variant="outline"
+                className="h-8 text-xs"
+              >
                 <Link href="/intern/certificate">
                   Lihat Pratinjau <ChevronRight className="ml-1 size-3" />
                 </Link>
@@ -203,7 +218,7 @@ export function CertificateStatusTracker({
                   className="h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5"
                 >
                   <Download className="size-3.5" />
-                  {isDownloading ? 'Mengunduh...' : 'Unduh PDF'}
+                  {isDownloading ? "Mengunduh..." : "Unduh PDF"}
                 </Button>
               )}
             </div>
