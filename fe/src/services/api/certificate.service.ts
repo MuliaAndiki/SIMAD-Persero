@@ -242,6 +242,22 @@ class CertificateService {
       message: 'Pengaturan sertifikat kantor berhasil diperbarui',
     });
   }
+
+  /**
+   * GET /certificate-settings/layout (HR_ADMIN)
+   */
+  public async GetLayout(): Promise<TResponse<any[]>> {
+    const res = await client.GetResponse<any[]>(CERTIFICATE_ENDPOINTS.LAYOUT);
+    return toServiceResponse(res, { message: 'Layout sertifikat berhasil dimuat' });
+  }
+
+  /**
+   * PATCH /certificate-settings/layout (HR_ADMIN)
+   */
+  public async SaveLayout(fields: unknown[]): Promise<TResponse<any[]>> {
+    const res = await client.PatchResponse<any[]>(CERTIFICATE_ENDPOINTS.LAYOUT, { fields });
+    return toServiceResponse(res, { message: 'Layout sertifikat berhasil disimpan' });
+  }
 }
 
 export default new CertificateService();

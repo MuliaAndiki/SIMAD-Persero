@@ -138,10 +138,12 @@ export interface ChangeDepartmentModalProps {
   internship: InternshipResponse | null;
   departments: DepartmentResponse[];
   offices: OfficeResponse[];
+  supervisors: SupervisorResponse[];
   onClose: () => void;
   onSubmit: (data: {
     departmentId: string;
     officeLocationId: string;
+    supervisorId: string;
   }) => Promise<void>;
 }
 
@@ -151,23 +153,37 @@ export function ChangeDepartmentModal({
   internship,
   departments,
   offices,
+  supervisors,
   onClose,
   onSubmit,
 }: ChangeDepartmentModalProps) {
   const [departmentId, setDepartmentId] = useState('');
   const [officeLocationId, setOfficeLocationId] = useState('');
+  const [supervisorId, setSupervisorId] = useState('');
 
   useEffect(() => {
     if (internship) {
       setDepartmentId(internship.departmentId ?? '');
       setOfficeLocationId(internship.officeLocationId ?? '');
+      setSupervisorId('');
     }
   }, [internship]);
 
+  // Mentor harus berasal dari departemen tujuan
+  const deptSupervisors = useMemo(
+    () => supervisors.filter((s) => s.departmentId === departmentId),
+    [supervisors, departmentId],
+  );
+
+  const handleDepartmentChange = (val: string) => {
+    setDepartmentId(val);
+    setSupervisorId('');
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!departmentId || !officeLocationId) return;
-    await onSubmit({ departmentId, officeLocationId });
+    if (!departmentId || !officeLocationId || !supervisorId) return;
+    await onSubmit({ departmentId, officeLocationId, supervisorId });
     onClose();
   };
 
@@ -177,10 +193,10 @@ export function ChangeDepartmentModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Building2 className="size-5 text-primary" />
-            Pindahkan Departemen & Lokasi Kantor
+            Pindahkan Departemen & Tugaskan Mentor
           </DialogTitle>
           <DialogDescription>
-            Pilih departemen dan lokasi kantor baru untuk peserta{' '}
+            Pilih departemen, lokasi kantor, dan mentor pembimbing baru untuk peserta{' '}
             <span className="font-semibold text-foreground">
               {internship?.internProfile?.user.fullName}
             </span>
@@ -193,7 +209,7 @@ export function ChangeDepartmentModal({
             <label htmlFor="change-dept-select" className="text-xs font-medium text-foreground">
               Departemen Baru
             </label>
-            <Select value={departmentId} onValueChange={setDepartmentId}>
+            <Select value={departmentId} onValueChange={handleDepartmentChange}>
               <SelectTrigger id="change-dept-select">
                 <SelectValue placeholder="Pilih Departemen" />
               </SelectTrigger>
@@ -225,11 +241,42 @@ export function ChangeDepartmentModal({
             </Select>
           </div>
 
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="change-mentor-select" className="text-xs font-medium text-foreground">
+              Mentor Pembimbing
+            </label>
+            <Select
+              value={supervisorId}
+              onValueChange={setSupervisorId}
+              disabled={!departmentId || deptSupervisors.length === 0}
+            >
+              <SelectTrigger id="change-mentor-select">
+                <SelectValue
+                  placeholder={
+                    departmentId && deptSupervisors.length === 0
+                      ? 'Tidak ada mentor di departemen ini'
+                      : 'Pilih Mentor'
+                  }
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {deptSupervisors.map((superv) => (
+                  <SelectItem key={superv.id} value={superv.id}>
+                    {superv.fullName}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           <DialogFooter className="mt-2">
             <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
               Batal
             </Button>
-            <Button type="submit" disabled={isPending || !departmentId || !officeLocationId}>
+            <Button
+              type="submit"
+              disabled={isPending || !departmentId || !officeLocationId || !supervisorId}
+            >
               {isPending && <Loader2 className="mr-1.5 size-4 animate-spin" />}
               Simpan Perubahan
             </Button>

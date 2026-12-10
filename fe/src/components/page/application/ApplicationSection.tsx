@@ -26,7 +26,6 @@ import {
   CheckCircle2,
   CircleDashed,
   Lock,
-  Sparkles,
   UploadCloud,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -204,7 +203,7 @@ function ApplicationLockedCard({
               {prerequisites.hasSkills ? (
                 <CheckCircle2 className="size-5 shrink-0 text-emerald-500" />
               ) : (
-                <Sparkles className="size-5 shrink-0 text-amber-500" />
+                <CircleDashed className="size-5 shrink-0 text-amber-500" />
               )}
               <div className="flex flex-col">
                 <span className="text-sm font-medium text-foreground">

@@ -15,11 +15,11 @@ import {
   MapPin,
   ScrollText,
   SlidersHorizontal,
-  Sparkles,
   User,
   UserCheck,
   UserCog,
   Users,
+  Wrench,
 } from 'lucide-react';
 import type React from 'react';
 
@@ -297,7 +297,7 @@ export const SIDEBAR_MENU_HR_ADMIN: SidebarMenuItem[] = [
       {
         name: 'Keterampilan',
         url: '/hr_admin/skills',
-        icon: Sparkles,
+        icon: Wrench,
       },
       {
         name: 'Universitas',

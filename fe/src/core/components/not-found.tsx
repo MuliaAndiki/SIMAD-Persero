@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Home, RotateCcw, Zap, Sparkles } from 'lucide-react';
+import { ArrowLeft, Home, RotateCcw, Zap } from 'lucide-react';
 import { Button } from '@/components/atoms/button';
 import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 
@@ -90,7 +90,6 @@ export const NotFound = () => {
             transition={{ delay: 0.4, duration: 0.5 }}
             className="absolute -bottom-3 -right-2 sm:right-2 bg-gradient-to-r from-[#00A2E9] to-[#0081ba] text-white text-[11px] font-bold px-3 py-1 rounded-full shadow-lg flex items-center gap-1.5"
           >
-            <Sparkles className="size-3" />
             <span>Kode 404</span>
           </motion.div>
         </motion.div>

@@ -3,7 +3,7 @@ import { Button } from "@/components/atoms/button";
 import { GuideVideoPlayer } from "@/components/organisms/guide/GuideVideoPlayer";
 import type { GuideItem } from "@/types/api/guide.types";
 import { getGuideCategoryLabel } from "@/utils/guide-category";
-import { ArrowLeft, Calendar, Edit2, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, Calendar, Edit2, Trash2 } from "lucide-react";
 import Link from "next/link";
 
 export interface GuideDetailSectionProps {
@@ -76,7 +76,6 @@ export function GuideDetailSection({
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary" className="font-medium">
-            <Sparkles className="mr-1 size-3 text-primary" />
             {getGuideCategoryLabel(guide.category)}
           </Badge>
           <span className="flex items-center gap-1 text-xs text-muted-foreground">

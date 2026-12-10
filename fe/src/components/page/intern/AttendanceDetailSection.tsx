@@ -1,4 +1,4 @@
-"use client";
+'use client';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -10,38 +10,31 @@ import {
   LogOut,
   MapPin,
   XCircle,
-} from "lucide-react";
-import dynamic from "next/dynamic";
-import Link from "next/link";
+} from 'lucide-react';
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
 
-import { PhantomSkeleton } from "@/components/atoms/PhantomSkeleton";
-import { Badge } from "@/components/atoms/badge";
-import { Button } from "@/components/atoms/button";
+import { PhantomSkeleton } from '@/components/atoms/PhantomSkeleton';
+import { Badge } from '@/components/atoms/badge';
+import { Button } from '@/components/atoms/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
+import { AttendanceCorrectionDialog } from '@/components/organisms/attendance/AttendanceCorrectionDialog';
+import { CorrectionStatusDialog } from '@/components/organisms/attendance/CorrectionStatusDialog';
+import { formatMinutes } from '@/components/organisms/attendance/attendance-format';
+import type { AttendanceDetailResponse } from '@/types/api/attendance.types';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/atoms/card";
-import type { AttendanceDetailResponse } from "@/types/api/attendance.types";
-import { AttendanceCorrectionDialog } from "@/components/organisms/attendance/AttendanceCorrectionDialog";
-import { formatMinutes } from "@/components/organisms/attendance/attendance-format";
-import { getAttendanceStatusVariant } from "@/utils/attendance-status";
-import { getAttendanceStatusLabel } from "@/utils/status-labels";
-import {
-  formatDate,
-  formatDistanceMeter,
-  formatTime,
-} from "@/utils/string.format";
-import { FileEdit } from "lucide-react";
-import { useState } from "react";
+  type AttendanceCorrectionItem,
+  AttendanceCorrectionType,
+} from '@/types/api/correction.types';
+import { getAttendanceStatusVariant } from '@/utils/attendance-status';
+import { dateKey } from '@/utils/date-utils';
+import { getAttendanceStatusLabel } from '@/utils/status-labels';
+import { formatDate, formatDistanceMeter, formatTime } from '@/utils/string.format';
+import { FileEdit } from 'lucide-react';
+import { useState } from 'react';
 
 const AttendanceMap = dynamic(
-  () =>
-    import("@/components/organisms/attendance/AttendanceMap").then(
-      (mod) => mod.AttendanceMap,
-    ),
+  () => import('@/components/organisms/attendance/AttendanceMap').then((mod) => mod.AttendanceMap),
   {
     ssr: false,
     loading: () => (
@@ -59,11 +52,20 @@ export interface AttendanceDetailSectionState {
   isError: boolean;
   errorMessage?: string;
   detail: AttendanceDetailResponse | null;
+  correction?: AttendanceCorrectionItem | null;
+  isCancellingCorrection?: boolean;
+}
+
+export interface AttendanceDetailSectionService {
+  onCancelCorrection?: (correctionId: string) => Promise<boolean>;
 }
 
 export interface AttendanceDetailSectionProps {
   state: AttendanceDetailSectionState;
+  service?: AttendanceDetailSectionService;
 }
+
+const DETAIL_SKELETON_IDS = ['d1', 'd2', 'd3', 'd4', 'd5', 'd6'];
 
 /** Fallback skeleton untuk Suspense di halaman detail. */
 export function AttendanceDetailFallback() {
@@ -71,12 +73,8 @@ export function AttendanceDetailFallback() {
     <PhantomSkeleton loading>
       <Card>
         <CardContent className="flex flex-col gap-4 p-6">
-          {Array.from({ length: 6 }, (_, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: skeleton items are static
-            <div
-              key={`detail-skeleton-${i}`}
-              className="h-4 rounded bg-muted"
-            />
+          {DETAIL_SKELETON_IDS.map((id) => (
+            <div key={id} className="h-4 rounded bg-muted" />
           ))}
         </CardContent>
       </Card>
@@ -89,11 +87,9 @@ function DetailError({ message }: { message?: string }) {
     <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
       <div className="flex flex-col gap-1">
-        <p className="font-medium text-destructive">
-          Gagal memuat detail absensi
-        </p>
+        <p className="font-medium text-destructive">Gagal memuat detail absensi</p>
         <p className="text-muted-foreground">
-          {message ?? "Silakan muat ulang halaman untuk mencoba lagi."}
+          {message ?? 'Silakan muat ulang halaman untuk mencoba lagi.'}
         </p>
       </div>
     </div>
@@ -117,15 +113,13 @@ function CheckPointCard({
     accuracyMeter: number | null;
   } | null;
 }) {
-  const valid = status !== "ABSENT" && status !== "INVALID";
+  const valid = status !== 'ABSENT' && status !== 'INVALID';
 
   return (
     <Card>
       <CardHeader className="space-y-0.5">
         <CardTitle className="flex items-center gap-2 text-base">
-          <Icon
-            className={`size-4 ${valid ? "text-emerald-500" : "text-red-500"}`}
-          />
+          <Icon className={`size-4 ${valid ? 'text-emerald-500' : 'text-red-500'}`} />
           {title}
         </CardTitle>
         <CardDescription>
@@ -134,7 +128,7 @@ function CheckPointCard({
               {getAttendanceStatusLabel(status)}
             </Badge>
           ) : (
-            "Belum tercatat"
+            'Belum tercatat'
           )}
         </CardDescription>
       </CardHeader>
@@ -147,12 +141,10 @@ function CheckPointCard({
           <div className="flex flex-col gap-1.5 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <MapPin className="size-3.5" />
-              {log.insideGeofence
-                ? "Di dalam area kantor"
-                : "Di luar area kantor"}
+              {log.insideGeofence ? 'Di dalam area kantor' : 'Di luar area kantor'}
             </span>
             <span className="flex items-center gap-1.5">
-              Jarak {formatDistanceMeter(log.distanceMeter)} · Akurasi{" "}
+              Jarak {formatDistanceMeter(log.distanceMeter)} · Akurasi{' '}
               {formatDistanceMeter(log.accuracyMeter)}
             </span>
           </div>
@@ -162,50 +154,65 @@ function CheckPointCard({
   );
 }
 
-export function AttendanceDetailSection({
-  state,
-}: AttendanceDetailSectionProps) {
-  const { detail } = state;
+export function AttendanceDetailSection({ state, service }: AttendanceDetailSectionProps) {
+  const { detail, correction } = state;
   const [isCorrectionOpen, setIsCorrectionOpen] = useState(false);
-  const checkInLog = detail?.logs?.find((log) => log.action === "CHECK_IN");
-  const checkOutLog = detail?.logs?.find((log) => log.action === "CHECK_OUT");
+  const [isStatusOpen, setIsStatusOpen] = useState(false);
+  const checkInLog = detail?.logs?.find((log) => log.action === 'CHECK_IN');
+  const checkOutLog = detail?.logs?.find((log) => log.action === 'CHECK_OUT');
+
+  const todayKey = dateKey(new Date());
+  const rawStatus = detail?.attendanceStatus as string | null | undefined;
+  const canRequestCorrection = Boolean(
+    detail &&
+      rawStatus !== 'HOLIDAY' &&
+      rawStatus !== 'WEEKEND' &&
+      dateKey(detail.attendanceDate) <= todayKey,
+  );
+  const defaultCorrectionType =
+    detail?.attendanceStatus === 'ABSENT' || detail?.attendanceStatus === 'INVALID'
+      ? AttendanceCorrectionType.INVALID_OVERRIDE
+      : detail?.checkInAt && !detail?.checkOutAt
+        ? AttendanceCorrectionType.CHECK_OUT
+        : AttendanceCorrectionType.BOTH;
 
   return (
     <section className="flex flex-col gap-6">
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            asChild
-            aria-label="Kembali ke riwayat"
-          >
+          <Button variant="ghost" size="icon" asChild aria-label="Kembali ke riwayat">
             <Link href="/intern/history">
               <ArrowLeft />
             </Link>
           </Button>
           <div className="flex flex-col gap-0.5">
-            <h1 className="text-2xl font-semibold tracking-tight">
-              Detail Absensi
-            </h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Detail Absensi</h1>
             <p className="text-sm text-muted-foreground">
-              {detail
-                ? formatDate(detail.attendanceDate)
-                : "Kembali ke riwayat absensi Anda."}
+              {detail ? formatDate(detail.attendanceDate) : 'Kembali ke riwayat absensi Anda.'}
             </p>
           </div>
         </div>
 
-        {detail && (
-          <Button
-            variant="outline"
-            className="flex items-center gap-1.5"
-            onClick={() => setIsCorrectionOpen(true)}
-          >
-            <FileEdit className="size-4" />
-            Ajukan Koreksi Hari Ini
-          </Button>
-        )}
+        {canRequestCorrection &&
+          (correction?.status === 'PENDING' ? (
+            <Button
+              variant="outline"
+              className="flex items-center gap-1.5 border-amber-500/40 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 dark:text-amber-300"
+              onClick={() => setIsStatusOpen(true)}
+            >
+              <Clock className="size-4" />
+              Menunggu Review Koreksi
+            </Button>
+          ) : (
+            <Button
+              variant="outline"
+              className="flex items-center gap-1.5"
+              onClick={() => setIsCorrectionOpen(true)}
+            >
+              <FileEdit className="size-4" />
+              {correction?.status === 'REJECTED' ? 'Ajukan Ulang Koreksi' : 'Ajukan Koreksi'}
+            </Button>
+          ))}
       </header>
 
       {state.isPending ? (
@@ -226,9 +233,7 @@ export function AttendanceDetailSection({
                   <CalendarCheck className="size-4 text-primary" />
                   Ringkasan Kehadiran
                 </CardTitle>
-                <CardDescription>
-                  {formatDate(detail.attendanceDate)}
-                </CardDescription>
+                <CardDescription>{formatDate(detail.attendanceDate)}</CardDescription>
               </div>
               <Badge variant={getAttendanceStatusVariant(detail.attendanceStatus)}>
                 {getAttendanceStatusLabel(detail.attendanceStatus)}
@@ -236,23 +241,18 @@ export function AttendanceDetailSection({
             </CardHeader>
             <CardContent className="flex flex-col gap-2 text-sm">
               <div className="flex items-center gap-2">
-                {detail.attendanceStatus === "ABSENT" ||
-                detail.attendanceStatus === "INVALID" ? (
+                {detail.attendanceStatus === 'ABSENT' || detail.attendanceStatus === 'INVALID' ? (
                   <XCircle className="size-4 text-red-500" />
                 ) : (
                   <CheckCircle2 className="size-4 text-emerald-500" />
                 )}
                 <span>
-                  Total jam kerja:{" "}
-                  <span className="font-medium">
-                    {formatMinutes(detail.totalWorkMinutes)}
-                  </span>
+                  Total jam kerja:{' '}
+                  <span className="font-medium">{formatMinutes(detail.totalWorkMinutes)}</span>
                 </span>
               </div>
               {detail.notes ? (
-                <p className="text-xs text-muted-foreground">
-                  Catatan: {detail.notes}
-                </p>
+                <p className="text-xs text-muted-foreground">Catatan: {detail.notes}</p>
               ) : null}
             </CardContent>
           </Card>
@@ -276,51 +276,40 @@ export function AttendanceDetailSection({
           </div>
 
           {/* Peta Lokasi Geofence jika data kantor tersedia */}
-          {detail.office &&
-            detail.office.latitude != null &&
-            detail.office.longitude != null && (
-              <Card>
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="flex items-center gap-2 text-base">
-                      <MapPin className="size-4 text-primary" />
-                      Peta Validasi Lokasi Presensi
-                    </CardTitle>
-                    <Badge variant="outline" className="text-xs">
-                      {detail.office.name}
-                    </Badge>
-                  </div>
-                  <CardDescription>
-                    Visualisasi titik lokasi kantor PLN (
-                    {detail.office.radiusMeter} m) dan koordinat GPS saat
-                    presensi dilakukan.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <AttendanceMap
-                    officeLatitude={detail.office.latitude}
-                    officeLongitude={detail.office.longitude}
-                    officeRadiusMeter={detail.office.radiusMeter}
-                    officeName={detail.office.name}
-                    userLatitude={checkInLog?.latitude ?? checkOutLog?.latitude}
-                    userLongitude={
-                      checkInLog?.longitude ?? checkOutLog?.longitude
-                    }
-                    userAccuracyMeter={
-                      checkInLog?.accuracyMeter ?? checkOutLog?.accuracyMeter
-                    }
-                    isInsideGeofence={
-                      checkInLog?.insideGeofence ??
-                      checkOutLog?.insideGeofence ??
-                      false
-                    }
-                    distanceMeter={
-                      checkInLog?.distanceMeter ?? checkOutLog?.distanceMeter
-                    }
-                  />
-                </CardContent>
-              </Card>
-            )}
+          {detail.office && detail.office.latitude != null && detail.office.longitude != null && (
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <MapPin className="size-4 text-primary" />
+                    Peta Validasi Lokasi Presensi
+                  </CardTitle>
+                  <Badge variant="outline" className="text-xs">
+                    {detail.office.name}
+                  </Badge>
+                </div>
+                <CardDescription>
+                  Visualisasi titik lokasi kantor PLN ({detail.office.radiusMeter} m) dan koordinat
+                  GPS saat presensi dilakukan.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <AttendanceMap
+                  officeLatitude={detail.office.latitude}
+                  officeLongitude={detail.office.longitude}
+                  officeRadiusMeter={detail.office.radiusMeter}
+                  officeName={detail.office.name}
+                  userLatitude={checkInLog?.latitude ?? checkOutLog?.latitude}
+                  userLongitude={checkInLog?.longitude ?? checkOutLog?.longitude}
+                  userAccuracyMeter={checkInLog?.accuracyMeter ?? checkOutLog?.accuracyMeter}
+                  isInsideGeofence={
+                    checkInLog?.insideGeofence ?? checkOutLog?.insideGeofence ?? false
+                  }
+                  distanceMeter={checkInLog?.distanceMeter ?? checkOutLog?.distanceMeter}
+                />
+              </CardContent>
+            </Card>
+          )}
 
           {/* Riwayat log */}
           <Card>
@@ -329,9 +318,7 @@ export function AttendanceDetailSection({
                 <Clock className="size-4 text-primary" />
                 Riwayat Absen
               </CardTitle>
-              <CardDescription>
-                Waktu dan lokasi tercatatnya aktivitas absen Anda.
-              </CardDescription>
+              <CardDescription>Waktu dan lokasi tercatatnya aktivitas absen Anda.</CardDescription>
             </CardHeader>
             <CardContent>
               {detail.logs && detail.logs.length > 0 ? (
@@ -343,12 +330,12 @@ export function AttendanceDetailSection({
                     >
                       <span
                         className={`mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full ${
-                          log.action === "CHECK_IN"
-                            ? "bg-emerald-500/10 text-emerald-600"
-                            : "bg-primary/10 text-primary"
+                          log.action === 'CHECK_IN'
+                            ? 'bg-emerald-500/10 text-emerald-600'
+                            : 'bg-primary/10 text-primary'
                         }`}
                       >
-                        {log.action === "CHECK_IN" ? (
+                        {log.action === 'CHECK_IN' ? (
                           <LogIn className="size-3.5" />
                         ) : (
                           <LogOut className="size-3.5" />
@@ -356,30 +343,26 @@ export function AttendanceDetailSection({
                       </span>
                       <div className="flex flex-col gap-1">
                         <p className="font-medium">
-                          {log.action === "CHECK_IN" ? "Masuk" : "Pulang"}
+                          {log.action === 'CHECK_IN' ? 'Masuk' : 'Pulang'}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {new Date(log.createdAt).toLocaleString("id-ID", {
-                            day: "2-digit",
-                            month: "long",
-                            year: "numeric",
-                            hour: "2-digit",
-                            minute: "2-digit",
+                          {new Date(log.createdAt).toLocaleString('id-ID', {
+                            day: '2-digit',
+                            month: 'long',
+                            year: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
                           })}
                         </p>
                         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                           <span className="flex items-center gap-1">
                             <MapPin className="size-3" />
-                            {log.insideGeofence
-                              ? "Di dalam area"
-                              : "Di luar area"}{" "}
-                            · {formatDistanceMeter(log.distanceMeter)}
+                            {log.insideGeofence ? 'Di dalam area' : 'Di luar area'} ·{' '}
+                            {formatDistanceMeter(log.distanceMeter)}
                           </span>
                           <span>
                             Akurasi {formatDistanceMeter(log.accuracyMeter)}
-                            {log.fakeGpsDetected
-                              ? " · Terdeteksi GPS palsu"
-                              : ""}
+                            {log.fakeGpsDetected ? ' · Terdeteksi GPS palsu' : ''}
                           </span>
                         </p>
                       </div>
@@ -397,12 +380,32 @@ export function AttendanceDetailSection({
       )}
 
       {detail && (
-        <AttendanceCorrectionDialog
-          open={isCorrectionOpen}
-          onOpenChange={setIsCorrectionOpen}
-          initialAttendanceId={detail.id}
-          initialDate={detail.attendanceDate}
-        />
+        <>
+          <AttendanceCorrectionDialog
+            open={isCorrectionOpen}
+            onOpenChange={setIsCorrectionOpen}
+            initialAttendanceId={detail.id}
+            initialDate={detail.attendanceDate}
+            initialCorrectionType={defaultCorrectionType}
+            previousRejectionNote={
+              correction?.status === 'REJECTED' && correction.supervisorNotes
+                ? {
+                    notes: correction.supervisorNotes,
+                    reviewerName: correction.reviewedBy?.fullName,
+                  }
+                : null
+            }
+          />
+          <CorrectionStatusDialog
+            open={isStatusOpen}
+            onOpenChange={setIsStatusOpen}
+            correction={correction ?? null}
+            attendanceDate={detail.attendanceDate}
+            isCancelling={state.isCancellingCorrection}
+            onCancel={service?.onCancelCorrection}
+            onResubmit={() => setIsCorrectionOpen(true)}
+          />
+        </>
       )}
     </section>
   );

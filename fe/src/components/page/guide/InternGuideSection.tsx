@@ -5,15 +5,16 @@ import { Input } from '@/components/atoms/input';
 import { GuideCard } from '@/components/organisms/guide/GuideCard';
 import type { GuideItem } from '@/types/api/guide.types';
 import {
+  Award,
   BookOpen,
   CalendarCheck,
   CheckCircle2,
+  ClipboardList,
   FileCheck,
   GraduationCap,
   HelpCircle,
   PlayCircle,
   Search,
-  Sparkles,
 } from 'lucide-react';
 
 export interface InternGuideSectionProps {
@@ -29,12 +30,12 @@ export interface InternGuideSectionProps {
 
 const CATEGORIES = [
   { key: 'ALL', label: 'Semua Kategori', icon: BookOpen },
-  { key: 'REGISTRATION', label: 'Pendaftaran', icon: Sparkles },
+  { key: 'REGISTRATION', label: 'Pendaftaran', icon: ClipboardList },
   { key: 'ONBOARDING', label: 'Orientasi', icon: GraduationCap },
   { key: 'ATTENDANCE', label: 'Presensi', icon: CalendarCheck },
   { key: 'LOGBOOK', label: 'Jurnal', icon: FileCheck },
   { key: 'FINAL_REPORT', label: 'Laporan Akhir', icon: CheckCircle2 },
-  { key: 'CERTIFICATE', label: 'Sertifikat', icon: Sparkles },
+  { key: 'CERTIFICATE', label: 'Sertifikat', icon: Award },
   { key: 'GENERAL', label: 'Umum', icon: HelpCircle },
 ];
 

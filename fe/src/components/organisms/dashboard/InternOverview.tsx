@@ -1,6 +1,4 @@
 import {
-  Award,
-  Bell,
   Briefcase,
   CalendarCheck,
   CheckCircle2,
@@ -19,6 +17,7 @@ import {
   CardTitle,
 } from "@/components/atoms/card";
 import { CertificateStatusTracker } from "@/components/organisms/certificate/CertificateStatusTracker";
+import { InternAttendanceChart } from "@/components/organisms/dashboard/InternAttendanceChart";
 import type { InternDashboardResponse } from "@/types/api/dashboard.types";
 import {
   getAttendanceStatusLabel as attendanceStatusLabel,
@@ -59,6 +58,13 @@ export function InternOverview({
           hasCertificate={!!data.certificate}
         />
       )}
+      {/* Statistik Kehadiran Magang (Area Chart - Gradient 6 Seri) */}
+      <InternAttendanceChart
+        data={data.attendanceChart ?? []}
+        internshipStatus={data.internship?.status}
+        internshipStart={data.internship?.actualStartDate}
+        internshipEnd={data.internship?.actualEndDate}
+      />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {/* Magang aktif */}
@@ -267,91 +273,6 @@ export function InternOverview({
               <p className="text-sm text-muted-foreground">
                 Belum ada absensi hari ini.
               </p>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Notifikasi */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Bell className="size-4 text-primary" />
-              Notifikasi
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {data.notifications.length > 0 ? (
-              <ul className="flex flex-col divide-y divide-border">
-                {data.notifications.slice(0, 5).map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-medium text-foreground">
-                        {item.title}
-                      </span>
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        {formatDate(item.createdAt)}
-                      </span>
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      {item.message}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                Tidak ada notifikasi.
-              </p>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Sertifikat */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Award className="size-4 text-primary" />
-              Sertifikat
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {data.certificate ? (
-              <div className="flex flex-col gap-2 text-sm">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-foreground">
-                    {data.certificate.certificateNumber}
-                  </span>
-                  <Badge variant="default" className="bg-emerald-600">
-                    Terbit
-                  </Badge>
-                </div>
-                <span className="text-xs text-muted-foreground">
-                  Diterbitkan {formatDate(data.certificate.generatedAt)}
-                </span>
-                <Button
-                  asChild
-                  size="sm"
-                  variant="outline"
-                  className="w-fit mt-2 text-xs"
-                >
-                  <Link href="/intern/certificate">
-                    Buka Halaman Sertifikat
-                  </Link>
-                </Button>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2">
-                <p className="text-sm text-muted-foreground">
-                  Belum ada sertifikat.
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Sertifikat akan otomatis diproses setelah evaluasi magang
-                  selesai disetujui.
-                </p>
-              </div>
             )}
           </CardContent>
         </Card>

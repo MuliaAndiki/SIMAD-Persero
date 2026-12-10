@@ -31,7 +31,6 @@ import {
   RotateCcw,
   Search,
   Send,
-  Sparkles,
   User,
 } from "lucide-react";
 import { useMemo, useState } from "react";

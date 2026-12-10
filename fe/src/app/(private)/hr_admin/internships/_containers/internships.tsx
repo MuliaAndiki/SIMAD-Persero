@@ -140,8 +140,9 @@ export default function HrInternshipsContainer() {
 
   const handleChangeDepartmentSubmit = async (
     id: string,
-    data: { departmentId: string; officeLocationId: string },
+    data: { departmentId: string; officeLocationId: string; supervisorId: string },
   ) => {
+    // Satu kesatuan: pindah departemen dulu, lalu tugaskan mentor di departemen baru
     await changeDeptMutation.mutateAsync({
       params: { id },
       body: {
@@ -149,14 +150,9 @@ export default function HrInternshipsContainer() {
         officeLocationId: data.officeLocationId,
       },
     });
-  };
-
-  const handleAssignSupervisorSubmit = async (id: string, data: { supervisorId: string }) => {
     await assignSuperMutation.mutateAsync({
       params: { id },
-      body: {
-        supervisorId: data.supervisorId,
-      },
+      body: { supervisorId: data.supervisorId },
     });
   };
 
@@ -208,7 +204,6 @@ export default function HrInternshipsContainer() {
         onExtendSubmit: handleExtendSubmit,
         onRescheduleStartDateSubmit: handleRescheduleStartDateSubmit,
         onChangeDepartmentSubmit: handleChangeDepartmentSubmit,
-        onAssignSupervisorSubmit: handleAssignSupervisorSubmit,
         onGenerateCertSubmit: handleGenerateCertSubmit,
         onArchive: handleArchive,
       }}

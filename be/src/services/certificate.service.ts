@@ -15,6 +15,7 @@ import {
 } from '@/types/certificate.types';
 import { InternshipStatus } from '@/types/internship.types';
 import { createAuditLog } from '@/utils/audit.util';
+import { DEFAULT_CERTIFICATE_LAYOUT, sanitizeLayout, type CertificateLayoutField } from '@/config/certificate.layout';
 import { generateCertificatePdf } from '@/utils/pdf.util';
 import { deleteFromR2 } from '@/utils/r2-utils';
 import prisma from '../../prisma/client';
@@ -24,6 +25,7 @@ export interface CertificateSettings {
   signerRole: string;
   signatureUrl?: string;
   templateUrl?: string;
+  layout?: CertificateLayoutField[];
 }
 
 const SETTINGS_FILE_PATH = path.resolve(__dirname, '../config/certificate-settings.json');
@@ -317,6 +319,50 @@ class CertificateService {
     };
   }
 
+  /** Kota (untuk "Kota, tanggal") & nama unit (untuk paragraf) dari data kantor. */
+  private resolveOfficeLabels(
+    office?: { name?: string | null; address?: string | null; city?: string | null } | null,
+  ): { cityName: string; unitName: string } {
+    const title = (v: string) =>
+      v
+        .toLowerCase()
+        .replace(/(^|\s)\S/g, (m) => m.toUpperCase())
+        .trim();
+
+    let city = office?.city?.trim() || '';
+    if (!city && office?.address) {
+      const m = /(?:Kota|Kabupaten|Kab\.?)\s+([^,]+)/i.exec(office.address);
+      if (m?.[1]) city = m[1].trim();
+    }
+    if (!city) city = 'Banda Aceh';
+
+    const name = office?.name?.trim() ?? '';
+    const uid = /UID\s+(.+)$/i.exec(name);
+    const unitName = uid?.[1]
+      ? `Unit Induk Distribusi ${title(uid[1])}`
+      : name
+        ? title(name)
+        : 'Unit Induk Distribusi Aceh';
+    return { cityName: title(city), unitName };
+  }
+
+  /** Layout Builder tersimpan (fallback ke layout default). */
+  public getLayout(): CertificateLayoutField[] {
+    return sanitizeLayout(this.getSettings().layout) ?? DEFAULT_CERTIFICATE_LAYOUT;
+  }
+
+  public saveLayout(input: unknown): CertificateLayoutField[] {
+    const layout = sanitizeLayout(input);
+    if (!layout) throw new BadRequestError('Format layout sertifikat tidak valid');
+    const current = this.getSettings();
+    fs.writeFileSync(
+      SETTINGS_FILE_PATH,
+      JSON.stringify({ ...current, layout }, null, 2),
+      'utf-8',
+    );
+    return layout;
+  }
+
   public getSettings(): CertificateSettings {
     try {
       if (fs.existsSync(SETTINGS_FILE_PATH)) {
@@ -403,6 +449,16 @@ class CertificateService {
       evaluation: {
         status: 'FINAL',
       },
+      // Sembunyikan yang sudah diproses (diterbitkan / ditolak)
+      NOT: {
+        certificate: {
+          is: {
+            approvalStatus: {
+              in: [CertificateApprovalStatus.GENERATED, CertificateApprovalStatus.REJECTED],
+            },
+          },
+        },
+      },
     };
 
     if (query.officeLocationId) {
@@ -439,7 +495,11 @@ class CertificateService {
               user: { select: { id: true, fullName: true, email: true } },
             },
           },
-          evaluation: true,
+          evaluation: {
+            include: {
+              supervisor: { select: { id: true, fullName: true, email: true } },
+            },
+          },
           certificate: {
             include: {
               file: { select: { id: true, url: true, originalName: true } },
@@ -616,10 +676,10 @@ class CertificateService {
     const studentNumber = internship.internProfile?.studentNumber ?? '-';
     const institutionName = internship.internProfile?.institution?.name ?? '-';
     const departmentName = internship.department?.name ?? '-';
-    const cityName = internship.officeLocation?.city || internship.officeLocation?.name || 'Jakarta';
+    const { cityName, unitName } = this.resolveOfficeLabels(internship.officeLocation);
 
     // Generate PDF menggunakan setting kantor terkait (di luar DB transaksi untuk menjaga connection pool)
-    const pdfBuffer = generateCertificatePdf({
+    const pdfBuffer = await generateCertificatePdf({
       certificateNumber,
       internName,
       studentNumber,
@@ -629,9 +689,12 @@ class CertificateService {
       endDate: this.formatDate(internship.actualEndDate ?? null),
       verificationToken,
       cityName,
+      unitName,
       signerName: officeSetting.signerName,
       signerRole: officeSetting.signerRole,
       signatureUrl: officeSetting.signatureFile?.url ?? undefined,
+      templateUrl: officeSetting.templateFile?.url ?? undefined,
+      layout: this.getLayout(),
     });
 
     const previousFileId = internship.certificate?.fileId ?? null;
@@ -759,9 +822,9 @@ class CertificateService {
     const studentNumber = certificate.internship?.internProfile?.studentNumber ?? '-';
     const institutionName = certificate.internship?.internProfile?.institution?.name ?? '-';
     const departmentName = certificate.internship?.department?.name ?? '-';
-    const cityName = certificate.internship?.officeLocation?.address || certificate.internship?.officeLocation?.name || 'Jakarta';
+    const { cityName, unitName } = this.resolveOfficeLabels(certificate.internship?.officeLocation);
 
-    const pdfBuffer = generateCertificatePdf({
+    const pdfBuffer = await generateCertificatePdf({
       certificateNumber: certificate.certificateNumber ?? 'certificate',
       internName,
       studentNumber,
@@ -771,9 +834,12 @@ class CertificateService {
       endDate: this.formatDate(certificate.internship?.actualEndDate ?? null),
       verificationToken: certificate.verificationToken ?? '-',
       cityName,
+      unitName,
       signerName: officeSetting.signerName,
       signerRole: officeSetting.signerRole,
       signatureUrl: officeSetting.signatureFile?.url ?? undefined,
+      templateUrl: officeSetting.templateFile?.url ?? undefined,
+      layout: this.getLayout(),
     });
 
     return {

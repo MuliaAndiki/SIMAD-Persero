@@ -19,7 +19,6 @@ import {
   Plus,
   Save,
   Search,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -118,7 +117,6 @@ export function ProfileSkillsSection({
       {embedded ? (
         <header className="flex flex-col gap-1">
           <h2 className="flex items-center gap-2 text-lg font-bold text-foreground">
-            <Sparkles className="size-5 text-primary" />
             Langkah 2: Keterampilan (Skill)
           </h2>
           <p className="text-sm text-muted-foreground">
@@ -136,7 +134,6 @@ export function ProfileSkillsSection({
             </div>
           )}
           <h1 className="flex items-center gap-2 text-2xl font-bold text-foreground">
-            <Sparkles className="size-5 text-primary" />
             Kelola Keterampilan
           </h1>
           <p className="text-sm text-muted-foreground">

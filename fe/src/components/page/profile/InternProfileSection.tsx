@@ -9,7 +9,7 @@ import {
 } from '@/components/page/profile/ProfileSkillsSection';
 import type { InstitutionResponse } from '@/types/api/institution.types';
 import type { PickMergeInternship } from '@/types/api/internship.types';
-import { AlertCircle, ArrowRight, CheckCircle2, CircleDashed, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, CircleDashed } from 'lucide-react';
 import Link from 'next/link';
 import type { FormEvent } from 'react';
 
@@ -138,7 +138,7 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
               {state.hasSkills ? (
                 <CheckCircle2 className="size-5 shrink-0 text-emerald-500" />
               ) : (
-                <Sparkles className="size-5 shrink-0 text-amber-500" />
+                <CircleDashed className="size-5 shrink-0 text-amber-500" />
               )}
               <div className="flex flex-col">
                 <span className="text-sm font-medium text-foreground">2. Keterampilan (Skill)</span>
