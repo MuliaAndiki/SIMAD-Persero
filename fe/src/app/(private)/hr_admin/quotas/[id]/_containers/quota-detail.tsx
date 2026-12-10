@@ -1,24 +1,21 @@
-"use client";
+'use client';
 
-import { Badge } from "@/components/atoms/badge";
-import { Button } from "@/components/atoms/button";
-import { AvailabilitySection } from "@/components/page/receptionist/AvailabilitySection";
-import { useAppNameSpace } from "@/hooks/useAppNameSpace";
-import { useApi } from "@/hooks/useService/useApi";
-import type {
-  QuotaAvailabilityQuery,
-  QuotaAvailabilityResult,
-} from "@/types/api/quota.types";
-import { ArrowLeft, Edit, Loader2, Trash2 } from "lucide-react";
-import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import React, { useCallback, useEffect, useState } from "react";
-import { toast } from "sonner";
+import { Badge } from '@/components/atoms/badge';
+import { Button } from '@/components/atoms/button';
+import { AvailabilitySection } from '@/components/page/receptionist/AvailabilitySection';
+import { useAppNameSpace } from '@/hooks/useAppNameSpace';
+import { useApi } from '@/hooks/useService/useApi';
+import type { QuotaAvailabilityQuery, QuotaAvailabilityResult } from '@/types/api/quota.types';
+import { ArrowLeft, Edit, Loader2, Trash2 } from 'lucide-react';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import React, { useCallback, useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 export default function QuotaDetailContainer() {
   const params = useParams();
   const router = useRouter();
-  const id = String(params?.id || "");
+  const id = String(params?.id || '');
   const api = useApi();
   const ns = useAppNameSpace();
 
@@ -28,20 +25,22 @@ export default function QuotaDetailContainer() {
   const deleteMutation = api.quota.mutate.delete();
 
   const quota = quotaQuery.data;
-  const officeId = quota?.officeLocationId || "";
-  const assignedOffice =
-    officesQuery.data?.find((o) => o.id === officeId) || null;
-  const officeName =
-    assignedOffice?.name || quota?.officeLocation?.name || "Kantor PLN";
+  const officeId = quota?.officeLocationId || '';
+  const assignedOffice = officesQuery.data?.find((o) => o.id === officeId) || null;
+  const officeName = assignedOffice?.name || quota?.officeLocation?.name || 'Kantor PLN';
 
-  // Query daftar anak magang di kantor ini
-  const internshipsQuery = api.internship.query.list({
-    officeLocationId: officeId || undefined,
-    limit: 100,
-  });
+  // Query daftar anak magang di kantor ini (aktif setelah officeId tersedia)
+  const internshipsQuery = api.internship.query.list(
+    {
+      officeLocationId: officeId || undefined,
+      limit: 100,
+    },
+    { enabled: Boolean(officeId) },
+  );
 
-  const [availabilityResult, setAvailabilityResult] =
-    useState<QuotaAvailabilityResult | null>(null);
+  const [availabilityResult, setAvailabilityResult] = useState<QuotaAvailabilityResult | null>(
+    null,
+  );
   const [isChecking, setIsChecking] = useState(false);
 
   // Departemen di kantor ini
@@ -56,14 +55,14 @@ export default function QuotaDetailContainer() {
       setIsChecking(true);
       try {
         const res = await (
-          await import("@/services/props.service")
+          await import('@/services/props.service')
         ).default.Quota.CheckAvailability({
           ...query,
           officeLocationId: officeId,
         });
         setAvailabilityResult(res.data);
       } catch (err) {
-        console.error("Failed to check quota availability:", err);
+        console.error('Failed to check quota availability:', err);
       } finally {
         setIsChecking(false);
       }
@@ -81,19 +80,19 @@ export default function QuotaDetailContainer() {
   const handleDelete = async () => {
     if (!quota) return;
     const confirmed = await ns.alert.confirm({
-      title: "Hapus Kuota Kantor?",
+      title: 'Hapus Kuota Kantor?',
       deskripsi: `Apakah Anda yakin ingin menghapus alokasi kuota master ${officeName}?`,
-      confirmButtonText: "Ya, Hapus",
-      icon: "warning",
+      confirmButtonText: 'Ya, Hapus',
+      icon: 'warning',
     });
     if (!confirmed) return;
 
     try {
       await deleteMutation.mutateAsync(quota.id);
-      toast.success("Kuota kantor berhasil dihapus");
-      router.push("/hr_admin/quotas");
+      toast.success('Kuota kantor berhasil dihapus');
+      router.push('/hr_admin/quotas');
     } catch (err: any) {
-      toast.error(err?.message || "Gagal menghapus kuota kantor");
+      toast.error(err?.message || 'Gagal menghapus kuota kantor');
     }
   };
 
@@ -101,9 +100,7 @@ export default function QuotaDetailContainer() {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-3">
         <Loader2 className="size-8 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">
-          Memuat detail kuota kantor...
-        </p>
+        <p className="text-sm text-muted-foreground">Memuat detail kuota kantor...</p>
       </div>
     );
   }
@@ -111,9 +108,7 @@ export default function QuotaDetailContainer() {
   if (quotaQuery.isError || !quota) {
     return (
       <div className="flex flex-col items-center justify-center py-16 gap-4 text-center">
-        <p className="text-sm text-destructive font-semibold">
-          Data kuota kantor tidak ditemukan
-        </p>
+        <p className="text-sm text-destructive font-semibold">Data kuota kantor tidak ditemukan</p>
         <Button variant="outline" asChild>
           <Link href="/hr_admin/quotas">Kembali ke Daftar Kuota</Link>
         </Button>
@@ -169,6 +164,9 @@ export default function QuotaDetailContainer() {
         availabilityResult={availabilityResult}
         isChecking={isChecking}
         onCheckAvailability={handleCheckAvailability}
+        onRefreshInternships={() => {
+          void internshipsQuery.refetch();
+        }}
       />
     </div>
   );

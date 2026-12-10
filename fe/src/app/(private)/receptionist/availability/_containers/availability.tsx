@@ -8,7 +8,9 @@ import { useCallback, useEffect, useState } from 'react';
 export default function ReceptionistAvailabilityContainer() {
   const api = useApi();
 
-  const [availabilityResult, setAvailabilityResult] = useState<QuotaAvailabilityResult | null>(null);
+  const [availabilityResult, setAvailabilityResult] = useState<QuotaAvailabilityResult | null>(
+    null,
+  );
   const [isChecking, setIsChecking] = useState(false);
 
   const me = api.auth.query.me();
@@ -19,19 +21,19 @@ export default function ReceptionistAvailabilityContainer() {
   // Ambil kantor penempatan resepsionis dari profil auth pengguna atau fallback ke kantor pertama
   const assignedOfficeId = me.data?.officeId || offices.data?.[0]?.id || '';
   const assignedOffice = offices.data?.find((o) => o.id === assignedOfficeId) || null;
-  const assignedOfficeName =
-    me.data?.officeLocation?.name ||
-    assignedOffice?.name ||
-    '';
+  const assignedOfficeName = me.data?.officeLocation?.name || assignedOffice?.name || '';
 
   // Kuota khusus kantor resepsionis
   const officeQuota = quotas.data?.find((q) => q.officeLocationId === assignedOfficeId) || null;
 
-  // Query daftar anak magang di kantor unit ini
-  const internships = api.internship.query.list({
-    officeLocationId: assignedOfficeId || undefined,
-    limit: 100,
-  });
+  // Query daftar anak magang di kantor unit ini (aktif setelah assignedOfficeId tersedia)
+  const internships = api.internship.query.list(
+    {
+      officeLocationId: assignedOfficeId || undefined,
+      limit: 100,
+    },
+    { enabled: Boolean(assignedOfficeId) },
+  );
 
   // Departemen yang terhubung dengan kantor resepsionis
   const officeDepartments =
@@ -39,20 +41,19 @@ export default function ReceptionistAvailabilityContainer() {
       ? assignedOffice.departments
       : (allDepartments.data ?? []);
 
-  const handleCheckAvailability = useCallback(
-    async (query: QuotaAvailabilityQuery) => {
-      setIsChecking(true);
-      try {
-        const res = await (await import('@/services/props.service')).default.Quota.CheckAvailability(query);
-        setAvailabilityResult(res.data);
-      } catch (err) {
-        console.error('Failed to check quota availability:', err);
-      } finally {
-        setIsChecking(false);
-      }
-    },
-    [],
-  );
+  const handleCheckAvailability = useCallback(async (query: QuotaAvailabilityQuery) => {
+    setIsChecking(true);
+    try {
+      const res = await (await import('@/services/props.service')).default.Quota.CheckAvailability(
+        query,
+      );
+      setAvailabilityResult(res.data);
+    } catch (err) {
+      console.error('Failed to check quota availability:', err);
+    } finally {
+      setIsChecking(false);
+    }
+  }, []);
 
   // Otomatis muat status ketersediaan khusus kantor penempatan resepsionis saat halaman pertama kali dibuka
   useEffect(() => {
@@ -73,6 +74,9 @@ export default function ReceptionistAvailabilityContainer() {
       availabilityResult={availabilityResult}
       isChecking={isChecking}
       onCheckAvailability={handleCheckAvailability}
+      onRefreshInternships={() => {
+        void internships.refetch();
+      }}
     />
   );
 }
