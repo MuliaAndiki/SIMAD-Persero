@@ -30,7 +30,6 @@ import {
   CheckCircle2,
   HelpCircle,
   MapPin,
-  Sparkles,
   Users,
 } from 'lucide-react';
 import React, { useMemo } from 'react';
@@ -163,7 +162,6 @@ export function QuotaFormDialog({
                   onClick={onDistributeEvenly}
                   className="text-xs h-7 gap-1"
                 >
-                  <Sparkles className="size-3" />
                   Bagi Merata
                 </Button>
               )}

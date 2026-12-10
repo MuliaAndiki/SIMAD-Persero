@@ -29,6 +29,8 @@ export const CERTIFICATE_ENDPOINTS = {
   OFFICE_SETTINGS_LIST: '/certificate-settings',
   OFFICE_SETTING_DETAIL: (officeLocationId: string) => `/certificate-settings/${officeLocationId}`,
   OFFICE_SETTING_CREATE: '/certificate-settings',
+  /** GET/PATCH /certificate-settings/layout — layout Layout Builder (HR_ADMIN) */
+  LAYOUT: '/certificate-settings/layout',
   OFFICE_SETTING_UPDATE: (id: string) => `/certificate-settings/${id}`,
 } as const;
 

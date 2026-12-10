@@ -3,6 +3,7 @@ import type {
   ChartsResponse,
   DashboardStatistics,
   HrDashboardResponse,
+  InternAttendanceChartPoint,
   InternDashboardResponse,
   RecentActivityQuery,
   RecentActivityResponse,
@@ -38,6 +39,101 @@ class DashboardService {
   /** Label tanggal "YYYY-MM-DD" untuk attendanceDate (UTC+7). */
   private dayLabelOf(date: Date): string {
     return formatWibDayLabel(date);
+  }
+
+  /** Agregasi 6 metrik kehadiran intern per bulan untuk AreaChart dashboard. */
+  private buildInternAttendanceChart(
+    attendances: Array<{
+      attendanceDate: Date | null;
+      attendanceStatus: string | null;
+      checkInStatus: string | null;
+      checkInAt: Date | null;
+      checkOutAt: Date | null;
+    }>,
+    startDate: Date | null | undefined,
+    endDate: Date | null | undefined,
+    todayDate: Date,
+  ): InternAttendanceChartPoint[] {
+    const buckets = new Map<string, InternAttendanceChartPoint>();
+    const ensureBucket = (monthKey: string): InternAttendanceChartPoint => {
+      let bucket = buckets.get(monthKey);
+      if (!bucket) {
+        bucket = {
+          month: monthKey,
+          total: 0,
+          present: 0,
+          late: 0,
+          pendingReview: 0,
+          absent: 0,
+          invalid: 0,
+        };
+        buckets.set(monthKey, bucket);
+      }
+      return bucket;
+    };
+
+    if (startDate && endDate && startDate <= endDate) {
+      let cursorY = startDate.getUTCFullYear();
+      let cursorM = startDate.getUTCMonth();
+      const endY = endDate.getUTCFullYear();
+      const endM = endDate.getUTCMonth();
+      let guard = 0;
+      while ((cursorY < endY || (cursorY === endY && cursorM <= endM)) && guard < 36) {
+        ensureBucket(`${cursorY}-${String(cursorM + 1).padStart(2, '0')}`);
+        cursorM += 1;
+        if (cursorM > 11) {
+          cursorM = 0;
+          cursorY += 1;
+        }
+        guard += 1;
+      }
+    }
+
+    for (const row of attendances) {
+      if (!row.attendanceDate) continue;
+      const status = row.attendanceStatus;
+      if (status === 'WEEKEND' || status === 'HOLIDAY') continue;
+
+      // Abaikan baris ABSENT pra-generasi untuk tanggal mendatang yang belum terjadi
+      if (row.attendanceDate > todayDate && !row.checkInAt && !row.checkOutAt) {
+        continue;
+      }
+
+      const monthKey = row.attendanceDate.toISOString().slice(0, 7);
+      const bucket = ensureBucket(monthKey);
+
+      switch (status) {
+        case 'PENDING_REVIEW':
+          bucket.pendingReview += 1;
+          break;
+        case 'INVALID':
+          bucket.invalid += 1;
+          break;
+        case 'ABSENT':
+          bucket.absent += 1;
+          break;
+        case 'LATE':
+          bucket.late += 1;
+          break;
+        case 'COMPLETED':
+          if (row.checkInStatus === 'LATE') {
+            bucket.late += 1;
+          } else {
+            bucket.present += 1;
+          }
+          break;
+        case 'PRESENT':
+          bucket.present += 1;
+          break;
+        default:
+          continue;
+      }
+
+      bucket.total =
+        bucket.present + bucket.late + bucket.pendingReview + bucket.absent + bucket.invalid;
+    }
+
+    return Array.from(buckets.values()).sort((a, b) => a.month.localeCompare(b.month));
   }
 
   // ── 19.1 Intern Dashboard ───────────────────────────────────────────
@@ -77,7 +173,9 @@ class DashboardService {
       }
     }
 
-    const [todayAttendance, notifications] = await Promise.all([
+    const canAggregateAttendance = Boolean(internship && internship.status !== 'PENDING');
+
+    const [todayAttendance, notifications, internshipAttendances] = await Promise.all([
       internship
         ? prisma.attendance.findUnique({
             where: {
@@ -98,7 +196,30 @@ class DashboardService {
         orderBy: { createdAt: 'desc' },
         take: 5,
       }),
+      canAggregateAttendance && internship
+        ? prisma.attendance.findMany({
+            where: { internshipId: internship.id },
+            select: {
+              attendanceDate: true,
+              attendanceStatus: true,
+              checkInStatus: true,
+              checkInAt: true,
+              checkOutAt: true,
+            },
+            orderBy: { attendanceDate: 'asc' },
+          })
+        : Promise.resolve([]),
     ]);
+
+    const attendanceChart =
+      canAggregateAttendance && internship
+        ? this.buildInternAttendanceChart(
+            internshipAttendances,
+            internship.actualStartDate,
+            internship.actualEndDate,
+            todayDate,
+          )
+        : [];
 
     return {
       internship: internship
@@ -130,6 +251,7 @@ class DashboardService {
         readAt: n.notificationReads?.[0]?.readAt ?? null,
       })),
       certificate: internship?.certificate ?? null,
+      attendanceChart,
     };
   }
 

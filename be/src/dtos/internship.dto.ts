@@ -7,7 +7,7 @@ export const InternshipIdParam = t.Object({
 
 // ─── Body Schemas ────────────────────────────────────────────────
 
-const TIME_HHMM_PATTERN = '^([01]\d|2[0-3]):[0-5]\d$';
+const TIME_HHMM_PATTERN = String.raw`^([01]\d|2[0-3]):[0-5]\d$`;
 
 /** PATCH /internships/:id/bypass-complete (khusus HR_ADMIN) */
 export const BypassCompleteInternshipDto = t.Optional(

@@ -1,17 +1,23 @@
-import { PhantomSkeleton } from '@/components/atoms/PhantomSkeleton';
-import { Badge } from '@/components/atoms/badge';
-import { Button } from '@/components/atoms/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
-import { StatCard } from '@/components/organisms/dashboard/StatCard';
+import { PhantomSkeleton } from "@/components/atoms/PhantomSkeleton";
+import { Badge } from "@/components/atoms/badge";
+import { Button } from "@/components/atoms/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/atoms/card";
+import { StatCard } from "@/components/organisms/dashboard/StatCard";
 import type {
   AttendanceOfficeInfo,
   AttendanceResponse,
   AttendanceSettingInfo,
   AttendanceSummaryResponse,
-} from '@/types/api/attendance.types';
-import { getAttendanceStatusVariant } from '@/utils/attendance-status';
-import { getAttendanceStatusLabel } from '@/utils/status-labels';
-import { formatDate, formatTime } from '@/utils/string.format';
+} from "@/types/api/attendance.types";
+import { getAttendanceStatusVariant } from "@/utils/attendance-status";
+import { getAttendanceStatusLabel } from "@/utils/status-labels";
+import { formatDate, formatTime } from "@/utils/string.format";
 import {
   AlertTriangle,
   CalendarCheck,
@@ -23,7 +29,7 @@ import {
   LogOut,
   MapPin,
   XCircle,
-} from 'lucide-react';
+} from "lucide-react";
 
 /** State yang disuplai container — section murni presentasi. */
 export interface AttendanceSectionState {
@@ -57,7 +63,13 @@ function AttendanceLoading() {
     <PhantomSkeleton loading>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {PLACEHOLDER_STATS.map((card) => (
-          <StatCard key={card.id} icon={Clock} label="Memuat data…" value="0" tone="muted" />
+          <StatCard
+            key={card.id}
+            icon={Clock}
+            label="Memuat data…"
+            value="0"
+            tone="muted"
+          />
         ))}
       </div>
     </PhantomSkeleton>
@@ -70,9 +82,12 @@ function AttendanceError({ message }: { message?: string }) {
     <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
       <div className="flex flex-col gap-0.5">
-        <span className="font-medium text-foreground">Gagal memuat data absensi</span>
+        <span className="font-medium text-foreground">
+          Gagal memuat data absensi
+        </span>
         <span className="text-muted-foreground">
-          {message || 'Terjadi kesalahan saat mengambil data. Silakan coba lagi.'}
+          {message ||
+            "Terjadi kesalahan saat mengambil data. Silakan coba lagi."}
         </span>
       </div>
     </div>
@@ -84,10 +99,11 @@ function AttendanceHeader({ userName }: { userName?: string }) {
   return (
     <header className="flex flex-col gap-1">
       <h1 className="text-2xl font-bold text-foreground">
-        {userName ? `Halo, ${userName}` : 'Absensi'}
+        {userName ? `Halo, ${userName}` : "Absensi"}
       </h1>
       <p className="text-sm text-muted-foreground">
-        Kelola kehadiran harian Anda — check-in & check-out berbasis lokasi kantor.
+        Kelola kehadiran harian Anda — check-in & check-out berbasis lokasi
+        kantor.
       </p>
     </header>
   );
@@ -120,7 +136,9 @@ function TodayCard({
           <CalendarCheck className="size-4 text-primary" />
           Absensi Hari Ini
         </CardTitle>
-        <CardDescription>{formatDate(today?.attendanceDate ?? null)}</CardDescription>
+        <CardDescription>
+          {formatDate(today?.attendanceDate ?? null)}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {hasAttendanceRecord && today ? (
@@ -129,7 +147,9 @@ function TodayCard({
               <span className="text-muted-foreground">Check-in</span>
               <span className="flex items-center gap-2 font-medium text-foreground">
                 {formatTime(today.checkInAt)}
-                <Badge variant={getAttendanceStatusVariant(today.checkInStatus)}>
+                <Badge
+                  variant={getAttendanceStatusVariant(today.checkInStatus)}
+                >
                   {getAttendanceStatusLabel(today.checkInStatus)}
                 </Badge>
               </span>
@@ -138,14 +158,18 @@ function TodayCard({
               <span className="text-muted-foreground">Check-out</span>
               <span className="flex items-center gap-2 font-medium text-foreground">
                 {formatTime(today.checkOutAt)}
-                <Badge variant={getAttendanceStatusVariant(today.checkOutStatus)}>
+                <Badge
+                  variant={getAttendanceStatusVariant(today.checkOutStatus)}
+                >
                   {getAttendanceStatusLabel(today.checkOutStatus)}
                 </Badge>
               </span>
             </div>
             <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
               <span className="text-muted-foreground">Status</span>
-              <Badge variant={getAttendanceStatusVariant(today.attendanceStatus)}>
+              <Badge
+                variant={getAttendanceStatusVariant(today.attendanceStatus)}
+              >
                 {getAttendanceStatusLabel(today.attendanceStatus)}
               </Badge>
             </div>
@@ -164,17 +188,21 @@ function TodayCard({
           </div>
           <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
             <span>
-              • Jam Check-in: <strong className="text-foreground">08:00 - 10:00 WIB</strong>
+              • Jam Check-in:{" "}
+              <strong className="text-foreground">08:00 - 10:00 WIB</strong>
             </span>
             <span>
-              • Jam Check-out: <strong className="text-foreground">17:00 - 20:00 WIB</strong>
+              • Jam Check-out:{" "}
+              <strong className="text-foreground">17:00 - 20:00 WIB</strong>
             </span>
           </div>
           {office ? (
             <div className="mt-1 flex items-center gap-1.5 border-t border-border/60 pt-2 text-[11px] text-foreground">
               <MapPin className="size-3.5 text-primary shrink-0" />
               <span className="font-medium">{office.name}</span>
-              <span className="text-muted-foreground">({office.radiusMeter}m radius)</span>
+              <span className="text-muted-foreground">
+                ({office.radiusMeter}m radius)
+              </span>
             </div>
           ) : null}
         </div>
@@ -188,13 +216,17 @@ function TodayCard({
             {canCheckIn ? (
               <Button onClick={onCheckIn} disabled={isCheckInPending}>
                 <LogIn />
-                {isCheckInPending ? 'Memproses…' : 'Check-in'}
+                {isCheckInPending ? "Memproses…" : "Check-in"}
               </Button>
             ) : null}
             {canCheckOut ? (
-              <Button variant="secondary" onClick={onCheckOut} disabled={isCheckOutPending}>
+              <Button
+                variant="secondary"
+                onClick={onCheckOut}
+                disabled={isCheckOutPending}
+              >
                 <LogOut />
-                {isCheckOutPending ? 'Memproses…' : 'Check-out'}
+                {isCheckOutPending ? "Memproses…" : "Check-out"}
               </Button>
             ) : null}
             {!canCheckIn && !canCheckOut ? (
@@ -238,28 +270,28 @@ function SummaryGrid({
         label="Terlambat"
         value={summary.late}
         description="Lewat toleransi masuk"
-        tone={summary.late > 0 ? 'warning' : 'muted'}
+        tone={summary.late > 0 ? "warning" : "muted"}
       />
       <StatCard
         icon={CalendarClock}
         label="Menunggu Review"
         value={summary.pendingReview}
         description="Pengajuan koreksi"
-        tone={summary.pendingReview > 0 ? 'warning' : 'muted'}
+        tone={summary.pendingReview > 0 ? "warning" : "muted"}
       />
       <StatCard
         icon={XCircle}
         label="Tidak Hadir"
         value={summary.absent}
         description="Tanpa keterangan"
-        tone={summary.absent > 0 ? 'destructive' : 'muted'}
+        tone={summary.absent > 0 ? "destructive" : "muted"}
       />
       <StatCard
         icon={AlertTriangle}
         label="Tidak Valid"
         value={summary.invalid}
         description="Di luar geofence / GPS"
-        tone={summary.invalid > 0 ? 'destructive' : 'muted'}
+        tone={summary.invalid > 0 ? "destructive" : "muted"}
       />
     </div>
   );
@@ -280,12 +312,17 @@ function HistoryCard({ history }: { history: AttendanceResponse[] }) {
         {history.length > 0 ? (
           <ul className="flex flex-col divide-y divide-border">
             {history.map((item) => (
-              <li key={item.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
+              <li
+                key={item.id}
+                className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-medium text-foreground">
                     {formatDate(item.attendanceDate)}
                   </span>
-                  <Badge variant={getAttendanceStatusVariant(item.attendanceStatus)}>
+                  <Badge
+                    variant={getAttendanceStatusVariant(item.attendanceStatus)}
+                  >
                     {getAttendanceStatusLabel(item.attendanceStatus)}
                   </Badge>
                 </div>
@@ -294,8 +331,8 @@ function HistoryCard({ history }: { history: AttendanceResponse[] }) {
                   <span>Keluar: {formatTime(item.checkOutAt)}</span>
                   {item.totalWorkMinutes != null ? (
                     <span>
-                      Durasi: {Math.floor(item.totalWorkMinutes / 60)}j {item.totalWorkMinutes % 60}
-                      m
+                      Durasi: {Math.floor(item.totalWorkMinutes / 60)}j{" "}
+                      {item.totalWorkMinutes % 60}m
                     </span>
                   ) : null}
                 </div>
@@ -303,7 +340,9 @@ function HistoryCard({ history }: { history: AttendanceResponse[] }) {
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">Belum ada riwayat kehadiran.</p>
+          <p className="text-sm text-muted-foreground">
+            Belum ada riwayat kehadiran.
+          </p>
         )}
       </CardContent>
     </Card>
@@ -321,16 +360,20 @@ export function AttendanceSection({
   state: AttendanceSectionState;
   service: AttendanceSectionService;
 }) {
-  const hasData = state.today !== null || state.summary !== null || state.history.length > 0;
+  const hasData =
+    state.today !== null || state.summary !== null || state.history.length > 0;
 
   return (
     <section className="flex flex-col gap-6">
       <AttendanceHeader userName={state.userName} />
 
       {state.isPending ? <AttendanceLoading /> : null}
-      {!state.isPending && state.isError ? <AttendanceError message={state.errorMessage} /> : null}
+      {!state.isPending && state.isError ? (
+        <AttendanceError message={state.errorMessage} />
+      ) : null}
       {!state.isPending && !state.isError && hasData ? (
         <>
+          <SummaryGrid summary={state.summary} />
           <TodayCard
             today={state.today}
             office={state.office}
@@ -339,12 +382,12 @@ export function AttendanceSection({
             onCheckIn={service.onCheckIn}
             onCheckOut={service.onCheckOut}
           />
-          <SummaryGrid summary={state.summary} />
-          <HistoryCard history={state.history} />
         </>
       ) : null}
       {!state.isPending && !state.isError && !hasData ? (
-        <p className="text-sm text-muted-foreground">Belum ada data untuk ditampilkan.</p>
+        <p className="text-sm text-muted-foreground">
+          Belum ada data untuk ditampilkan.
+        </p>
       ) : null}
     </section>
   );

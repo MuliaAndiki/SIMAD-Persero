@@ -155,6 +155,26 @@ class CertificateController {
     }
   }
 
+  // GET /certificate-settings/layout
+  public async getLayout(c: AppContext) {
+    try {
+      return HttpResponse(c).ok(certificateService.getLayout(), undefined, 'Layout sertifikat berhasil dimuat');
+    } catch (error) {
+      return this.handleError(c, error);
+    }
+  }
+
+  // PATCH /certificate-settings/layout
+  public async saveLayout(c: AppContext) {
+    try {
+      const body = c.body as { fields?: unknown };
+      const data = certificateService.saveLayout(body?.fields);
+      return HttpResponse(c).ok(data, undefined, 'Layout sertifikat berhasil disimpan');
+    } catch (error) {
+      return this.handleError(c, error);
+    }
+  }
+
   // GET /certificate-settings/:officeLocationId
   public async getOfficeSetting(c: AppContext) {
     try {

@@ -1,5 +1,5 @@
-import { Badge } from '@/components/atoms/badge';
-import { Button } from '@/components/atoms/button';
+import { Badge } from "@/components/atoms/badge";
+import { Button } from "@/components/atoms/button";
 import {
   Card,
   CardContent,
@@ -7,17 +7,17 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@/components/atoms/card';
-import { Input } from '@/components/atoms/input';
-import { Label } from '@/components/atoms/label';
-import type { OfficeResponse } from '@/types/api/office.types';
+} from "@/components/atoms/card";
+import { Input } from "@/components/atoms/input";
+import { Label } from "@/components/atoms/label";
+import type { OfficeResponse } from "@/types/api/office.types";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/atoms/select';
+} from "@/components/atoms/select";
 import {
   Award,
   Building2,
@@ -32,9 +32,9 @@ import {
   Save,
   Trash2,
   UploadCloud,
-} from 'lucide-react';
-import Link from 'next/link';
-import { type FormEvent, useEffect, useState } from 'react';
+} from "lucide-react";
+import Link from "next/link";
+import { type FormEvent, useEffect, useState } from "react";
 
 export interface CertificateSettingSectionState {
   isPending: boolean;
@@ -68,17 +68,23 @@ export interface CertificateSettingSectionProps {
   service: CertificateSettingSectionService;
 }
 
-
-export function CertificateSettingSection({ state, service }: CertificateSettingSectionProps) {
+export function CertificateSettingSection({
+  state,
+  service,
+}: CertificateSettingSectionProps) {
   const [signerName, setSignerName] = useState(state.signerName);
   const [signerRole, setSignerRole] = useState(state.signerRole);
   const [certificateNumberFormat, setCertificateNumberFormat] = useState(
-    state.certificateNumberFormat || 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}',
+    state.certificateNumberFormat || "SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}",
   );
   const [signatureFile, setSignatureFile] = useState<File | undefined>();
   const [templateFile, setTemplateFile] = useState<File | undefined>();
-  const [signaturePreviewUrl, setSignaturePreviewUrl] = useState<string | null>(null);
-  const [templatePreviewUrl, setTemplatePreviewUrl] = useState<string | null>(null);
+  const [signaturePreviewUrl, setSignaturePreviewUrl] = useState<string | null>(
+    null,
+  );
+  const [templatePreviewUrl, setTemplatePreviewUrl] = useState<string | null>(
+    null,
+  );
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -140,7 +146,8 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
     setIsSaving(true);
     try {
       await service.onSaveSettings({
-        officeLocationId: state.selectedOfficeId === 'ALL' ? undefined : state.selectedOfficeId,
+        officeLocationId:
+          state.selectedOfficeId === "ALL" ? undefined : state.selectedOfficeId,
         signerName,
         signerRole,
         certificateNumberFormat,
@@ -164,10 +171,13 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
     <section className="flex flex-col gap-6">
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Pengaturan Sertifikat</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Pengaturan Sertifikat
+          </h1>
           <p className="text-sm text-muted-foreground">
-            Kelola template sertifikat A4 (29,7 cm × 21 cm) di Cloudflare R2, tanda tangan digital,
-            dan data penandatangan per unit/kantor cabang PLN.
+            Kelola template sertifikat A4 (29,7 cm × 21 cm) di Cloudflare R2,
+            tanda tangan digital, dan data penandatangan per unit/kantor cabang
+            PLN.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -184,48 +194,59 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
         {/* Kolom Kiri: Form Pengaturan */}
         <div className="lg:col-span-2 space-y-6">
           {/* Card Kantor Penempatan */}
-          {state.offices && state.offices.length > 0 && service.onSelectOffice && (
-            <Card className="border-primary/20 bg-primary/5">
-              <CardContent className="p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-primary/10 text-primary">
-                    <MapPin className="h-5 w-5" />
+          {state.offices &&
+            state.offices.length > 0 &&
+            service.onSelectOffice && (
+              <Card className="border-primary/20 bg-primary/5">
+                <CardContent className="p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                      <MapPin className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h4 className="text-sm font-semibold text-foreground">
+                        Lokasi Kantor Target
+                      </h4>
+                      <p className="text-xs text-muted-foreground">
+                        Pilih kantor untuk konfigurasi sertifikat spesifik atau
+                        default.
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h4 className="text-sm font-semibold text-foreground">Lokasi Kantor Target</h4>
-                    <p className="text-xs text-muted-foreground">Pilih kantor untuk konfigurasi sertifikat spesifik atau default.</p>
-                  </div>
-                </div>
-                <div className="w-full sm:w-64">
-                  <Select
-                    value={state.selectedOfficeId || 'ALL'}
-                    onValueChange={service.onSelectOffice}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Pilih Kantor" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="ALL">Pengaturan Umum (Default PLN)</SelectItem>
-                      {state.offices.map((office) => (
-                        <SelectItem key={office.id} value={office.id}>
-                          {office.name}
+                  <div className="w-full sm:w-64">
+                    <Select
+                      value={state.selectedOfficeId || "ALL"}
+                      onValueChange={service.onSelectOffice}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Pilih Kantor" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="ALL">
+                          Pengaturan Umum (Default PLN)
                         </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+                        {state.offices.map((office) => (
+                          <SelectItem key={office.id} value={office.id}>
+                            {office.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Card 1: Identitas Penandatangan */}
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Identitas Penandatangan</CardTitle>
+                <CardTitle className="text-lg">
+                  Identitas Penandatangan
+                </CardTitle>
                 <CardDescription>
-                  Informasi ini akan tercetak pada bagian tanda tangan di sertifikat magang
-                  yang diterbitkan untuk unit kantor ini.
+                  Informasi ini akan tercetak pada bagian tanda tangan di
+                  sertifikat magang yang diterbitkan untuk unit kantor ini.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-5">
@@ -276,7 +297,9 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
                     disabled={state.isPending || isSaving}
                   />
                   <p className="text-[11px] text-muted-foreground">
-                    Variabel dinamis yang didukung: <code>{'{YEAR}'}</code>, <code>{'{MONTH}'}</code>, <code>{'{NUM}'}</code>, <code>{'{OFFICE_CODE}'}</code>.
+                    Variabel dinamis yang didukung: <code>{"{YEAR}"}</code>,{" "}
+                    <code>{"{MONTH}"}</code>, <code>{"{NUM}"}</code>,{" "}
+                    <code>{"{OFFICE_CODE}"}</code>.
                   </p>
                 </div>
               </CardContent>
@@ -287,8 +310,8 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
               <CardHeader>
                 <CardTitle className="text-lg">File Tanda Tangan</CardTitle>
                 <CardDescription>
-                  Tanda tangan digital pejabat berwenang yang akan diunggah ke penyimpanan
-                  Cloudflare R2 (folder <code>signatures/</code>).
+                  Tanda tangan digital pejabat berwenang yang akan diunggah ke
+                  penyimpanan
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -307,10 +330,14 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
                       <div className="flex flex-col">
                         <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                           <CheckCircle2 className="size-3.5 text-emerald-500" />
-                          {signatureFile ? 'File Baru Siap Disimpan' : 'Tanda Tangan Aktif'}
+                          {signatureFile
+                            ? "File Baru Siap Disimpan"
+                            : "Tanda Tangan Aktif"}
                         </span>
                         <span className="text-xs text-muted-foreground truncate max-w-[220px]">
-                          {signatureFile?.name || state.signatureFileName || 'signature.png'}
+                          {signatureFile?.name ||
+                            state.signatureFileName ||
+                            "signature.png"}
                         </span>
                       </div>
                     </div>
@@ -358,8 +385,8 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
                   >
                     <span>
                       {signatureFile || state.signatureUrl
-                        ? 'Ganti file tanda tangan'
-                        : 'Unggah file tanda tangan'}
+                        ? "Ganti file tanda tangan"
+                        : "Unggah file tanda tangan"}
                     </span>
                     <Input
                       id="signature-upload"
@@ -372,7 +399,8 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
                     />
                   </label>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Format PNG atau JPG (Maks. 2MB). Disarankan berlatar belakang transparan.
+                    Format PNG atau JPG (Maks. 2MB). Disarankan berlatar
+                    belakang transparan.
                   </p>
                 </div>
               </CardContent>
@@ -391,8 +419,9 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
                   </Badge>
                 </div>
                 <CardDescription>
-                  Ganti desain template sertifikat dengan mengunggah file baru ke Cloudflare R2
-                  (folder <code>certificate-templates/</code>). Menggunakan standar dimensi{' '}
+                  Ganti desain template sertifikat dengan mengunggah file baru
+                  ke Cloudflare R2 (folder <code>certificate-templates/</code>).
+                  Menggunakan standar dimensi{" "}
                   <strong>A4 Landscape: 29,7 cm × 21 cm</strong>.
                 </CardDescription>
               </CardHeader>
@@ -407,10 +436,12 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
                       <div className="flex flex-col">
                         <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
                           <CheckCircle2 className="size-3.5 text-emerald-500" />
-                          {templateFile ? 'Template Baru Siap Diunggah' : 'Template Kustom Aktif'}
+                          {templateFile
+                            ? "Template Baru Siap Diunggah"
+                            : "Template Kustom Aktif"}
                         </span>
                         <span className="text-xs text-muted-foreground truncate max-w-[240px]">
-                          {effectiveTemplateName || 'template.pdf'}
+                          {effectiveTemplateName || "template.pdf"}
                         </span>
                       </div>
                     </div>
@@ -458,8 +489,8 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
                   >
                     <span>
                       {hasCustomTemplate
-                        ? 'Ganti template sertifikat'
-                        : 'Unggah template sertifikat'}
+                        ? "Ganti template sertifikat"
+                        : "Unggah template sertifikat"}
                     </span>
                     <Input
                       id="template-upload"
@@ -472,21 +503,30 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
                     />
                   </label>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Format PDF, PNG, atau JPG (Maks. 10MB). Dimensi template:{' '}
+                    Format PDF, PNG, atau JPG (Maks. 10MB). Dimensi template:{" "}
                     <strong>A4 Landscape (29,7 cm × 21 cm)</strong>.
                   </p>
                 </div>
               </CardContent>
               <CardFooter className="bg-muted/40 py-4 px-6 flex items-center justify-between border-t">
-                <Button asChild variant="outline" size="sm" className="flex items-center gap-2">
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center gap-2"
+                >
                   <Link href="/hr_admin/certificate-setting/certificate-builder">
                     <LayoutTemplate className="size-4 text-violet-500" />
                     Atur Tata Letak di Layout Builder
                   </Link>
                 </Button>
-                <Button type="submit" disabled={state.isPending || isSaving} className="ml-auto">
+                <Button
+                  type="submit"
+                  disabled={state.isPending || isSaving}
+                  className="ml-auto"
+                >
                   <Save className="mr-2 size-4" />
-                  {isSaving ? 'Menyimpan...' : 'Simpan Pengaturan'}
+                  {isSaving ? "Menyimpan..." : "Simpan Pengaturan"}
                 </Button>
               </CardFooter>
             </Card>
@@ -506,8 +546,13 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
             <CardContent className="p-5 space-y-4">
               <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-muted/20 p-5 text-center">
                 <div className="flex flex-wrap items-center justify-center gap-1.5 mb-3">
-                  <Badge variant={hasCustomTemplate ? 'default' : 'secondary'} className="text-xs">
-                    {hasCustomTemplate ? 'Template Kustom (Cloudflare R2)' : 'Template Default PLN'}
+                  <Badge
+                    variant={hasCustomTemplate ? "default" : "secondary"}
+                    className="text-xs"
+                  >
+                    {hasCustomTemplate
+                      ? "Template Kustom (Cloudflare R2)"
+                      : "Template Default PLN"}
                   </Badge>
                   <Badge
                     variant="outline"
@@ -523,17 +568,21 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
                   <span className="text-[10px] font-bold text-foreground tracking-wider uppercase">
                     Sertifikat Magang
                   </span>
-                  <span className="text-[9px] text-muted-foreground">PT PLN (Persero)</span>
+                  <span className="text-[9px] text-muted-foreground">
+                    PT PLN (Persero)
+                  </span>
                   <span className="text-[8px] font-mono text-muted-foreground/70 mt-1">
                     A4 • 29,7 × 21,0 cm
                   </span>
                 </div>
 
                 <p className="text-xs font-semibold text-foreground truncate max-w-[200px]">
-                  {effectiveTemplateName || 'Template_Sertifikat_PLN.pdf'}
+                  {effectiveTemplateName || "Template_Sertifikat_PLN.pdf"}
                 </p>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
-                  {hasCustomTemplate ? 'Disimpan di Cloudflare R2' : 'Template bawaan sistem'}
+                  {hasCustomTemplate
+                    ? "Disimpan di Cloudflare R2"
+                    : "Template bawaan sistem"}
                 </p>
 
                 <Button
@@ -575,7 +624,9 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
             </CardHeader>
             <CardContent className="p-5">
               <div className="rounded-xl border border-border bg-card p-4 flex flex-col items-center text-center shadow-xs">
-                <span className="text-xs text-muted-foreground">Banda Aceh, 31 Agustus 2026</span>
+                <span className="text-xs text-muted-foreground">
+                  Banda Aceh, 31 Agustus 2026
+                </span>
 
                 <div className="h-16 flex items-center justify-center my-2">
                   {effectiveSignatureUrl ? (
@@ -596,12 +647,14 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
                 </div>
 
                 <span className="text-xs font-bold text-foreground uppercase tracking-wide">
-                  {signerName || 'NURLANA'}
+                  {signerName || "NURLANA"}
                 </span>
                 <span className="text-[11px] text-muted-foreground mt-0.5">
-                  {signerRole || 'Senior Manager Keuangan, Komunikasi & Umum'}
+                  {signerRole || "Senior Manager Keuangan, Komunikasi & Umum"}
                 </span>
-                <span className="text-[10px] text-muted-foreground">PLN UID Aceh</span>
+                <span className="text-[10px] text-muted-foreground">
+                  PLN UID Aceh
+                </span>
               </div>
             </CardContent>
           </Card>

@@ -4,9 +4,11 @@ import { useCallback, useState } from 'react';
 
 import { PendingAttendanceNoticeCard } from '@/components/organisms/attendance/PendingAttendanceNoticeCard';
 import { HistorySection } from '@/components/page/intern/HistorySection';
+import { useAppNameSpace } from '@/hooks/useAppNameSpace';
 import { useInternAccess } from '@/hooks/useInternAccess';
 import { useApi } from '@/hooks/useService/useApi';
 import type { AttendanceResponse } from '@/types/api/attendance.types';
+import type { AttendanceCorrectionItem } from '@/types/api/correction.types';
 import type { InternshipResponse } from '@/types/api/internship.types';
 
 /**
@@ -18,9 +20,12 @@ import type { InternshipResponse } from '@/types/api/internship.types';
  */
 export default function InternHistoryContainer() {
   const api = useApi();
+  const ns = useAppNameSpace();
 
-  const [month, setMonth] = useState(() => new Date().getMonth() + 1);
-  const [year, setYear] = useState(() => new Date().getFullYear());
+  const [{ month, year }, setPeriod] = useState(() => {
+    const now = new Date();
+    return { month: now.getMonth() + 1, year: now.getFullYear() };
+  });
 
   const {
     internship: dashboardInternship,
@@ -42,9 +47,10 @@ export default function InternHistoryContainer() {
     { enabled: canQueryHistory },
   );
   const corrections = api.correction.query.myList(
-    { page: 1, limit: 50 },
+    { page: 1, limit: 100 },
     { enabled: canQueryHistory },
   );
+  const cancelCorrectionMutation = api.correction.mutate.cancel();
 
   // GET /attendance/me mengembalikan array pada field `data` envelope
   // (meta terpisah). Guard Array.isArray untuk toleransi bentuk wrapper
@@ -53,34 +59,49 @@ export default function InternHistoryContainer() {
     ? my.data
     : ((my.data as { data?: AttendanceResponse[] } | null)?.data ?? []);
 
-  const myCorrections = Array.isArray(corrections.data)
+  const myCorrections: AttendanceCorrectionItem[] = Array.isArray(corrections.data)
     ? corrections.data
-    : ((corrections.data as any)?.data ?? []);
+    : ((corrections.data as { data?: AttendanceCorrectionItem[] } | null)?.data ?? []);
+
+  const handleCancelCorrection = useCallback(
+    async (correctionId: string): Promise<boolean> => {
+      const confirmed = await ns.alert.confirm({
+        title: 'Batalkan Pengajuan Koreksi?',
+        deskripsi:
+          'Pengajuan koreksi presensi ini akan dibatalkan dan Anda dapat mengajukan ulang bila diperlukan.',
+        confirmButtonText: 'Ya, Batalkan',
+        icon: 'warning',
+      });
+      if (!confirmed) return false;
+      try {
+        await cancelCorrectionMutation.mutateAsync(correctionId);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [cancelCorrectionMutation, ns.alert],
+  );
 
   const handlePrevMonth = useCallback(() => {
-    setMonth((prev) => {
-      if (prev === 1) {
-        setYear((y) => y - 1);
-        return 12;
-      }
-      return prev - 1;
-    });
+    setPeriod((prev) =>
+      prev.month === 1
+        ? { month: 12, year: prev.year - 1 }
+        : { month: prev.month - 1, year: prev.year },
+    );
   }, []);
 
   const handleNextMonth = useCallback(() => {
-    setMonth((prev) => {
-      if (prev === 12) {
-        setYear((y) => y + 1);
-        return 1;
-      }
-      return prev + 1;
-    });
+    setPeriod((prev) =>
+      prev.month === 12
+        ? { month: 1, year: prev.year + 1 }
+        : { month: prev.month + 1, year: prev.year },
+    );
   }, []);
 
   const handleCurrentMonth = useCallback(() => {
     const date = new Date();
-    setMonth(date.getMonth() + 1);
-    setYear(date.getFullYear());
+    setPeriod({ month: date.getMonth() + 1, year: date.getFullYear() });
   }, []);
 
   if (isStatusPending) {
@@ -107,7 +128,7 @@ export default function InternHistoryContainer() {
         year,
         records: myRecords,
         corrections: myCorrections,
-        isCorrectionPending: corrections.isPending,
+        isCancellingCorrection: cancelCorrectionMutation.isPending,
         internshipStart: internshipData?.actualStartDate,
         internshipEnd: internshipData?.actualEndDate,
         internshipStatus: internshipData?.status,
@@ -116,6 +137,7 @@ export default function InternHistoryContainer() {
         onPrevMonth: handlePrevMonth,
         onNextMonth: handleNextMonth,
         onCurrentMonth: handleCurrentMonth,
+        onCancelCorrection: handleCancelCorrection,
       }}
     />
   );

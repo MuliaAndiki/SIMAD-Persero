@@ -21,7 +21,6 @@ import {
   TableRow,
 } from '@/components/atoms/table';
 import { Textarea } from '@/components/atoms/textarea';
-import { RowActionsMenu } from '@/components/organisms/table/RowActionsMenu';
 import { TableEmptyState } from '@/components/organisms/table/TableEmptyState';
 import type { CertificateResponse } from '@/types/api/certificate.types';
 import { formatDate } from '@/utils/string.format';
@@ -152,11 +151,14 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
               </TableRow>
             </TableHeader>
             <TableBody>
-              {state.certificates.map((cert) => {
-                const internUser = cert.internship?.internProfile?.user;
-                const evaluation = cert.internship?.evaluation;
+              {state.certificates.map((item) => {
+                // Backend mengembalikan Internship (dengan certificate nested)
+                const internship = item.internship ?? item;
+                const cert = { ...item, id: item.certificate?.id ?? item.id, internship };
+                const internUser = internship.internProfile?.user;
+                const evaluation = internship.evaluation;
                 return (
-                  <TableRow key={cert.id} className="hover:bg-muted/30 transition-colors">
+                  <TableRow key={item.id} className="hover:bg-muted/30 transition-colors">
                     <TableCell>
                       <div className="flex flex-col">
                         <span className="font-semibold text-foreground flex items-center gap-1.5">
@@ -165,16 +167,16 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
                         </span>
                         <span className="text-xs text-muted-foreground">
                           {internUser?.email} •{' '}
-                          {cert.internship?.internProfile?.studentNumber ?? ''}
+                          {internship.internProfile?.studentNumber ?? ''}
                         </span>
                       </div>
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-col text-xs text-muted-foreground">
                         <span className="font-medium text-foreground">
-                          {cert.internship?.department?.name ?? '-'}
+                          {internship.department?.name ?? '-'}
                         </span>
-                        <span>{cert.internship?.officeLocation?.name ?? '-'}</span>
+                        <span>{internship.officeLocation?.name ?? '-'}</span>
                       </div>
                     </TableCell>
                     <TableCell className="text-center">
@@ -199,32 +201,35 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
                     <TableCell>
                       <span className="text-xs font-medium text-foreground">
                         {evaluation?.supervisor?.fullName ??
-                          cert.internship?.supervisor?.user?.fullName ??
+                          internship.supervisor?.user?.fullName ??
                           '-'}
                       </span>
                     </TableCell>
                     <TableCell className="text-right">
-                      <RowActionsMenu
-                        items={[
-                          {
-                            key: 'approve',
-                            label: 'Setujui & Terbitkan',
-                            icon: CheckCircle2,
-                            disabled: state.isApproving || state.isRejecting,
-                            onSelect: () => {
-                              void actions.onApprove(cert.id);
-                            },
-                          },
-                          {
-                            key: 'reject',
-                            label: 'Tolak',
-                            icon: XCircle,
-                            variant: 'destructive',
-                            disabled: state.isApproving || state.isRejecting,
-                            onSelect: () => handleOpenReject(cert),
-                          },
-                        ]}
-                      />
+                      <div className="flex items-center justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title="Setujui & Terbitkan"
+                          aria-label="Setujui & Terbitkan"
+                          className="text-emerald-600 hover:bg-emerald-500/10 hover:text-emerald-600"
+                          disabled={state.isApproving || state.isRejecting}
+                          onClick={() => void actions.onApprove(cert.id)}
+                        >
+                          <CheckCircle2 className="size-5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          title="Tolak"
+                          aria-label="Tolak"
+                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          disabled={state.isApproving || state.isRejecting}
+                          onClick={() => handleOpenReject(cert)}
+                        >
+                          <XCircle className="size-5" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 );

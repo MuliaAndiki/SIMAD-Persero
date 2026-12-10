@@ -17,7 +17,6 @@ import {
   PenLine,
   Phone,
   ShieldCheck,
-  Sparkles,
   UserRound,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -187,7 +186,6 @@ export function ProfileSection({ state, service }: ProfileSectionProps) {
             </Button>
             <Button asChild>
               <Link href={`${basePath}/skills`}>
-                <Sparkles className="size-4" />
                 Kelola Keterampilan
               </Link>
             </Button>

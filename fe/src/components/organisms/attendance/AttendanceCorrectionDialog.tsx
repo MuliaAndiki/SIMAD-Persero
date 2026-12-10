@@ -26,15 +26,24 @@ import {
   type AttendanceCorrectionTypeValue,
 } from '@/types/api/correction.types';
 import { createUploadFormData } from '@/utils/upload-error';
-import { AlertCircle, FileUp, Loader2, UploadCloud } from 'lucide-react';
+import { AlertCircle, FileUp, Loader2, UploadCloud, X } from 'lucide-react';
 import React, { useState } from 'react';
 import { toast } from 'sonner';
 
-interface AttendanceCorrectionDialogProps {
+const MIN_REASON_LENGTH = 5;
+
+export interface PreviousRejectionNote {
+  notes: string;
+  reviewerName?: string | null;
+}
+
+export interface AttendanceCorrectionDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   initialAttendanceId?: string;
   initialDate?: string;
+  initialCorrectionType?: AttendanceCorrectionTypeValue;
+  previousRejectionNote?: PreviousRejectionNote | null;
   records?: AttendanceResponse[];
   onSuccess?: () => void;
 }
@@ -44,6 +53,8 @@ export function AttendanceCorrectionDialog({
   onOpenChange,
   initialAttendanceId,
   initialDate,
+  initialCorrectionType,
+  previousRejectionNote,
   records = [],
   onSuccess,
 }: AttendanceCorrectionDialogProps) {
@@ -55,7 +66,7 @@ export function AttendanceCorrectionDialog({
     initialAttendanceId ?? '',
   );
   const [correctionType, setCorrectionType] = useState<AttendanceCorrectionTypeValue>(
-    AttendanceCorrectionType.BOTH,
+    initialCorrectionType ?? AttendanceCorrectionType.BOTH,
   );
   const [requestedCheckIn, setRequestedCheckIn] = useState('07:30');
   const [requestedCheckOut, setRequestedCheckOut] = useState('16:30');
@@ -64,14 +75,17 @@ export function AttendanceCorrectionDialog({
   const [evidenceFileName, setEvidenceFileName] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
 
-  // Sync initial ID when changed
+  // Reset form setiap kali dialog dibuka atau target tanggal berubah
   React.useEffect(() => {
-    if (initialAttendanceId) {
-      setSelectedAttendanceId(initialAttendanceId);
-    } else if (records.length > 0 && !selectedAttendanceId) {
-      setSelectedAttendanceId(records[0].id);
-    }
-  }, [initialAttendanceId, records, selectedAttendanceId]);
+    if (!open) return;
+    setSelectedAttendanceId(initialAttendanceId ?? records[0]?.id ?? '');
+    setCorrectionType(initialCorrectionType ?? AttendanceCorrectionType.BOTH);
+    setRequestedCheckIn('07:30');
+    setRequestedCheckOut('16:30');
+    setReason('');
+    setEvidenceFileId(null);
+    setEvidenceFileName(null);
+  }, [open, initialAttendanceId, initialCorrectionType, records]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -81,16 +95,16 @@ export function AttendanceCorrectionDialog({
       setIsUploading(true);
       const formData = createUploadFormData(file, 'corrections');
       const res = await uploadFileMutation.mutateAsync(formData);
-      const uploadedId = (res as any)?.data?.id ?? (res as any)?.id;
+      const uploadedId = res?.data?.id;
       if (uploadedId) {
         setEvidenceFileId(uploadedId);
         setEvidenceFileName(file.name);
-        toast.success('Bukti pendukung berhasil diunggah');
       }
-    } catch (err: any) {
-      toast.error(err?.message || 'Gagal mengunggah bukti pendukung');
+    } catch {
+      // Error toast sudah ditangani otomatis oleh useAppMutation
     } finally {
       setIsUploading(false);
+      e.target.value = '';
     }
   };
 
@@ -100,12 +114,13 @@ export function AttendanceCorrectionDialog({
       toast.error('Pilih tanggal absensi yang ingin dikoreksi');
       return;
     }
-    if (!reason.trim()) {
-      toast.error('Mohon isi alasan pengajuan koreksi');
+
+    const trimmedReason = reason.trim();
+    if (trimmedReason.length < MIN_REASON_LENGTH) {
+      toast.error(`Alasan koreksi minimal ${MIN_REASON_LENGTH} karakter`);
       return;
     }
 
-    // Determine target attendance record date for formatting timestamps
     const targetRecord = records.find((r) => r.id === selectedAttendanceId);
     const baseDateStr = targetRecord?.attendanceDate
       ? targetRecord.attendanceDate.slice(0, 10)
@@ -113,8 +128,8 @@ export function AttendanceCorrectionDialog({
         ? initialDate.slice(0, 10)
         : new Date().toISOString().slice(0, 10);
 
-    let checkInIso: string | undefined = undefined;
-    let checkOutIso: string | undefined = undefined;
+    let checkInIso: string | undefined;
+    let checkOutIso: string | undefined;
 
     if (
       correctionType === AttendanceCorrectionType.CHECK_IN ||
@@ -142,35 +157,51 @@ export function AttendanceCorrectionDialog({
         correctionType,
         requestedCheckIn: checkInIso,
         requestedCheckOut: checkOutIso,
-        reason: reason.trim(),
+        reason: trimmedReason,
         evidenceFileId: evidenceFileId ?? undefined,
       });
 
-      toast.success('Pengajuan koreksi absensi berhasil dikirim!');
       onOpenChange(false);
-      // Reset form
-      setReason('');
-      setEvidenceFileId(null);
-      setEvidenceFileName(null);
       onSuccess?.();
-    } catch (err: any) {
-      toast.error(err?.message || 'Gagal mengajukan koreksi');
+    } catch {
+      // Error toast sudah ditangani otomatis oleh useAppMutation
     }
   };
+
+  const trimmedLength = reason.trim().length;
+  const isReasonTooShort = trimmedLength > 0 && trimmedLength < MIN_REASON_LENGTH;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Ajukan Koreksi Presensi</DialogTitle>
+            <DialogTitle>
+              {previousRejectionNote ? 'Ajukan Ulang Koreksi Presensi' : 'Ajukan Koreksi Presensi'}
+            </DialogTitle>
             <DialogDescription>
               Ajukan permohonan koreksi jam hadir atau status presensi kepada mentor Anda.
             </DialogDescription>
           </DialogHeader>
 
           <div className="grid gap-4 py-4">
-            {/* Record / Tanggal Selector */}
+            {/* Catatan penolakan sebelumnya bila mengajukan ulang */}
+            {previousRejectionNote && (
+              <div className="flex items-start gap-2 rounded-lg border border-destructive/25 bg-destructive/5 p-3 text-xs">
+                <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+                <div className="flex flex-col gap-0.5">
+                  <span className="font-semibold text-destructive">
+                    Pengajuan sebelumnya ditolak
+                    {previousRejectionNote.reviewerName
+                      ? ` oleh ${previousRejectionNote.reviewerName}`
+                      : ''}
+                  </span>
+                  <p className="text-foreground/90">{previousRejectionNote.notes}</p>
+                </div>
+              </div>
+            )}
+
+            {/* Tanggal Presensi */}
             <div className="grid gap-2">
               <Label htmlFor="attendanceRecord">Tanggal Presensi</Label>
               {initialDate && initialAttendanceId ? (
@@ -217,6 +248,9 @@ export function AttendanceCorrectionDialog({
                   <SelectValue placeholder="Pilih jenis koreksi" />
                 </SelectTrigger>
                 <SelectContent>
+                  <SelectItem value={AttendanceCorrectionType.INVALID_OVERRIDE}>
+                    Koreksi Presensi Tidak Valid / Alpa
+                  </SelectItem>
                   <SelectItem value={AttendanceCorrectionType.BOTH}>
                     Koreksi Masuk & Pulang
                   </SelectItem>
@@ -225,9 +259,6 @@ export function AttendanceCorrectionDialog({
                   </SelectItem>
                   <SelectItem value={AttendanceCorrectionType.CHECK_OUT}>
                     Koreksi Jam Pulang Saja
-                  </SelectItem>
-                  <SelectItem value={AttendanceCorrectionType.INVALID_OVERRIDE}>
-                    Koreksi Presensi Tidak Valid / Alpa
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -275,15 +306,21 @@ export function AttendanceCorrectionDialog({
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 rows={3}
+                minLength={MIN_REASON_LENGTH}
                 required
               />
+              {isReasonTooShort && (
+                <p className="text-xs text-destructive">
+                  Minimal {MIN_REASON_LENGTH} karakter ({MIN_REASON_LENGTH - trimmedLength} lagi).
+                </p>
+              )}
             </div>
 
             {/* Upload Bukti Pendukung */}
             <div className="grid gap-2">
               <Label htmlFor="evidence">Bukti Pendukung (Opsional)</Label>
-              <div className="flex items-center gap-3">
-                <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-input bg-muted/30 px-4 py-2 text-sm hover:bg-muted/60 transition">
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-input bg-muted/30 px-4 py-2 text-sm transition hover:bg-muted/60">
                   <UploadCloud className="size-4 text-muted-foreground" />
                   <span>{isUploading ? 'Mengunggah...' : 'Pilih Berkas Bukti (Foto/PDF)'}</span>
                   <input
@@ -296,16 +333,27 @@ export function AttendanceCorrectionDialog({
                   />
                 </label>
                 {evidenceFileName && (
-                  <span className="flex items-center gap-1.5 text-xs text-primary font-medium truncate max-w-[200px]">
-                    <FileUp className="size-3.5" />
-                    {evidenceFileName}
+                  <span className="flex max-w-[220px] items-center gap-1.5 text-xs font-medium text-primary">
+                    <FileUp className="size-3.5 shrink-0" />
+                    <span className="truncate">{evidenceFileName}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEvidenceFileId(null);
+                        setEvidenceFileName(null);
+                      }}
+                      className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+                      aria-label="Hapus berkas bukti"
+                    >
+                      <X className="size-3" />
+                    </button>
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="flex items-start gap-2 rounded-lg bg-amber-500/10 border border-amber-500/20 p-3 text-xs text-amber-700 dark:text-amber-400">
-              <AlertCircle className="size-4 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
+              <AlertCircle className="mt-0.5 size-4 shrink-0" />
               <p>
                 Pengajuan koreksi akan diteruskan kepada pembimbing lapangan (mentor) Anda untuk
                 ditinjau dan disetujui.
@@ -313,7 +361,7 @@ export function AttendanceCorrectionDialog({
             </div>
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2 sm:gap-2">
             <Button
               type="button"
               variant="outline"
@@ -324,7 +372,9 @@ export function AttendanceCorrectionDialog({
             </Button>
             <Button
               type="submit"
-              disabled={submitMutation.isPending || isUploading || !reason.trim()}
+              disabled={
+                submitMutation.isPending || isUploading || trimmedLength < MIN_REASON_LENGTH
+              }
             >
               {submitMutation.isPending ? (
                 <>

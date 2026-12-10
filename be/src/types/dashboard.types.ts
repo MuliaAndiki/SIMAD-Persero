@@ -54,11 +54,22 @@ export type DashboardCertificate = {
   generatedAt: ICertificate['generatedAt'];
 };
 
+export type InternAttendanceChartPoint = {
+  month: string;
+  total: number;
+  present: number;
+  late: number;
+  pendingReview: number;
+  absent: number;
+  invalid: number;
+};
+
 export type InternDashboardResponse = {
   internship: DashboardInternship | null;
   todayAttendance: DashboardAttendanceToday | null;
   notifications: DashboardNotification[];
   certificate: DashboardCertificate | null;
+  attendanceChart: InternAttendanceChartPoint[];
 };
 
 // ── 19.2 HR Dashboard ──────────────────────────────────────────────────
