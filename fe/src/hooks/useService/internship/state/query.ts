@@ -14,13 +14,14 @@ export function useMyInternship() {
   });
 }
 
-export function useInternshipList(query?: InternshipQuery) {
+export function useInternshipList(query?: InternshipQuery, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKey.internship.list(query),
     queryFn: async () => {
       const res = await Api.Internship.List(query);
       return res;
     },
+    enabled: options?.enabled,
   });
 }
 

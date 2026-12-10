@@ -21,9 +21,14 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/atoms/table';
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/atoms/tooltip';
 import { StatusBadge } from '@/components/organisms/table/StatusBadge';
 import { TableEmptyState } from '@/components/organisms/table/TableEmptyState';
-import type { DepartmentResponse } from '@/types/api/department.types';
 import type { InternshipResponse } from '@/types/api/internship.types';
 import type { OfficeResponse } from '@/types/api/office.types';
 import type {
@@ -32,13 +37,10 @@ import type {
   QuotaItem,
 } from '@/types/api/quota.types';
 import {
-  AlertCircle,
   Building2,
-  Calendar,
   CheckCircle2,
   ChevronRight,
   Clock,
-  Filter,
   GraduationCap,
   Info,
   Loader2,
@@ -46,13 +48,31 @@ import {
   MapPin,
   RefreshCw,
   Search,
-  ShieldCheck,
-  User,
   Users,
   XCircle,
 } from 'lucide-react';
 import type React from 'react';
 import { useMemo, useState } from 'react';
+
+type InternStatusTab = 'OCCUPYING' | 'HISTORY' | 'ALL';
+
+const SLOT_OCCUPYING_STATUSES = new Set(['ACTIVE', 'PENDING']);
+
+function isSlotOccupyingStatus(status?: string | null): boolean {
+  return Boolean(status && SLOT_OCCUPYING_STATUSES.has(status));
+}
+
+function overlapsDateRange(
+  item: InternshipResponse,
+  rangeStart?: string,
+  rangeEnd?: string,
+): boolean {
+  if (!rangeStart || !rangeEnd) return true;
+  const itemStart = item.actualStartDate?.slice(0, 10);
+  const itemEnd = item.actualEndDate?.slice(0, 10);
+  if (!itemStart || !itemEnd) return false;
+  return itemStart <= rangeEnd && itemEnd >= rangeStart;
+}
 
 export interface AvailabilitySectionProps {
   assignedOffice: OfficeResponse | null;
@@ -65,6 +85,7 @@ export interface AvailabilitySectionProps {
   availabilityResult: QuotaAvailabilityResult | null;
   isChecking: boolean;
   onCheckAvailability: (query: QuotaAvailabilityQuery) => void;
+  onRefreshInternships?: () => void;
 }
 
 function formatDisplayDate(dateStr?: string | null): string {
@@ -89,29 +110,41 @@ export function AvailabilitySection({
   availabilityResult,
   isChecking,
   onCheckAvailability,
+  onRefreshInternships,
 }: AvailabilitySectionProps) {
   const [selectedDepartmentId, setSelectedDepartmentId] = useState<string>('ALL');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [appliedDateRange, setAppliedDateRange] = useState<{
+    startDate?: string;
+    endDate?: string;
+  }>({});
 
-  // State filter departemen untuk tabel daftar peserta magang yang diklik
+  // State filter departemen & tab status untuk tabel daftar peserta magang
   const [activeDeptForInterns, setActiveDeptForInterns] = useState<string>('ALL');
+  const [internStatusTab, setInternStatusTab] = useState<InternStatusTab>('OCCUPYING');
   const [internSearchQuery, setInternSearchQuery] = useState('');
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!assignedOfficeId) return;
 
+    const nextStart = startDate || undefined;
+    const nextEnd = endDate || undefined;
+    setAppliedDateRange(nextStart && nextEnd ? { startDate: nextStart, endDate: nextEnd } : {});
+    setActiveDeptForInterns(selectedDepartmentId);
+
     onCheckAvailability({
       officeLocationId: assignedOfficeId,
       departmentId: selectedDepartmentId === 'ALL' ? undefined : selectedDepartmentId,
-      startDate: startDate || undefined,
-      endDate: endDate || undefined,
+      startDate: nextStart,
+      endDate: nextEnd,
     });
   };
 
   const handleRowClickDepartment = (deptId: string) => {
     setActiveDeptForInterns(deptId);
+    setInternStatusTab('OCCUPYING');
     const element = document.getElementById('interns-table-section');
     if (element) {
       element.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -125,37 +158,70 @@ export function AvailabilitySection({
   const totalAvailable =
     availabilityResult?.totalAvailable ?? Math.max(0, totalCapacity - totalOccupied);
 
-  // Filter daftar anak magang berdasarkan departemen yang diklik & search query
-  const filteredInterns = useMemo(() => {
-    return internships.filter((item) => {
-      // Filter departemen
-      if (activeDeptForInterns !== 'ALL') {
-        const itemDeptId = item.department?.id || (item as any).departmentId;
-        if (itemDeptId !== activeDeptForInterns) return false;
+  // Jumlah riwayat selesai per departemen agar baris okupansi 0 tetap informatif
+  const historyCountByDept = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of internships) {
+      if (isSlotOccupyingStatus(item.status)) continue;
+      const deptId = item.department?.id || (item as { departmentId?: string | null }).departmentId;
+      if (deptId) {
+        map.set(deptId, (map.get(deptId) ?? 0) + 1);
       }
+    }
+    return map;
+  }, [internships]);
 
-      // Filter search
-      if (internSearchQuery.trim()) {
-        const query = internSearchQuery.toLowerCase();
-        const internName = item.internProfile?.user?.fullName?.toLowerCase() || '';
-        const internEmail = item.internProfile?.user?.email?.toLowerCase() || '';
-        const studentNumber = item.internProfile?.studentNumber?.toLowerCase() || '';
-        const institutionName = item.internProfile?.institution?.name?.toLowerCase() || '';
-        const deptName = item.department?.name?.toLowerCase() || '';
-
-        const matches =
-          internName.includes(query) ||
-          internEmail.includes(query) ||
-          studentNumber.includes(query) ||
-          institutionName.includes(query) ||
-          deptName.includes(query);
-
-        if (!matches) return false;
-      }
-
-      return true;
+  // Daftar peserta per departemen terpilih yang dikelompokkan berdasarkan status slot
+  const { occupyingInterns, historyInterns, allDeptInterns } = useMemo(() => {
+    const inDept = internships.filter((item) => {
+      if (activeDeptForInterns === 'ALL') return true;
+      const itemDeptId =
+        item.department?.id || (item as { departmentId?: string | null }).departmentId;
+      return itemDeptId === activeDeptForInterns;
     });
-  }, [internships, activeDeptForInterns, internSearchQuery]);
+
+    const occupying = inDept.filter(
+      (item) =>
+        isSlotOccupyingStatus(item.status) &&
+        overlapsDateRange(item, appliedDateRange.startDate, appliedDateRange.endDate),
+    );
+    const history = inDept.filter((item) => !isSlotOccupyingStatus(item.status));
+
+    return {
+      occupyingInterns: occupying,
+      historyInterns: history,
+      allDeptInterns: inDept,
+    };
+  }, [internships, activeDeptForInterns, appliedDateRange]);
+
+  // Filter akhir berdasarkan tab status & kata kunci pencarian
+  const filteredInterns = useMemo(() => {
+    const base =
+      internStatusTab === 'OCCUPYING'
+        ? occupyingInterns
+        : internStatusTab === 'HISTORY'
+          ? historyInterns
+          : allDeptInterns;
+
+    if (!internSearchQuery.trim()) return base;
+
+    const query = internSearchQuery.toLowerCase();
+    return base.filter((item) => {
+      const internName = item.internProfile?.user?.fullName?.toLowerCase() || '';
+      const internEmail = item.internProfile?.user?.email?.toLowerCase() || '';
+      const studentNumber = item.internProfile?.studentNumber?.toLowerCase() || '';
+      const institutionName = item.internProfile?.institution?.name?.toLowerCase() || '';
+      const deptName = item.department?.name?.toLowerCase() || '';
+
+      return (
+        internName.includes(query) ||
+        internEmail.includes(query) ||
+        studentNumber.includes(query) ||
+        institutionName.includes(query) ||
+        deptName.includes(query)
+      );
+    });
+  }, [occupyingInterns, historyInterns, allDeptInterns, internStatusTab, internSearchQuery]);
 
   const activeSelectedDeptName =
     activeDeptForInterns === 'ALL'
@@ -180,14 +246,20 @@ export function AvailabilitySection({
         <Button
           variant="outline"
           size="sm"
-          onClick={() =>
+          onClick={() => {
+            const nextStart = startDate || undefined;
+            const nextEnd = endDate || undefined;
+            setAppliedDateRange(
+              nextStart && nextEnd ? { startDate: nextStart, endDate: nextEnd } : {},
+            );
             onCheckAvailability({
               officeLocationId: assignedOfficeId,
               departmentId: selectedDepartmentId === 'ALL' ? undefined : selectedDepartmentId,
-              startDate: startDate || undefined,
-              endDate: endDate || undefined,
-            })
-          }
+              startDate: nextStart,
+              endDate: nextEnd,
+            });
+            onRefreshInternships?.();
+          }}
           disabled={isChecking || !assignedOfficeId}
           className="gap-1.5 self-start sm:self-auto"
         >
@@ -234,7 +306,9 @@ export function AvailabilitySection({
               variant="outline"
               className="border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] px-1.5 py-0"
             >
-              {totalCapacity > 0 ? `${Math.round((totalOccupied / totalCapacity) * 100)}% Okupansi` : '0%'}
+              {totalCapacity > 0
+                ? `${Math.round((totalOccupied / totalCapacity) * 100)}% Okupansi`
+                : '0%'}
             </Badge>
           </div>
         </Card>
@@ -401,7 +475,25 @@ export function AvailabilitySection({
                       <TableRow className="bg-muted/20">
                         <TableHead className="text-xs">Departemen / Bidang</TableHead>
                         <TableHead className="text-xs text-center">Kapasitas Kuota</TableHead>
-                        <TableHead className="text-xs text-center">Peserta Sedang Aktif</TableHead>
+                        <TableHead className="text-xs text-center">
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="inline-flex cursor-help items-center justify-center gap-1">
+                                  Peserta Sedang Aktif
+                                  <Info className="size-3 text-muted-foreground" />
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent className="max-w-xs text-left">
+                                <p className="text-xs">
+                                  Hanya menghitung peserta berstatus <strong>Aktif</strong> &amp;{' '}
+                                  <strong>Menunggu</strong>. Peserta berstatus{' '}
+                                  <strong>Selesai</strong> otomatis membebaskan slot kuota.
+                                </p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        </TableHead>
                         <TableHead className="text-xs text-center">Sisa Slot Tersedia</TableHead>
                         <TableHead className="text-xs text-center">Status</TableHead>
                         <TableHead className="text-xs text-center">Aksi</TableHead>
@@ -437,7 +529,14 @@ export function AvailabilitySection({
                               {dept.allocatedCapacity} Slot
                             </TableCell>
                             <TableCell className="text-center font-mono text-muted-foreground">
-                              {dept.occupied} Peserta
+                              <div className="flex flex-col items-center">
+                                <span>{dept.occupied} Peserta</span>
+                                {(historyCountByDept.get(dept.departmentId) ?? 0) > 0 && (
+                                  <span className="font-sans text-[10px] text-muted-foreground/80">
+                                    +{historyCountByDept.get(dept.departmentId)} riwayat selesai
+                                  </span>
+                                )}
+                              </div>
                             </TableCell>
                             <TableCell className="text-center font-mono font-bold">
                               <span
@@ -498,8 +597,63 @@ export function AvailabilitySection({
                 <CardDescription>
                   Filter aktif:{' '}
                   <strong className="text-foreground">{activeSelectedDeptName}</strong> (
-                  {filteredInterns.length} peserta terdata)
+                  {filteredInterns.length} peserta ditampilkan)
+                  {appliedDateRange.startDate && appliedDateRange.endDate && (
+                    <span>
+                      {' '}
+                      • Periode: {appliedDateRange.startDate} s/d {appliedDateRange.endDate}
+                    </span>
+                  )}
                 </CardDescription>
+              </div>
+
+              {/* Tab Filter Status (sinkron dengan aturan okupansi kuota) */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={internStatusTab === 'OCCUPYING' ? 'default' : 'outline'}
+                  onClick={() => setInternStatusTab('OCCUPYING')}
+                  className="h-7 gap-1.5 px-2.5 text-xs"
+                >
+                  <span>Aktif &amp; Terjadwal</span>
+                  <Badge
+                    variant={internStatusTab === 'OCCUPYING' ? 'secondary' : 'outline'}
+                    className="px-1.5 py-0 font-mono text-[10px]"
+                  >
+                    {occupyingInterns.length}
+                  </Badge>
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={internStatusTab === 'HISTORY' ? 'default' : 'outline'}
+                  onClick={() => setInternStatusTab('HISTORY')}
+                  className="h-7 gap-1.5 px-2.5 text-xs"
+                >
+                  <span>Selesai / Riwayat</span>
+                  <Badge
+                    variant={internStatusTab === 'HISTORY' ? 'secondary' : 'outline'}
+                    className="px-1.5 py-0 font-mono text-[10px]"
+                  >
+                    {historyInterns.length}
+                  </Badge>
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={internStatusTab === 'ALL' ? 'default' : 'outline'}
+                  onClick={() => setInternStatusTab('ALL')}
+                  className="h-7 gap-1.5 px-2.5 text-xs"
+                >
+                  <span>Semua</span>
+                  <Badge
+                    variant={internStatusTab === 'ALL' ? 'secondary' : 'outline'}
+                    className="px-1.5 py-0 font-mono text-[10px]"
+                  >
+                    {allDeptInterns.length}
+                  </Badge>
+                </Button>
               </div>
             </div>
 
@@ -524,23 +678,45 @@ export function AvailabilitySection({
               <div className="rounded-lg border border-dashed p-6 bg-muted/10">
                 <TableEmptyState
                   icon={Users}
-                  title="Tidak Ada Data Peserta Magang"
+                  title={
+                    internStatusTab === 'OCCUPYING'
+                      ? 'Tidak Ada Peserta Aktif / Terjadwal'
+                      : internStatusTab === 'HISTORY'
+                        ? 'Belum Ada Riwayat Peserta Selesai'
+                        : 'Tidak Ada Data Peserta Magang'
+                  }
                   message={
                     internSearchQuery
                       ? `Tidak ditemukan peserta magang yang cocok dengan kata kunci "${internSearchQuery}".`
-                      : `Belum ada peserta magang yang terdaftar pada ${activeSelectedDeptName} di unit ini.`
+                      : internStatusTab === 'OCCUPYING' && historyInterns.length > 0
+                        ? `Tidak ada peserta yang sedang mengisi slot kuota pada ${activeSelectedDeptName}. Terdapat ${historyInterns.length} peserta berstatus selesai yang sudah membebaskan slot.`
+                        : `Belum ada peserta magang yang terdaftar pada ${activeSelectedDeptName} di unit ini.`
                   }
                   action={
-                    activeDeptForInterns !== 'ALL' ? (
-                      <Button
-                        variant="link"
-                        size="sm"
-                        onClick={() => setActiveDeptForInterns('ALL')}
-                        className="text-xs text-primary mt-2"
-                      >
-                        Tampilkan Semua Bidang
-                      </Button>
-                    ) : undefined
+                    <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                      {internStatusTab === 'OCCUPYING' && historyInterns.length > 0 && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setInternStatusTab('HISTORY')}
+                          className="text-xs"
+                        >
+                          Lihat Riwayat Selesai ({historyInterns.length})
+                        </Button>
+                      )}
+                      {activeDeptForInterns !== 'ALL' && (
+                        <Button
+                          type="button"
+                          variant="link"
+                          size="sm"
+                          onClick={() => setActiveDeptForInterns('ALL')}
+                          className="text-xs text-primary"
+                        >
+                          Tampilkan Semua Bidang
+                        </Button>
+                      )}
+                    </div>
                   }
                 />
               </div>
