@@ -71,7 +71,11 @@ Tanggal: 2026-12-13 | Branch: `feat/responsive-refactor` | Referensi: [SIMAD-RES
 - [x] **P1.6**: HR Org & Config High (`/hr_admin/departments`, `/hr_admin/skills`, `/hr_admin/offices/*`, `/hr_admin/universities/[id]`, `/hr_admin/supervisors/[id]`) (`H-28` s.d. `H-31`) (`4d1b44a`, `12c5a60`)
 - [x] **P1.7**: Auth & Dashboard Dispatcher High (`/login`, `/register`, `/forgot-password`, `/reset-password`, `/dashboard`) (`H-18`) (`5337b55`)
 - [x] **P1.8**: Cross-Module Consistency Sweep (standarisasi debounce `150ms`/`350ms`, tombol `Coba Lagi` di seluruh error state, & `Reset Filter` saat hasil kosong) (`H-32`) (`ed5b5f4`)
-- [ ] **P2**: Seluruh temuan Medium (`M-01` s.d. `M-14`)
+- [x] **P2.1**: Detail Magang, Pelacak Sertifikat, Grafik Kehadiran & Absensi Intern (`/supervisor/interns/[internshipId]`, `/intern/certificate`, `/intern/attendance`) (`M-01`, `M-03`, `M-04`) (`a832585`)
+- [x] **P2.2**: Edit Profil, Lupa Kata Sandi & Cek Email (`/profile/edit`, `/forgot-password`, `/check-email`) (`M-02`, `M-08`, `M-10`, `L-05`) (`13c240b`)
+- [x] **P2.3**: Pemutar Video, Detail Panduan & Formulir Panduan (`/intern/guide/[slug]`, `/hr_admin/guides/[slug]`, `/hr_admin/guides/create`, `/hr_admin/guides/[slug]/edit`) (`M-05`, `M-06`, `M-07`, `L-04`) (`742ff20`)
+- [x] **P2.4**: Modal Sertifikat, Baris Ringkasan Laporan, Lenis Smooth Scroll & Daftar Pendaftaran Resepsionis (`/receptionist/applications`, `OfficeDetailSection`, `lenis.provinder.tsx`) (`M-09`, `M-12`, `M-13`, `M-14`) (`76a0768`)
+- [x] **P2.5**: Konsistensi Paginasi Server & Batas Master Data HR (`/hr_admin/applications`, `/hr_admin/audit-logs`, `/hr_admin/skills`) (`M-11`) (`eb1d607`)
 - [ ] **P3**: Seluruh temuan Low (`L-01` s.d. `L-06`, pembersihan file mati)
 
 ### Phase 4 & 5: Visual Verification, Regression & Final Report
