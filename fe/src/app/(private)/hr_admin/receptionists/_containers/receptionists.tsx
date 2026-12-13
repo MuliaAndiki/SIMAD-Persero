@@ -33,7 +33,7 @@ export default function HrReceptionistsContainer() {
 
   const [showPassword, setShowPassword] = useState<boolean>(false);
 
-  const debouncedKeyword = useDebounce(keyword, 2000);
+  const debouncedKeyword = useDebounce(keyword, 350);
 
   // ── Queries ──────────────────────────────────────────────────────────────
   const list = api.receptionist.query.list({
@@ -186,6 +186,9 @@ export default function HrReceptionistsContainer() {
         onKeywordChange: handleKeywordChange,
         onSelectOffice: handleSelectOffice,
         onResetFilter: handleResetFilter,
+        onRetry: () => {
+          void list.refetch();
+        },
         onPageChange: setPage,
         onOpenCreate: handleOpenCreate,
         onOpenEdit: handleOpenEdit,

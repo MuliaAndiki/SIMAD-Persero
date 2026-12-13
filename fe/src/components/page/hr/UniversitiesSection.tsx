@@ -1,19 +1,25 @@
 'use client';
 
-import { Select } from '@/components/atoms';
 import { Button } from '@/components/atoms/button';
 import { Card } from '@/components/atoms/card';
 import { Input } from '@/components/atoms/input';
+import { TableLoader } from '@/components/atoms/loading';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/atoms/select';
 import {
   UniversityFormDialog,
   type UniversityFormField,
   type UniversityFormState,
 } from '@/components/organisms/institution/UniversityFormDialog';
 import { UniversityTable } from '@/components/organisms/institution/UniversityTable';
-import { TableLoader } from '@/components/atoms/loading';
 import type { EducationLevelResponse, InstitutionResponse } from '@/types/api/institution.types';
 import type { AlertContexType } from '@/types/ui';
-import { AlertCircle, ChevronLeft, ChevronRight, Loader2, Plus, Search } from 'lucide-react';
+import { AlertCircle, Loader2, Plus, RotateCcw, Search } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 
 export interface UniversitiesSectionState {
@@ -46,6 +52,7 @@ export interface UniversitiesSectionActions {
   onSubmit: () => void | Promise<void>;
   onEdit?: (institution: InstitutionResponse) => void;
   onDelete?: (institution: InstitutionResponse) => void;
+  onRetry?: () => void;
 }
 
 export interface UniversitiesSectionProps {
@@ -72,8 +79,11 @@ export function UniversitiesSection({ state, actions }: UniversitiesSectionProps
         </p>
       </header>
 
-      <div className="flex flex-col gap-3 md:flex-row md:items-center">
-        <form onSubmit={handleSubmitSearch} className="flex flex-1 items-center gap-2">
+      <div className="flex flex-col gap-3 @3xl/main:flex-row @3xl/main:items-center">
+        <form
+          onSubmit={handleSubmitSearch}
+          className="flex flex-col gap-2.5 @xl/main:flex-row @xl/main:flex-1 @xl/main:items-center"
+        >
           <div className="relative flex-1">
             <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -82,27 +92,36 @@ export function UniversitiesSection({ state, actions }: UniversitiesSectionProps
                 setQuery(e.target.value);
                 actions.onKeywordChange(e.target.value);
               }}
-              placeholder="Cari universitas, akronim, atau kota…"
-              className="pl-9 pr-9"
+              placeholder="Cari universitas, akronim, atau kota..."
+              className="pl-9 pr-9 h-9 pointer-coarse:h-11 text-base md:text-sm"
             />
             {state.isFetching && (
               <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-primary" />
             )}
           </div>
-          <select
-            value={state.selectedEducationLevelId}
-            onChange={(e) => actions.onEducationLevelChange(e.target.value)}
-            className="h-9 rounded-md border border-input bg-background  text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
-          >
-            <option value="">Semua Jenjang</option>
-            {state.educationLevels.map((lvl) => (
-              <option key={lvl.id} value={lvl.id}>
-                {lvl.name}
-              </option>
-            ))}
-          </select>
+          <div className="w-full @xl/main:w-[200px]">
+            <Select
+              value={state.selectedEducationLevelId || '__all__'}
+              onValueChange={(val) => actions.onEducationLevelChange(val === '__all__' ? '' : val)}
+            >
+              <SelectTrigger className="w-full h-9 pointer-coarse:h-11">
+                <SelectValue placeholder="Semua Jenjang" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all__">Semua Jenjang</SelectItem>
+                {state.educationLevels.map((lvl) => (
+                  <SelectItem key={lvl.id} value={lvl.id}>
+                    {lvl.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </form>
-        <Button onClick={actions.onOpenCreate}>
+        <Button
+          onClick={actions.onOpenCreate}
+          className="w-full @3xl/main:w-auto min-h-9 pointer-coarse:min-h-11 gap-2 shrink-0"
+        >
           <Plus className="size-4" />
           Tambah Universitas
         </Button>
@@ -113,50 +132,39 @@ export function UniversitiesSection({ state, actions }: UniversitiesSectionProps
           <TableLoader label="Memuat data universitas..." />
         </Card>
       ) : state.isError ? (
-        <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-          <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-          <div className="flex flex-col gap-1 text-destructive">
-            <p className="font-semibold">Gagal memuat data universitas</p>
-            <p className="opacity-90">{state.errorMessage}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="font-semibold">Gagal memuat data universitas</p>
+              <p className="break-words opacity-90">{state.errorMessage}</p>
+            </div>
           </div>
+          {actions.onRetry && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={actions.onRetry}
+              className="min-h-9 pointer-coarse:min-h-11 bg-background text-foreground"
+            >
+              <RotateCcw className="mr-1.5 size-3.5" />
+              Coba Lagi
+            </Button>
+          )}
         </div>
       ) : (
-        <>
-          <UniversityTable
-            universities={state.universities}
-            onEdit={actions.onEdit}
-            onDelete={actions.onDelete}
-          />
-
-          {state.totalPages > 1 && (
-            <div className="flex items-center justify-between px-2 text-xs text-muted-foreground">
-              <span>
-                Halaman {state.page} dari {state.totalPages} ({state.total} data)
-              </span>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={state.page <= 1}
-                  onClick={() => actions.onPageChange(state.page - 1)}
-                >
-                  <ChevronLeft className="size-4" />
-                  Sebelumnya
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={state.page >= state.totalPages}
-                  onClick={() => actions.onPageChange(state.page + 1)}
-                >
-                  Selanjutnya
-                  <ChevronRight className="size-4" />
-                </Button>
-              </div>
-            </div>
-          )}
-        </>
+        <UniversityTable
+          universities={state.universities}
+          total={state.total}
+          page={state.page}
+          totalPages={state.totalPages}
+          onPageChange={actions.onPageChange}
+          onEdit={actions.onEdit}
+          onDelete={actions.onDelete}
+        />
       )}
+
       <UniversityFormDialog
         form={state.form}
         onFieldChange={actions.onFieldChange}
