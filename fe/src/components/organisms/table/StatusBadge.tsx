@@ -27,9 +27,12 @@ interface StatusStyle {
   Icon?: LucideIcon;
 }
 
-const SUCCESS_CLASS = 'bg-green-600 hover:bg-green-700';
-const AMBER_OUTLINE_CLASS = 'border-amber-500 bg-amber-500 text-white hover:bg-amber-600';
-const EMERALD_CLASS = 'bg-emerald-600';
+const SUCCESS_CLASS =
+  'border-transparent bg-green-700 text-white hover:bg-green-800 dark:bg-green-700';
+const AMBER_OUTLINE_CLASS =
+  'border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-200 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200';
+const EMERALD_CLASS =
+  'border-transparent bg-emerald-700 text-white hover:bg-emerald-800 dark:bg-emerald-700';
 
 const STATUS_STYLES: Record<string, StatusStyle> = {
   PRESENT: {
