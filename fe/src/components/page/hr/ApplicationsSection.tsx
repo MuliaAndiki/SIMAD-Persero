@@ -23,11 +23,15 @@ export interface ApplicationsSectionState {
   applications: ApplicationResponse[];
   statusFilter: string;
   keyword: string;
+  page?: number;
+  totalPages?: number;
+  total?: number;
 }
 
 export interface ApplicationsSectionActions {
   onStatusChange: (status: string) => void;
   onKeywordChange: (keyword: string) => void;
+  onPageChange?: (page: number) => void;
   onSearch: () => void;
   onSelectApplication: (id: string) => void;
   onReviewApplication: (app: ApplicationResponse) => void;
@@ -148,6 +152,10 @@ export function ApplicationsSection({ state, actions }: ApplicationsSectionProps
       ) : (
         <ApplicationTable
           applications={state.applications}
+          page={state.page}
+          totalPages={state.totalPages}
+          total={state.total}
+          onPageChange={actions.onPageChange}
           onSelectApplication={actions.onSelectApplication}
           onReviewApplication={actions.onReviewApplication}
           onResetFilter={hasFilter ? actions.onResetFilter : undefined}

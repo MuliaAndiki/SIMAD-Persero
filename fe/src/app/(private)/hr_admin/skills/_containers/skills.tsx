@@ -15,7 +15,7 @@ export default function SkillsContainer() {
 
   const skillsQuery = api.internship.query.skills({
     search: debouncedKeyword,
-    limit: 50,
+    limit: 100,
   });
 
   const isSearching = skillsQuery.isFetching || keyword !== debouncedKeyword;

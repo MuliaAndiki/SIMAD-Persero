@@ -14,6 +14,10 @@ import { useState } from 'react';
 
 export interface ApplicationTableProps {
   applications: ApplicationResponse[];
+  page?: number;
+  totalPages?: number;
+  total?: number;
+  onPageChange?: (page: number) => void;
   onSelectApplication: (id: string) => void;
   onReviewApplication: (app: ApplicationResponse) => void;
   onResetFilter?: () => void;
@@ -27,16 +31,28 @@ const PAGE_SIZE = 10;
  */
 export function ApplicationTable({
   applications,
+  page: serverPage,
+  totalPages: serverTotalPages,
+  total: serverTotal,
+  onPageChange,
   onSelectApplication,
   onReviewApplication,
   onResetFilter,
 }: ApplicationTableProps) {
-  const [page, setPage] = useState(1);
+  const [clientPage, setClientPage] = useState(1);
 
-  const totalPages = Math.max(1, Math.ceil(applications.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const startIdx = (safePage - 1) * PAGE_SIZE;
-  const pagedApps = applications.slice(startIdx, startIdx + PAGE_SIZE);
+  const isServerPaginated = Boolean(onPageChange);
+  const clientTotalPages = Math.max(1, Math.ceil(applications.length / PAGE_SIZE));
+  const safeClientPage = Math.min(clientPage, clientTotalPages);
+  const startIdx = (safeClientPage - 1) * PAGE_SIZE;
+
+  const activePage = isServerPaginated ? (serverPage ?? 1) : safeClientPage;
+  const activeTotalPages = isServerPaginated ? (serverTotalPages ?? 1) : clientTotalPages;
+  const totalCount = isServerPaginated ? (serverTotal ?? applications.length) : applications.length;
+  const displayApps = isServerPaginated
+    ? applications
+    : applications.slice(startIdx, startIdx + PAGE_SIZE);
+  const handlePageChange = onPageChange ?? setClientPage;
 
   const openApplication = (app: ApplicationResponse, reviewable: boolean) => {
     if (reviewable) {
@@ -60,12 +76,12 @@ export function ApplicationTable({
 
   return (
     <ResponsiveDataView
-      rows={pagedApps}
+      rows={displayApps}
       rowKey={(app) => app.id}
       tableBreakpoint="wide"
       compactHeader={{
         title: 'Daftar Pengajuan',
-        description: `${applications.length} pengajuan ditemukan`,
+        description: `${totalCount} pengajuan ditemukan`,
       }}
       emptyState={{
         icon: FileText,
@@ -76,7 +92,7 @@ export function ApplicationTable({
       desktop={
         <DataTableCard
           title="Daftar Pengajuan"
-          description={`${applications.length} pengajuan ditemukan`}
+          description={`${totalCount} pengajuan ditemukan`}
           columns={[
             { label: 'No. Pengajuan' },
             { label: 'Peserta' },
@@ -90,7 +106,7 @@ export function ApplicationTable({
           emptyMessage="Belum ada pengajuan yang cocok dengan filter saat ini."
           emptyAction={resetAction}
         >
-          {pagedApps.map((app) => {
+          {displayApps.map((app) => {
             const reviewable = REVIEWABLE_STATUSES.includes(app.status as ApplicationStatusValue);
             return (
               <tr
@@ -174,10 +190,14 @@ export function ApplicationTable({
       }}
       pagination={
         <TablePagination
-          page={safePage}
-          totalPages={totalPages}
-          description={`Menampilkan ${startIdx + 1}-${Math.min(startIdx + PAGE_SIZE, applications.length)} dari ${applications.length} pengajuan`}
-          onPageChange={setPage}
+          page={activePage}
+          totalPages={activeTotalPages}
+          description={
+            isServerPaginated
+              ? `Halaman ${activePage} dari ${activeTotalPages} (${totalCount} pengajuan)`
+              : `Menampilkan ${startIdx + 1}-${Math.min(startIdx + PAGE_SIZE, applications.length)} dari ${applications.length} pengajuan`
+          }
+          onPageChange={handlePageChange}
         />
       }
     />

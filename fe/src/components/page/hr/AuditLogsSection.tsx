@@ -24,6 +24,9 @@ export interface AuditLogsSectionState {
   actionOptions?: string[];
   moduleFilter: string;
   actionFilter: string;
+  page?: number;
+  totalPages?: number;
+  total?: number;
   detail: AuditLogResponse | null;
   detailOpen?: boolean;
   detailPending?: boolean;
@@ -34,6 +37,7 @@ export interface AuditLogsSectionState {
 export interface AuditLogsSectionActions {
   onModuleChange: (module: string) => void;
   onActionChange: (action: string) => void;
+  onPageChange?: (page: number) => void;
   onSelectLog: (id: string) => void;
   onCloseDetail: () => void;
   onRetry: () => void;
@@ -137,6 +141,10 @@ export function AuditLogsSection({ state, actions }: AuditLogsSectionProps) {
       ) : (
         <AuditLogTable
           logs={state.logs}
+          page={state.page}
+          totalPages={state.totalPages}
+          total={state.total}
+          onPageChange={actions.onPageChange}
           onSelectLog={actions.onSelectLog}
           onResetFilter={hasFilter ? actions.onResetFilter : undefined}
         />

@@ -16,6 +16,7 @@ export default function HrAuditLogsContainer() {
 
   const [moduleFilter, setModuleFilter] = useState('');
   const [actionFilter, setActionFilter] = useState('');
+  const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   // Kueri dasar tanpa filter untuk mempertahankan katalog opsi modul & aksi di dropdown
@@ -24,9 +25,10 @@ export default function HrAuditLogsContainer() {
     () => ({
       ...(moduleFilter ? { module: moduleFilter } : {}),
       ...(actionFilter ? { action: actionFilter } : {}),
-      limit: 100,
+      page,
+      limit: 15,
     }),
-    [actionFilter, moduleFilter],
+    [actionFilter, moduleFilter, page],
   );
   const list = api.auditLog.query.list(listQueryParams);
   const detail = api.auditLog.query.detail(
@@ -35,6 +37,9 @@ export default function HrAuditLogsContainer() {
   );
 
   const logs = list.data?.data ?? (Array.isArray(list.data) ? list.data : []);
+  const meta = list.data?.meta as
+    | { page?: number; totalPages?: number; total?: number }
+    | undefined;
   const catalogLogs =
     catalogQuery.data?.data ?? (Array.isArray(catalogQuery.data) ? catalogQuery.data : []);
 
@@ -54,6 +59,16 @@ export default function HrAuditLogsContainer() {
     return [...set].sort((a, b) => a.localeCompare(b));
   }, [actionFilter, catalogLogs, logs]);
 
+  const handleModuleChange = useCallback((value: string) => {
+    setModuleFilter(value);
+    setPage(1);
+  }, []);
+
+  const handleActionChange = useCallback((value: string) => {
+    setActionFilter(value);
+    setPage(1);
+  }, []);
+
   const handleRetry = useCallback(() => {
     void list.refetch();
   }, [list]);
@@ -61,6 +76,7 @@ export default function HrAuditLogsContainer() {
   const handleResetFilter = useCallback(() => {
     setModuleFilter('');
     setActionFilter('');
+    setPage(1);
   }, []);
 
   return (
@@ -74,6 +90,9 @@ export default function HrAuditLogsContainer() {
         actionOptions,
         moduleFilter,
         actionFilter,
+        page: meta?.page ?? page,
+        totalPages: meta?.totalPages ?? 1,
+        total: meta?.total ?? logs.length,
         detail: detail.data ?? null,
         detailOpen: Boolean(selectedId),
         detailPending: Boolean(selectedId) && detail.isPending,
@@ -81,8 +100,9 @@ export default function HrAuditLogsContainer() {
         detailErrorMessage: detail.error?.message,
       }}
       actions={{
-        onModuleChange: setModuleFilter,
-        onActionChange: setActionFilter,
+        onModuleChange: handleModuleChange,
+        onActionChange: handleActionChange,
+        onPageChange: setPage,
         onSelectLog: setSelectedId,
         onCloseDetail: () => setSelectedId(null),
         onRetry: handleRetry,

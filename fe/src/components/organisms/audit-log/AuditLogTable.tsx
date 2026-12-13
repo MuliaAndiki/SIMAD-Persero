@@ -13,6 +13,10 @@ import { useState } from 'react';
 
 export interface AuditLogTableProps {
   logs: AuditLogResponse[];
+  page?: number;
+  totalPages?: number;
+  total?: number;
+  onPageChange?: (page: number) => void;
   onSelectLog: (id: string) => void;
   onResetFilter?: () => void;
 }
@@ -22,13 +26,27 @@ const PAGE_SIZE = 15;
 /**
  * AuditLogTable — organism riwayat aktivitas audit log (HR Admin).
  */
-export function AuditLogTable({ logs, onSelectLog, onResetFilter }: AuditLogTableProps) {
-  const [page, setPage] = useState(1);
+export function AuditLogTable({
+  logs,
+  page: serverPage,
+  totalPages: serverTotalPages,
+  total: serverTotal,
+  onPageChange,
+  onSelectLog,
+  onResetFilter,
+}: AuditLogTableProps) {
+  const [clientPage, setClientPage] = useState(1);
 
-  const totalPages = Math.max(1, Math.ceil(logs.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const startIdx = (safePage - 1) * PAGE_SIZE;
-  const pagedLogs = logs.slice(startIdx, startIdx + PAGE_SIZE);
+  const isServerPaginated = Boolean(onPageChange);
+  const clientTotalPages = Math.max(1, Math.ceil(logs.length / PAGE_SIZE));
+  const safeClientPage = Math.min(clientPage, clientTotalPages);
+  const startIdx = (safeClientPage - 1) * PAGE_SIZE;
+
+  const activePage = isServerPaginated ? (serverPage ?? 1) : safeClientPage;
+  const activeTotalPages = isServerPaginated ? (serverTotalPages ?? 1) : clientTotalPages;
+  const totalCount = isServerPaginated ? (serverTotal ?? logs.length) : logs.length;
+  const displayLogs = isServerPaginated ? logs : logs.slice(startIdx, startIdx + PAGE_SIZE);
+  const handlePageChange = onPageChange ?? setClientPage;
 
   const resetAction = onResetFilter ? (
     <Button
@@ -44,12 +62,12 @@ export function AuditLogTable({ logs, onSelectLog, onResetFilter }: AuditLogTabl
 
   return (
     <ResponsiveDataView
-      rows={pagedLogs}
+      rows={displayLogs}
       rowKey={(log) => log.id}
       tableBreakpoint="wide"
       compactHeader={{
         title: 'Riwayat Aktivitas',
-        description: `${logs.length} catatan ditemukan`,
+        description: `${totalCount} catatan ditemukan`,
       }}
       emptyState={{
         icon: ScrollText,
@@ -60,7 +78,7 @@ export function AuditLogTable({ logs, onSelectLog, onResetFilter }: AuditLogTabl
       desktop={
         <DataTableCard
           title="Riwayat Aktivitas"
-          description={`${logs.length} catatan ditemukan`}
+          description={`${totalCount} catatan ditemukan`}
           columns={[
             { label: 'Waktu' },
             { label: 'Pengguna' },
@@ -75,7 +93,7 @@ export function AuditLogTable({ logs, onSelectLog, onResetFilter }: AuditLogTabl
           emptyMessage="Belum ada aktivitas yang cocok dengan filter saat ini."
           emptyAction={resetAction}
         >
-          {pagedLogs.map((log) => (
+          {displayLogs.map((log) => (
             <tr key={log.id} className="border-b transition-colors last:border-0 hover:bg-muted/40">
               <td className="px-4 py-3.5 whitespace-nowrap text-sm">{formatDate(log.createdAt)}</td>
               <td className="px-4 py-3.5 text-sm break-words">{log.user?.fullName ?? 'Sistem'}</td>
@@ -127,10 +145,14 @@ export function AuditLogTable({ logs, onSelectLog, onResetFilter }: AuditLogTabl
       )}
       pagination={
         <TablePagination
-          page={safePage}
-          totalPages={totalPages}
-          description={`Menampilkan ${startIdx + 1}-${Math.min(startIdx + PAGE_SIZE, logs.length)} dari ${logs.length} catatan`}
-          onPageChange={setPage}
+          page={activePage}
+          totalPages={activeTotalPages}
+          description={
+            isServerPaginated
+              ? `Halaman ${activePage} dari ${activeTotalPages} (${totalCount} catatan)`
+              : `Menampilkan ${startIdx + 1}-${Math.min(startIdx + PAGE_SIZE, logs.length)} dari ${logs.length} catatan`
+          }
+          onPageChange={handlePageChange}
         />
       }
     />
