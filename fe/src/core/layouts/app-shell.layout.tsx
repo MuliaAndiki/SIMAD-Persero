@@ -3,6 +3,7 @@
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/atoms';
 import { AppSidebar } from '@/core/components/app-sidebar';
 import { BottomNav } from '@/core/components/bottom-nav';
+import { MobileAccountMenu } from '@/core/components/mobile-account-menu';
 import NotificationDropdownContainer from '@/core/containers/notification.dropdown.container';
 import { useApi } from '@/hooks/useService/useApi';
 import Image from 'next/image';
@@ -52,8 +53,8 @@ export function AppShell({ children }: AppShellProps) {
   const { open, onOpenChange } = useShellSidebar();
   const api = useApi();
 
-  // Pastikan profil terprefetch untuk sinkronisasi role & identitas anak komponen
-  api.user.query.profile();
+  const { data: profile } = api.user.query.profile();
+  const logoutMutation = api.auth.mutate.logout();
 
   return (
     <SidebarProvider open={open} onOpenChange={onOpenChange}>
@@ -80,8 +81,16 @@ export function AppShell({ children }: AppShellProps) {
           <SidebarTrigger className="hidden md:inline-flex" />
 
           {/* Aksi header */}
-          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
             <NotificationDropdownContainer />
+            <MobileAccountMenu
+              fullName={profile?.fullName}
+              email={profile?.email}
+              role={profile?.role}
+              profilePhoto={profile?.profilePhoto}
+              onLogout={() => logoutMutation.mutate({})}
+              isLoggingOut={logoutMutation.isPending}
+            />
           </div>
         </header>
 
