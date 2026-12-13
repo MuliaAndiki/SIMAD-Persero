@@ -25,9 +25,11 @@ export interface IUser {
   emailVerified: boolean;
   emailVerifiedAt: string;
   lastLoginAt: string;
+  lastActiveAt?: string | null;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  archivedAt?: string | null;
   deletedAt: string;
   departmentId: string | null;
   officeId: string | null;
@@ -168,7 +170,7 @@ export interface IInternshipApplication {
   id: string;
   internProfileId: string;
   applicationNumber: string;
-  introductionLetterFileId: string;
+  introductionLetterFileId: string | null;
   requestedStartDate: string;
   requestedEndDate: string;
   motivation: string;
@@ -192,6 +194,9 @@ export interface IInternship {
   status: string;
   onboardingCompleted: boolean;
   completedAt: string;
+  archivedAt?: string | null;
+  archiveTrigger?: string | null;
+  archivedAttendanceSummary?: unknown;
   createdAt: string;
   updatedAt: string;
 }

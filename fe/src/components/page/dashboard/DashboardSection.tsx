@@ -3,6 +3,7 @@ import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardHeader } from '@/components/atoms/card';
 import { HrChartsSection } from '@/components/organisms/dashboard/HrChartsSection';
 import { HrOverview } from '@/components/organisms/dashboard/HrOverview';
+import { InternAlumniResumeCard } from '@/components/organisms/dashboard/InternAlumniResumeCard';
 import { InternOverview } from '@/components/organisms/dashboard/InternOverview';
 import { RecentActivityList } from '@/components/organisms/dashboard/RecentActivityList';
 import { StatCard } from '@/components/organisms/dashboard/StatCard';
@@ -320,10 +321,16 @@ export function InternDashboardSection({ state, service }: InternDashboardSectio
   // service disiapkan untuk aksi masa depan (mis. buka detail notifikasi).
   void service;
 
+  const isArchived = Boolean(state.data?.isArchived);
+
   return (
     <DashboardFrame
       userName={state.userName}
-      subtitle={`Ringkasan aktivitas Anda sebagai ${DASHBOARD_ROLE_LABELS.INTERN.toLowerCase()} di SIMAD.`}
+      subtitle={
+        isArchived
+          ? 'Resume alumni dan status verifikasi sertifikat magang Anda di SIMAD.'
+          : `Ringkasan aktivitas Anda sebagai ${DASHBOARD_ROLE_LABELS.INTERN.toLowerCase()} di SIMAD.`
+      }
       isPending={state.isPending}
       isError={state.isError}
       errorMessage={state.errorMessage}
@@ -331,7 +338,13 @@ export function InternDashboardSection({ state, service }: InternDashboardSectio
       skeletonCount={4}
       skeletonColumns="lg:grid-cols-2"
     >
-      {state.data ? <InternOverview data={state.data} prerequisites={state.prerequisites} /> : null}
+      {state.data ? (
+        isArchived ? (
+          <InternAlumniResumeCard data={state.data} userName={state.userName} />
+        ) : (
+          <InternOverview data={state.data} prerequisites={state.prerequisites} />
+        )
+      ) : null}
     </DashboardFrame>
   );
 }

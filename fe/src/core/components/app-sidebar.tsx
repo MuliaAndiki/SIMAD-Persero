@@ -1,11 +1,21 @@
 'use client';
 
 import {
+  Avatar,
+  AvatarFallback,
+  AvatarImage,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -16,17 +26,7 @@ import {
   SidebarMenuSub,
   SidebarMenuSubButton,
   SidebarMenuSubItem,
-  SidebarFooter,
   useSidebar,
-  Avatar,
-  AvatarFallback,
-  AvatarImage,
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from '@/components/atoms';
 import {
   DASHBOARD_ROLE_LABELS,
@@ -62,6 +62,7 @@ export function AppSidebar() {
   const ns = useAppNameSpace();
   const {
     isIntern,
+    isArchived,
     hasActiveInternship,
     isInternshipPending,
     internshipStartDate,
@@ -83,8 +84,12 @@ export function AppSidebar() {
       ? ROLE_SIDEBAR_MENU[role]
       : null) ?? SIDEBAR_MENU;
 
-  // Sembunyikan menu yang menuntut magang aktif (Absensi/Riwayat) bila belum ada.
-  const menus = roleMenus.filter((item) => !item.requiresInternship || hasActiveInternship);
+  // Sembunyikan menu yang menuntut magang aktif (Absensi/Riwayat) bila belum ada,
+  // serta menu operasional bila akun sudah masuk mode Arsip Alumni read-only.
+  const menus = roleMenus.filter(
+    (item) =>
+      (!item.requiresInternship || hasActiveInternship) && (!item.hideWhenArchived || !isArchived),
+  );
 
   return (
     <Sidebar collapsible="icon" className="border-r">
@@ -238,7 +243,9 @@ export function AppSidebar() {
                     <SidebarMenuItem key={item.url}>
                       <SidebarMenuButton
                         type="button"
-                        tooltip={isCollapsed ? `${item.name} (Menunggu Tanggal Masuk)` : pendingHint}
+                        tooltip={
+                          isCollapsed ? `${item.name} (Menunggu Tanggal Masuk)` : pendingHint
+                        }
                         isActive={isActive}
                         onClick={() => {
                           ns.alert.toast({
@@ -349,8 +356,9 @@ export function AppSidebar() {
                       <span className="truncate font-semibold">{user?.fullName ?? 'Pengguna'}</span>
                       <span className="truncate text-xs text-muted-foreground capitalize">
                         {user?.role
-                          ? (DASHBOARD_ROLE_LABELS[user.role as keyof typeof DASHBOARD_ROLE_LABELS] ??
-                            user.role.replace('_', ' '))
+                          ? (DASHBOARD_ROLE_LABELS[
+                              user.role as keyof typeof DASHBOARD_ROLE_LABELS
+                            ] ?? user.role.replace('_', ' '))
                           : 'Peran'}
                       </span>
                     </div>

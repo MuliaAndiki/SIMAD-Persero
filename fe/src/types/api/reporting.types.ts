@@ -75,6 +75,8 @@ export interface DashboardReportData {
   approvedApplications: number;
   activeInternships: number;
   completedInternships: number;
+  archivedInternships?: number;
+  uniqueAlumniInstitutions?: number;
   totalSupervisors: number;
   totalAttendance: number;
   attendanceToday: number;

@@ -26,10 +26,15 @@ export function useInternAccess() {
   const internship = isIntern ? (intern.data?.internship ?? null) : null;
   const hasActiveInternship = Boolean(internship);
   const internshipStatus = internship?.status ?? null;
+  const isArchived = Boolean(
+    isIntern && (intern.data?.isArchived || me.data?.isArchived || internshipStatus === 'ARCHIVED'),
+  );
   const isInternshipPending = Boolean(isIntern && internshipStatus === 'PENDING');
   const internshipStartDate = internship?.actualStartDate ?? null;
   const internshipEndDate = internship?.actualEndDate ?? null;
-  const canAccessAttendance = Boolean(isIntern && internship && internshipStatus !== 'PENDING');
+  const canAccessAttendance = Boolean(
+    isIntern && internship && internshipStatus !== 'PENDING' && !isArchived,
+  );
 
   const profile = myProfile.data;
   const hasInternProfile = Boolean(
@@ -42,7 +47,7 @@ export function useInternAccess() {
   );
   const skillsCount = isIntern ? (profile?.profileSkills?.length ?? 0) : 0;
   const hasSkills = skillsCount > 0;
-  const canApply = hasInternProfile && hasSkills;
+  const canApply = hasInternProfile && hasSkills && !isArchived;
   const completedPrerequisites = (hasInternProfile ? 1 : 0) + (hasSkills ? 1 : 0);
 
   const isChecking = me.isPending || (isIntern && intern.isPending);
@@ -52,6 +57,7 @@ export function useInternAccess() {
     isIntern,
     internship,
     internshipStatus,
+    isArchived,
     isInternshipPending,
     internshipStartDate,
     internshipEndDate,

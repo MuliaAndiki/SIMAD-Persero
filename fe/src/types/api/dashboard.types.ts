@@ -55,8 +55,45 @@ export interface ReceptionistDashboardData {
 /** Data internship di dashboard intern (GET /dashboard/intern). */
 export interface DashboardInternship
   extends Pick<IInternship, 'id' | 'status' | 'actualStartDate' | 'actualEndDate'> {
+  archivedAt?: string | null;
+  archiveTrigger?: string | null;
+  archivedAttendanceSummary?: ArchivedAttendanceSummary | null;
   department: { id: string; name: string | null } | null;
   officeLocation: { id: string; name: string } | null;
+}
+
+export interface ArchivedAttendanceSummary {
+  totalWorkdays: number;
+  presentCount: number;
+  lateCount: number;
+  absentCount: number;
+  invalidCount: number;
+  pendingReviewCount: number;
+  attendanceRatePercent: number;
+  durationDays: number;
+  capturedAt: string;
+}
+
+export interface InternAlumniResumeData {
+  studentNumber: string;
+  institutionName: string;
+  majorName: string;
+  mentorName: string;
+  durationDays: number;
+  durationMonths: number;
+  attendanceSummary: ArchivedAttendanceSummary | null;
+  evaluation: {
+    disciplineScore: number;
+    responsibilityScore: number;
+    teamworkScore: number;
+    communicationScore: number;
+    technicalScore: number;
+    initiativeScore: number;
+    finalScore: number;
+    grade: string | null;
+    gradePredicate: string;
+    comments: string | null;
+  } | null;
 }
 
 /** Absensi hari ini di dashboard intern. */
@@ -100,7 +137,9 @@ export interface InternAttendanceChartPoint {
 
 /** Respons dashboard intern (GET /dashboard/intern). */
 export interface InternDashboardResponse {
+  isArchived?: boolean;
   internship: DashboardInternship | null;
+  alumniResume?: InternAlumniResumeData | null;
   todayAttendance: DashboardAttendanceToday | null;
   notifications: DashboardNotification[];
   certificate: DashboardCertificate | null;
@@ -111,6 +150,8 @@ export interface InternDashboardResponse {
 export interface HrDashboardResponse {
   pendingApplications: number;
   activeInternships: number;
+  archivedInternships?: number;
+  uniqueAlumniInstitutions?: number;
   attendanceToday: number;
   certificatesGenerated: number;
   totalSupervisors: number;
