@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/atoms/input';
 import type { ProfileResponse } from '@/types/api/user.types';
 import { profileBasePath } from '@/utils/profile-path';
-import { AlertCircle, Loader2, RotateCcw, Save, UserRound } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Loader2, RotateCcw, Save, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -69,9 +69,22 @@ export function EditProfileSection({ state, service }: EditProfileSectionProps) 
   const profile = state.profile;
   if (!profile) return null;
 
+  const backPath = profileBasePath(profile.role);
+
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex max-w-2xl flex-col gap-6">
       <header className="flex flex-col gap-1">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="-ml-2 min-h-9 w-fit pointer-coarse:min-h-11"
+        >
+          <Link href={backPath}>
+            <ArrowLeft className="size-4" />
+            Kembali ke Profil
+          </Link>
+        </Button>
         <h1 className="text-xl font-bold text-foreground sm:text-2xl">Ubah Profil</h1>
         <p className="text-sm text-muted-foreground">
           Perbarui nama lengkap yang terhubung dengan akun Anda.
@@ -138,6 +151,7 @@ function EditProfileForm({
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Nama lengkap Anda"
+              className="h-9 text-base pointer-coarse:h-11 md:text-sm"
             />
           </div>
 
@@ -145,7 +159,13 @@ function EditProfileForm({
             <label htmlFor="email" className="text-sm font-medium">
               Surel
             </label>
-            <Input id="email" value={profile.email} disabled readOnly />
+            <Input
+              id="email"
+              value={profile.email}
+              disabled
+              readOnly
+              className="h-9 text-base pointer-coarse:h-11 md:text-sm"
+            />
             <p className="text-xs text-muted-foreground">
               Surel tidak dapat diubah dari halaman ini.
             </p>
@@ -159,10 +179,19 @@ function EditProfileForm({
           )}
 
           <div className="flex flex-col-reverse gap-2.5 border-t pt-4 sm:flex-row sm:justify-end">
-            <Button asChild type="button" variant="outline" className="w-full sm:w-auto">
+            <Button
+              asChild
+              type="button"
+              variant="outline"
+              className="min-h-10 w-full sm:w-auto pointer-coarse:min-h-11"
+            >
               <Link href={backPath}>Batal</Link>
             </Button>
-            <Button type="submit" disabled={isUpdating} className="w-full sm:w-auto">
+            <Button
+              type="submit"
+              disabled={isUpdating}
+              className="min-h-10 w-full sm:w-auto pointer-coarse:min-h-11"
+            >
               {isUpdating ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (

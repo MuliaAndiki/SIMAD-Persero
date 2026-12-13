@@ -10,6 +10,7 @@ export interface ForgotPasswordSectionProps {
     formForgot: ForgotPasswordBody;
     isPending: boolean;
     isSuccess: boolean;
+    errorMessage?: string;
   };
   service: {
     handleSubmit: (event: React.FormEvent) => void;
@@ -44,6 +45,7 @@ export function ForgotPasswordSection({ state, service }: ForgotPasswordSectionP
             formForgot={state.formForgot}
             isPending={state.isPending}
             isSuccess={state.isSuccess}
+            errorMessage={state.errorMessage}
             onSubmit={service.handleSubmit}
             onChange={service.onFormChange}
           />
