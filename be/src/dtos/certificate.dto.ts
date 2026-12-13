@@ -36,7 +36,6 @@ export const UpsertCertificateSettingDto = t.Object({
   officeLocationId: t.String({ format: 'uuid' }),
   signerName: t.String({ minLength: 2 }),
   signerRole: t.String({ minLength: 2 }),
-  signatureFileId: t.Optional(t.String({ format: 'uuid' })),
   stampFileId: t.Optional(t.String({ format: 'uuid' })),
   templateFileId: t.Optional(t.String({ format: 'uuid' })),
   certificateNumberFormat: t.Optional(t.String()),
@@ -46,8 +45,8 @@ export const UpsertCertificateSettingDto = t.Object({
 export const UpdateCertificateSettingsDto = t.Object({
   signerName: t.Optional(t.String()),
   signerRole: t.Optional(t.String()),
-  signatureUrl: t.Optional(t.String()),
   templateUrl: t.Optional(t.String()),
+  certificateNumberFormat: t.Optional(t.String()),
 });
 
 export const SaveCertificateLayoutDto = t.Object({

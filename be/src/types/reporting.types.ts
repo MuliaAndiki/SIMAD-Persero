@@ -49,11 +49,15 @@ export type InternshipReportRow = {
 
 /** Row laporan sertifikat — 26.3 Certificate Report. */
 export type CertificateReportRow = {
+  id: ICertificate['id'];
   certificateNumber: string;
+  verificationToken: string | null;
   intern: string;
   email: string;
   department: string;
   generatedAt: ICertificate['generatedAt'];
+  fileExpiresAt: ICertificate['fileExpiresAt'];
+  fileDeletedAt: ICertificate['fileDeletedAt'];
   generatedBy: string;
 };
 

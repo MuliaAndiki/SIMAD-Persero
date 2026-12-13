@@ -52,6 +52,10 @@ export type DashboardCertificate = {
   id: ICertificate['id'];
   certificateNumber: ICertificate['certificateNumber'];
   generatedAt: ICertificate['generatedAt'];
+  verificationToken: ICertificate['verificationToken'];
+  fileExpiresAt: ICertificate['fileExpiresAt'];
+  fileDeletedAt: ICertificate['fileDeletedAt'];
+  hasActiveFile: boolean;
 };
 
 export type InternAttendanceChartPoint = {

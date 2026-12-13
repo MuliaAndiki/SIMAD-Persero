@@ -151,7 +151,15 @@ class DashboardService {
             department: { select: { id: true, name: true } },
             officeLocation: { select: { id: true, name: true } },
             certificate: {
-              select: { id: true, certificateNumber: true, generatedAt: true },
+              select: {
+                id: true,
+                certificateNumber: true,
+                generatedAt: true,
+                verificationToken: true,
+                fileExpiresAt: true,
+                fileDeletedAt: true,
+                fileId: true,
+              },
             },
           },
           orderBy: { createdAt: 'desc' },
@@ -250,7 +258,22 @@ class DashboardService {
         createdAt: n.createdAt,
         readAt: n.notificationReads?.[0]?.readAt ?? null,
       })),
-      certificate: internship?.certificate ?? null,
+      certificate: internship?.certificate
+        ? {
+            id: internship.certificate.id,
+            certificateNumber: internship.certificate.certificateNumber,
+            generatedAt: internship.certificate.generatedAt,
+            verificationToken: internship.certificate.verificationToken,
+            fileExpiresAt: internship.certificate.fileExpiresAt,
+            fileDeletedAt: internship.certificate.fileDeletedAt,
+            hasActiveFile: Boolean(
+              internship.certificate.fileId &&
+                !internship.certificate.fileDeletedAt &&
+                (!internship.certificate.fileExpiresAt ||
+                  internship.certificate.fileExpiresAt.getTime() > Date.now()),
+            ),
+          }
+        : null,
       attendanceChart,
     };
   }
@@ -565,9 +588,7 @@ class DashboardService {
     const { labels, startDateStr, endDateStr, startUtc, endUtc } = buildWibMonthWindow(months);
 
     const [attendanceAgg, startedAgg, completedAgg, grouped] = await Promise.all([
-      prisma.$queryRaw<
-        Array<{ month: string; present: number; late: number; invalid: number }>
-      >`
+      prisma.$queryRaw<Array<{ month: string; present: number; late: number; invalid: number }>>`
         SELECT
           TO_CHAR(attendance_date, 'YYYY-MM') AS month,
           COUNT(*) FILTER (WHERE attendance_status IN ('PRESENT', 'COMPLETED'))::int AS present,

@@ -168,11 +168,15 @@ class ReportingService {
     });
 
     return data.map((c: (typeof data)[number]) => ({
+      id: c.id,
       certificateNumber: c.certificateNumber ?? '-',
+      verificationToken: c.verificationToken ?? null,
       intern: c.internship?.internProfile?.user?.fullName ?? '-',
       email: c.internship?.internProfile?.user?.email ?? '-',
       department: c.internship?.department?.name ?? '-',
       generatedAt: c.generatedAt,
+      fileExpiresAt: c.fileExpiresAt,
+      fileDeletedAt: c.fileDeletedAt,
       generatedBy: c.generatedBy?.fullName ?? '-',
     }));
   }

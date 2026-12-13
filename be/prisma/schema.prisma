@@ -613,33 +613,37 @@ model InternshipEvaluation {
 }
 
 model Certificate {
-  id                String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  internshipId      String?               @unique @map("internship_id") @db.Uuid
-  templateId        String?               @map("template_id") @db.Uuid
-  certificateNumber String?               @unique @map("certificate_number") @db.VarChar(100)
-  fileId            String?               @map("file_id") @db.Uuid
-  generatedById     String?               @map("generated_by") @db.Uuid
-  generatedAt       DateTime?             @map("generated_at") @db.Timestamp(6)
-  verificationToken String?               @map("verification_token") @db.VarChar(255)
+  id                   String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  internshipId         String?               @unique @map("internship_id") @db.Uuid
+  templateId           String?               @map("template_id") @db.Uuid
+  certificateNumber    String?               @unique @map("certificate_number") @db.VarChar(100)
+  fileId               String?               @map("file_id") @db.Uuid
+  generatedById        String?               @map("generated_by") @db.Uuid
+  generatedAt          DateTime?             @map("generated_at") @db.Timestamp(6)
+  verificationToken    String?               @unique @map("verification_token") @db.VarChar(255)
+  fileExpiresAt        DateTime?             @map("file_expires_at") @db.Timestamp(6)
+  fileDeletedAt        DateTime?             @map("file_deleted_at") @db.Timestamp(6)
+  expiryReminderSentAt DateTime?             @map("expiry_reminder_sent_at") @db.Timestamp(6)
   /// Approval status — WAITING_EVALUATION | WAITING_APPROVAL | APPROVED | GENERATED | REJECTED
-  approvalStatus    String?               @default("WAITING_EVALUATION") @map("approval_status") @db.VarChar(50)
-  approvedById      String?               @map("approved_by_id") @db.Uuid
-  approvedAt        DateTime?             @map("approved_at") @db.Timestamp(6)
-  rejectionReason   String?               @map("rejection_reason")
-  evaluationId      String?               @map("evaluation_id") @db.Uuid
-  createdAt         DateTime?             @default(now()) @map("created_at") @db.Timestamp(6)
-  file              File?                 @relation("CertificateFile", fields: [fileId], references: [id], onDelete: Restrict)
-  generatedBy       User?                 @relation("CertificateGeneratedBy", fields: [generatedById], references: [id], onDelete: Restrict)
-  approvedBy        User?                 @relation("CertificateApprovedBy", fields: [approvedById], references: [id], onDelete: Restrict)
-  internship        Internship?           @relation(fields: [internshipId], references: [id], onDelete: Restrict)
-  template          CertificateTemplate?  @relation(fields: [templateId], references: [id], onDelete: Restrict)
-  evaluation        InternshipEvaluation? @relation(fields: [evaluationId], references: [id], onDelete: Restrict)
+  approvalStatus       String?               @default("WAITING_EVALUATION") @map("approval_status") @db.VarChar(50)
+  approvedById         String?               @map("approved_by_id") @db.Uuid
+  approvedAt           DateTime?             @map("approved_at") @db.Timestamp(6)
+  rejectionReason      String?               @map("rejection_reason")
+  evaluationId         String?               @map("evaluation_id") @db.Uuid
+  createdAt            DateTime?             @default(now()) @map("created_at") @db.Timestamp(6)
+  file                 File?                 @relation("CertificateFile", fields: [fileId], references: [id], onDelete: Restrict)
+  generatedBy          User?                 @relation("CertificateGeneratedBy", fields: [generatedById], references: [id], onDelete: Restrict)
+  approvedBy           User?                 @relation("CertificateApprovedBy", fields: [approvedById], references: [id], onDelete: Restrict)
+  internship           Internship?           @relation(fields: [internshipId], references: [id], onDelete: Restrict)
+  template             CertificateTemplate?  @relation(fields: [templateId], references: [id], onDelete: Restrict)
+  evaluation           InternshipEvaluation? @relation(fields: [evaluationId], references: [id], onDelete: Restrict)
 
   @@index([templateId])
   @@index([fileId])
   @@index([generatedById])
   @@index([approvedById])
   @@index([evaluationId])
+  @@index([fileExpiresAt, fileDeletedAt])
   @@map("certificates")
 }
 

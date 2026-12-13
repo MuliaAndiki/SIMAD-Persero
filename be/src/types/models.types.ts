@@ -313,6 +313,9 @@ export interface ICertificate {
   generatedById: string | null;
   generatedAt: Date | null;
   verificationToken: string | null;
+  fileExpiresAt: Date | null;
+  fileDeletedAt: Date | null;
+  expiryReminderSentAt: Date | null;
   createdAt: Date | null;
 }
 

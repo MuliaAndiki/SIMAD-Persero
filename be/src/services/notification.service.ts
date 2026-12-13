@@ -218,7 +218,7 @@ class NotificationService {
 
   // ─── 18.7 Send Notification (HR_ADMIN) ───────────────────────────
 
-  public async send(userId: string, input: SendNotificationBody) {
+  public async send(userId: string | null, input: SendNotificationBody) {
     // Resolve NotificationType secara atomik (race-safe terhadap concurrent trigger).
     let typeId: string | null = null;
     if (input.typeCode) {

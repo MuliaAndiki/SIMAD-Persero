@@ -94,3 +94,19 @@ jobs:
             -H "Authorization: Bearer $CRON_SECRET" \
             -H "x-internal-api-key: $INTERNAL_API_SECRET" \
             "${NORMALIZED_URL}/api/v1/cron/internship"
+
+      - name: Run certificate 15-day R2 retention & H-3 reminder
+        run: |
+          echo "Running certificate retention cleanup at ${NORMALIZED_URL}/api/v1/cron/cleanup/certificates..."
+          curl \
+            --fail-with-body \
+            --show-error \
+            --retry 3 \
+            --retry-delay 10 \
+            --retry-all-errors \
+            --connect-timeout 30 \
+            --max-time 180 \
+            -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "x-internal-api-key: $INTERNAL_API_SECRET" \
+            "${NORMALIZED_URL}/api/v1/cron/cleanup/certificates"
