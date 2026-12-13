@@ -674,9 +674,9 @@ export function AttendanceReportTable({
                     </div>
                   </div>
                 </div>
-                <div className="text-[11px] text-muted-foreground flex items-center justify-between border-t pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-xs text-muted-foreground">
                   <span>Total Jam Kerja:</span>
-                  <span className="font-semibold text-foreground font-mono">
+                  <span className="font-mono font-semibold text-foreground tabular-nums">
                     {Math.round(totalWorkMinutes / 60)} Jam ({totalWorkMinutes} mnt)
                   </span>
                 </div>

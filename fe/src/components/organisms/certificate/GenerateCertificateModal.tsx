@@ -35,15 +35,15 @@ export function GenerateCertificateModal({
 
   return (
     <Dialog open={open} onOpenChange={(val) => !val && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Award className="size-5 text-primary" />
-            Terbitkan Sertifikat Magang
+            <Award className="size-5 shrink-0 text-primary" />
+            <span>Terbitkan Sertifikat Magang</span>
           </DialogTitle>
           <DialogDescription>
             Terbitkan sertifikat digital resmi untuk peserta magang{' '}
-            <span className="font-semibold text-foreground">
+            <span className="font-semibold text-foreground break-words">
               {internship?.internProfile?.user.fullName}
             </span>
             . Berkas PDF sertifikat akan dibuat otomatis dan dapat diunduh oleh peserta.
@@ -62,11 +62,21 @@ export function GenerateCertificateModal({
             />
           </div>
 
-          <DialogFooter className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-2 border-t bg-background px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
-            <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
+          <DialogFooter className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-2 flex-col-reverse gap-2 border-t bg-background px-4 py-3 sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end sm:px-6 sm:py-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              disabled={isPending}
+              className="min-h-10 w-full sm:w-auto pointer-coarse:min-h-11"
+            >
               Batal
             </Button>
-            <Button type="submit" disabled={isPending || !internship}>
+            <Button
+              type="submit"
+              disabled={isPending || !internship}
+              className="min-h-10 w-full sm:w-auto pointer-coarse:min-h-11"
+            >
               {isPending && <Loader2 className="mr-1.5 size-4 animate-spin" />}
               Terbitkan Sertifikat
             </Button>

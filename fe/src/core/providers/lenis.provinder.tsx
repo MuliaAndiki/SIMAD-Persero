@@ -3,18 +3,20 @@
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ReactLenis, useLenis } from 'lenis/react';
+import { usePathname } from 'next/navigation';
 import { type ReactNode, useEffect } from 'react';
 
 interface LenisProviderProps {
   children: ReactNode;
 }
 
-// Component to sync Lenis with GSAP ScrollTrigger
+// Component to sync Lenis with GSAP ScrollTrigger on landing pages only
 function ScrollTriggerSync() {
   const lenis = useLenis();
 
   useEffect(() => {
     if (!lenis) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
 
     // Register ScrollTrigger plugin
     gsap.registerPlugin(ScrollTrigger);
@@ -44,6 +46,14 @@ function ScrollTriggerSync() {
 }
 
 export function LenisProvider({ children }: LenisProviderProps) {
+  const pathname = usePathname();
+  const isLandingRoute =
+    pathname === '/' || pathname === '/home' || Boolean(pathname?.startsWith('/home/'));
+
+  if (!isLandingRoute) {
+    return <>{children}</>;
+  }
+
   return (
     <ReactLenis
       root
