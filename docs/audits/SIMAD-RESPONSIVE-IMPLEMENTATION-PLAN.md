@@ -79,6 +79,6 @@ Tanggal: 2026-12-13 | Branch: `feat/responsive-refactor` | Referensi: [SIMAD-RES
 - [x] **P3**: Seluruh temuan Low (`L-01` s.d. `L-03`, `L-06` pembersihan 5 file mati; `L-04` & `L-05` selesai di `P2.2`/`P2.3`) (`31a9eee`)
 
 ### Phase 4 & 5: Visual Verification, Regression & Final Report
-- [ ] Uji browser di 8 viewport (`320x568` s.d. `1440x900`) apabila Chrome remote debugging & backend/akun uji tersedia (tandai `VERIFIED` / `NOT VERIFIED` secara jujur)
-- [ ] Pemeriksaan `tsc --noEmit`, `biome check`, `bun run build` vs baseline Phase 0
-- [ ] Tulis `docs/audits/SIMAD-RESPONSIVE-REFACTORING-REPORT.md` & sinkronkan MoraSpace
+- [ ] Uji browser di 8 viewport (`320x568` s.d. `1440x900`) apabila Chrome remote debugging & backend/akun uji tersedia (**NOT VERIFIED** — subagent browser gagal terhubung ke Chrome DevTools MCP karena `/home/muliaandiki/.config/google-chrome/DevToolsActivePort` tidak ditemukan)
+- [x] Pemeriksaan regresi statis vs baseline Phase 0 (`tsc --noEmit`: 0 error; `biome check` 218 file berubah: 0 error & 1 warning pre-existing; `bun run lint`: 78 error / 3 warning vs baseline 158/4; `bun test`: 6/6 pass; `be/`: 0 perubahan; `bun run build`: **SKIPPED** sesuai instruksi pengguna)
+- [x] Tulis [SIMAD-RESPONSIVE-REFACTORING-REPORT.md](file:///home/muliaandiki/TA/SIMAD/docs/audits/SIMAD-RESPONSIVE-REFACTORING-REPORT.md) & sinkronkan MoraSpace
