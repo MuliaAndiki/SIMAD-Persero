@@ -1,4 +1,5 @@
 import { PhantomSkeleton } from '@/components/atoms/PhantomSkeleton';
+import { SkillIcon } from '@/components/atoms/SkillIcon';
 import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
@@ -54,6 +55,7 @@ export interface SavedProfileSkillItem {
     id?: string;
     name?: string | null;
     category?: string | null;
+    icon?: string | null;
   } | null;
 }
 
@@ -197,8 +199,9 @@ export function ProfileSkillsSection({
                 return (
                   <div
                     key={item.skillId}
-                    className="inline-flex items-center gap-2 rounded-full border bg-muted/50 py-1 pl-3 pr-1.5 text-sm"
+                    className="inline-flex items-center gap-2 rounded-full border bg-muted/50 py-1 pl-2 pr-1.5 text-sm"
                   >
+                    <SkillIcon icon={item.skill?.icon} size="xs" decorative />
                     <span className="min-w-0 break-words font-medium text-foreground">
                       {item.skill?.name || 'Keterampilan'}
                     </span>
@@ -314,11 +317,16 @@ export function ProfileSkillsSection({
                     key={skill.id}
                     className="flex flex-wrap items-center justify-between gap-3 py-3"
                   >
-                    <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-                      <span className="min-w-0 break-words text-sm font-medium text-foreground">
-                        {skill.name || 'Tanpa nama'}
-                      </span>
-                      {skill.category ? <Badge variant="secondary">{skill.category}</Badge> : null}
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                      <SkillIcon icon={skill.icon} size="sm" decorative />
+                      <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                        <span className="min-w-0 break-words text-sm font-medium text-foreground">
+                          {skill.name || 'Tanpa nama'}
+                        </span>
+                        {skill.category ? (
+                          <Badge variant="secondary">{skill.category}</Badge>
+                        ) : null}
+                      </div>
                     </div>
                     {isAdded ? (
                       <div className="flex items-center gap-1.5">
@@ -380,13 +388,18 @@ export function ProfileSkillsSection({
             <ul className="divide-y">
               {state.selectedSkills.map(({ skill, proficiency }) => (
                 <li key={skill.id} className="flex items-center justify-between gap-3 py-3">
-                  <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
-                    <span className="min-w-0 break-words text-sm font-medium text-foreground">
-                      {skill.name || 'Tanpa nama'}
-                    </span>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {skill.category ? <Badge variant="secondary">{skill.category}</Badge> : null}
-                      <Badge>{PROFICIENCY_LABEL[proficiency]}</Badge>
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <SkillIcon icon={skill.icon} size="sm" decorative />
+                    <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                      <span className="min-w-0 break-words text-sm font-medium text-foreground">
+                        {skill.name || 'Tanpa nama'}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {skill.category ? (
+                          <Badge variant="secondary">{skill.category}</Badge>
+                        ) : null}
+                        <Badge>{PROFICIENCY_LABEL[proficiency]}</Badge>
+                      </div>
                     </div>
                   </div>
                   <Button

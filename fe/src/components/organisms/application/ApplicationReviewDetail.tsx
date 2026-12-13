@@ -1,5 +1,6 @@
 'use client';
 
+import { SkillIcon } from '@/components/atoms/SkillIcon';
 import { Button } from '@/components/atoms/button';
 import { ApplicationDetailField } from '@/components/organisms/application/ApplicationDetailField';
 import { ApplicationStatusBadge } from '@/components/organisms/application/ApplicationStatusBadge';
@@ -80,9 +81,17 @@ export function ApplicationReviewDetail({
             {app.internProfile.profileSkills.map(({ skill }) => (
               <span
                 key={skill.id}
-                className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
+                className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary"
               >
-                {skill.name}
+                {skill.icon ? (
+                  <SkillIcon
+                    icon={skill.icon}
+                    size="xs"
+                    decorative
+                    className="border-primary/20 bg-background"
+                  />
+                ) : null}
+                <span>{skill.name}</span>
               </span>
             ))}
           </div>

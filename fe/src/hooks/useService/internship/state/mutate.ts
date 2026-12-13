@@ -142,21 +142,29 @@ export function useAddSkillToIntern() {
 export function useCreateSkill() {
   return useAppMutation<SkillResponse, CreateSkillBody>({
     mutationFn: (body) => Api.Internship.CreateSkill(body),
-    invalidateKeys: [queryKey.internship.skills({})],
+    invalidateKeys: [queryKey.internship.skillsRoot(), queryKey.internship.profile()],
   });
 }
 
 export function useUpdateSkill() {
   return useAppMutation<SkillResponse, { params: { id: string }; body: UpdateSkillBody }>({
     mutationFn: ({ params, body }) => Api.Internship.UpdateSkill(params, body),
-    invalidateKeys: [queryKey.internship.skills({})],
+    invalidateKeys: [
+      queryKey.internship.skillsRoot(),
+      queryKey.internship.profile(),
+      queryKey.applicationRoot(),
+    ],
   });
 }
 
 export function useDeleteSkill() {
   return useAppMutation<null, { id: string }>({
     mutationFn: ({ id }) => Api.Internship.DeleteSkill({ id }),
-    invalidateKeys: [queryKey.internship.skills({})],
+    invalidateKeys: [
+      queryKey.internship.skillsRoot(),
+      queryKey.internship.profile(),
+      queryKey.applicationRoot(),
+    ],
   });
 }
 

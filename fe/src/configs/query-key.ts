@@ -50,6 +50,7 @@ export const queryKey = {
     my: () => ['internship', 'my'] as const,
     list: (query?: Record<string, any>) => ['internship', 'list', query] as const,
     profile: () => ['internship', 'profile'] as const,
+    skillsRoot: () => ['internship', 'skills'] as const,
     skills: (query?: Record<string, any>) => ['internship', 'skills', query] as const,
     detail: (id: string) => ['internship', 'detail', id] as const,
   },

@@ -92,6 +92,7 @@ export interface ISkill {
   id: string;
   name: string;
   category: string;
+  icon?: string | null;
   createdAt: string;
 }
 
