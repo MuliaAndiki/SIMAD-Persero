@@ -1,0 +1,73 @@
+# SIMAD Responsive Implementation Plan & Checklist
+
+Tanggal: 2026-12-13 | Branch: `feat/responsive-refactor` | Referensi: [SIMAD-RESPONSIVE-READABILITY-AUDIT.md](file:///home/muliaandiki/TA/SIMAD/docs/audits/SIMAD-RESPONSIVE-READABILITY-AUDIT.md) & [plan.md](file:///home/muliaandiki/TA/SIMAD/plan.md)
+
+---
+
+## 1. Phase 0: Repository Inspection & Baseline Results
+
+- **Git Preparation**:
+  - `dev` diamankan menjadi 3 commit bersih (`5d7e6af` Mentor evaluation, `a9489cf` 1 MB upload/WebP, `30b9e8f` 81-page audit & plan).
+  - Branch aktif kerja: `feat/responsive-refactor`.
+- **Automated Baseline (`fe/`)**:
+  - `bunx tsc --noEmit`: **PASS** (`0` error).
+  - `bun run lint` (`biome check src` across 628 files): **FAIL (pre-existing)**, `158` errors dan `4` warnings (formatting/style lama). Semua file yang diubah selama refactor wajib lolos `bunx biome check <changed-files>` dengan `0` error.
+  - `bun run build` (`bun --bun next build`): **PASS** (`EXIT:0`, `72/72` routes terkompilasi).
+- **Verified Architectural Facts**:
+  - `tailwind-merge` (`^3.6.0`) & `clsx` (`^2.1.1`) sudah terpasang di `node_modules`, namun [classname.ts](file:///home/muliaandiki/TA/SIMAD/fe/src/utils/classname.ts#L33-L35) belum memakainya.
+  - [app-sidebar.tsx](file:///home/muliaandiki/TA/SIMAD/fe/src/core/components/app-sidebar.tsx#L90) sudah memakai `collapsible="icon"`, sehingga mode ikon tablet (`48px`) dapat dikontrol di `AppShell`.
+  - `SidebarProvider` ganda ada di `providers.tsx:21`, `app-shell.layout.tsx:35`, dan `sidebar.layout.tsx:34` (`useSidebar` hanya dipanggil di dalam `AppSidebar` & `sidebar.tsx`).
+  - Tidak ada `next/font` di `fe/src`; `globals.css:23` menimpa `--font-sans` ke `--font-geist-sans` yang tidak dimuat.
+  - Dark mode `--primary` (`#1685d4`) dan Light mode `--primary` (`#00a2e9`) bersama `--muted-foreground` dan `--input` gagal WCAG AA/Non-text contrast.
+  - Tailwind v4 `@theme` mendukung `--container-wide: 60rem` dan `@container/main` + `@wide/main:*`.
+
+---
+
+## 2. Architecture Decisions Locked (Gate A Approved)
+
+1. **Kontras Brand**: `--primary` mode terang digelapkan ke `#0077B6` (rasio putih >=4.8:1) dan mode gelap dinaikkan kontrasnya (mis. `#0F6EB4` / `#1070B8` rasio >=4.5:1 dengan teks putih), `--muted-foreground` >=4.5:1, `--input` dipertegas >=3:1, `StatusBadge` amber & emerald memakai kontras teks aman `>=4.5:1`.
+2. **Font**: Muat `Poppins` melalui `next/font/google` di `layout.tsx` (bila jaringan build sandbox mengizinkan) dan hapus override mati `--font-geist-sans`.
+3. **SelectTrigger**: Default `SelectTrigger` tetap dipertahankan (`w-fit`) agar tidak merusak komponen yang mengandalkan lebar konten; `w-full` diterapkan spesifik per halaman bermasalah.
+4. **Touch Target**: Gunakan variant `pointer-coarse:` Tailwind v4 (`44x44px`) sehingga kepadatan mouse desktop tetap terjaga.
+5. **Sidebar & Container Query**: Sidebar otomatis mode ikon (`48px`) pada `768-1023px`, penuh mulai `1024px`, menghormati toggle manual pengguna; konten `AppShell` memakai `@container/main` dengan `--container-wide: 60rem`.
+6. **RBAC Constraint**: `/receptionist/profile/edit` diarahkan kembali / ditangani di frontend tanpa mengubah aturan backend `userRoutes.ts`; tautan "Ganti Kata Sandi" di `ProfileSection.tsx` dibuka untuk `SUPERVISOR` dan `RECEPTIONIST` karena backend `PATCH /users/change-password` sudah mengizinkannya.
+
+---
+
+## 3. Master Execution Checklist
+
+### Phase 0: Persiapan
+- [x] Inspeksi repo, audit 81 halaman, git diff, dan `package.json`
+- [x] Commit pekerjaan sebelumnya secara terpisah di `dev` & buat branch `feat/responsive-refactor`
+- [x] Rekam baseline `tsc`, `biome`, `next build`
+- [x] Tulis `docs/audits/SIMAD-RESPONSIVE-IMPLEMENTATION-PLAN.md`
+- [x] Sinkronkan task milestone di MoraSpace & baca skill `antislop-ui`, `antislop-layoutmobile`, `simad-engineering-constitution`
+
+### Phase 1: Responsive Foundation (Gerbang B setelah selesai)
+- [ ] **F1**: `cn()` memakai `tailwind-merge` + `classname.test.ts` + audit dampak override `Card`
+- [ ] **F2**: `globals.css` & `layout.tsx` (font Poppins, kontras `--primary`/`--muted-foreground`/`--input`, `StatusBadge`, `--container-wide`, `prefers-reduced-motion`, `@utility scrollbar-none`, persempit transisi `*`)
+- [ ] **F3**: Primitif sentuh (`Button`, `Input` fix `disabled:cursor-not-allowed`, `SelectTrigger`, `Textarea`, `DialogContent max-h-[90dvh] overflow-y-auto`, tombol tutup 44px, `DropdownMenuItem`, `RowActionsMenu`)
+- [ ] **F4**: `AppShell` (`useShellSidebar`, `@container/main`, `SidebarInset min-w-0`, padding responsif, hapus `SidebarProvider` ganda & `console.log`)
+- [ ] **F5**: `BottomNav` <=5 slot ("Lainnya" sheet untuk Intern) + `MobileAccountMenu` (Profil, Sesi, Ganti Sandi, Keluar untuk 4 role)
+- [ ] **F6**: Komponen bersama (`TablePagination`, `DocumentPreview`, `PasswordStrengthField`, `DetailField`, `DataTableCard px-4`, `FormDialogShell`)
+
+### Phase 2: Responsive Data Presentation System + Pilot (Gerbang C setelah selesai)
+- [ ] **P2.1**: Bangun `ResponsiveDataView` (`@wide/main:block` desktop + `@wide/main:hidden` compact list, zero duplicate state/fetch)
+- [ ] **P2.2**: Presenter terstandar sesuai kebutuhan (`DataCard`, `TimelineList`, `KeyValueList`)
+- [ ] **P2.3 (Pilot)**: Refactor penuh `/hr_admin/internships` (C-15: 9 col -> 7 col `px-4`, Card List `<wide`, filter `sm:grid-cols-2`, modal ber-scroll + `w-full`)
+
+### Phase 3: Module-by-Module Refactoring (Gerbang D setelah P0)
+- [ ] **P0.2**: Intern Critical (`/intern/application`, `/intern/history`, `/intern/profile/intern`)
+- [ ] **P0.3**: Supervisor Critical (`/supervisor/attendance`, `/supervisor/attendance/[attendanceId]`, `/supervisor/attendance-corrections`, `/supervisor/evaluations/[id]`)
+- [ ] **P0.4**: Shared & Public Critical (`/notifications`, `/home`)
+- [ ] **P0.5**: Receptionist Critical & RBAC (`/receptionist/availability` + `/hr_admin/quotas/[id]`, `/receptionist/profile/edit`)
+- [ ] **P0.6**: HR Operational Critical (`/hr_admin/applications/[id]`, `/hr_admin/quotas/create`, `/hr_admin/quotas/[id]/edit`, `/hr_admin/certificate-setting`, `/hr_admin/certificate-setting/certificate-builder`, `/hr_admin/reports`)
+- [ ] **P0.7**: HR Org & Config Critical (`/hr_admin/supervisors`, `/hr_admin/offices`, `/hr_admin/receptionists`, `/hr_admin/universities`, `/hr_admin/guides`)
+- [ ] **P1.1 - P1.8**: Seluruh temuan High (keluarga profil 4 role, sisa intern/supervisor/receptionist/HR/auth, debounce 350ms, Retry & Reset Filter)
+- [ ] **P2**: Seluruh temuan Medium (`M-01` s.d. `M-14`)
+- [ ] **P3**: Seluruh temuan Low (`L-01` s.d. `L-06`, pembersihan file mati)
+
+### Phase 4 & 5: Visual Verification, Regression & Final Report
+- [ ] Uji browser di 8 viewport (`320x568` s.d. `1440x900`) apabila Chrome remote debugging & backend/akun uji tersedia (tandai `VERIFIED` / `NOT VERIFIED` secara jujur)
+- [ ] Pemeriksaan `tsc --noEmit`, `biome check`, `bun run build` vs baseline Phase 0
+- [ ] Tulis `docs/audits/SIMAD-RESPONSIVE-REFACTORING-REPORT.md` & sinkronkan MoraSpace
