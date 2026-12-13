@@ -26,12 +26,15 @@ export const MAX_FILE_SIZE_LABEL = '1 MB';
 
 export const DEFAULT_WEBP_MAX_DIMENSION = 1024;
 export const AVATAR_WEBP_MAX_DIMENSION = 512;
+export const SKILL_ICON_WEBP_MAX_DIMENSION = 256;
 export const SIGNATURE_WEBP_MAX_DIMENSION = 800;
 export const TEMPLATE_WEBP_MAX_DIMENSION = 2048;
 export const AVATAR_TARGET_MAX_BYTES = 50 * 1024; // ~50 KB untuk foto profil seringkas mungkin
+export const SKILL_ICON_TARGET_MAX_BYTES = 50 * 1024; // ~50 KB target maksimal untuk icon skill .webp
 
 const DEFAULT_WEBP_QUALITY = 75;
 const AVATAR_WEBP_QUALITY = 60;
+const SKILL_ICON_WEBP_QUALITY = 75;
 const SIGNATURE_WEBP_QUALITY = 75;
 const TEMPLATE_WEBP_QUALITY = 78;
 
@@ -172,7 +175,13 @@ export async function optimizeUploadedMedia(
   }
 }
 
-export { AVATAR_WEBP_QUALITY, DEFAULT_WEBP_QUALITY, SIGNATURE_WEBP_QUALITY, TEMPLATE_WEBP_QUALITY };
+export {
+  AVATAR_WEBP_QUALITY,
+  DEFAULT_WEBP_QUALITY,
+  SIGNATURE_WEBP_QUALITY,
+  SKILL_ICON_WEBP_QUALITY,
+  TEMPLATE_WEBP_QUALITY,
+};
 
 export function buildPublicId(originalName: string, mimeType: string): string {
   const base = path

@@ -13,6 +13,7 @@ export const UploadFolderEnum = t.UnionEnum([
   'cv',
   'surat-pengantar',
   'univImage',
+  'skillImage',
   'certificate-templates',
   'signatures',
   'corrections',

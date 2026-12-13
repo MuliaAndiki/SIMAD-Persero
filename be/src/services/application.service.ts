@@ -721,7 +721,7 @@ class ApplicationService {
             major: { select: { id: true, name: true } },
             profileSkills: {
               select: {
-                skill: { select: { id: true, name: true, category: true } },
+                skill: { select: { id: true, name: true, category: true, icon: true } },
               },
             },
           },

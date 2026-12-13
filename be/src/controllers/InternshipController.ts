@@ -257,7 +257,7 @@ class InternshipController {
       const user = c.user as JwtPayload;
       const authRespone = await unauthorizedValidate(user, c);
       if (authRespone) return authRespone;
-      const body = c.body as { name: string; category: string };
+      const body = c.body as { name: string; category: string; icon?: string | null };
       const result = await internshipService.createSkill(body);
       return HttpResponse(c).created(result, 'Berhasil membuat skill');
     } catch (error) {
@@ -271,7 +271,7 @@ class InternshipController {
       const authRespone = await unauthorizedValidate(user, c);
       if (authRespone) return authRespone;
       const params = c.params as { id: string };
-      const body = c.body as { name?: string; category?: string };
+      const body = c.body as { name?: string; category?: string; icon?: string | null };
       const result = await internshipService.updateSkill(params.id, body);
       return HttpResponse(c).ok(result, 'Berhasil memperbarui skill');
     } catch (error) {

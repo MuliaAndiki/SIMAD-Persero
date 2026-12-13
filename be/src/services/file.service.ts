@@ -18,6 +18,9 @@ import {
   type OptimizeUploadedMediaOptions,
   SIGNATURE_WEBP_MAX_DIMENSION,
   SIGNATURE_WEBP_QUALITY,
+  SKILL_ICON_TARGET_MAX_BYTES,
+  SKILL_ICON_WEBP_MAX_DIMENSION,
+  SKILL_ICON_WEBP_QUALITY,
   TEMPLATE_WEBP_MAX_DIMENSION,
   TEMPLATE_WEBP_QUALITY,
   buildPublicId,
@@ -70,6 +73,14 @@ class FileService {
           quality: AVATAR_WEBP_QUALITY,
           targetMaxBytes: AVATAR_TARGET_MAX_BYTES,
           preset: 'photo',
+        };
+      case 'skillImage':
+        return {
+          maxDimension: SKILL_ICON_WEBP_MAX_DIMENSION,
+          quality: SKILL_ICON_WEBP_QUALITY,
+          alphaQuality: 85,
+          targetMaxBytes: SKILL_ICON_TARGET_MAX_BYTES,
+          preset: 'icon',
         };
       case 'signatures':
         return {

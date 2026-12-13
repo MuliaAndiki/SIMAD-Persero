@@ -19,6 +19,7 @@ import {
 } from '@/types/internship.types';
 import { createAuditLog } from '@/utils/audit.util';
 import { getWibTodayRange } from '@/utils/date.util';
+import { deleteFromR2, extractR2Key, isAllowedR2Key } from '@/utils/r2-utils';
 import prisma from '../../prisma/client';
 import { getLogger } from '../utils/logger';
 import archiveService from './archive.service';
@@ -1638,17 +1639,88 @@ class InternshipService {
     };
   }
 
-  public async createSkill(data: { name: string; category: string }) {
+  private normalizeSkillIcon(icon?: string | null): string | null | undefined {
+    if (icon === undefined) return undefined;
+    if (icon === null) return null;
+
+    const trimmed = icon.trim();
+    if (!trimmed) return null;
+    if (trimmed.length > 500) {
+      throw new AppError(422, 'URL icon keterampilan terlalu panjang');
+    }
+
+    const lower = trimmed.toLowerCase();
+    if (
+      lower.startsWith('javascript:') ||
+      lower.startsWith('data:') ||
+      lower.startsWith('vbscript:')
+    ) {
+      throw new AppError(422, 'URL icon keterampilan tidak valid');
+    }
+
+    const isHttpUrl = lower.startsWith('https://') || lower.startsWith('http://');
+    const isRelativePath = trimmed.startsWith('/');
+    if (!isHttpUrl && !isRelativePath && !isAllowedR2Key(trimmed)) {
+      throw new AppError(422, 'URL icon keterampilan tidak valid');
+    }
+
+    return trimmed;
+  }
+
+  private async cleanupUnusedSkillIcon(
+    iconUrl: string | null | undefined,
+    excludeSkillId: string,
+  ): Promise<void> {
+    if (!iconUrl) return;
+    const key = extractR2Key(iconUrl);
+    if (!key.startsWith('skillImage/')) return;
+
+    try {
+      const refCount = await prisma.skill.count({
+        where: { icon: iconUrl, id: { not: excludeSkillId } },
+      });
+      if (refCount > 0) return;
+
+      if (typeof prisma.file?.findFirst === 'function') {
+        const activeFile = await prisma.file.findFirst({
+          where: { url: iconUrl, deletedAt: null },
+          select: { id: true },
+        });
+        if (activeFile?.id && typeof prisma.file.update === 'function') {
+          await prisma.file.update({
+            where: { id: activeFile.id },
+            data: { deletedAt: new Date() },
+          });
+        }
+      }
+
+      await deleteFromR2(iconUrl).catch(() => {});
+    } catch {
+      // Cleanup R2 bersifat best-effort agar mutasi skill tetap andal.
+    }
+  }
+
+  public async createSkill(data: { name: string; category: string; icon?: string | null }) {
     const existing = await prisma.skill.findFirst({
       where: { name: { equals: data.name, mode: 'insensitive' } },
     });
     if (existing) {
       throw new AppError(400, 'Skill dengan nama tersebut sudah ada');
     }
-    return await prisma.skill.create({ data });
+    const normalizedIcon = this.normalizeSkillIcon(data.icon);
+    return await prisma.skill.create({
+      data: {
+        name: data.name,
+        category: data.category,
+        ...(normalizedIcon !== undefined && { icon: normalizedIcon }),
+      },
+    });
   }
 
-  public async updateSkill(id: string, data: { name?: string; category?: string }) {
+  public async updateSkill(
+    id: string,
+    data: { name?: string; category?: string; icon?: string | null },
+  ) {
     const existing = await prisma.skill.findUnique({ where: { id } });
     if (!existing) {
       throw new AppError(404, 'Skill tidak ditemukan');
@@ -1661,10 +1733,21 @@ class InternshipService {
         throw new AppError(400, 'Skill dengan nama tersebut sudah ada');
       }
     }
-    return await prisma.skill.update({
+    const normalizedIcon = this.normalizeSkillIcon(data.icon);
+    const updated = await prisma.skill.update({
       where: { id },
-      data,
+      data: {
+        ...(data.name !== undefined && { name: data.name }),
+        ...(data.category !== undefined && { category: data.category }),
+        ...(normalizedIcon !== undefined && { icon: normalizedIcon }),
+      },
     });
+
+    if (normalizedIcon !== undefined && existing.icon && existing.icon !== updated.icon) {
+      await this.cleanupUnusedSkillIcon(existing.icon, id);
+    }
+
+    return updated;
   }
 
   public async deleteSkill(id: string) {
@@ -1672,8 +1755,16 @@ class InternshipService {
     if (!existing) {
       throw new AppError(404, 'Skill tidak ditemukan');
     }
-    await prisma.internProfileSkill.deleteMany({ where: { skillId: id } });
-    return await prisma.skill.delete({ where: { id } });
+    const [, deleted] = await prisma.$transaction([
+      prisma.internProfileSkill.deleteMany({ where: { skillId: id } }),
+      prisma.skill.delete({ where: { id } }),
+    ]);
+
+    if (existing.icon) {
+      await this.cleanupUnusedSkillIcon(existing.icon, id);
+    }
+
+    return deleted;
   }
 
   public async AddSkillInternShip(input: AddSkillsBody) {
