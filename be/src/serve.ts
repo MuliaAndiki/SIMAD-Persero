@@ -2,6 +2,7 @@ import type { Server } from 'bun';
 import app from './app';
 import { connectWithRetry, disconnectDatabase } from './config/databases';
 import { env } from './config/env.config';
+import { archiveAlumniCronPlugin, stopArchiveAlumniCron } from './cron/archive.cron';
 import {
   certificateRetentionCronPlugin,
   stopCertificateRetentionCron,
@@ -17,6 +18,7 @@ async function start(): Promise<void> {
     await connectWithRetry();
 
     app.use(certificateRetentionCronPlugin);
+    app.use(archiveAlumniCronPlugin);
     app.listen(env.PORT, () => {
       getLogger().info(`Server is running on http://localhost:${env.PORT} (${env.NODE_ENV})`);
     });
@@ -56,6 +58,7 @@ async function shutdown(signal: string, exitCode = 0): Promise<void> {
   try {
     // 0. Stop scheduled background cron jobs before draining HTTP requests.
     stopCertificateRetentionCron(app);
+    stopArchiveAlumniCron(app);
 
     // 1. Stop accepting new connections; let in-flight requests finish first.
     await app.stop(false);

@@ -1,10 +1,10 @@
-import { AppError } from "@/http/error";
+import { AppError } from '@/http/error';
 import {
   AttendanceLogAction,
   AttendanceStatus,
   CheckInStatus,
   CheckOutStatus,
-} from "@/types/attendance.types";
+} from '@/types/attendance.types';
 import {
   type AddSkillsBody,
   type AssignSupervisorBody,
@@ -16,20 +16,21 @@ import {
   InternshipStatus,
   type PickMergeInternship,
   type RescheduleStartDateBody,
-} from "@/types/internship.types";
-import { createAuditLog } from "@/utils/audit.util";
-import prisma from "../../prisma/client";
-import { getWibTodayRange } from "@/utils/date.util";
-import { getLogger } from "../utils/logger";
-import attendanceService from "./attendance.service";
-import certificateService from "./certificate.service";
-import { sendStartDateEmail } from "./email.service";
-import notificationService from "./notification.service";
+} from '@/types/internship.types';
+import { createAuditLog } from '@/utils/audit.util';
+import { getWibTodayRange } from '@/utils/date.util';
+import prisma from '../../prisma/client';
+import { getLogger } from '../utils/logger';
+import archiveService from './archive.service';
+import attendanceService from './attendance.service';
+import certificateService from './certificate.service';
+import { sendStartDateEmail } from './email.service';
+import notificationService from './notification.service';
 
-const DEFAULT_BYPASS_CHECK_IN_TIME = "07:55";
-const DEFAULT_BYPASS_CHECK_OUT_TIME = "17:05";
+const DEFAULT_BYPASS_CHECK_IN_TIME = '07:55';
+const DEFAULT_BYPASS_CHECK_OUT_TIME = '17:05';
 const HHMM_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
-const NON_WORKING_ATTENDANCE_STATUSES = new Set(["WEEKEND", "HOLIDAY"]);
+const NON_WORKING_ATTENDANCE_STATUSES = new Set(['WEEKEND', 'HOLIDAY']);
 
 export type BypassAttendanceRowInput = {
   id: string;
@@ -114,7 +115,7 @@ export function planBypassAttendanceUpdates(params: {
   const checkInMin = hhmmToMinutes(checkInTime);
   const checkOutMin = hhmmToMinutes(checkOutTime);
   if (checkInMin >= checkOutMin) {
-    throw new AppError(400, "Jam check-in harus lebih awal dari jam check-out.");
+    throw new AppError(400, 'Jam check-in harus lebih awal dari jam check-out.');
   }
 
   const updates: PlannedAttendanceUpdate[] = [];
@@ -128,7 +129,7 @@ export function planBypassAttendanceUpdates(params: {
   const userAgent = params.meta?.userAgent ?? null;
 
   for (const att of params.attendances) {
-    const currentStatus = (att.attendanceStatus ?? "").toUpperCase();
+    const currentStatus = (att.attendanceStatus ?? '').toUpperCase();
     if (NON_WORKING_ATTENDANCE_STATUSES.has(currentStatus)) {
       skippedNonWorkingDays += 1;
       continue;
@@ -180,7 +181,7 @@ export function planBypassAttendanceUpdates(params: {
         checkOutStatus: CheckOutStatus.COMPLETED,
         attendanceStatus: AttendanceStatus.COMPLETED,
         totalWorkMinutes,
-        notes: att.notes?.trim() ? att.notes : "Auto-completed via admin bypass",
+        notes: att.notes?.trim() ? att.notes : 'Auto-completed via admin bypass',
       },
     });
 
@@ -194,9 +195,9 @@ export function planBypassAttendanceUpdates(params: {
           accuracyMeter: 10,
           distanceMeter: 0,
           insideGeofence: true,
-          deviceName: "SIMAD Admin Bypass",
-          platform: "Server",
-          browser: "Bypass",
+          deviceName: 'SIMAD Admin Bypass',
+          platform: 'Server',
+          browser: 'Bypass',
           ipAddress,
           userAgent,
           fakeGpsDetected: false,
@@ -212,9 +213,9 @@ export function planBypassAttendanceUpdates(params: {
           accuracyMeter: 10,
           distanceMeter: 0,
           insideGeofence: true,
-          deviceName: "SIMAD Admin Bypass",
-          platform: "Server",
-          browser: "Bypass",
+          deviceName: 'SIMAD Admin Bypass',
+          platform: 'Server',
+          browser: 'Bypass',
           ipAddress,
           userAgent,
           fakeGpsDetected: false,
@@ -304,7 +305,7 @@ class InternshipService {
     });
 
     if (!internship) {
-      throw new AppError(404, "Internship not found");
+      throw new AppError(404, 'Internship not found');
     }
 
     return internship;
@@ -312,16 +313,9 @@ class InternshipService {
 
   // ─── 15.1 Get My Internship ─────────────────────────────────
 
-  public async list(
-    query?: InternshipQuery,
-    userId?: string,
-    userRoles?: string[],
-  ) {
-    const isReceptionist = userRoles?.some(
-      (r) => r.toLowerCase() === "receptionist",
-    );
-    let officeLocationId: string | undefined =
-      query?.officeLocationId || query?.officeId;
+  public async list(query?: InternshipQuery, userId?: string, userRoles?: string[]) {
+    const isReceptionist = userRoles?.some((r) => r.toLowerCase() === 'receptionist');
+    let officeLocationId: string | undefined = query?.officeLocationId || query?.officeId;
 
     if (isReceptionist && userId) {
       const user = await prisma.user.findUnique({
@@ -356,32 +350,32 @@ class InternshipService {
       where.OR = [
         {
           internProfile: {
-            user: { fullName: { contains: kw, mode: "insensitive" } },
+            user: { fullName: { contains: kw, mode: 'insensitive' } },
           },
         },
         {
           internProfile: {
-            user: { email: { contains: kw, mode: "insensitive" } },
+            user: { email: { contains: kw, mode: 'insensitive' } },
           },
         },
         {
           internProfile: {
-            studentNumber: { contains: kw, mode: "insensitive" },
+            studentNumber: { contains: kw, mode: 'insensitive' },
           },
         },
         {
           internProfile: {
-            institution: { name: { contains: kw, mode: "insensitive" } },
+            institution: { name: { contains: kw, mode: 'insensitive' } },
           },
         },
-        { department: { name: { contains: kw, mode: "insensitive" } } },
-        { department: { code: { contains: kw, mode: "insensitive" } } },
-        { officeLocation: { name: { contains: kw, mode: "insensitive" } } },
+        { department: { name: { contains: kw, mode: 'insensitive' } } },
+        { department: { code: { contains: kw, mode: 'insensitive' } } },
+        { officeLocation: { name: { contains: kw, mode: 'insensitive' } } },
         {
           supervisorAssignments: {
             some: {
               isActive: true,
-              supervisor: { fullName: { contains: kw, mode: "insensitive" } },
+              supervisor: { fullName: { contains: kw, mode: 'insensitive' } },
             },
           },
         },
@@ -391,9 +385,7 @@ class InternshipService {
     const page = Math.max(1, Number(query?.page) || 1);
     const limit = Math.min(500, Math.max(1, Number(query?.limit) || 10));
     const shouldIncludeAttendance = Boolean(
-      query?.includeAttendance === true ||
-        query?.includeAttendance === "true" ||
-        isReceptionist,
+      query?.includeAttendance === true || query?.includeAttendance === 'true' || isReceptionist,
     );
     const skip = (page - 1) * limit;
 
@@ -435,7 +427,7 @@ class InternshipService {
           ...(shouldIncludeAttendance
             ? {
                 attendances: {
-                  orderBy: { attendanceDate: "desc" },
+                  orderBy: { attendanceDate: 'desc' },
                   take: 14,
                   select: {
                     id: true,
@@ -451,7 +443,7 @@ class InternshipService {
               }
             : {}),
         },
-        orderBy: { createdAt: "desc" },
+        orderBy: { createdAt: 'desc' },
       }),
     ]);
 
@@ -473,7 +465,7 @@ class InternshipService {
     });
 
     if (!profile) {
-      throw new AppError(422, "Intern profile not found");
+      throw new AppError(422, 'Intern profile not found');
     }
 
     // Lazy auto-start: jika ada magang PENDING yang sudah mencapai tanggal masuk WIB,
@@ -493,7 +485,7 @@ class InternshipService {
 
     const internships = await prisma.internship.findMany({
       where: { internProfileId: profile.id },
-      orderBy: { createdAt: "desc" },
+      orderBy: { createdAt: 'desc' },
       include: {
         department: { select: { id: true, code: true, name: true } },
         officeLocation: {
@@ -542,13 +534,9 @@ class InternshipService {
         ? {
             ...item.officeLocation,
             latitude:
-              item.officeLocation.latitude != null
-                ? Number(item.officeLocation.latitude)
-                : null,
+              item.officeLocation.latitude != null ? Number(item.officeLocation.latitude) : null,
             longitude:
-              item.officeLocation.longitude != null
-                ? Number(item.officeLocation.longitude)
-                : null,
+              item.officeLocation.longitude != null ? Number(item.officeLocation.longitude) : null,
           }
         : null,
     }));
@@ -562,17 +550,14 @@ class InternshipService {
     // Jika supervisor (dan bukan hr_admin), pastikan internship ini berada di bawah bimbingannya.
     if (
       roles &&
-      !roles.some((r) => r.toLowerCase() === "hr_admin") &&
-      roles.some((r) => r.toLowerCase() === "supervisor")
+      !roles.some((r) => r.toLowerCase() === 'hr_admin') &&
+      roles.some((r) => r.toLowerCase() === 'supervisor')
     ) {
       const isSupervising = internship.supervisorAssignments?.some(
         (sa) => sa.supervisor?.id === userId,
       );
       if (!isSupervising) {
-        throw new AppError(
-          403,
-          "Access denied. You can only view internships assigned to you",
-        );
+        throw new AppError(403, 'Access denied. You can only view internships assigned to you');
       }
     }
 
@@ -585,23 +570,15 @@ class InternshipService {
     const internship = await this.findById(id);
 
     if (internship.status !== InternshipStatus.PENDING) {
-      throw new AppError(
-        400,
-        "Internship can only be started from PENDING status",
-      );
+      throw new AppError(400, 'Internship can only be started from PENDING status');
     }
 
     const actualStartDate = internship.actualStartDate ?? new Date();
-    const endDate =
-      internship.actualEndDate ?? internship.application?.requestedEndDate;
+    const endDate = internship.actualEndDate ?? internship.application?.requestedEndDate;
 
     // Build attendance records outside transaction to avoid holding DB transaction during external API calls
     const initialAttendances = endDate
-      ? await attendanceService.buildInitialAttendances(
-          id,
-          actualStartDate,
-          endDate,
-        )
+      ? await attendanceService.buildInitialAttendances(id, actualStartDate, endDate)
       : [];
 
     return prisma.$transaction(
@@ -615,7 +592,7 @@ class InternshipService {
           },
         });
         if (transition.count === 0) {
-          throw new AppError(409, "Internship sudah dimulai atau tidak berstatus PENDING.");
+          throw new AppError(409, 'Internship sudah dimulai atau tidak berstatus PENDING.');
         }
 
         const updated = await tx.internship.findUniqueOrThrow({ where: { id } });
@@ -626,7 +603,7 @@ class InternshipService {
           internship.status,
           InternshipStatus.ACTIVE,
           userId,
-          "Internship started",
+          'Internship started',
         );
 
         if (initialAttendances.length > 0) {
@@ -662,7 +639,7 @@ class InternshipService {
     } catch (error) {
       getLogger().error(
         { err: error, internshipId },
-        "[internship] Failed to auto-start due internship",
+        '[internship] Failed to auto-start due internship',
       );
       return false;
     }
@@ -724,9 +701,7 @@ class InternshipService {
     for (const internship of dueInternships) {
       try {
         const resolvedEndDate =
-          internship.actualEndDate ??
-          internship.application?.requestedEndDate ??
-          now;
+          internship.actualEndDate ?? internship.application?.requestedEndDate ?? now;
 
         const didComplete = await prisma.$transaction(
           async (tx) => {
@@ -735,9 +710,7 @@ class InternshipService {
               data: {
                 status: InternshipStatus.COMPLETED,
                 completedAt: now,
-                ...(internship.actualEndDate
-                  ? {}
-                  : { actualEndDate: resolvedEndDate }),
+                ...(internship.actualEndDate ? {} : { actualEndDate: resolvedEndDate }),
               },
             });
             if (transition.count === 0) {
@@ -750,7 +723,7 @@ class InternshipService {
               internship.status,
               InternshipStatus.COMPLETED,
               null,
-              "Auto-completed by scheduled job (end date reached)",
+              'Auto-completed by scheduled job (end date reached)',
             );
             return true;
           },
@@ -762,7 +735,7 @@ class InternshipService {
       } catch (error) {
         getLogger().error(
           { err: error, internshipId: internship.id },
-          "[internship-cron] Failed to auto-complete internship",
+          '[internship-cron] Failed to auto-complete internship',
         );
       }
     }
@@ -795,7 +768,7 @@ class InternshipService {
     const internship = await this.findById(id);
 
     if (internship.status !== InternshipStatus.ACTIVE) {
-      throw new AppError(400, "Only ACTIVE internships can be finished");
+      throw new AppError(400, 'Only ACTIVE internships can be finished');
     }
 
     return prisma.$transaction(async (tx) => {
@@ -807,7 +780,7 @@ class InternshipService {
         },
       });
       if (transition.count === 0) {
-        throw new AppError(409, "Internship sudah selesai atau tidak berstatus ACTIVE.");
+        throw new AppError(409, 'Internship sudah selesai atau tidak berstatus ACTIVE.');
       }
 
       const updated = await tx.internship.findUniqueOrThrow({ where: { id } });
@@ -818,7 +791,7 @@ class InternshipService {
         InternshipStatus.ACTIVE,
         InternshipStatus.COMPLETED,
         userId,
-        "Internship completed",
+        'Internship completed',
       );
 
       return updated;
@@ -842,11 +815,11 @@ class InternshipService {
     meta?: { ipAddress?: string; userAgent?: string },
   ): Promise<BypassCompleteInternshipResult> {
     // Defense-in-depth: pastikan hanya HR_ADMIN yang dapat mengeksekusi bypass
-    const isAdmin = actorRoles.some((r) => r.toLowerCase() === "hr_admin");
+    const isAdmin = actorRoles.some((r) => r.toLowerCase() === 'hr_admin');
     if (!isAdmin) {
       throw new AppError(
         403,
-        "Akses ditolak. Endpoint bypass hanya dapat digunakan oleh HR Admin.",
+        'Akses ditolak. Endpoint bypass hanya dapat digunakan oleh HR Admin.',
       );
     }
 
@@ -871,7 +844,7 @@ class InternshipService {
           },
         },
         attendances: {
-          orderBy: { attendanceDate: "asc" },
+          orderBy: { attendanceDate: 'asc' },
           select: {
             id: true,
             attendanceDate: true,
@@ -887,20 +860,20 @@ class InternshipService {
     });
 
     if (!internship) {
-      throw new AppError(404, "Internship tidak ditemukan.");
+      throw new AppError(404, 'Internship tidak ditemukan.');
     }
 
     if (internship.status !== InternshipStatus.ACTIVE) {
       throw new AppError(
         400,
-        `Hanya internship berstatus ACTIVE yang dapat di-bypass selesai (status saat ini: ${internship.status ?? "UNKNOWN"}).`,
+        `Hanya internship berstatus ACTIVE yang dapat di-bypass selesai (status saat ini: ${internship.status ?? 'UNKNOWN'}).`,
       );
     }
 
     if (internship.attendances.length === 0) {
       throw new AppError(
         400,
-        "Data absensi untuk internship ini belum di-generate. Pastikan internship telah dimulai dan memiliki jadwal absensi.",
+        'Data absensi untuk internship ini belum di-generate. Pastikan internship telah dimulai dan memiliki jadwal absensi.',
       );
     }
 
@@ -941,7 +914,7 @@ class InternshipService {
         if (transition.count === 0) {
           throw new AppError(
             409,
-            "Internship ini sudah diproses selesai sebelumnya (tidak lagi berstatus ACTIVE).",
+            'Internship ini sudah diproses selesai sebelumnya (tidak lagi berstatus ACTIVE).',
           );
         }
 
@@ -978,9 +951,9 @@ class InternshipService {
 
         await createAuditLog(tx, {
           userId,
-          module: "INTERNSHIP",
-          action: "BYPASS_COMPLETE",
-          tableName: "internships",
+          module: 'INTERNSHIP',
+          action: 'BYPASS_COMPLETE',
+          tableName: 'internships',
           recordId: id,
           oldData: {
             status: internship.status,
@@ -1003,15 +976,15 @@ class InternshipService {
 
     const activeSupervisorId = internship.supervisorAssignments[0]?.supervisorId ?? null;
     const internUserId = internship.internProfile?.user?.id ?? null;
-    const internName = internship.internProfile?.user?.fullName ?? "Peserta magang";
+    const internName = internship.internProfile?.user?.fullName ?? 'Peserta magang';
 
     // Kirim notifikasi ke mentor & intern di luar transaksi (best-effort)
     if (activeSupervisorId) {
       await notificationService
         .send(userId, {
           userIds: [activeSupervisorId],
-          typeCode: "INTERNSHIP_FINISHED",
-          title: "Peserta Magang Siap Dinilai",
+          typeCode: 'INTERNSHIP_FINISHED',
+          title: 'Peserta Magang Siap Dinilai',
           message: `Masa magang ${internName} telah selesai (COMPLETED). Silakan isi dan finalisasi evaluasi kinerja agar sertifikat dapat diproses HR Admin.`,
         })
         .catch(() => null);
@@ -1021,10 +994,10 @@ class InternshipService {
       await notificationService
         .send(userId, {
           userIds: [internUserId],
-          typeCode: "INTERNSHIP_FINISHED",
-          title: "Masa Magang Selesai",
+          typeCode: 'INTERNSHIP_FINISHED',
+          title: 'Masa Magang Selesai',
           message:
-            "Seluruh kehadiran magang Anda telah selesai dan status magang kini COMPLETED. Menunggu penilaian pembimbing sebelum penerbitan sertifikat.",
+            'Seluruh kehadiran magang Anda telah selesai dan status magang kini COMPLETED. Menunggu penilaian pembimbing sebelum penerbitan sertifikat.',
         })
         .catch(() => null);
     }
@@ -1049,26 +1022,19 @@ class InternshipService {
       internship.status !== InternshipStatus.ACTIVE &&
       internship.status !== InternshipStatus.COMPLETED
     ) {
-      throw new AppError(
-        400,
-        "Only ACTIVE or COMPLETED internships can be extended",
-      );
+      throw new AppError(400, 'Only ACTIVE or COMPLETED internships can be extended');
     }
 
     const newEndDate = new Date(input.newEndDate);
     if (Number.isNaN(newEndDate.getTime())) {
-      throw new AppError(400, "Invalid date format for newEndDate");
+      throw new AppError(400, 'Invalid date format for newEndDate');
     }
 
     if (internship.actualEndDate && newEndDate <= internship.actualEndDate) {
-      throw new AppError(
-        400,
-        "New end date must be after the current end date",
-      );
+      throw new AppError(400, 'New end date must be after the current end date');
     }
 
-    const currentEndDate =
-      internship.actualEndDate ?? internship.application?.requestedEndDate;
+    const currentEndDate = internship.actualEndDate ?? internship.application?.requestedEndDate;
     const extensionStartDate = currentEndDate
       ? new Date(currentEndDate.getTime() + 24 * 60 * 60 * 1000)
       : (internship.actualStartDate ?? newEndDate);
@@ -1076,11 +1042,7 @@ class InternshipService {
     // Build initial attendance records for the extended period outside transaction to avoid holding DB connection
     const extendedAttendances =
       extensionStartDate <= newEndDate
-        ? await attendanceService.buildInitialAttendances(
-            id,
-            extensionStartDate,
-            newEndDate,
-          )
+        ? await attendanceService.buildInitialAttendances(id, extensionStartDate, newEndDate)
         : [];
 
     const updated = await prisma.$transaction(
@@ -1139,7 +1101,7 @@ class InternshipService {
           internship.status,
           InternshipStatus.ACTIVE,
           userId,
-          `Internship extended to ${input.newEndDate}. ${input.reason || ""}`.trim(),
+          `Internship extended to ${input.newEndDate}. ${input.reason || ''}`.trim(),
         );
 
         return res;
@@ -1148,50 +1110,40 @@ class InternshipService {
     );
 
     // Synchronize certificate if already exists
-    await certificateService
-      .syncCertificateEndDate(id, newEndDate, userId)
-      .catch((err) => {
-        getLogger().warn(
-          { err, internshipId: id },
-          "[internship-extend] Failed to sync certificate end date",
-        );
-      });
+    await certificateService.syncCertificateEndDate(id, newEndDate, userId).catch((err) => {
+      getLogger().warn(
+        { err, internshipId: id },
+        '[internship-extend] Failed to sync certificate end date',
+      );
+    });
 
     return updated;
   }
 
   // ─── 15.5b Reschedule Start Date (HR_ADMIN) ──────────────────
 
-  public async rescheduleStartDate(
-    id: string,
-    userId: string,
-    input: RescheduleStartDateBody,
-  ) {
+  public async rescheduleStartDate(id: string, userId: string, input: RescheduleStartDateBody) {
     const internship = await this.findById(id);
 
     // Hanya internship PENDING (belum mulai) yang boleh digeser tanggal masuknya.
     if (internship.status !== InternshipStatus.PENDING) {
       throw new AppError(
         400,
-        "Hanya internship berstatus PENDING yang dapat diubah tanggal masuknya",
+        'Hanya internship berstatus PENDING yang dapat diubah tanggal masuknya',
       );
     }
 
     const newStartDate = new Date(input.newStartDate);
     if (Number.isNaN(newStartDate.getTime())) {
-      throw new AppError(400, "Invalid date format for newStartDate");
+      throw new AppError(400, 'Invalid date format for newStartDate');
     }
 
-    const actualEnd =
-      internship.actualEndDate ?? internship.application?.requestedEndDate;
+    const actualEnd = internship.actualEndDate ?? internship.application?.requestedEndDate;
     if (!actualEnd) {
-      throw new AppError(400, "Tanggal selesai magang tidak ditemukan");
+      throw new AppError(400, 'Tanggal selesai magang tidak ditemukan');
     }
     if (newStartDate >= new Date(actualEnd)) {
-      throw new AppError(
-        400,
-        "Tanggal masuk baru harus sebelum tanggal selesai",
-      );
+      throw new AppError(400, 'Tanggal masuk baru harus sebelum tanggal selesai');
     }
 
     const oldStartDate = internship.actualStartDate;
@@ -1272,7 +1224,7 @@ class InternshipService {
         internship.status,
         internship.status ?? InternshipStatus.PENDING,
         userId,
-        `Tanggal masuk diubah menjadi ${input.newStartDate}. ${input.reason || ""}`.trim(),
+        `Tanggal masuk diubah menjadi ${input.newStartDate}. ${input.reason || ''}`.trim(),
       );
 
       return res;
@@ -1296,14 +1248,11 @@ class InternshipService {
         supervisorName: primarySupervisor,
         notes: input.reason ?? null,
         isReschedule: true,
-        badgeText: "Perubahan Jadwal Masuk",
-        badgeTone: "warning",
-        headline: "Tanggal masuk magang Anda telah diperbarui oleh HR/Admin.",
+        badgeText: 'Perubahan Jadwal Masuk',
+        badgeTone: 'warning',
+        headline: 'Tanggal masuk magang Anda telah diperbarui oleh HR/Admin.',
       }).catch((err) => {
-        getLogger().warn(
-          { err, internshipId: id },
-          "[reschedule-start-date] Gagal mengirim email",
-        );
+        getLogger().warn({ err, internshipId: id }, '[reschedule-start-date] Gagal mengirim email');
       });
     }
 
@@ -1312,11 +1261,7 @@ class InternshipService {
 
   // ─── 15.6 Assign Supervisor (HR_ADMIN) ──────────────────────
 
-  public async assignSupervisor(
-    id: string,
-    userId: string,
-    input: AssignSupervisorBody,
-  ) {
+  public async assignSupervisor(id: string, userId: string, input: AssignSupervisorBody) {
     const internship = await this.findById(id);
 
     if (
@@ -1324,10 +1269,7 @@ class InternshipService {
       internship.status === InternshipStatus.ARCHIVED ||
       internship.status === InternshipStatus.CERTIFICATE_GENERATED
     ) {
-      throw new AppError(
-        400,
-        "Cannot assign supervisor to a finalized internship",
-      );
+      throw new AppError(400, 'Cannot assign supervisor to a finalized internship');
     }
 
     // Validate supervisor user
@@ -1339,25 +1281,20 @@ class InternshipService {
     });
 
     if (!supervisorUser || !supervisorUser.isActive) {
-      throw new AppError(404, "Supervisor user not found or inactive");
+      throw new AppError(404, 'Supervisor user not found or inactive');
     }
 
-    const isSupervisor = supervisorUser.userRoles.some(
-      (ur) => ur.role?.code === "supervisor",
-    );
+    const isSupervisor = supervisorUser.userRoles.some((ur) => ur.role?.code === 'supervisor');
 
     if (supervisorUser.departmentId !== internship.departmentId) {
       throw new AppError(
         404,
-        "Departement supervisor tidak sesuai, Mohon Untuk Menganti Departement Terlebih Dahulu",
+        'Departement supervisor tidak sesuai, Mohon Untuk Menganti Departement Terlebih Dahulu',
       );
     }
 
     if (!isSupervisor) {
-      throw new AppError(
-        400,
-        "Selected user does not have the supervisor role",
-      );
+      throw new AppError(400, 'Selected user does not have the supervisor role');
     }
 
     return prisma.$transaction(async (tx) => {
@@ -1393,11 +1330,7 @@ class InternshipService {
 
   // ─── 15.7 Change Department (HR_ADMIN) ──────────────────────
 
-  public async changeDepartment(
-    id: string,
-    userId: string,
-    input: ChangeDepartmentBody,
-  ) {
+  public async changeDepartment(id: string, userId: string, input: ChangeDepartmentBody) {
     const internship = await this.findById(id);
 
     if (
@@ -1405,10 +1338,7 @@ class InternshipService {
       internship.status === InternshipStatus.ARCHIVED ||
       internship.status === InternshipStatus.CERTIFICATE_GENERATED
     ) {
-      throw new AppError(
-        400,
-        "Cannot change department for a finalized internship",
-      );
+      throw new AppError(400, 'Cannot change department for a finalized internship');
     }
 
     // Validate department
@@ -1416,7 +1346,7 @@ class InternshipService {
       where: { id: input.departmentId },
     });
     if (!department || !department.isActive) {
-      throw new AppError(404, "Department not found or inactive");
+      throw new AppError(404, 'Department not found or inactive');
     }
 
     // Validate office location (optional)
@@ -1426,7 +1356,7 @@ class InternshipService {
         where: { id: input.officeLocationId },
       });
       if (!office) {
-        throw new AppError(404, "Office location not found");
+        throw new AppError(404, 'Office location not found');
       }
       officeLocationId = office.id;
     }
@@ -1519,134 +1449,111 @@ class InternshipService {
   // ─── 15.8 Archive Internship (HR_ADMIN) ─────────────────────
 
   public async archive(id: string, userId: string) {
-    const internship = await this.findById(id);
+    await archiveService.archiveSingleInternship(id, {
+      actorUserId: userId,
+      trigger: 'MANUAL_HR',
+    });
+    return prisma.internship.findUniqueOrThrow({ where: { id } });
+  }
 
-    if (
-      internship.status !== InternshipStatus.COMPLETED &&
-      internship.status !== InternshipStatus.CERTIFICATE_GENERATED
-    ) {
+  private async assertInternNotArchived(userId: string): Promise<void> {
+    if (typeof prisma.user?.findUnique !== 'function') return;
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { archivedAt: true },
+    });
+    if (user?.archivedAt) {
       throw new AppError(
-        400,
-        "Only COMPLETED or CERTIFICATE_GENERATED internships can be archived",
+        403,
+        'Akun Anda berada dalam Mode Arsip Alumni (hanya-baca) dan tidak dapat mengubah profil magang.',
       );
     }
-
-    return prisma.$transaction(async (tx) => {
-      const transition = await tx.internship.updateMany({
-        where: {
-          id,
-          status: {
-            in: [InternshipStatus.COMPLETED, InternshipStatus.CERTIFICATE_GENERATED],
-          },
-        },
-        data: { status: InternshipStatus.ARCHIVED },
-      });
-      if (transition.count === 0) {
-        throw new AppError(
-          409,
-          "Internship sudah diarsipkan atau tidak berstatus COMPLETED/CERTIFICATE_GENERATED.",
-        );
-      }
-
-      const updated = await tx.internship.findUniqueOrThrow({ where: { id } });
-
-      await this.recordStatusHistory(
-        tx,
-        id,
-        internship.status,
-        InternshipStatus.ARCHIVED,
-        userId,
-        "Internship archived",
-      );
-
-      return updated;
-    });
   }
 
   // ----- 15.9  Update InternProfile --------
   public async internProfile(userId: string, payload: PickMergeInternship) {
+    await this.assertInternNotArchived(userId);
     const existingProfile = await prisma.internProfile.findUnique({
       where: { userId },
     });
 
-    const [queryInstitutionMajor, queryInternProfile] =
-      await prisma.$transaction(async (tx) => {
-        let major = null;
-        const targetMajorId = payload.majorId || existingProfile?.majorId;
+    const [queryInstitutionMajor, queryInternProfile] = await prisma.$transaction(async (tx) => {
+      let major = null;
+      const targetMajorId = payload.majorId || existingProfile?.majorId;
 
-        if (targetMajorId) {
-          major = await tx.institutionMajor.findUnique({
-            where: { id: targetMajorId },
-          });
-        }
+      if (targetMajorId) {
+        major = await tx.institutionMajor.findUnique({
+          where: { id: targetMajorId },
+        });
+      }
 
-        if (!major && payload.name && payload.institutionId) {
-          major = await tx.institutionMajor.findFirst({
-            where: {
-              institutionId: payload.institutionId,
-              name: { equals: payload.name, mode: "insensitive" },
-            },
-          });
-
-          if (!major) {
-            major = await tx.institutionMajor.create({
-              data: {
-                name: payload.name,
-                institutionId: payload.institutionId,
-              },
-            });
-          }
-        }
-
-        if (major && payload.name && major.name !== payload.name) {
-          major = await tx.institutionMajor.update({
-            where: { id: major.id },
-            data: { name: payload.name },
-          });
-        }
-
-        if (!major) {
-          throw new AppError(400, "Informasi jurusan (major) wajib diisi");
-        }
-
-        let birthDate: Date | null = null;
-        if (payload.birthDate) {
-          const parsed = new Date(payload.birthDate);
-          if (!Number.isNaN(parsed.getTime())) {
-            birthDate = parsed;
-          }
-        }
-
-        const newProfile = await tx.internProfile.upsert({
-          where: { userId },
-          update: {
-            phone: payload.phone,
-            studentNumber: payload.studentNumber,
-            address: payload.address,
-            bio: payload.bio,
-            birthDate,
-            birthPlace: payload.birthPlace,
-            emergencyContact: payload.emergencyContact,
-            gender: payload.gender,
+      if (!major && payload.name && payload.institutionId) {
+        major = await tx.institutionMajor.findFirst({
+          where: {
             institutionId: payload.institutionId,
-            majorId: major.id,
-          },
-          create: {
-            phone: payload.phone,
-            studentNumber: payload.studentNumber,
-            address: payload.address,
-            bio: payload.bio,
-            birthDate,
-            birthPlace: payload.birthPlace,
-            emergencyContact: payload.emergencyContact,
-            gender: payload.gender,
-            userId: userId,
-            institutionId: payload.institutionId,
-            majorId: major.id,
+            name: { equals: payload.name, mode: 'insensitive' },
           },
         });
-        return [major, newProfile];
+
+        if (!major) {
+          major = await tx.institutionMajor.create({
+            data: {
+              name: payload.name,
+              institutionId: payload.institutionId,
+            },
+          });
+        }
+      }
+
+      if (major && payload.name && major.name !== payload.name) {
+        major = await tx.institutionMajor.update({
+          where: { id: major.id },
+          data: { name: payload.name },
+        });
+      }
+
+      if (!major) {
+        throw new AppError(400, 'Informasi jurusan (major) wajib diisi');
+      }
+
+      let birthDate: Date | null = null;
+      if (payload.birthDate) {
+        const parsed = new Date(payload.birthDate);
+        if (!Number.isNaN(parsed.getTime())) {
+          birthDate = parsed;
+        }
+      }
+
+      const newProfile = await tx.internProfile.upsert({
+        where: { userId },
+        update: {
+          phone: payload.phone,
+          studentNumber: payload.studentNumber,
+          address: payload.address,
+          bio: payload.bio,
+          birthDate,
+          birthPlace: payload.birthPlace,
+          emergencyContact: payload.emergencyContact,
+          gender: payload.gender,
+          institutionId: payload.institutionId,
+          majorId: major.id,
+        },
+        create: {
+          phone: payload.phone,
+          studentNumber: payload.studentNumber,
+          address: payload.address,
+          bio: payload.bio,
+          birthDate,
+          birthPlace: payload.birthPlace,
+          emergencyContact: payload.emergencyContact,
+          gender: payload.gender,
+          userId: userId,
+          institutionId: payload.institutionId,
+          majorId: major.id,
+        },
       });
+      return [major, newProfile];
+    });
     return [queryInstitutionMajor, queryInternProfile];
   }
   //
@@ -1679,7 +1586,7 @@ class InternshipService {
       page?: number;
       limit?: number;
       sortBy?: string;
-      sortOrder?: "asc" | "desc";
+      sortOrder?: 'asc' | 'desc';
     } = {},
   ) {
     const page = query.page ?? 1;
@@ -1690,28 +1597,23 @@ class InternshipService {
 
     if (query.search) {
       where.OR = [
-        { name: { contains: query.search, mode: "insensitive" } },
-        { category: { contains: query.search, mode: "insensitive" } },
+        { name: { contains: query.search, mode: 'insensitive' } },
+        { category: { contains: query.search, mode: 'insensitive' } },
       ];
     }
 
     if (query.startDate || query.endDate) {
       where.createdAt = {};
       if (query.startDate)
-        (where.createdAt as Record<string, unknown>).gte = new Date(
-          query.startDate,
-        );
-      if (query.endDate)
-        (where.createdAt as Record<string, unknown>).lte = new Date(
-          query.endDate,
-        );
+        (where.createdAt as Record<string, unknown>).gte = new Date(query.startDate);
+      if (query.endDate) (where.createdAt as Record<string, unknown>).lte = new Date(query.endDate);
     }
 
     const orderBy: Record<string, unknown>[] = [];
     if (query.sortBy) {
-      orderBy.push({ [query.sortBy]: query.sortOrder ?? "asc" });
+      orderBy.push({ [query.sortBy]: query.sortOrder ?? 'asc' });
     } else {
-      orderBy.push({ createdAt: "asc" });
+      orderBy.push({ createdAt: 'asc' });
     }
 
     const [totalData, data] = await prisma.$transaction([
@@ -1738,32 +1640,25 @@ class InternshipService {
 
   public async createSkill(data: { name: string; category: string }) {
     const existing = await prisma.skill.findFirst({
-      where: { name: { equals: data.name, mode: "insensitive" } },
+      where: { name: { equals: data.name, mode: 'insensitive' } },
     });
     if (existing) {
-      throw new AppError(400, "Skill dengan nama tersebut sudah ada");
+      throw new AppError(400, 'Skill dengan nama tersebut sudah ada');
     }
     return await prisma.skill.create({ data });
   }
 
-  public async updateSkill(
-    id: string,
-    data: { name?: string; category?: string },
-  ) {
+  public async updateSkill(id: string, data: { name?: string; category?: string }) {
     const existing = await prisma.skill.findUnique({ where: { id } });
     if (!existing) {
-      throw new AppError(404, "Skill tidak ditemukan");
+      throw new AppError(404, 'Skill tidak ditemukan');
     }
-    if (
-      data.name &&
-      existing.name &&
-      data.name.toLowerCase() !== existing.name.toLowerCase()
-    ) {
+    if (data.name && existing.name && data.name.toLowerCase() !== existing.name.toLowerCase()) {
       const duplicate = await prisma.skill.findFirst({
-        where: { name: { equals: data.name, mode: "insensitive" } },
+        where: { name: { equals: data.name, mode: 'insensitive' } },
       });
       if (duplicate) {
-        throw new AppError(400, "Skill dengan nama tersebut sudah ada");
+        throw new AppError(400, 'Skill dengan nama tersebut sudah ada');
       }
     }
     return await prisma.skill.update({
@@ -1775,13 +1670,23 @@ class InternshipService {
   public async deleteSkill(id: string) {
     const existing = await prisma.skill.findUnique({ where: { id } });
     if (!existing) {
-      throw new AppError(404, "Skill tidak ditemukan");
+      throw new AppError(404, 'Skill tidak ditemukan');
     }
     await prisma.internProfileSkill.deleteMany({ where: { skillId: id } });
     return await prisma.skill.delete({ where: { id } });
   }
 
   public async AddSkillInternShip(input: AddSkillsBody) {
+    if (typeof prisma.internProfile?.findUnique === 'function') {
+      const prof = await prisma.internProfile.findUnique({
+        where: { id: input.internProfileId },
+        select: { userId: true },
+      });
+      if (prof?.userId) {
+        await this.assertInternNotArchived(prof.userId);
+      }
+    }
+
     const query = await prisma.internProfileSkill.createMany({
       data: input.skills.map((skill) => ({
         skillId: skill.skillId,
@@ -1792,19 +1697,20 @@ class InternshipService {
     });
 
     if (!query) {
-      throw new AppError(400, "Service Crashes");
+      throw new AppError(400, 'Service Crashes');
     }
     return query;
   }
 
   // DELETE /internships/remove-skill/:skillId
   public async removeSkillInternShip(userId: string, skillId: string) {
+    await this.assertInternNotArchived(userId);
     const profile = await prisma.internProfile.findUnique({
       where: { userId },
     });
 
     if (!profile) {
-      throw new AppError(404, "Intern profile not found");
+      throw new AppError(404, 'Intern profile not found');
     }
 
     const query = await prisma.internProfileSkill.deleteMany({
@@ -1815,7 +1721,7 @@ class InternshipService {
     });
 
     if (query.count === 0) {
-      throw new AppError(404, "Skill tidak ditemukan di profil magang");
+      throw new AppError(404, 'Skill tidak ditemukan di profil magang');
     }
 
     return query;

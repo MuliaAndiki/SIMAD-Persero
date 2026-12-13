@@ -1,6 +1,7 @@
 import { pingDatabase } from '@/config/databases';
 import type { AppContext } from '@/contex';
 import { HttpResponse } from '@/http';
+import archiveService from '@/services/archive.service';
 import certificateService from '@/services/certificate.service';
 import cleanupService from '@/services/cleanup.service';
 import internshipService from '@/services/internship.service';
@@ -130,6 +131,34 @@ class CronController {
       result,
       undefined,
       `Certificate retention job completed. Reminded: ${result.remindedCount}, Deleted: ${result.deletedCount}, Failed: ${result.failedCount}.`,
+    );
+  }
+
+  /**
+   * Preview peserta selesai magang yang tidak aktif >= 60 hari (2 bulan) dan siap diarsipkan
+   * GET /api/v1/cron/cleanup/archives/preview
+   */
+  public async previewAlumniArchives(c: AppContext) {
+    const result = await archiveService.previewEligibleArchives();
+
+    return HttpResponse(c).ok(
+      result,
+      undefined,
+      `Found ${result.readyCount} ready alumni archive candidate(s) (${result.skippedPendingEvaluationCount} awaiting FINAL evaluation).`,
+    );
+  }
+
+  /**
+   * Jalankan arsip otomatis alumni inaktif >= 60 hari (hapus log absensi & lampiran, simpan resume)
+   * POST /api/v1/cron/cleanup/archives
+   */
+  public async cleanupAlumniArchives(c: AppContext) {
+    const result = await archiveService.runAutoArchiveJob();
+
+    return HttpResponse(c).ok(
+      result,
+      undefined,
+      `Alumni archive job completed. Archived: ${result.archivedCount}, Purged attendance: ${result.purgedAttendanceRows}, Purged files: ${result.purgedFileCount}, Failed: ${result.failedCount}.`,
     );
   }
 }

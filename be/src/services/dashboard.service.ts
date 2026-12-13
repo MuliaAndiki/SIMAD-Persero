@@ -18,6 +18,8 @@ import {
   getWibTodayDate,
 } from '@/utils/date.util';
 import prisma from '../../prisma/client';
+import archiveService from './archive.service';
+import evaluationService from './evaluation.service';
 import internshipService from './internship.service';
 
 /**
@@ -141,7 +143,13 @@ class DashboardService {
   public async getInternDashboard(userId: string): Promise<InternDashboardResponse> {
     const internProfile = await prisma.internProfile.findUnique({
       where: { userId },
-      select: { id: true },
+      select: {
+        id: true,
+        studentNumber: true,
+        institution: { select: { name: true } },
+        major: { select: { name: true } },
+        user: { select: { archivedAt: true } },
+      },
     });
 
     const internship = internProfile
@@ -150,6 +158,16 @@ class DashboardService {
           include: {
             department: { select: { id: true, name: true } },
             officeLocation: { select: { id: true, name: true } },
+            evaluation: {
+              include: {
+                supervisor: { select: { fullName: true } },
+              },
+            },
+            supervisorAssignments: {
+              include: { supervisor: { select: { fullName: true } } },
+              orderBy: [{ isActive: 'desc' }, { assignedAt: 'desc' }],
+              take: 1,
+            },
             certificate: {
               select: {
                 id: true,
@@ -167,6 +185,9 @@ class DashboardService {
       : null;
 
     const todayDate = this.getTodayDate();
+    const isArchived = Boolean(
+      internProfile?.user?.archivedAt || internship?.status === 'ARCHIVED',
+    );
 
     // Otomatis aktifkan magang PENDING saat tanggal masuk WIB telah tiba.
     if (
@@ -181,10 +202,12 @@ class DashboardService {
       }
     }
 
-    const canAggregateAttendance = Boolean(internship && internship.status !== 'PENDING');
+    const canAggregateAttendance = Boolean(
+      internship && internship.status !== 'PENDING' && internship.status !== 'ARCHIVED',
+    );
 
     const [todayAttendance, notifications, internshipAttendances] = await Promise.all([
-      internship
+      internship && internship.status !== 'ARCHIVED'
         ? prisma.attendance.findUnique({
             where: {
               internshipId_attendanceDate: {
@@ -229,17 +252,68 @@ class DashboardService {
           )
         : [];
 
+    const parsedSummary = internship
+      ? archiveService.parseArchivedAttendanceSummary(
+          internship.archivedAttendanceSummary,
+          internshipAttendances,
+          internship.actualStartDate,
+          internship.actualEndDate,
+        )
+      : null;
+
+    const { durationDays, durationMonths } = archiveService.calculateDurationMetrics(
+      internship?.actualStartDate,
+      internship?.actualEndDate,
+    );
+    const mentorName =
+      internship?.supervisorAssignments?.[0]?.supervisor?.fullName ??
+      internship?.evaluation?.supervisor?.fullName ??
+      '-';
+    const evalRow = internship?.evaluation ?? null;
+
+    const alumniResume =
+      internship && internProfile
+        ? {
+            studentNumber: internProfile.studentNumber,
+            institutionName: internProfile.institution?.name ?? '-',
+            majorName: internProfile.major?.name ?? '-',
+            mentorName,
+            durationDays,
+            durationMonths,
+            attendanceSummary: parsedSummary,
+            evaluation: evalRow
+              ? {
+                  disciplineScore: Number(evalRow.disciplineScore),
+                  responsibilityScore: Number(evalRow.responsibilityScore),
+                  teamworkScore: Number(evalRow.teamworkScore),
+                  communicationScore: Number(evalRow.communicationScore),
+                  technicalScore: Number(evalRow.technicalScore),
+                  initiativeScore: Number(evalRow.initiativeScore),
+                  finalScore: Number(evalRow.finalScore),
+                  grade: evalRow.grade ?? null,
+                  gradePredicate: evaluationService.getGradePredicate(evalRow.grade),
+                  comments: evalRow.comments ?? null,
+                }
+              : null,
+          }
+        : null;
+
     return {
+      isArchived,
       internship: internship
         ? {
             id: internship.id,
             status: internship.status,
             actualStartDate: internship.actualStartDate,
             actualEndDate: internship.actualEndDate,
+            archivedAt: internship.archivedAt ?? null,
+            archiveTrigger: internship.archiveTrigger ?? null,
+            archivedAttendanceSummary: parsedSummary,
             department: internship.department ?? null,
             officeLocation: internship.officeLocation ?? null,
           }
         : null,
+      alumniResume,
       todayAttendance: todayAttendance
         ? {
             id: todayAttendance.id,
@@ -286,6 +360,8 @@ class DashboardService {
     const [
       pendingApplications,
       activeInternships,
+      archivedInternships,
+      finishedInstitutions,
       attendanceToday,
       certificatesGenerated,
       totalSupervisors,
@@ -294,6 +370,16 @@ class DashboardService {
         where: { status: { in: ['SUBMITTED', 'UNDER_REVIEW'] } },
       }),
       prisma.internship.count({ where: { status: 'ACTIVE' } }),
+      prisma.internship.count({ where: { status: 'ARCHIVED' } }),
+      prisma.internProfile.findMany({
+        where: {
+          internships: {
+            some: { status: { in: ['COMPLETED', 'CERTIFICATE_GENERATED', 'ARCHIVED'] } },
+          },
+        },
+        distinct: ['institutionId'],
+        select: { institutionId: true },
+      }),
       prisma.attendance.count({
         where: { attendanceDate: todayDate, checkInAt: { not: null } },
       }),
@@ -309,6 +395,8 @@ class DashboardService {
     return {
       pendingApplications,
       activeInternships,
+      archivedInternships,
+      uniqueAlumniInstitutions: finishedInstitutions.length,
       attendanceToday,
       certificatesGenerated,
       totalSupervisors,

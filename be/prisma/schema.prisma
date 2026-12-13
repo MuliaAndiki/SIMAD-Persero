@@ -15,9 +15,11 @@ model User {
   emailVerified             Boolean                       @default(false) @map("email_verified")
   emailVerifiedAt           DateTime?                     @map("email_verified_at") @db.Timestamp(6)
   lastLoginAt               DateTime?                     @map("last_login_at") @db.Timestamp(6)
+  lastActiveAt              DateTime?                     @map("last_active_at") @db.Timestamp(6)
   isActive                  Boolean                       @default(true) @map("is_active")
   createdAt                 DateTime?                     @default(now()) @map("created_at") @db.Timestamp(6)
   updatedAt                 DateTime?                     @updatedAt @map("updated_at") @db.Timestamp(6)
+  archivedAt                DateTime?                     @map("archived_at") @db.Timestamp(6)
   deletedAt                 DateTime?                     @map("deleted_at") @db.Timestamp(6)
   departmentId              String?                       @map("department_id") @db.Uuid
   officeId                  String?                       @map("office_id") @db.Uuid
@@ -49,6 +51,8 @@ model User {
   pushSubscriptions         PushSubscription[]
 
   @@index([avatarFileId])
+  @@index([lastActiveAt])
+  @@index([archivedAt])
   @@map("users")
 }
 
@@ -277,7 +281,7 @@ model InternshipApplication {
   id                       String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   internProfileId          String                @map("intern_profile_id") @db.Uuid
   applicationNumber        String?               @unique @map("application_number") @db.VarChar(100)
-  introductionLetterFileId String                @map("introduction_letter_file_id") @db.Uuid
+  introductionLetterFileId String?               @map("introduction_letter_file_id") @db.Uuid
   requestedStartDate       DateTime?             @map("requested_start_date") @db.Date
   requestedEndDate         DateTime?             @map("requested_end_date") @db.Date
   actualStartDate          DateTime?             @map("actual_start_date") @db.Date
@@ -293,7 +297,7 @@ model InternshipApplication {
   createdAt                DateTime?             @default(now()) @map("created_at") @db.Timestamp(6)
   updatedAt                DateTime?             @updatedAt @map("updated_at") @db.Timestamp(6)
   internProfile            InternProfile         @relation(fields: [internProfileId], references: [id])
-  introductionLetterFile   File                  @relation("IntroductionLetterFile", fields: [introductionLetterFileId], references: [id])
+  introductionLetterFile   File?                 @relation("IntroductionLetterFile", fields: [introductionLetterFileId], references: [id], onDelete: SetNull)
   reviewedBy               User?                 @relation("ReviewedBy", fields: [reviewedById], references: [id], onDelete: Restrict)
   officeLocation           OfficeLocation?       @relation(fields: [officeLocationId], references: [id], onDelete: Restrict)
   internship               Internship?
@@ -369,8 +373,11 @@ model Internship {
   actualEndDate         DateTime?                     @map("actual_end_date") @db.Date
   /// Internship status (InternshipStatus) — PENDING | ACTIVE | COMPLETED | CERTIFICATE_GENERATED | ARCHIVED
   status                String?                       @db.VarChar(50)
-  onboardingCompleted   Boolean                       @default(false) @map("onboarding_completed")
-  completedAt           DateTime?                     @map("completed_at") @db.Timestamp(6)
+  onboardingCompleted       Boolean                       @default(false) @map("onboarding_completed")
+  completedAt               DateTime?                     @map("completed_at") @db.Timestamp(6)
+  archivedAt                DateTime?                     @map("archived_at") @db.Timestamp(6)
+  archiveTrigger            String?                       @map("archive_trigger") @db.VarChar(30)
+  archivedAttendanceSummary Json?                         @map("archived_attendance_summary")
   createdAt             DateTime?                     @default(now()) @map("created_at") @db.Timestamp(6)
   updatedAt             DateTime?                     @updatedAt @map("updated_at") @db.Timestamp(6)
   attendances           Attendance[]
@@ -394,6 +401,7 @@ model Internship {
   @@index([officeLocationId, status, actualStartDate, actualEndDate], map: "internships_office_status_dates_idx")
   @@index([status, actualStartDate])
   @@index([status, actualEndDate])
+  @@index([archivedAt])
   @@map("internships")
 }
 

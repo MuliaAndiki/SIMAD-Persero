@@ -12,7 +12,30 @@ interface CachedAuthUser {
 
 const AUTH_CACHE_TTL_MS = 30_000; // 30 detik — memangkas ~90% query join di jam puncak absensi
 const AUTH_CACHE_MAX_SIZE = 500;
+const LAST_ACTIVE_TOUCH_INTERVAL_MS = 60 * 60 * 1000; // Update lastActiveAt maks 1x/jam per user
 const authUserCache = new Map<string, CachedAuthUser>();
+const lastActiveTouchCache = new Map<string, number>();
+
+function touchUserLastActive(userId: string): void {
+  const now = Date.now();
+  const lastTouched = lastActiveTouchCache.get(userId) ?? 0;
+  if (now - lastTouched < LAST_ACTIVE_TOUCH_INTERVAL_MS) {
+    return;
+  }
+  lastActiveTouchCache.set(userId, now);
+  if (lastActiveTouchCache.size > AUTH_CACHE_MAX_SIZE) {
+    const oldest = lastActiveTouchCache.keys().next().value;
+    if (oldest !== undefined) lastActiveTouchCache.delete(oldest);
+  }
+  if (typeof prisma?.user?.update === 'function') {
+    void prisma.user
+      .update({
+        where: { id: userId },
+        data: { lastActiveAt: new Date(now) },
+      })
+      .catch(() => null);
+  }
+}
 
 /** Invalidasi cache user tertentu (atau seluruh cache bila userId tidak diberikan). */
 export function invalidateAuthUserCache(userId?: string): void {
@@ -51,12 +74,15 @@ function setCachedAuthUser(userId: string, user: AuthUser): void {
   authUserCache.set(userId, { user, expiresAt: Date.now() + AUTH_CACHE_TTL_MS });
 }
 
-async function loadAuthUserFromDb(userId: string): Promise<{
-  status: 'ok';
-  user: AuthUser;
-} | {
-  status: 'not_found' | 'deactivated';
-}> {
+async function loadAuthUserFromDb(userId: string): Promise<
+  | {
+      status: 'ok';
+      user: AuthUser;
+    }
+  | {
+      status: 'not_found' | 'deactivated';
+    }
+> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
     include: {
@@ -87,6 +113,7 @@ async function loadAuthUserFromDb(userId: string): Promise<{
       user.userRoles.length > 0
         ? user.userRoles.map((ur) => ur.role.code.toLowerCase())
         : [DEFAULT_ROLE_CODE.toLowerCase()],
+    isArchived: Boolean(user.archivedAt),
     avatarUrl: user.avatarFile?.url ?? null,
     officeId: user.officeId ?? null,
     departmentId: user.departmentId ?? null,
@@ -118,6 +145,7 @@ export const verifyToken = () => ({
       const cached = getCachedAuthUser(decoded.id);
       if (cached) {
         c.user = cached;
+        touchUserLastActive(cached.id);
         return;
       }
 
@@ -130,6 +158,7 @@ export const verifyToken = () => ({
       }
       if (loaded.status === 'ok') {
         c.user = loaded.user;
+        touchUserLastActive(loaded.user.id);
       }
     } catch (error: any) {
       if (error?.name === 'TokenExpiredError') {

@@ -14,6 +14,7 @@ export type JwtPayload = Pick<IUser, 'id' | 'email' | 'fullName'>;
 export type AuthUser = JwtPayload &
   Pick<IUser, 'emailVerified' | 'isActive'> & {
     roles: string[];
+    isArchived?: boolean;
     avatarUrl?: string | null;
     officeId?: string | null;
     departmentId?: string | null;

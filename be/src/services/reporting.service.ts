@@ -197,6 +197,8 @@ class ReportingService {
       approvedApplications,
       activeInternships,
       completedInternships,
+      archivedInternships,
+      finishedInstitutions,
       totalSupervisors,
       totalAttendance,
       attendanceToday,
@@ -212,6 +214,16 @@ class ReportingService {
       prisma.internshipApplication.count({ where: { status: 'APPROVED' } }),
       prisma.internship.count({ where: { status: 'ACTIVE' } }),
       prisma.internship.count({ where: { status: 'COMPLETED' } }),
+      prisma.internship.count({ where: { status: 'ARCHIVED' } }),
+      prisma.internProfile.findMany({
+        where: {
+          internships: {
+            some: { status: { in: ['COMPLETED', 'CERTIFICATE_GENERATED', 'ARCHIVED'] } },
+          },
+        },
+        distinct: ['institutionId'],
+        select: { institutionId: true },
+      }),
       prisma.user.count({
         where: {
           deletedAt: null,
@@ -234,6 +246,8 @@ class ReportingService {
       approvedApplications,
       activeInternships,
       completedInternships,
+      archivedInternships,
+      uniqueAlumniInstitutions: finishedInstitutions.length,
       totalSupervisors,
       totalAttendance,
       attendanceToday,
