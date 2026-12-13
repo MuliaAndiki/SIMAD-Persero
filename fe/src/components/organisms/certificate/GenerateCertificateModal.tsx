@@ -7,6 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/atoms/dialog';
+import { KeyValueList } from '@/components/organisms/table/KeyValueList';
 import type { InternshipResponse } from '@/types/api/internship.types';
 import { Award, Loader2 } from 'lucide-react';
 
@@ -50,24 +51,18 @@ export function GenerateCertificateModal({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 py-2">
-          <div className="rounded-lg border bg-muted/30 p-3 text-sm flex flex-col gap-1.5">
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Peserta:</span>
-              <span className="font-medium">{internship?.internProfile?.user.fullName}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Departemen:</span>
-              <span className="font-medium">{internship?.department?.name ?? '-'}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-muted-foreground">Instansi:</span>
-              <span className="font-medium">
-                {internship?.internProfile?.institution?.name ?? '-'}
-              </span>
-            </div>
+          <div className="rounded-lg border bg-muted/30 p-3.5">
+            <KeyValueList
+              columns={1}
+              items={[
+                { label: 'Peserta', value: internship?.internProfile?.user.fullName },
+                { label: 'Departemen', value: internship?.department?.name },
+                { label: 'Instansi', value: internship?.internProfile?.institution?.name },
+              ]}
+            />
           </div>
 
-          <DialogFooter className="mt-2">
+          <DialogFooter className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-2 border-t bg-background px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
             <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
               Batal
             </Button>
