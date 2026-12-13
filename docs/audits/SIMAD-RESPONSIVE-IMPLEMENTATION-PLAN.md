@@ -51,10 +51,10 @@ Tanggal: 2026-12-13 | Branch: `feat/responsive-refactor` | Referensi: [SIMAD-RES
 - [x] **F5**: `BottomNav` <=5 slot ("Lainnya" sheet untuk Intern) + `MobileAccountMenu` (Profil, Sesi, Ganti Sandi, Keluar untuk 4 role) (`0958a2d`)
 - [x] **F6**: Komponen bersama (`TablePagination`, `DocumentPreview`, `PasswordStrengthField`, `DetailField`, `DataTableCard px-4` beserta penyesuaian `px-4` pada 12 tabel pemanggil, `FormDialogShell`)
 
-### Phase 2: Responsive Data Presentation System + Pilot (Gerbang C setelah selesai)
-- [ ] **P2.1**: Bangun `ResponsiveDataView` (`@wide/main:block` desktop + `@wide/main:hidden` compact list, zero duplicate state/fetch)
-- [ ] **P2.2**: Presenter terstandar sesuai kebutuhan (`DataCard`, `TimelineList`, `KeyValueList`)
-- [ ] **P2.3 (Pilot)**: Refactor penuh `/hr_admin/internships` (C-15: 9 col -> 7 col `px-4`, Card List `<wide`, filter `sm:grid-cols-2`, modal ber-scroll + `w-full`)
+### Phase 2: Responsive Data Presentation System + Pilot (Gerbang C setelah selesai - Selesai / In Review)
+- [x] **P2.1**: Bangun `ResponsiveDataView` (`@wide/main:block` desktop + `@wide/main:hidden` compact list, zero duplicate state/fetch) (`f0697be`)
+- [x] **P2.2**: Presenter terstandar sesuai kebutuhan (`DataCard`, `TimelineList`, `KeyValueList`) (`f0697be`)
+- [x] **P2.3 (Pilot)**: Refactor penuh `/hr_admin/internships` (C-15: 9 col -> 7 col `px-4`, Card List `<wide`, filter `@xl/main:grid-cols-2`, modal scroll + `w-full`)
 
 ### Phase 3: Module-by-Module Refactoring (Gerbang D setelah P0)
 - [ ] **P0.2**: Intern Critical (`/intern/application`, `/intern/history`, `/intern/profile/intern`)
