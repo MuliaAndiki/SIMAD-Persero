@@ -71,19 +71,17 @@ export function FinalCTASection() {
     >
       <div className="max-w-5xl mx-auto">
         {/* Expressive Editorial Container */}
-        <div className="cta-card relative rounded-3xl bg-card border-2 border-border p-8 sm:p-12 md:p-16 shadow-2xl overflow-hidden text-center">
+        <div className="cta-card relative rounded-3xl bg-card border-2 border-border p-6 sm:p-12 md:p-16 shadow-2xl overflow-hidden text-center">
           {/* Subtle Background Pattern */}
           <div className="absolute inset-0 pointer-events-none -z-10 opacity-30 select-none">
             <div className="absolute top-0 right-0 w-80 h-80 rounded-full bg-primary/5 blur-3xl" />
             <div className="absolute bottom-0 left-0 w-80 h-80 rounded-full bg-warning/5 blur-3xl" />
           </div>
 
-         
-
           {/* Headline with SVG Scribble Underline */}
-          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-foreground leading-[1.15] max-w-3xl mx-auto mb-6">
+          <h2 className="text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-foreground leading-[1.15] max-w-3xl mx-auto mb-6">
             Siap Memulai{' '}
-            <span className="relative inline-block whitespace-nowrap">
+            <span className="relative inline-block">
               <span className="relative z-10 text-primary">Perjalanan Magangmu</span>
               <ScribbleUnderline
                 colorClassName="text-warning"

@@ -25,13 +25,13 @@ export interface RegisterSectionProps {
 export function RegisterSection({ state, service }: RegisterSectionProps) {
   return (
     <section className="min-h-screen flex items-center justify-center bg-muted px-4 py-8">
-      <div className="w-full max-w-md bg-card rounded-2xl shadow-xl overflow-hidden card-glass">
-        <div className="px-8 py-10">
-          <div className="text-center mb-10">
-            <div className="w-full flex justify-center ">
+      <div className="w-full max-w-md overflow-hidden rounded-2xl bg-card shadow-xl card-glass">
+        <div className="p-5 sm:px-8 sm:py-10">
+          <div className="mb-6 text-center sm:mb-8">
+            <div className="flex w-full justify-center">
               <Image alt="logo" src={'/images/logos.png'} height={86} width={86} />
             </div>
-            <h1 className="text-3xl font-bold text-foreground mb-2">Daftar Akun</h1>
+            <h1 className="mb-2 text-2xl font-bold text-foreground sm:text-3xl">Daftar Akun</h1>
             <p className="text-sm text-foreground/60">SIMAD PLN Persero</p>
           </div>
 
@@ -45,16 +45,19 @@ export function RegisterSection({ state, service }: RegisterSectionProps) {
 
           <div className="mt-6 text-center text-sm text-foreground/70">
             Sudah punya akun?{' '}
-            <Link href="/login" className="text-primary hover:underline font-medium">
+            <Link
+              href="/login"
+              className="inline-flex min-h-9 items-center font-medium text-primary hover:underline pointer-coarse:min-h-11"
+            >
               Masuk
             </Link>
           </div>
 
-          <div className="relative my-4">
+          <div className="relative my-4 min-h-11">
             <Button
               variant="outline"
               type="button"
-              className="w-full h-10 pointer-events-none select-none"
+              className="pointer-events-none h-11 w-full select-none"
               tabIndex={-1}
               aria-hidden="true"
               disabled={state.isPending}
@@ -69,7 +72,7 @@ export function RegisterSection({ state, service }: RegisterSectionProps) {
             </Button>
 
             {!state.isPending && (
-              <div className="absolute inset-0 opacity-0" aria-hidden="true">
+              <div className="absolute inset-0 flex items-center justify-center overflow-hidden opacity-0">
                 <GoogleLogin
                   onSuccess={({ credential }) => {
                     if (credential) service.handleGoogleLogin(credential);

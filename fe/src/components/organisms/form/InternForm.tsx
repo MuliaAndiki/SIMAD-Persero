@@ -63,7 +63,7 @@ const InternProfileForm: React.FC<InternProfileFormProps> = ({
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 @xl/main:grid-cols-2">
             <div className="flex flex-col gap-2">
               <label htmlFor="name" className="text-sm font-medium">
                 Nama Jurusan *
@@ -109,7 +109,7 @@ const InternProfileForm: React.FC<InternProfileFormProps> = ({
                   }))
                 }
               >
-                <SelectTrigger className="w-full border-2 border-gray-100 rounded-lg">
+                <SelectTrigger id="gender" className="w-full">
                   <SelectValue placeholder="Pilih jenis kelamin" />
                 </SelectTrigger>
                 <SelectContent>
@@ -175,7 +175,7 @@ const InternProfileForm: React.FC<InternProfileFormProps> = ({
               />
             </div>
 
-            <div className="flex flex-col gap-2 sm:col-span-2">
+            <div className="flex flex-col gap-2 @xl/main:col-span-2">
               <label htmlFor="address" className="text-sm font-medium">
                 Alamat *
               </label>
@@ -190,11 +190,11 @@ const InternProfileForm: React.FC<InternProfileFormProps> = ({
                 }
                 placeholder="Alamat tempat tinggal saat ini"
                 rows={3}
-                className="border-input focus-visible:border-ring focus-visible:ring-ring/50 min-h-[80px] w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px]"
+                className="border-input focus-visible:border-ring focus-visible:ring-ring/50 min-h-[80px] w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] md:text-sm"
               />
             </div>
 
-            <div className="flex flex-col gap-2 sm:col-span-2">
+            <div className="flex flex-col gap-2 @xl/main:col-span-2">
               <label htmlFor="emergencyContact" className="text-sm font-medium">
                 Kontak Darurat *
               </label>
@@ -211,7 +211,7 @@ const InternProfileForm: React.FC<InternProfileFormProps> = ({
               />
             </div>
 
-            <div className="flex flex-col gap-2 sm:col-span-2">
+            <div className="flex flex-col gap-2 @xl/main:col-span-2">
               <label htmlFor="bio" className="text-sm font-medium">
                 Bio <span className="text-muted-foreground">(opsional)</span>
               </label>
@@ -226,16 +226,16 @@ const InternProfileForm: React.FC<InternProfileFormProps> = ({
                 }
                 placeholder="Tuliskan deskripsi singkat tentang Anda"
                 rows={3}
-                className="border-input focus-visible:border-ring focus-visible:ring-ring/50 min-h-[80px] w-full rounded-md border bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px]"
+                className="border-input focus-visible:border-ring focus-visible:ring-ring/50 min-h-[80px] w-full rounded-md border bg-transparent px-3 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] md:text-sm"
               />
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 border-t pt-4">
-            <Button asChild type="button" variant="outline">
+          <div className="flex flex-col-reverse gap-2.5 border-t pt-4 sm:flex-row sm:justify-end">
+            <Button asChild type="button" variant="outline" className="w-full sm:w-auto">
               <Link href="/intern/dashboard">Ke Beranda</Link>
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
               {isPending ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (

@@ -1,46 +1,71 @@
 'use client';
 
-import { Button, SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/atoms';
-import { PWAInstallDialog } from '@/components/pwa/PWAInstallDialog';
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/atoms';
 import { AppSidebar } from '@/core/components/app-sidebar';
 import { BottomNav } from '@/core/components/bottom-nav';
-import LanguageDropdown from '@/core/components/language.dropdown';
+import { MobileAccountMenu } from '@/core/components/mobile-account-menu';
 import NotificationDropdownContainer from '@/core/containers/notification.dropdown.container';
 import { useApi } from '@/hooks/useService/useApi';
 import Image from 'next/image';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface AppShellProps {
   children: React.ReactNode;
 }
 
 /**
+ * Mengelola state sidebar: otomatis menciut (mode ikon 48px) pada iPad Portrait
+ * (768-1023px), terbuka penuh pada >=1024px, dan menghormati toggle manual user.
+ */
+function useShellSidebar() {
+  const [open, setOpen] = useState(true);
+  const manual = useRef(false);
+
+  useEffect(() => {
+    const mql = window.matchMedia('(min-width: 1024px)');
+    const sync = () => {
+      if (!manual.current) {
+        setOpen(mql.matches);
+      }
+    };
+    sync();
+    mql.addEventListener('change', sync);
+    return () => mql.removeEventListener('change', sync);
+  }, []);
+
+  const onOpenChange = useCallback((next: boolean) => {
+    manual.current = true;
+    setOpen(next);
+  }, []);
+
+  return { open, onOpenChange };
+}
+
+/**
  * AppShell — layout utama area privat SIMAD.
  *
- * Responsif untuk desktop & mobile sekaligus:
- * - Desktop (md+): sidebar ikon/label (AppSidebar) + header sticky.
- * - Mobile (<md): sidebar disembunyikan, diganti BottomNav + logo di header.
- *
- * Navigasi dibaca dari `SIDEBAR_MENU` (single source of truth) sehingga
- * sidebar dan bottom nav selalu sinkron.
+ * Responsif untuk Desktop, iPad, dan Mobile:
+ * - >=1024px: sidebar terbuka penuh secara default.
+ * - 768-1023px: sidebar otomatis masuk mode ikon (48px) untuk menjaga lebar kanvas.
+ * - <768px: sidebar disembunyikan, diganti BottomNav + header mobile.
  */
 export function AppShell({ children }: AppShellProps) {
+  const { open, onOpenChange } = useShellSidebar();
   const api = useApi();
 
-  const useProfile = api.user.query.profile();
-  const { data: profile } = useProfile;
-
-  console.log(profile?.profilePhoto);
+  const { data: profile } = api.user.query.profile();
+  const logoutMutation = api.auth.mutate.logout();
 
   return (
-    <SidebarProvider defaultOpen>
-      {/* Sidebar hanya tampil di desktop (md+); mobile memakai BottomNav */}
+    <SidebarProvider open={open} onOpenChange={onOpenChange}>
+      {/* Sidebar hanya tampil di tablet & desktop (md+); mobile memakai BottomNav */}
       <div className="hidden md:block">
         <AppSidebar />
       </div>
 
-      <SidebarInset className="min-h-screen">
+      <SidebarInset className="min-h-screen min-w-0">
         {/* Header sticky */}
-        <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-border/50 bg-background/75 px-4 backdrop-blur-md md:h-20 md:px-6">
+        <header className="sticky top-0 z-40 flex h-16 items-center gap-2 sm:gap-3 border-b border-border/50 bg-background/85 px-3 sm:px-4 backdrop-blur-md md:h-20 md:px-6">
           {/* Logo mobile (md:hidden) */}
           <div className="flex items-center gap-2 md:hidden">
             <Image
@@ -56,14 +81,24 @@ export function AppShell({ children }: AppShellProps) {
           <SidebarTrigger className="hidden md:inline-flex" />
 
           {/* Aksi header */}
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
             <NotificationDropdownContainer />
+            <MobileAccountMenu
+              fullName={profile?.fullName}
+              email={profile?.email}
+              role={profile?.role}
+              profilePhoto={profile?.profilePhoto}
+              onLogout={() => logoutMutation.mutate({})}
+              isLoggingOut={logoutMutation.isPending}
+            />
           </div>
         </header>
 
-        {/* Konten halaman */}
-        <div className="flex-1 overflow-auto pb-32 md:pb-6">
-          <div className="mx-auto w-full max-w-full p-4 md:p-8">{children}</div>
+        {/* Konten halaman terikat container query @container/main */}
+        <div className="flex-1 overflow-auto pb-28 md:pb-6">
+          <div className="@container/main mx-auto w-full max-w-full p-3 sm:p-4 lg:p-6 xl:p-8">
+            {children}
+          </div>
         </div>
       </SidebarInset>
 

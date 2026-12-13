@@ -188,7 +188,15 @@ export default function AttendanceContainer() {
           office: officeInfo,
           setting: settingInfo,
         }}
-        service={{ onCheckIn: handleOpenCheckIn, onCheckOut: handleOpenCheckOut }}
+        service={{
+          onCheckIn: handleOpenCheckIn,
+          onCheckOut: handleOpenCheckOut,
+          onRetry: () => {
+            void today.refetch();
+            void summary.refetch();
+            void history.refetch();
+          },
+        }}
       />
 
       <AttendanceLocationDialog

@@ -1,3 +1,4 @@
+import { AuthStatusFallback } from '@/components/page/auth/AuthStatusFallback';
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import VerifyEmailContainer from './_containers/verify-email';
@@ -9,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function VerifyEmailPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<AuthStatusFallback title="Verifikasi Surel" />}>
       <VerifyEmailContainer />
     </Suspense>
   );

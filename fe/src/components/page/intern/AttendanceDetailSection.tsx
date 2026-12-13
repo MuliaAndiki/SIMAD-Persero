@@ -9,6 +9,7 @@ import {
   LogIn,
   LogOut,
   MapPin,
+  RotateCcw,
   XCircle,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -58,6 +59,7 @@ export interface AttendanceDetailSectionState {
 
 export interface AttendanceDetailSectionService {
   onCancelCorrection?: (correctionId: string) => Promise<boolean>;
+  onRetry?: () => void;
 }
 
 export interface AttendanceDetailSectionProps {
@@ -82,16 +84,30 @@ export function AttendanceDetailFallback() {
   );
 }
 
-function DetailError({ message }: { message?: string }) {
+function DetailError({ message, onRetry }: { message?: string; onRetry?: () => void }) {
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
-      <div className="flex flex-col gap-1">
-        <p className="font-medium text-destructive">Gagal memuat detail absensi</p>
-        <p className="text-muted-foreground">
-          {message ?? 'Silakan muat ulang halaman untuk mencoba lagi.'}
-        </p>
+    <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="font-medium text-destructive">Gagal memuat detail absensi</p>
+          <p className="break-words text-muted-foreground">
+            {message ?? 'Silakan muat ulang halaman untuk mencoba lagi.'}
+          </p>
+        </div>
       </div>
+      {onRetry && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onRetry}
+          className="min-h-9 bg-background text-foreground pointer-coarse:min-h-11"
+        >
+          <RotateCcw className="mr-1.5 size-3.5" />
+          Coba Lagi
+        </Button>
+      )}
     </div>
   );
 }
@@ -179,13 +195,19 @@ export function AttendanceDetailSection({ state, service }: AttendanceDetailSect
   return (
     <section className="flex flex-col gap-6">
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" asChild aria-label="Kembali ke riwayat">
+        <div className="flex min-w-0 items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            asChild
+            aria-label="Kembali ke riwayat"
+            className="size-9 pointer-coarse:size-11 shrink-0"
+          >
             <Link href="/intern/history">
               <ArrowLeft />
             </Link>
           </Button>
-          <div className="flex flex-col gap-0.5">
+          <div className="flex min-w-0 flex-col gap-0.5">
             <h1 className="text-2xl font-semibold tracking-tight">Detail Absensi</h1>
             <p className="text-sm text-muted-foreground">
               {detail ? formatDate(detail.attendanceDate) : 'Kembali ke riwayat absensi Anda.'}
@@ -197,7 +219,7 @@ export function AttendanceDetailSection({ state, service }: AttendanceDetailSect
           (correction?.status === 'PENDING' ? (
             <Button
               variant="outline"
-              className="flex items-center gap-1.5 border-amber-500/40 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 dark:text-amber-300"
+              className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11 flex items-center gap-1.5 border-amber-500/40 bg-amber-500/10 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300"
               onClick={() => setIsStatusOpen(true)}
             >
               <Clock className="size-4" />
@@ -206,7 +228,7 @@ export function AttendanceDetailSection({ state, service }: AttendanceDetailSect
           ) : (
             <Button
               variant="outline"
-              className="flex items-center gap-1.5"
+              className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11 flex items-center gap-1.5"
               onClick={() => setIsCorrectionOpen(true)}
             >
               <FileEdit className="size-4" />
@@ -218,7 +240,7 @@ export function AttendanceDetailSection({ state, service }: AttendanceDetailSect
       {state.isPending ? (
         <AttendanceDetailFallback />
       ) : state.isError ? (
-        <DetailError message={state.errorMessage} />
+        <DetailError message={state.errorMessage} onRetry={service?.onRetry} />
       ) : !detail ? (
         <div className="flex items-start gap-3 rounded-xl border p-4 text-sm text-muted-foreground">
           Data absensi tidak ditemukan.
@@ -227,7 +249,7 @@ export function AttendanceDetailSection({ state, service }: AttendanceDetailSect
         <>
           {/* Ringkasan */}
           <Card>
-            <CardHeader className="flex flex-row items-start justify-between gap-4">
+            <CardHeader className="flex flex-wrap flex-row items-start justify-between gap-3">
               <div className="flex flex-col gap-1">
                 <CardTitle className="flex items-center gap-2">
                   <CalendarCheck className="size-4 text-primary" />
@@ -258,7 +280,7 @@ export function AttendanceDetailSection({ state, service }: AttendanceDetailSect
           </Card>
 
           {/* Check-in / check-out */}
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2">
             <CheckPointCard
               title="Masuk"
               icon={LogIn}
@@ -279,12 +301,12 @@ export function AttendanceDetailSection({ state, service }: AttendanceDetailSect
           {detail.office && detail.office.latitude != null && detail.office.longitude != null && (
             <Card>
               <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <CardTitle className="flex items-center gap-2 text-base">
-                    <MapPin className="size-4 text-primary" />
+                    <MapPin className="size-4 shrink-0 text-primary" />
                     Peta Validasi Lokasi Presensi
                   </CardTitle>
-                  <Badge variant="outline" className="text-xs">
+                  <Badge variant="outline" className="text-xs whitespace-normal break-words">
                     {detail.office.name}
                   </Badge>
                 </div>

@@ -36,7 +36,7 @@ export default function HrSupervisorsContainer() {
     emailVerified: false,
   });
 
-  const debouncedKeyword = useDebounce(keyword, 2000);
+  const debouncedKeyword = useDebounce(keyword, 350);
 
   const list = api.supervisor.query.list({
     keyword: debouncedKeyword || undefined,
@@ -258,6 +258,9 @@ export default function HrSupervisorsContainer() {
       actions={{
         onKeywordChange: setKeyword,
         onSearch: () => {},
+        onRetry: () => {
+          void list.refetch();
+        },
         onSelectOffice: handleSelectOffice,
         onSelectDepartment: setSelectedDepartmentId,
         onResetFilter: handleResetFilter,

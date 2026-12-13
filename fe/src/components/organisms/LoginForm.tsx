@@ -45,8 +45,8 @@ export function LoginForm({
   return (
     <form onSubmit={onSubmit} className="space-y-6">
       {hasRemembered ? (
-        <div className="relative p-4 rounded-2xl bg-gradient-to-br from-card via-muted/60 to-muted/30 border border-border/80 shadow-sm flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3.5 min-w-0">
+        <div className="relative flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/80 bg-gradient-to-br from-card via-muted/60 to-muted/30 p-3.5 shadow-sm sm:p-4">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             {rememberedAccount?.avatarUrl && !imageError ? (
               <Image
                 src={rememberedAccount.avatarUrl}
@@ -54,19 +54,19 @@ export function LoginForm({
                 width={48}
                 height={48}
                 onError={() => setImageError(true)}
-                className="size-12 rounded-full object-cover border-2 border-primary/30 shadow-sm shrink-0"
+                className="size-11 shrink-0 rounded-full border-2 border-primary/30 object-cover shadow-sm sm:size-12"
               />
             ) : (
-              <div className="size-12 rounded-full bg-gradient-to-br from-primary via-primary/85 to-blue-600 text-primary-foreground font-bold text-lg flex items-center justify-center shadow-md shadow-primary/20 shrink-0 border border-white/20">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-gradient-to-br from-primary via-primary/85 to-blue-600 text-lg font-bold text-primary-foreground shadow-md shadow-primary/20 sm:size-12">
                 {getInitial(rememberedAccount?.fullName || formLogin.email)}
               </div>
             )}
 
-            <div className="flex flex-col min-w-0">
-              <span className="text-sm font-semibold text-foreground truncate">
+            <div className="flex min-w-0 flex-col">
+              <span className="text-sm font-semibold text-foreground break-words">
                 {getDisplayName()}
               </span>
-              <span className="text-xs text-muted-foreground truncate">
+              <span className="text-xs text-muted-foreground break-all">
                 {rememberedAccount?.email || formLogin.email}
               </span>
             </div>
@@ -76,7 +76,7 @@ export function LoginForm({
             <button
               type="button"
               onClick={onClearSavedEmail}
-              className="text-xs font-semibold text-primary hover:text-primary/80 hover:bg-primary/10 px-2.5 py-1.5 rounded-lg transition-all shrink-0 ml-1"
+              className="min-h-9 shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-primary transition-all hover:bg-primary/10 hover:text-primary/80 pointer-coarse:min-h-11"
             >
               Ganti akun
             </button>

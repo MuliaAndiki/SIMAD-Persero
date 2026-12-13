@@ -13,292 +13,510 @@ import {
 import { Input } from '@/components/atoms/input';
 import { Label } from '@/components/atoms/label';
 import { Textarea } from '@/components/atoms/textarea';
-import type { EvaluationItem, SaveEvaluationBody } from '@/types/api/evaluation.types';
+import type {
+  AttendanceScoreBreakdown,
+  EvaluationItem,
+  SaveEvaluationBody,
+} from '@/types/api/evaluation.types';
 import type { InternshipResponse } from '@/types/api/internship.types';
-import { calcFinalScore, scoreToGrade } from '@/utils/evaluation-grade';
-import { Award, CheckCircle2, ClipboardCheck, Info, User } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import {
+  EVALUATION_ASPECTS,
+  EVALUATION_GRADE_SCALE,
+  calcFinalScore,
+  clampEvaluationScore,
+  formatScore,
+  getGradeBadgeClass,
+  gradeToPredicate,
+  scoreToGrade,
+} from '@/utils/evaluation-grade';
+import { CheckCircle2, ClipboardCheck, Loader2, Lock, User } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+
+type ManualAspectKey =
+  | 'responsibilityScore'
+  | 'teamworkScore'
+  | 'communicationScore'
+  | 'technicalScore'
+  | 'initiativeScore';
+
+const MANUAL_ASPECTS = EVALUATION_ASPECTS.filter((aspect) => !aspect.lockedByAttendance);
+const DISCIPLINE_ASPECT = EVALUATION_ASPECTS.find((aspect) => aspect.lockedByAttendance)!;
+
+const DEFAULT_MANUAL_SCORE = '80';
 
 export interface EvaluationFormDialogProps {
   open: boolean;
   internship: InternshipResponse | any | null;
   existingEvaluation: EvaluationItem | null;
-  isSaving: boolean;
+  attendanceSummary?: AttendanceScoreBreakdown | null;
+  isLoadingDetail?: boolean;
+  mode?: 'edit' | 'readonly';
+  isSaving?: boolean;
   onClose: () => void;
-  onSaveDraft: (internshipId: string, body: SaveEvaluationBody) => Promise<void>;
-  onSubmitFinal: (internshipId: string, body: SaveEvaluationBody) => Promise<void>;
+  onSaveDraft?: (internshipId: string, body: SaveEvaluationBody) => Promise<void>;
+  onSubmitFinal?: (internshipId: string, body: SaveEvaluationBody) => Promise<void>;
+}
+
+function parseScoreInput(raw: string): { valid: boolean; value: number; error?: string } {
+  const trimmed = raw.trim();
+  if (trimmed === '') {
+    return { valid: false, value: 0, error: 'Nilai wajib diisi (0 sampai 100).' };
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed)) {
+    return { valid: false, value: 0, error: 'Masukkan angka yang valid.' };
+  }
+  if (parsed < 0 || parsed > 100) {
+    return { valid: false, value: parsed, error: 'Rentang nilai harus antara 0 sampai 100.' };
+  }
+  return { valid: true, value: clampEvaluationScore(parsed) };
 }
 
 export function EvaluationFormDialog({
   open,
   internship,
   existingEvaluation,
-  isSaving,
+  attendanceSummary,
+  isLoadingDetail = false,
+  mode = 'edit',
+  isSaving = false,
   onClose,
   onSaveDraft,
   onSubmitFinal,
 }: EvaluationFormDialogProps) {
-  const [disciplineScore, setDisciplineScore] = useState(80);
-  const [responsibilityScore, setResponsibilityScore] = useState(80);
-  const [teamworkScore, setTeamworkScore] = useState(80);
-  const [communicationScore, setCommunicationScore] = useState(80);
-  const [technicalScore, setTechnicalScore] = useState(80);
-  const [initiativeScore, setInitiativeScore] = useState(80);
+  const [manualInputs, setManualInputs] = useState<Record<ManualAspectKey, string>>({
+    responsibilityScore: DEFAULT_MANUAL_SCORE,
+    teamworkScore: DEFAULT_MANUAL_SCORE,
+    communicationScore: DEFAULT_MANUAL_SCORE,
+    technicalScore: DEFAULT_MANUAL_SCORE,
+    initiativeScore: DEFAULT_MANUAL_SCORE,
+  });
   const [comments, setComments] = useState('');
 
+  const hasSavedEvaluation = Boolean(existingEvaluation?.id);
+  const isFinal = existingEvaluation?.status === 'FINAL';
+  const isReadOnly = mode === 'readonly' || isFinal;
+
+  const resolvedAttendanceSummary: AttendanceScoreBreakdown | null =
+    attendanceSummary ??
+    existingEvaluation?.attendanceSummary ??
+    internship?.attendanceSummary ??
+    null;
+
+  const disciplineScore = useMemo(() => {
+    if (
+      isFinal &&
+      existingEvaluation?.disciplineScore !== undefined &&
+      existingEvaluation?.disciplineScore !== null
+    ) {
+      return Number(existingEvaluation.disciplineScore);
+    }
+    if (resolvedAttendanceSummary) {
+      return Number(resolvedAttendanceSummary.disciplineScore);
+    }
+    if (
+      existingEvaluation?.disciplineScore !== undefined &&
+      existingEvaluation?.disciplineScore !== null
+    ) {
+      return Number(existingEvaluation.disciplineScore);
+    }
+    return 0;
+  }, [isFinal, existingEvaluation?.disciplineScore, resolvedAttendanceSummary]);
+
+  const activeInternshipId = internship?.id ?? null;
+
   useEffect(() => {
-    if (existingEvaluation) {
-      setDisciplineScore(existingEvaluation.disciplineScore || 80);
-      setResponsibilityScore(existingEvaluation.responsibilityScore || 80);
-      setTeamworkScore(existingEvaluation.teamworkScore || 80);
-      setCommunicationScore(existingEvaluation.communicationScore || 80);
-      setTechnicalScore(existingEvaluation.technicalScore || 80);
-      setInitiativeScore(existingEvaluation.initiativeScore || 80);
+    if (!open || !activeInternshipId) return;
+
+    if (hasSavedEvaluation && existingEvaluation) {
+      setManualInputs({
+        responsibilityScore: String(Number(existingEvaluation.responsibilityScore ?? 0)),
+        teamworkScore: String(Number(existingEvaluation.teamworkScore ?? 0)),
+        communicationScore: String(Number(existingEvaluation.communicationScore ?? 0)),
+        technicalScore: String(Number(existingEvaluation.technicalScore ?? 0)),
+        initiativeScore: String(Number(existingEvaluation.initiativeScore ?? 0)),
+      });
       setComments(existingEvaluation.comments ?? '');
     } else {
-      setDisciplineScore(80);
-      setResponsibilityScore(80);
-      setTeamworkScore(80);
-      setCommunicationScore(80);
-      setTechnicalScore(80);
-      setInitiativeScore(80);
+      setManualInputs({
+        responsibilityScore: DEFAULT_MANUAL_SCORE,
+        teamworkScore: DEFAULT_MANUAL_SCORE,
+        communicationScore: DEFAULT_MANUAL_SCORE,
+        technicalScore: DEFAULT_MANUAL_SCORE,
+        initiativeScore: DEFAULT_MANUAL_SCORE,
+      });
       setComments('');
     }
-  }, [existingEvaluation]);
+  }, [open, activeInternshipId, hasSavedEvaluation, existingEvaluation]);
 
-  const finalScore = calcFinalScore([
-    disciplineScore,
-    responsibilityScore,
-    teamworkScore,
-    communicationScore,
-    technicalScore,
-    initiativeScore,
-  ]);
+  const parsedManual = useMemo(() => {
+    const entries: Record<ManualAspectKey, { valid: boolean; value: number; error?: string }> = {
+      responsibilityScore: parseScoreInput(manualInputs.responsibilityScore),
+      teamworkScore: parseScoreInput(manualInputs.teamworkScore),
+      communicationScore: parseScoreInput(manualInputs.communicationScore),
+      technicalScore: parseScoreInput(manualInputs.technicalScore),
+      initiativeScore: parseScoreInput(manualInputs.initiativeScore),
+    };
+    return entries;
+  }, [manualInputs]);
 
-  const grade = scoreToGrade(finalScore);
+  const hasValidationError = useMemo(
+    () => Object.values(parsedManual).some((entry) => !entry.valid),
+    [parsedManual],
+  );
 
-  const isFinal = existingEvaluation?.status === 'FINAL';
+  const finalScore = useMemo(() => {
+    if (
+      isFinal &&
+      existingEvaluation?.finalScore !== undefined &&
+      existingEvaluation?.finalScore !== null
+    ) {
+      return Number(existingEvaluation.finalScore);
+    }
+    return calcFinalScore([
+      disciplineScore,
+      parsedManual.responsibilityScore.value,
+      parsedManual.teamworkScore.value,
+      parsedManual.communicationScore.value,
+      parsedManual.technicalScore.value,
+      parsedManual.initiativeScore.value,
+    ]);
+  }, [isFinal, existingEvaluation?.finalScore, disciplineScore, parsedManual]);
+
+  const grade =
+    isFinal && existingEvaluation?.grade ? existingEvaluation.grade : scoreToGrade(finalScore);
+  const predicate = gradeToPredicate(grade);
+
+  const buildPayload = (): SaveEvaluationBody => ({
+    responsibilityScore: parsedManual.responsibilityScore.value,
+    teamworkScore: parsedManual.teamworkScore.value,
+    communicationScore: parsedManual.communicationScore.value,
+    technicalScore: parsedManual.technicalScore.value,
+    initiativeScore: parsedManual.initiativeScore.value,
+    comments: comments.trim() || undefined,
+  });
+
+  const handleManualChange = (key: ManualAspectKey, rawValue: string) => {
+    setManualInputs((prev) => ({ ...prev, [key]: rawValue }));
+  };
+
+  const handleManualBlur = (key: ManualAspectKey) => {
+    const raw = manualInputs[key].trim();
+    if (raw === '') return;
+    const numeric = Number(raw);
+    if (Number.isFinite(numeric)) {
+      setManualInputs((prev) => ({ ...prev, [key]: String(clampEvaluationScore(numeric)) }));
+    }
+  };
 
   const handleSaveDraft = async () => {
-    if (!internship) return;
-    await onSaveDraft(internship.id, {
-      disciplineScore,
-      responsibilityScore,
-      teamworkScore,
-      communicationScore,
-      technicalScore,
-      initiativeScore,
-      comments: comments || undefined,
-    });
+    if (!internship || !onSaveDraft || hasValidationError) return;
+    await onSaveDraft(internship.id, buildPayload());
     onClose();
   };
 
   const handleSubmitFinal = async () => {
-    if (!internship) return;
-    await onSubmitFinal(internship.id, {
-      disciplineScore,
-      responsibilityScore,
-      teamworkScore,
-      communicationScore,
-      technicalScore,
-      initiativeScore,
-      comments: comments || undefined,
-    });
+    if (!internship || !onSubmitFinal || hasValidationError) return;
+    await onSubmitFinal(internship.id, buildPayload());
     onClose();
   };
 
   const internName =
     internship?.internProfile?.user?.fullName ?? internship?.user?.fullName ?? 'Peserta Magang';
+  const studentNumber = internship?.internProfile?.studentNumber;
+  const departmentName = internship?.department?.name ?? '-';
+  const officeName = internship?.officeLocation?.name ?? '-';
+  const supervisorName = existingEvaluation?.supervisor?.fullName;
+
+  const nonPresentCount = resolvedAttendanceSummary
+    ? resolvedAttendanceSummary.absentCount +
+      resolvedAttendanceSummary.invalidCount +
+      resolvedAttendanceSummary.pendingReviewCount
+    : 0;
 
   return (
     <Dialog open={open} onOpenChange={(val) => !val && onClose()}>
-      <DialogContent className="sm:max-w-[620px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[680px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <ClipboardCheck className="h-5 w-5 text-primary" />
-            Penilaian Evaluasi Magang Peserta
+            <ClipboardCheck className="h-5 w-5 text-primary" aria-hidden="true" />
+            {mode === 'readonly'
+              ? 'Rincian Penilaian Evaluasi Magang'
+              : 'Penilaian Evaluasi Magang Peserta'}
           </DialogTitle>
           <DialogDescription>
-            Beri penilaian pada 6 aspek kompetensi dan perilaku kerja peserta magang selama program.
+            Struktur penilaian 6 aspek kompetensi dengan bobot merata (16,67% per aspek, skala 0
+            sampai 100). Aspek Kedisiplinan & Kehadiran dihitung otomatis dari rekap absensi dan
+            dikunci oleh sistem.
           </DialogDescription>
         </DialogHeader>
 
         {/* Info Peserta */}
-        <div className="rounded-lg border bg-muted/30 p-3 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-              <User className="h-4 w-4" />
+        <div className="rounded-lg border bg-muted/30 p-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="h-9 w-9 shrink-0 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+              <User className="h-4 w-4" aria-hidden="true" />
             </div>
-            <div>
-              <h4 className="font-semibold text-sm text-foreground">{internName}</h4>
-              <p className="text-xs text-muted-foreground">
-                {internship?.department?.name ?? '-'} • {internship?.officeLocation?.name ?? '-'}
+            <div className="min-w-0">
+              <h4 className="font-semibold text-sm text-foreground truncate">{internName}</h4>
+              <p className="text-xs text-muted-foreground truncate">
+                {studentNumber ? `NIM ${studentNumber} · ` : ''}
+                {departmentName} · {officeName}
               </p>
+              {mode === 'readonly' && supervisorName && (
+                <p className="text-xs text-muted-foreground truncate">Mentor: {supervisorName}</p>
+              )}
             </div>
           </div>
-          {isFinal && (
-            <Badge variant="default" className="bg-emerald-600">
-              Nilai Akhir
-            </Badge>
-          )}
-        </div>
-
-        {/* Form Aspek Nilai */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-2">
-          <div className="grid gap-1.5">
-            <Label htmlFor="discipline" className="text-xs font-medium flex items-center justify-between">
-              <span>1. Kedisiplinan & Kehadiran (0-100)</span>
-              <span className="font-mono font-bold text-primary">{disciplineScore}</span>
-            </Label>
-            <Input
-              id="discipline"
-              type="number"
-              min="0"
-              max="100"
-              value={disciplineScore}
-              onChange={(e) => setDisciplineScore(Number(e.target.value))}
-              disabled={isFinal || isSaving}
-            />
-          </div>
-
-          <div className="grid gap-1.5">
-            <Label htmlFor="responsibility" className="text-xs font-medium flex items-center justify-between">
-              <span>2. Tanggung Jawab & Integritas (0-100)</span>
-              <span className="font-mono font-bold text-primary">{responsibilityScore}</span>
-            </Label>
-            <Input
-              id="responsibility"
-              type="number"
-              min="0"
-              max="100"
-              value={responsibilityScore}
-              onChange={(e) => setResponsibilityScore(Number(e.target.value))}
-              disabled={isFinal || isSaving}
-            />
-          </div>
-
-          <div className="grid gap-1.5">
-            <Label htmlFor="teamwork" className="text-xs font-medium flex items-center justify-between">
-              <span>3. Kerjasama & Hubungan Tim (0-100)</span>
-              <span className="font-mono font-bold text-primary">{teamworkScore}</span>
-            </Label>
-            <Input
-              id="teamwork"
-              type="number"
-              min="0"
-              max="100"
-              value={teamworkScore}
-              onChange={(e) => setTeamworkScore(Number(e.target.value))}
-              disabled={isFinal || isSaving}
-            />
-          </div>
-
-          <div className="grid gap-1.5">
-            <Label htmlFor="communication" className="text-xs font-medium flex items-center justify-between">
-              <span>4. Komunikasi & Etika (0-100)</span>
-              <span className="font-mono font-bold text-primary">{communicationScore}</span>
-            </Label>
-            <Input
-              id="communication"
-              type="number"
-              min="0"
-              max="100"
-              value={communicationScore}
-              onChange={(e) => setCommunicationScore(Number(e.target.value))}
-              disabled={isFinal || isSaving}
-            />
-          </div>
-
-          <div className="grid gap-1.5">
-            <Label htmlFor="technical" className="text-xs font-medium flex items-center justify-between">
-              <span>5. Kemampuan Teknis / Keterampilan (0-100)</span>
-              <span className="font-mono font-bold text-primary">{technicalScore}</span>
-            </Label>
-            <Input
-              id="technical"
-              type="number"
-              min="0"
-              max="100"
-              value={technicalScore}
-              onChange={(e) => setTechnicalScore(Number(e.target.value))}
-              disabled={isFinal || isSaving}
-            />
-          </div>
-
-          <div className="grid gap-1.5">
-            <Label htmlFor="initiative" className="text-xs font-medium flex items-center justify-between">
-              <span>6. Inisiatif & Keaktifan (0-100)</span>
-              <span className="font-mono font-bold text-primary">{initiativeScore}</span>
-            </Label>
-            <Input
-              id="initiative"
-              type="number"
-              min="0"
-              max="100"
-              value={initiativeScore}
-              onChange={(e) => setInitiativeScore(Number(e.target.value))}
-              disabled={isFinal || isSaving}
-            />
+          <div className="flex items-center gap-1.5">
+            {isLoadingDetail && (
+              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                Menyinkronkan absensi...
+              </span>
+            )}
+            {isFinal ? (
+              <Badge variant="default" className="bg-emerald-700 text-white hover:bg-emerald-700">
+                Nilai Final
+              </Badge>
+            ) : hasSavedEvaluation ? (
+              <Badge variant="secondary">Draf</Badge>
+            ) : (
+              <Badge variant="outline">Belum Dinilai</Badge>
+            )}
           </div>
         </div>
 
-        {/* Skor Akhir & Grade Live Preview */}
-        <div className="p-3.5 rounded-xl border bg-primary/5 border-primary/20 flex items-center justify-between">
-          <div>
-            <span className="text-xs font-medium text-muted-foreground">Rata-Rata Nilai Akhir</span>
-            <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-2xl font-extrabold font-mono text-primary">{finalScore}</span>
-              <span className="text-xs text-muted-foreground">/ 100</span>
-            </div>
-          </div>
-
-          <div className="text-right">
-            <span className="text-xs font-medium text-muted-foreground">Huruf Mutu</span>
-            <div className="mt-0.5">
-              <Badge
-                variant="default"
-                className={`text-sm px-3 py-1 font-bold ${
-                  grade === 'A'
-                    ? 'bg-emerald-600'
-                    : grade === 'B'
-                      ? 'bg-blue-600'
-                      : grade === 'C'
-                        ? 'bg-amber-600'
-                        : 'bg-rose-600'
-                }`}
+        {/* Aspek 1: Kedisiplinan & Kehadiran (Terkunci Otomatis dari Absensi) */}
+        <div className="rounded-xl border border-border bg-muted/40 p-3.5 space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="space-y-0.5">
+              <Label
+                htmlFor="disciplineScore"
+                className="text-sm font-semibold text-foreground flex items-center gap-1.5"
               >
-                Grade {grade}
+                <Lock className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+                <span>
+                  {DISCIPLINE_ASPECT.number}. {DISCIPLINE_ASPECT.label}
+                </span>
+              </Label>
+              <p className="text-xs text-muted-foreground">{DISCIPLINE_ASPECT.description}</p>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Badge variant="secondary" className="text-[11px] font-medium">
+                Otomatis dari Absensi
+              </Badge>
+              <Badge variant="outline" className="text-[11px] font-mono">
+                Bobot {DISCIPLINE_ASPECT.weightLabel}
               </Badge>
             </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div className="sm:w-40 shrink-0">
+              <Input
+                id="disciplineScore"
+                type="text"
+                inputMode="decimal"
+                value={formatScore(disciplineScore)}
+                readOnly
+                disabled
+                aria-readonly="true"
+                aria-describedby="discipline-formula-note"
+                className="font-mono font-bold text-base bg-background/70 text-foreground disabled:opacity-90 disabled:cursor-not-allowed"
+              />
+            </div>
+
+            {resolvedAttendanceSummary ? (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 flex-1 text-xs">
+                <div className="rounded-md border bg-background px-2.5 py-1.5">
+                  <span className="block text-[11px] text-muted-foreground">
+                    Tepat Waktu (100%)
+                  </span>
+                  <span className="font-mono font-semibold text-foreground">
+                    {resolvedAttendanceSummary.onTimeCount} hari
+                  </span>
+                </div>
+                <div className="rounded-md border bg-background px-2.5 py-1.5">
+                  <span className="block text-[11px] text-muted-foreground">Terlambat (75%)</span>
+                  <span className="font-mono font-semibold text-foreground">
+                    {resolvedAttendanceSummary.lateCount} hari
+                  </span>
+                </div>
+                <div className="rounded-md border bg-background px-2.5 py-1.5">
+                  <span className="block text-[11px] text-muted-foreground">
+                    Alpha / Invalid (0%)
+                  </span>
+                  <span className="font-mono font-semibold text-foreground">
+                    {nonPresentCount} hari
+                  </span>
+                </div>
+                <div className="rounded-md border bg-background px-2.5 py-1.5">
+                  <span className="block text-[11px] text-muted-foreground">Total Hari Kerja</span>
+                  <span className="font-mono font-semibold text-foreground">
+                    {resolvedAttendanceSummary.totalWorkdays} hari
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Data rekap absensi belum tersedia untuk rincian harian.
+              </p>
+            )}
+          </div>
+
+          <p id="discipline-formula-note" className="text-[11px] text-muted-foreground">
+            {resolvedAttendanceSummary && resolvedAttendanceSummary.totalWorkdays === 0
+              ? 'Belum terdapat catatan absensi hari kerja pada periode ini sehingga nilai otomatis tercatat 0.'
+              : 'Nilai ini dikunci secara otomatis oleh server (tidak dapat diubah manual). Akhir pekan dan hari libur nasional dikecualikan dari perhitungan.'}
+          </p>
+        </div>
+
+        {/* Aspek 2-6: Penilaian Manual Mentor */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Penilaian Kompetensi Mentor (Aspek 2 sampai 6)
+            </span>
+            <span className="text-[11px] text-muted-foreground">Skala 0 sampai 100</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {MANUAL_ASPECTS.map((aspect) => {
+              const key = aspect.key as ManualAspectKey;
+              const fieldState = parsedManual[key];
+              const inputId = `eval-${key}`;
+              const descId = `eval-${key}-desc`;
+
+              return (
+                <div key={key} className="grid gap-1.5 rounded-lg border p-3 bg-card">
+                  <div className="flex items-start justify-between gap-2">
+                    <Label htmlFor={inputId} className="text-xs font-semibold leading-snug">
+                      {aspect.number}. {aspect.label}
+                    </Label>
+                    <span className="text-[11px] font-mono text-muted-foreground shrink-0">
+                      {aspect.weightLabel}
+                    </span>
+                  </div>
+                  <Input
+                    id={inputId}
+                    type="number"
+                    min={0}
+                    max={100}
+                    step="0.5"
+                    value={manualInputs[key]}
+                    onChange={(e) => handleManualChange(key, e.target.value)}
+                    onBlur={() => handleManualBlur(key)}
+                    disabled={isReadOnly || isSaving}
+                    readOnly={isReadOnly}
+                    aria-invalid={!fieldState.valid}
+                    aria-describedby={descId}
+                    className="font-mono font-semibold"
+                  />
+                  {!fieldState.valid && !isReadOnly ? (
+                    <p id={descId} className="text-[11px] text-destructive" role="alert">
+                      {fieldState.error}
+                    </p>
+                  ) : (
+                    <p id={descId} className="text-[11px] text-muted-foreground leading-relaxed">
+                      {aspect.description}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Skor Akhir, Grade, Predikat & Referensi Skala */}
+        <div className="p-3.5 rounded-xl border bg-primary/5 border-primary/20 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span className="text-xs font-medium text-muted-foreground">
+                Rata-Rata Nilai Akhir (6 Aspek)
+              </span>
+              <div className="flex items-baseline gap-1.5 mt-0.5">
+                <span className="text-2xl font-extrabold font-mono text-primary">
+                  {formatScore(finalScore)}
+                </span>
+                <span className="text-xs text-muted-foreground">/ 100</span>
+              </div>
+            </div>
+
+            <div className="text-left sm:text-right">
+              <span className="text-xs font-medium text-muted-foreground">
+                Huruf Mutu & Predikat
+              </span>
+              <div className="mt-1 flex flex-wrap items-center sm:justify-end gap-2">
+                <Badge
+                  variant="default"
+                  className={`text-sm px-3 py-0.5 font-bold ${getGradeBadgeClass(grade)}`}
+                >
+                  Grade {grade}
+                </Badge>
+                <span className="text-xs font-semibold text-foreground">{predicate}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-primary/15 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
+            {EVALUATION_GRADE_SCALE.map((tier) => (
+              <span key={tier.grade}>
+                <strong className="text-foreground">{tier.grade}</strong> ({tier.rangeLabel}:{' '}
+                {tier.predicate})
+              </span>
+            ))}
           </div>
         </div>
 
         {/* Catatan Supervisor */}
         <div className="grid gap-1.5">
-          <Label htmlFor="comments" className="text-xs font-medium">
+          <Label htmlFor="evaluation-comments" className="text-xs font-medium">
             Catatan / Masukan Mentor untuk Peserta
           </Label>
           <Textarea
-            id="comments"
+            id="evaluation-comments"
             rows={2}
-            placeholder="Tuliskan apresiasi, saran pengembangan kompetensi, atau evaluasi kualitatif..."
+            placeholder={
+              isReadOnly
+                ? 'Tidak ada catatan tambahan dari mentor.'
+                : 'Tuliskan apresiasi, saran pengembangan kompetensi, atau evaluasi kualitatif...'
+            }
             value={comments}
             onChange={(e) => setComments(e.target.value)}
-            disabled={isFinal || isSaving}
+            disabled={isReadOnly || isSaving}
+            readOnly={isReadOnly}
           />
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-0 mt-2">
-          <Button variant="outline" onClick={onClose} disabled={isSaving}>
+        <DialogFooter className="gap-2 sm:gap-2 mt-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            disabled={isSaving}
+            className="min-h-11 sm:min-h-9"
+          >
             Tutup
           </Button>
-          {!isFinal && (
+          {!isReadOnly && (
             <>
-              <Button variant="secondary" onClick={handleSaveDraft} disabled={isSaving}>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={handleSaveDraft}
+                disabled={isSaving || isLoadingDetail || hasValidationError}
+                className="min-h-11 sm:min-h-9"
+              >
                 {isSaving ? 'Menyimpan...' : 'Simpan Draf'}
               </Button>
-              <Button onClick={handleSubmitFinal} disabled={isSaving} className="bg-emerald-600 hover:bg-emerald-700 text-white">
-                <CheckCircle2 className="mr-1.5 h-4 w-4" />
+              <Button
+                type="button"
+                onClick={handleSubmitFinal}
+                disabled={isSaving || isLoadingDetail || hasValidationError}
+                className="min-h-11 sm:min-h-9 bg-emerald-700 hover:bg-emerald-800 text-white"
+              >
+                <CheckCircle2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
                 {isSaving ? 'Memproses...' : 'Finalisasi Nilai'}
               </Button>
             </>

@@ -38,6 +38,11 @@ export default function SupervisorCorrectionsContainer() {
         (Array.isArray(correctionsQuery.data) ? correctionsQuery.data : [])
       }
       isPending={correctionsQuery.isPending}
+      isError={correctionsQuery.isError}
+      errorMessage={correctionsQuery.error?.message}
+      onRetry={() => {
+        void correctionsQuery.refetch();
+      }}
       onApprove={handleApprove}
       onReject={handleReject}
     />

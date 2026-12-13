@@ -7,8 +7,8 @@ import type {
 import { UniversityDetailSection } from '@/components/page/hr/UniversityDetailSection';
 import { useAppNameSpace } from '@/hooks/useAppNameSpace';
 import { useApi } from '@/hooks/useService/useApi';
-import type { InstitutionResponse } from '@/types/api/institution.types';
 import { useCallback, useState } from 'react';
+import { toast } from 'sonner';
 
 const EMPTY_FORM: UniversityFormState = {
   name: '',
@@ -71,19 +71,33 @@ export default function UniversityDetailContainer({ id }: UniversityDetailContai
       logo: form.logo.trim() || undefined,
     };
 
-    await update.mutateAsync({
-      params: { institutionId: university.id },
-      body: payload,
-    });
-    setFormOpen(false);
-    detailQuery.refetch();
+    try {
+      await update.mutateAsync({
+        params: { institutionId: university.id },
+        body: payload,
+      });
+      toast.success('Informasi universitas berhasil diperbarui.');
+      setFormOpen(false);
+      void detailQuery.refetch();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Gagal memperbarui universitas.');
+    }
   }, [detailQuery, form, university, update]);
 
   const handleDelete = useCallback(async () => {
     if (!university) return;
-    await remove.mutateAsync({ institutionId: university.id });
-    ns.router.back();
+    try {
+      await remove.mutateAsync({ institutionId: university.id });
+      toast.success(`Universitas "${university.name}" berhasil dihapus.`);
+      ns.router.back();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Gagal menghapus universitas.');
+    }
   }, [ns.router, remove, university]);
+
+  const handleRetry = useCallback(() => {
+    void detailQuery.refetch();
+  }, [detailQuery]);
 
   return (
     <UniversityDetailSection
@@ -106,6 +120,7 @@ export default function UniversityDetailContainer({ id }: UniversityDetailContai
         onFieldChange: handleFieldChange,
         onSubmit: handleSubmit,
         onDelete: handleDelete,
+        onRetry: handleRetry,
       }}
     />
   );

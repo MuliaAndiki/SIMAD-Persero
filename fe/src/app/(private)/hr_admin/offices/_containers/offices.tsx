@@ -18,7 +18,7 @@ export default function HrOfficesContainer() {
   const ns = useAppNameSpace();
 
   const [keyword, setKeyword] = useState('');
-  const debouncedKeyword = useDebounce(keyword, 500);
+  const debouncedKeyword = useDebounce(keyword, 350);
 
   const list = api.office.query.list({
     keyword: debouncedKeyword || undefined,
@@ -64,6 +64,9 @@ export default function HrOfficesContainer() {
       actions={{
         onKeywordChange: setKeyword,
         onDelete: handleDelete,
+        onRetry: () => {
+          void list.refetch();
+        },
       }}
     />
   );

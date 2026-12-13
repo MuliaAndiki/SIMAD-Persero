@@ -115,6 +115,9 @@ function extractErrorMessage(resStatus: number, json: any): string {
   if (typeof json?.summary === 'string' && json.summary.trim() !== '') {
     return json.summary;
   }
+  if (resStatus === 413) {
+    return 'Ukuran berkas melebihi batas maksimal 1 MB yang diizinkan server.';
+  }
   if (resStatus === 503) {
     return 'Gagal terhubung ke database. Silakan coba beberapa saat lagi.';
   }

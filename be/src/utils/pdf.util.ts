@@ -197,6 +197,8 @@ export interface CertificatePdfData {
   signatureUrl?: string;
   templateUrl?: string;
   layout?: CertificateLayoutField[];
+  /** Predikat nilai dari evaluasi mentor (mis. SANGAT KOMPETEN, KOMPETEN, CUKUP KOMPETEN). */
+  gradeLabel?: string;
 }
 
 function resolveText(f: CertificateLayoutField, d: CertificatePdfData): string {
@@ -216,7 +218,7 @@ function resolveText(f: CertificateLayoutField, d: CertificatePdfData): string {
     case 'body':
       return `Telah menyelesaikan program magang di PT PLN (Persero) ${unit} pada bidang ${d.departmentName} dari tanggal ${d.startDate} hingga ${d.endDate} dengan hasil :`;
     case 'grade':
-      return cfg.text.grade;
+      return d.gradeLabel || cfg.text.grade;
     case 'cityDate':
       return `${city}, ${d.issueDate ?? d.endDate}`;
     case 'signerName':

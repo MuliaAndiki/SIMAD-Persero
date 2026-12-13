@@ -49,8 +49,8 @@ export function SupervisorAttendanceChart({
         <CardTitle>Status Absensi Hari Ini</CardTitle>
         <CardDescription>Distribusi kehadiran peserta bimbingan</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col items-center justify-center gap-8 pb-8 md:flex-row">
-        <div className="relative h-56 w-56 shrink-0">
+      <CardContent className="flex flex-col items-center justify-center gap-6 pb-8 @2xl/main:flex-row @2xl/main:gap-8">
+        <div className="relative h-52 w-52 sm:h-56 sm:w-56 shrink-0">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
@@ -95,29 +95,34 @@ export function SupervisorAttendanceChart({
           </div>
         </div>
 
-        <div className="flex w-full flex-col gap-3 md:w-auto md:min-w-[200px]">
+        <div className="flex w-full max-w-sm flex-col gap-3 @2xl/main:w-auto @2xl/main:min-w-[200px]">
           {items.map((item, i) => (
             <div
               key={item.key}
-              className="group flex cursor-pointer items-center justify-between gap-6 rounded-lg border border-transparent bg-muted/30 px-4 py-3 transition-colors hover:bg-muted/80"
+              className="group flex cursor-pointer items-center justify-between gap-4 rounded-lg border border-transparent bg-muted/30 px-4 py-3 transition-colors hover:bg-muted/80"
               onMouseEnter={() => setActiveIndex(i)}
               onMouseLeave={() => setActiveIndex(undefined)}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex min-w-0 items-center gap-3">
                 <div
-                  className="size-3.5 rounded-full shadow-sm transition-transform group-hover:scale-125"
+                  className="size-3.5 shrink-0 rounded-full shadow-sm transition-transform group-hover:scale-125"
                   style={{
                     backgroundColor: item.color,
                     boxShadow: `0 0 10px ${item.color}80`,
                   }}
                 />
-                <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors">
+                <span className="truncate text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors">
                   {item.key}
                 </span>
               </div>
-              <span className="text-lg font-bold text-foreground">{item.value}</span>
+              <span className="text-lg font-bold text-foreground shrink-0">{item.value}</span>
             </div>
           ))}
+          {data.departmentParticipants === 0 && (
+            <p className="text-xs text-muted-foreground text-center @2xl/main:text-left">
+              Belum ada peserta bimbingan tercatat pada hari ini.
+            </p>
+          )}
         </div>
       </CardContent>
     </Card>

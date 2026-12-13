@@ -50,10 +50,18 @@ export default function CertificateBuilderContainer() {
     }
   }, []);
 
-  if (!layoutReady) return null;
+  if (!layoutReady) {
+    return (
+      <div className="p-4 sm:p-6">
+        <div className="rounded-xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+          Memuat konfigurasi layout sertifikat...
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="h-[calc(100vh-4rem)] flex flex-col">
+    <div className="min-h-[calc(100dvh-4.5rem)] xl:h-[calc(100dvh-4rem)] flex flex-col">
       <CertificateDragEditor
         templateUrl={settings.templateUrl || undefined}
         signatureUrl={settings.signatureUrl || undefined}

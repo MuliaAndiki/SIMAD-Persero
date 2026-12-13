@@ -47,12 +47,17 @@ export default function InternGuideContainer() {
     <InternGuideSection
       guides={guides}
       isLoading={guideQuery.isPending}
+      isError={guideQuery.isError}
+      errorMessage={guideQuery.error instanceof Error ? guideQuery.error.message : undefined}
       searchQuery={searchQuery}
       selectedCategory={selectedCategory}
       onSearchChange={setSearchQuery}
       onCategoryChange={setSelectedCategory}
       onResetFilter={handleResetFilter}
       onSelectGuide={handleSelectGuide}
+      onRetry={() => {
+        void guideQuery.refetch();
+      }}
     />
   );
 }

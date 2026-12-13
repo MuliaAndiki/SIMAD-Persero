@@ -50,6 +50,9 @@ export default function ProfileContainer() {
         onVerifyTokenSubmit: actions.handleVerifyTokenSubmit,
         onRevokeSession: actions.handleRevokeSession,
         onLogoutAll: actions.handleLogoutAll,
+        onRetry: () => {
+          void profile.refetch();
+        },
       }}
     />
   );

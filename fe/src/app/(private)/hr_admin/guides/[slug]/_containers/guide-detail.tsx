@@ -1,9 +1,11 @@
 'use client';
 
+import { Button } from '@/components/atoms/button';
 import { GuideDetailSection } from '@/components/page/guide/GuideDetailSection';
 import { useAppNameSpace } from '@/hooks/useAppNameSpace';
 import { useApi } from '@/hooks/useService/useApi';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Loader2, RotateCcw } from 'lucide-react';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 
@@ -48,13 +50,39 @@ export default function HRGuideDetailContainer() {
 
   if (detailQuery.isError || !detailQuery.data) {
     return (
-      <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-        <AlertCircle className="size-5 shrink-0 mt-0.5" />
-        <div>
-          <h4 className="font-semibold">Panduan tidak ditemukan</h4>
-          <p className="text-xs opacity-90 mt-0.5">
-            {detailQuery.error?.message || 'Data panduan tidak dapat dimuat atau telah dihapus.'}
-          </p>
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-4">
+        <Button
+          asChild
+          variant="outline"
+          size="sm"
+          className="min-h-9 w-fit pointer-coarse:min-h-11"
+        >
+          <Link href="/hr_admin/guides">
+            <ArrowLeft className="mr-1.5 size-4" />
+            Kembali ke Daftar Panduan
+          </Link>
+        </Button>
+        <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <AlertCircle className="mt-0.5 size-5 shrink-0" />
+            <div className="min-w-0">
+              <h4 className="font-semibold">Panduan tidak ditemukan</h4>
+              <p className="mt-0.5 break-words text-xs opacity-90">
+                {detailQuery.error?.message ||
+                  'Data panduan tidak dapat dimuat atau telah dihapus.'}
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void detailQuery.refetch()}
+            className="min-h-9 bg-background text-foreground pointer-coarse:min-h-11"
+          >
+            <RotateCcw className="mr-1.5 size-3.5" />
+            Coba Lagi
+          </Button>
         </div>
       </div>
     );

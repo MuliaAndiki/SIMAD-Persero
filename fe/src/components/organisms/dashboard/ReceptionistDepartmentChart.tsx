@@ -37,12 +37,12 @@ export function ReceptionistDepartmentChart({
         <CardDescription>Perbandingan hadir vs tidak hadir hari ini</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="h-72 w-full">
+        <div className="w-full" style={{ height: Math.max(260, data.length * 46 + 64) }}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={data}
               layout="vertical"
-              margin={{ top: 8, right: 16, left: 8, bottom: 0 }}
+              margin={{ top: 8, right: 16, left: 4, bottom: 0 }}
             >
               <CartesianGrid strokeDasharray="3 3" className="stroke-border" horizontal={false} />
               <XAxis
@@ -57,8 +57,12 @@ export function ReceptionistDepartmentChart({
                 dataKey="department"
                 tickLine={false}
                 axisLine={false}
-                tick={{ fontSize: 12 }}
-                width={140}
+                tick={{ fontSize: 11 }}
+                width={96}
+                tickFormatter={(val) => {
+                  const text = String(val ?? '');
+                  return text.length > 14 ? `${text.slice(0, 12)}...` : text;
+                }}
               />
               <Tooltip contentStyle={TOOLTIP_STYLE} cursor={{ fill: 'var(--muted)' }} />
               <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />

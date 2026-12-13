@@ -1,6 +1,9 @@
 'use client';
 
-import { OfficeFormCard, type OfficeFormValues } from '@/components/organisms/office/OfficeFormCard';
+import {
+  OfficeFormCard,
+  type OfficeFormValues,
+} from '@/components/organisms/office/OfficeFormCard';
 import { useApi } from '@/hooks/useService/useApi';
 import { useRouter } from 'next/navigation';
 import { useCallback } from 'react';
@@ -35,8 +38,12 @@ export default function CreateOfficeContainer() {
 
         const res = await createMutation.mutateAsync(payload as any);
         const createdOffice = (res as any)?.data || res;
-        toast.success(`Kantor ${createdOffice?.name || values.name} berhasil dibuat dengan pengaturan absensi.`);
-        router.push(createdOffice?.id ? `/hr_admin/offices/${createdOffice.id}` : '/hr_admin/offices');
+        toast.success(
+          `Kantor ${createdOffice?.name || values.name} berhasil dibuat dengan pengaturan absensi.`,
+        );
+        router.push(
+          createdOffice?.id ? `/hr_admin/offices/${createdOffice.id}` : '/hr_admin/offices',
+        );
       } catch (err: any) {
         toast.error(err?.message || 'Gagal membuat lokasi kantor');
       }
@@ -47,6 +54,12 @@ export default function CreateOfficeContainer() {
   return (
     <OfficeFormCard
       departments={departments.data ?? []}
+      departmentsPending={departments.isPending}
+      departmentsError={departments.isError}
+      departmentsErrorMessage={departments.error?.message}
+      onRetryDepartments={() => {
+        void departments.refetch();
+      }}
       isSaving={createMutation.isPending}
       onSave={handleSave}
     />

@@ -94,6 +94,7 @@ export function ReportsSection({ state, actions }: ReportsSectionProps) {
               variant={isActive ? 'default' : 'outline'}
               size="sm"
               onClick={() => actions.onTabChange(tab.value)}
+              className="min-h-9 pointer-coarse:min-h-11 gap-2"
             >
               <Icon className="size-4" />
               {tab.label}

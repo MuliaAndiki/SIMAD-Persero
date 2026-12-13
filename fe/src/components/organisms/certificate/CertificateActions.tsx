@@ -1,6 +1,10 @@
+'use client';
+
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent } from '@/components/atoms/card';
-import { Download, ExternalLink, Shield } from 'lucide-react';
+import { Check, Download, ExternalLink, Shield } from 'lucide-react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 
 export interface CertificateActionsProps {
   certificateId: string;
@@ -20,22 +24,30 @@ export function CertificateActions({
   isDownloading,
   onDownload,
 }: CertificateActionsProps) {
-  const verifyUrl = `${window.location.origin}/verify/${verificationToken}`;
+  const [copied, setCopied] = useState(false);
 
-  const handleCopyVerifyLink = () => {
-    navigator.clipboard.writeText(verifyUrl);
-    // Could add toast notification here
+  const handleCopyVerifyLink = async () => {
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const verifyUrl = `${origin}/verify/${verificationToken}`;
+    try {
+      await navigator.clipboard.writeText(verifyUrl);
+      setCopied(true);
+      toast.success('Tautan verifikasi berhasil disalin ke clipboard');
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error('Gagal menyalin tautan verifikasi');
+    }
   };
 
   return (
     <Card>
-      <CardContent className="p-6 space-y-4">
+      <CardContent className="space-y-4 p-4 @xl/main:p-6">
         {/* Primary Download Button */}
         <Button
           onClick={() => onDownload(certificateId, certificateNumber)}
           disabled={isDownloading}
           size="lg"
-          className="w-full"
+          className="min-h-11 w-full"
         >
           {isDownloading ? (
             <>
@@ -51,25 +63,42 @@ export function CertificateActions({
         </Button>
 
         {/* Verification Section */}
-        <div className="pt-4 border-t space-y-3">
+        <div className="space-y-3 border-t pt-4">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Shield className="size-4" />
+            <Shield className="size-4 shrink-0" />
             <span className="font-medium">Verifikasi Keaslian</span>
           </div>
 
-          <div className="rounded-lg bg-muted/50 p-3 space-y-2">
+          <div className="space-y-2 rounded-lg bg-muted/50 p-3">
             <p className="text-xs text-muted-foreground">Kode Verifikasi:</p>
-            <code className="block text-xs font-mono bg-background px-3 py-2 rounded border break-all">
+            <code className="block rounded border bg-background px-3 py-2 font-mono text-xs break-all">
               {verificationToken}
             </code>
           </div>
 
-          <Button variant="outline" size="sm" className="w-full" onClick={handleCopyVerifyLink}>
-            <ExternalLink className="mr-2 size-3.5" />
-            Salin Tautan Verifikasi
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-10 w-full pointer-coarse:min-h-11"
+            onClick={() => {
+              void handleCopyVerifyLink();
+            }}
+          >
+            {copied ? (
+              <>
+                <Check className="mr-2 size-3.5 text-emerald-600" />
+                Tautan Disalin
+              </>
+            ) : (
+              <>
+                <ExternalLink className="mr-2 size-3.5" />
+                Salin Tautan Verifikasi
+              </>
+            )}
           </Button>
 
-          <p className="text-xs text-muted-foreground text-center">
+          <p className="text-center text-xs text-muted-foreground">
             Gunakan kode di atas untuk memverifikasi keaslian sertifikat
           </p>
         </div>

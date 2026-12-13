@@ -10,6 +10,7 @@ import {
   Loader2,
   Mail,
   MapPin,
+  RotateCcw,
   Shirt,
   User,
   UserCheck,
@@ -35,6 +36,7 @@ export interface OnboardingSectionState {
 
 export interface OnboardingSectionProps {
   state: OnboardingSectionState;
+  onRetry?: () => void;
 }
 
 /** Baris placeholder skeleton — key statis agar tidak memakai indeks array. */
@@ -90,16 +92,30 @@ function OnboardingLoading() {
 }
 
 /** Pesan error — tampil jika query internship gagal. */
-function OnboardingError({ message }: { message?: string }) {
+function OnboardingError({ message, onRetry }: { message?: string; onRetry?: () => void }) {
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
-      <div className="flex flex-col gap-1">
-        <p className="font-medium text-destructive">Gagal memuat data</p>
-        <p className="text-muted-foreground">
-          {message ?? 'Silakan muat ulang halaman untuk mencoba lagi.'}
-        </p>
+    <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="font-medium text-destructive">Gagal memuat data</p>
+          <p className="break-words text-muted-foreground">
+            {message ?? 'Silakan muat ulang halaman untuk mencoba lagi.'}
+          </p>
+        </div>
       </div>
+      {onRetry && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onRetry}
+          className="min-h-9 bg-background text-foreground pointer-coarse:min-h-11"
+        >
+          <RotateCcw className="mr-1.5 size-3.5" />
+          Coba Lagi
+        </Button>
+      )}
     </div>
   );
 }
@@ -147,13 +163,13 @@ function SupervisorInfoCard({
       <CardContent className="flex flex-col gap-2.5 text-sm">
         {supervisor ? (
           <>
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <User className="size-4 shrink-0 text-muted-foreground" />
-              <span className="font-medium">{supervisor.fullName}</span>
+              <span className="min-w-0 break-words font-medium">{supervisor.fullName}</span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <Mail className="size-4 shrink-0 text-muted-foreground" />
-              <span>{supervisor.email}</span>
+              <span className="min-w-0 break-all">{supervisor.email}</span>
             </div>
             {assignment?.assignedAt ? (
               <div className="flex items-center gap-2 text-muted-foreground">
@@ -262,30 +278,32 @@ function InternshipInfoCard({ internship }: InternshipInfoCardProps) {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
+      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <CardTitle className="flex items-center gap-2">
-            <BookOpenCheck className="size-4 text-primary" />
+            <BookOpenCheck className="size-4 shrink-0 text-primary" />
             Informasi Magang
           </CardTitle>
           <CardDescription>Periksa data diri dan ketentuan magang.</CardDescription>
         </div>
-        <Badge>{getInternshipStatusLabel(internship.status)}</Badge>
+        <Badge className="w-fit shrink-0">{getInternshipStatusLabel(internship.status)}</Badge>
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
-        {/* Ringkasan data magang */}
-        <dl className="grid grid-cols-1 gap-3 rounded-xl border bg-muted/30 p-4 text-sm sm:grid-cols-2">
+        {/* Ringkasan data magang — label di atas nilai untuk mencegah tabrakan teks */}
+        <dl className="grid grid-cols-1 gap-4 rounded-xl border bg-muted/30 p-4 text-sm @xl/main:grid-cols-2">
           {rows.map((row) => (
-            <div key={row.label} className="flex items-center gap-2">
-              <row.icon className="size-4 shrink-0 text-muted-foreground" />
-              <dt className="text-muted-foreground">{row.label}</dt>
-              <dd className="ml-auto text-right font-medium">{row.value}</dd>
+            <div key={row.label} className="flex min-w-0 items-start gap-2.5">
+              <row.icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <dt className="text-xs text-muted-foreground">{row.label}</dt>
+                <dd className="min-w-0 break-words font-medium text-foreground">{row.value}</dd>
+              </div>
             </div>
           ))}
         </dl>
 
         {/* Informasi tambahan: supervisor & jam kerja/pakaian */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 @3xl/main:grid-cols-2">
           <SupervisorInfoCard internship={internship} />
           <WorkInfoCard />
         </div>
@@ -309,7 +327,7 @@ function InternshipInfoCard({ internship }: InternshipInfoCardProps) {
   );
 }
 
-export function OnboardingSection({ state }: OnboardingSectionProps) {
+export function OnboardingSection({ state, onRetry }: OnboardingSectionProps) {
   const { internship } = state;
 
   return (
@@ -324,7 +342,7 @@ export function OnboardingSection({ state }: OnboardingSectionProps) {
       {state.isPending ? (
         <OnboardingLoading />
       ) : state.isError ? (
-        <OnboardingError message={state.errorMessage} />
+        <OnboardingError message={state.errorMessage} onRetry={onRetry} />
       ) : !internship ? (
         <NoInternshipCard />
       ) : (

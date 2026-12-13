@@ -26,15 +26,15 @@ export function TablePagination({
   const total = Number(totalPages);
 
   return (
-    <div className="flex items-center justify-between border-t px-6 py-4">
+    <div className="flex flex-col gap-3 border-t px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
       <p className="text-xs text-muted-foreground">{description}</p>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center justify-end gap-2">
         <Button
           variant="outline"
           size="sm"
           disabled={current <= 1}
           onClick={() => onPageChange(current - 1)}
-          className="h-8 gap-1 text-xs"
+          className="gap-1 text-xs"
         >
           <ChevronLeft className="size-3.5" />
           Sebelumnya
@@ -44,7 +44,7 @@ export function TablePagination({
           size="sm"
           disabled={current >= total}
           onClick={() => onPageChange(current + 1)}
-          className="h-8 gap-1 text-xs"
+          className="gap-1 text-xs"
         >
           Selanjutnya
           <ChevronRight className="size-3.5" />

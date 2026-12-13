@@ -3,12 +3,12 @@
 import { Button } from '@/components/atoms/button';
 import { Card } from '@/components/atoms/card';
 import { Input } from '@/components/atoms/input';
+import { TableLoader } from '@/components/atoms/loading';
 import {
   ReceptionistFormDialog,
   type ReceptionistFormType,
 } from '@/components/organisms/receptionist/ReceptionistFormDialog';
 import { ReceptionistTable } from '@/components/organisms/receptionist/ReceptionistTable';
-import { TableLoader } from '@/components/atoms/loading';
 
 import {
   Select,
@@ -48,6 +48,7 @@ export interface ReceptionistsSectionProps {
     onKeywordChange: (val: string) => void;
     onSelectOffice?: (id: string) => void;
     onResetFilter?: () => void;
+    onRetry?: () => void;
     onPageChange?: (page: number) => void;
     onOpenCreate: () => void;
     onOpenEdit: (id: string) => void;
@@ -66,19 +67,23 @@ export function ReceptionistsSection({ state, actions }: ReceptionistsSectionPro
   return (
     <section className="flex flex-col gap-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h1 className="text-2xl font-bold text-foreground">Resepsionis</h1>
           <p className="text-sm text-muted-foreground">
             Kelola akun petugas resepsionis di masing-masing kantor.
           </p>
         </div>
-        <Button onClick={actions.onOpenCreate} variant={'outline'}>
+        <Button
+          onClick={actions.onOpenCreate}
+          variant={'outline'}
+          className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11"
+        >
           Tambah Resepsionis
         </Button>
       </header>
 
       {/* Bar Pencarian dan Filter Kantor */}
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2.5 @3xl/main:flex-row @3xl/main:items-center">
         <div className="relative flex-1">
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -87,8 +92,8 @@ export function ReceptionistsSection({ state, actions }: ReceptionistsSectionPro
               setQuery(e.target.value);
               actions.onKeywordChange(e.target.value);
             }}
-            placeholder="Cari nama / email resepsionis…"
-            className="pl-9 pr-9"
+            placeholder="Cari nama / email resepsionis..."
+            className="pl-9 pr-9 h-9 pointer-coarse:h-11 text-base md:text-sm"
           />
           {state.isFetching && (
             <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-primary" />
@@ -96,12 +101,12 @@ export function ReceptionistsSection({ state, actions }: ReceptionistsSectionPro
         </div>
 
         {/* Filter Kantor */}
-        <div className="w-full sm:w-[220px]">
+        <div className="w-full @3xl/main:w-[220px]">
           <Select
             value={state.selectedOfficeId || '__all__'}
             onValueChange={(val) => actions.onSelectOffice?.(val === '__all__' ? '' : val)}
           >
-            <SelectTrigger className="w-full h-9">
+            <SelectTrigger className="w-full h-9 pointer-coarse:h-11">
               <SelectValue placeholder="Semua Kantor" />
             </SelectTrigger>
             <SelectContent>
@@ -124,7 +129,7 @@ export function ReceptionistsSection({ state, actions }: ReceptionistsSectionPro
               actions.onKeywordChange('');
               actions.onResetFilter?.();
             }}
-            className="h-9 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+            className="h-9 pointer-coarse:h-11 px-2.5 text-xs text-muted-foreground hover:text-foreground justify-start @3xl/main:justify-center"
           >
             <RotateCcw className="mr-1.5 size-3.5" />
             Reset
@@ -137,12 +142,26 @@ export function ReceptionistsSection({ state, actions }: ReceptionistsSectionPro
           <TableLoader label="Memuat data resepsionis..." />
         </Card>
       ) : state.isError ? (
-        <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-          <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-          <div className="flex flex-col gap-1 text-destructive">
-            <p className="font-semibold">Gagal memuat data resepsionis</p>
-            <p className="opacity-90">{state.errorMessage}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="font-semibold">Gagal memuat data resepsionis</p>
+              <p className="break-words opacity-90">{state.errorMessage}</p>
+            </div>
           </div>
+          {actions.onRetry && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={actions.onRetry}
+              className="min-h-9 pointer-coarse:min-h-11 bg-background text-foreground"
+            >
+              <RotateCcw className="mr-1.5 size-3.5" />
+              Coba Lagi
+            </Button>
+          )}
         </div>
       ) : (
         <ReceptionistTable

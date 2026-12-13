@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { AppError, BadRequestError, NotFoundError } from '@/http/error';
+import evaluationService from '@/services/evaluation.service';
 import FileService from '@/services/file.service';
 import notificationService from '@/services/notification.service';
 import type { AuthUser } from '@/types/auth.types';
@@ -510,8 +511,26 @@ class CertificateService {
       }),
     ]);
 
+    const breakdownMap = await evaluationService.getAttendanceBreakdownsByInternshipIds(
+      internships.map((item) => ({ id: item.id, status: item.status })),
+    );
+
+    const enriched = internships.map((item) => {
+      const attendanceSummary =
+        breakdownMap.get(item.id) ??
+        evaluationService.computeDisciplineScoreFromAttendances([], { cutoffDate: null });
+      const evaluation = item.evaluation
+        ? evaluationService.serializeEvaluation(item.evaluation, attendanceSummary, false)
+        : null;
+      return {
+        ...item,
+        attendanceSummary,
+        evaluation,
+      };
+    });
+
     return {
-      data: internships,
+      data: enriched,
       meta: {
         page,
         limit,
@@ -678,6 +697,9 @@ class CertificateService {
     const departmentName = internship.department?.name ?? '-';
     const { cityName, unitName } = this.resolveOfficeLabels(internship.officeLocation);
 
+    const predicate = evaluationService.getGradePredicate(internship.evaluation?.grade);
+    const gradeLabel = predicate !== '-' ? predicate : undefined;
+
     // Generate PDF menggunakan setting kantor terkait (di luar DB transaksi untuk menjaga connection pool)
     const pdfBuffer = await generateCertificatePdf({
       certificateNumber,
@@ -695,6 +717,7 @@ class CertificateService {
       signatureUrl: officeSetting.signatureFile?.url ?? undefined,
       templateUrl: officeSetting.templateFile?.url ?? undefined,
       layout: this.getLayout(),
+      gradeLabel,
     });
 
     const previousFileId = internship.certificate?.fileId ?? null;
@@ -824,6 +847,11 @@ class CertificateService {
     const departmentName = certificate.internship?.department?.name ?? '-';
     const { cityName, unitName } = this.resolveOfficeLabels(certificate.internship?.officeLocation);
 
+    const pdfPredicate = evaluationService.getGradePredicate(
+      certificate.internship?.evaluation?.grade,
+    );
+    const pdfGradeLabel = pdfPredicate !== '-' ? pdfPredicate : undefined;
+
     const pdfBuffer = await generateCertificatePdf({
       certificateNumber: certificate.certificateNumber ?? 'certificate',
       internName,
@@ -840,6 +868,7 @@ class CertificateService {
       signatureUrl: officeSetting.signatureFile?.url ?? undefined,
       templateUrl: officeSetting.templateFile?.url ?? undefined,
       layout: this.getLayout(),
+      gradeLabel: pdfGradeLabel,
     });
 
     return {

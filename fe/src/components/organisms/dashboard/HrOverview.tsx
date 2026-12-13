@@ -9,7 +9,7 @@ import { Award, Briefcase, CalendarCheck, FileClock, Users } from 'lucide-react'
  */
 export function HrOverview({ data }: { data: HrDashboardResponse }) {
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+    <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @3xl/main:grid-cols-3 @wide/main:grid-cols-5">
       <StatCard
         icon={FileClock}
         label="Pengajuan Menunggu"
@@ -20,13 +20,13 @@ export function HrOverview({ data }: { data: HrDashboardResponse }) {
           data.pendingApplications > 0 ? (
             <Badge
               variant="outline"
-              className="border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] px-1.5 py-0"
+              className="border-amber-600/30 bg-amber-500/15 px-2 py-0.5 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
             >
               Perlu Review
             </Badge>
           ) : undefined
         }
-        className="col-span-2 sm:col-span-1"
+        className="@xl/main:col-span-2 @3xl/main:col-span-1"
       />
       <StatCard
         icon={Briefcase}

@@ -15,6 +15,9 @@ import FileService from '../services/file.service';
 import UserService from '../services/user.service';
 import { deleteFromR2, extractR2Key, isAllowedR2Key, resolveR2Folder } from '../utils/r2-utils';
 import {
+  AVATAR_TARGET_MAX_BYTES,
+  AVATAR_WEBP_MAX_DIMENSION,
+  MAX_FILE_SIZE,
   TEMPLATE_WEBP_MAX_DIMENSION,
   inferMimeFromFilename,
   optimizeUploadedMedia,
@@ -486,5 +489,126 @@ describe('Backend R2 upload & preview consolidation', () => {
     expect(downloadRes.headers.get('content-disposition')).toBe(
       'attachment; filename="sample.pdf"',
     );
+  });
+
+  it('enforces 1 MB max file size on FileService, UserService, and HTTP upload DTO endpoints', async () => {
+    expect(MAX_FILE_SIZE).toBe(1 * 1024 * 1024);
+
+    // 1. Service-level rejection for > 1 MB & 0 byte files
+    await expect(
+      FileService.upload('user-1', {
+        originalName: 'empty.pdf',
+        mimeType: 'application/pdf',
+        size: 0,
+        buffer: Buffer.alloc(0),
+        folder: 'cv',
+      }),
+    ).rejects.toThrow('File tidak boleh kosong (0 byte)');
+
+    await expect(
+      FileService.upload('user-1', {
+        originalName: 'large-draft.pdf',
+        mimeType: 'application/pdf',
+        size: MAX_FILE_SIZE + 1,
+        buffer: Buffer.alloc(MAX_FILE_SIZE + 1, 1),
+        folder: 'cv',
+      }),
+    ).rejects.toThrow('Ukuran file melebihi batas maksimal 1 MB');
+
+    await expect(
+      UserService.uploadPhoto(
+        {
+          id: 'user-1',
+          email: 'budi@example.com',
+          fullName: 'Budi',
+          roles: ['INTERN'],
+          emailVerified: true,
+          isActive: true,
+        },
+        {
+          originalName: 'big-avatar.png',
+          mimeType: 'image/png',
+          size: MAX_FILE_SIZE + 100,
+          buffer: Buffer.alloc(MAX_FILE_SIZE + 100, 1),
+        },
+      ),
+    ).rejects.toThrow('Ukuran foto profil melebihi batas maksimal 1 MB');
+
+    // 2. HTTP DTO validation returns clear Indonesian messages instead of "Expected kind 'File'"
+    const apiKey = process.env.INTERNAL_API_SECRET || 'dev';
+    const oversizedPdf = new Uint8Array(MAX_FILE_SIZE + 1024);
+    oversizedPdf.set(new TextEncoder().encode('%PDF-1.4\n'));
+    const fileForm = new FormData();
+    fileForm.append(
+      'file',
+      new File([oversizedPdf], 'draft-oversize.pdf', { type: 'application/pdf' }),
+    );
+
+    const fileRes = await app.handle(
+      new Request('http://localhost/api/v1/files/upload', {
+        method: 'POST',
+        headers: { 'x-internal-api-key': apiKey },
+        body: fileForm,
+      }),
+    );
+    expect(fileRes.status).toBe(422);
+    const fileJson = (await fileRes.json()) as { message: string };
+    expect(fileJson.message).toBe('Ukuran file melebihi batas maksimal 1 MB');
+
+    const oversizedPhoto = new Uint8Array(MAX_FILE_SIZE + 2048);
+    oversizedPhoto.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const photoForm = new FormData();
+    photoForm.append(
+      'photo',
+      new File([oversizedPhoto], 'avatar-oversize.png', { type: 'image/png' }),
+    );
+
+    const photoRes = await app.handle(
+      new Request('http://localhost/api/v1/users/profile/photo', {
+        method: 'POST',
+        headers: { 'x-internal-api-key': apiKey },
+        body: photoForm,
+      }),
+    );
+    expect(photoRes.status).toBe(422);
+    const photoJson = (await photoRes.json()) as { message: string };
+    expect(photoJson.message).toBe('Ukuran foto profil melebihi batas maksimal 1 MB');
+  });
+
+  it('compresses avatar images to compact WebP within AVATAR_WEBP_MAX_DIMENSION and AVATAR_TARGET_MAX_BYTES', async () => {
+    // Create noisy raw PNG (high entropy) to test aggressive adaptive WebP compression
+    const width = 900;
+    const height = 900;
+    const raw = Buffer.alloc(width * height * 3);
+    for (let i = 0; i < raw.length; i += 1) {
+      raw[i] = (i * 37 + (i >> 3)) & 0xff;
+    }
+    const noisyPng = await sharp(raw, { raw: { width, height, channels: 3 } })
+      .png()
+      .toBuffer();
+
+    const optimized = await optimizeUploadedMedia(noisyPng, 'image/png', {
+      maxDimension: AVATAR_WEBP_MAX_DIMENSION,
+      quality: 60,
+      targetMaxBytes: AVATAR_TARGET_MAX_BYTES,
+      preset: 'photo',
+    });
+
+    expect(optimized.mimeType).toBe('image/webp');
+    const meta = await sharp(optimized.buffer).metadata();
+    expect(meta.format).toBe('webp');
+    expect(meta.width).toBeLessThanOrEqual(AVATAR_WEBP_MAX_DIMENSION);
+    expect(meta.height).toBeLessThanOrEqual(AVATAR_WEBP_MAX_DIMENSION);
+    expect(optimized.buffer.length).toBeLessThan(noisyPng.length);
+    expect(optimized.buffer.length).toBeLessThanOrEqual(AVATAR_TARGET_MAX_BYTES);
+
+    // Already-optimized compact WebP within bounds should never be re-inflated
+    const recompressed = await optimizeUploadedMedia(optimized.buffer, 'image/webp', {
+      maxDimension: AVATAR_WEBP_MAX_DIMENSION,
+      quality: 60,
+      targetMaxBytes: AVATAR_TARGET_MAX_BYTES,
+      preset: 'photo',
+    });
+    expect(recompressed.buffer.length).toBeLessThanOrEqual(optimized.buffer.length);
   });
 });

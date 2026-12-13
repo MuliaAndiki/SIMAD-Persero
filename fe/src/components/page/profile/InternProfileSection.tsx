@@ -9,7 +9,7 @@ import {
 } from '@/components/page/profile/ProfileSkillsSection';
 import type { InstitutionResponse } from '@/types/api/institution.types';
 import type { PickMergeInternship } from '@/types/api/internship.types';
-import { AlertCircle, ArrowRight, CheckCircle2, CircleDashed } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, CircleDashed, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import type { FormEvent } from 'react';
 
@@ -31,6 +31,7 @@ export interface InternProfileSectionProps {
   };
   service: {
     handleSubmit: (e: FormEvent<HTMLFormElement>) => void;
+    onRetry?: () => void;
     skillsService: ProfileSkillsSectionProps['service'];
   };
 }
@@ -46,14 +47,28 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
 
   if (state.isError) {
     return (
-      <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-        <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-        <div className="flex flex-col gap-0.5">
-          <span className="font-medium text-foreground">Gagal memuat data institusi</span>
-          <span className="text-muted-foreground">
-            {state.errorMessage || 'Terjadi kesalahan saat mengambil data. Silakan coba lagi.'}
-          </span>
+      <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="font-medium text-foreground">Gagal memuat data institusi</span>
+            <span className="break-words text-muted-foreground">
+              {state.errorMessage || 'Terjadi kesalahan saat mengambil data. Silakan coba lagi.'}
+            </span>
+          </div>
         </div>
+        {service.onRetry && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={service.onRetry}
+            className="min-h-9 bg-background text-foreground pointer-coarse:min-h-11"
+          >
+            <RotateCcw className="mr-1.5 size-3.5" />
+            Coba Lagi
+          </Button>
+        )}
       </div>
     );
   }
@@ -64,7 +79,9 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
   return (
     <section className="flex flex-col gap-6 pb-8">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold text-foreground">Profil Magang & Keterampilan</h1>
+        <h1 className="text-xl font-bold text-foreground sm:text-2xl">
+          Profil Magang & Keterampilan
+        </h1>
         <p className="text-sm text-muted-foreground">
           Lengkapi data institusi pendidikan serta minimal 1 keterampilan Anda untuk membuka menu
           Pengajuan Magang.
@@ -74,15 +91,13 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
       {/* Kartu Progres Prasyarat Pengajuan (2 Langkah) */}
       <Card
         className={
-          canApply
-            ? 'border-emerald-500/40 bg-emerald-500/5'
-            : 'border-amber-500/40 bg-amber-500/5'
+          canApply ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-amber-500/40 bg-amber-500/5'
         }
       >
         <CardContent className="flex flex-col gap-4 pt-5">
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-foreground">
                   Prasyarat Pengajuan Magang
                 </span>
@@ -90,8 +105,8 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
                   variant={canApply ? 'default' : 'secondary'}
                   className={
                     canApply
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                      ? 'bg-emerald-700 text-white'
+                      : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200'
                   }
                 >
                   {completedCount}/2 Lengkap
@@ -105,7 +120,7 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
             </div>
 
             {canApply && (
-              <Button asChild size="sm" className="w-fit shrink-0">
+              <Button asChild size="sm" className="w-full shrink-0 sm:w-fit">
                 <Link href="/intern/application">
                   Buka Pengajuan Magang
                   <ArrowRight className="ml-1.5 size-4" />
@@ -114,7 +129,7 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2">
             <div className="flex items-center gap-3 rounded-lg border bg-background/80 p-3">
               {state.hasInternProfile ? (
                 <CheckCircle2 className="size-5 shrink-0 text-emerald-500" />
@@ -168,11 +183,7 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
       </div>
 
       {/* Langkah 2: Kelola Keterampilan langsung di halaman yang sama */}
-      <ProfileSkillsSection
-        embedded
-        state={state.skillsState}
-        service={service.skillsService}
-      />
+      <ProfileSkillsSection embedded state={state.skillsState} service={service.skillsService} />
     </section>
   );
 }

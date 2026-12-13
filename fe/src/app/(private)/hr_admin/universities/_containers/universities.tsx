@@ -37,7 +37,7 @@ export default function HrUniversitiesContainer() {
   const [editing, setEditing] = useState<InstitutionResponse | null>(null);
   const [form, setForm] = useState<UniversityFormState>(EMPTY_FORM);
 
-  const debouncedKeyword = useDebounce(keyword, 2000);
+  const debouncedKeyword = useDebounce(keyword, 350);
 
   const list = api.institution.query.list({
     keyword: debouncedKeyword || undefined,
@@ -179,8 +179,10 @@ export default function HrUniversitiesContainer() {
         onSubmit: handleSubmit,
         onEdit: handleOpenEdit,
         onDelete: handleDelete,
+        onRetry: () => {
+          void list.refetch();
+        },
       }}
     />
   );
 }
-

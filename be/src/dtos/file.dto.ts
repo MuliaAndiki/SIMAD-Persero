@@ -1,4 +1,4 @@
-import { MAX_FILE_SIZE } from '@/utils/storage.util';
+import { MAX_FILE_SIZE, MAX_FILE_SIZE_LABEL } from '@/utils/storage.util';
 import { t } from 'elysia';
 
 /**
@@ -25,7 +25,8 @@ export const UploadFileDto = t.Object({
     t.File({
       type: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
       maxSize: MAX_FILE_SIZE,
-      description: 'File PDF/JPG/JPEG/PNG/WebP maksimal 5 MB',
+      description: `File PDF/JPG/JPEG/PNG/WebP maksimal ${MAX_FILE_SIZE_LABEL}`,
+      error: `Format file harus PDF/JPG/JPEG/PNG/WebP dengan ukuran maksimal ${MAX_FILE_SIZE_LABEL}`,
     }),
   ),
   folder: t.Optional(UploadFolderEnum),

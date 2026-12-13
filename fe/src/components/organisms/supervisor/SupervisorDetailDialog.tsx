@@ -46,7 +46,7 @@ export function SupervisorDetailDialog({
         }
       }}
     >
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
         {!supervisor || isDetailPending ? (
           <DialogHeader>
             <DialogTitle>Memuat detail…</DialogTitle>
@@ -55,13 +55,13 @@ export function SupervisorDetailDialog({
           <>
             <DialogHeader>
               <DialogTitle>Detail Mentor</DialogTitle>
-              <DialogDescription>
+              <DialogDescription className="break-all">
                 {supervisor.fullName} · {supervisor.email}
               </DialogDescription>
             </DialogHeader>
 
             <div className="flex flex-col gap-6">
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="flex flex-col gap-0.5">
                   <span className="text-xs text-muted-foreground">Status</span>
                   <Badge variant={supervisor.isActive ? 'default' : 'secondary'} className="w-fit">
@@ -70,18 +70,25 @@ export function SupervisorDetailDialog({
                 </div>
                 <div className="flex flex-col gap-0.5">
                   <span className="text-xs text-muted-foreground">Bimbingan Aktif</span>
-                  <span className="font-medium">{supervisor.activeAssignmentsCount}</span>
+                  <span className="font-medium tabular-nums">
+                    {supervisor.activeAssignmentsCount}
+                  </span>
                 </div>
                 <div className="flex flex-col gap-0.5">
                   <span className="text-xs text-muted-foreground">Total Penugasan</span>
-                  <span className="font-medium">{supervisor.assignments.length}</span>
+                  <span className="font-medium tabular-nums">{supervisor.assignments.length}</span>
                 </div>
               </div>
 
               <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-semibold">Magang Bimbingan</h3>
-                  <Button size="sm" onClick={onOpenAssign}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={onOpenAssign}
+                    className="min-h-9 w-full sm:w-auto pointer-coarse:min-h-11"
+                  >
                     <UserPlus className="size-4" />
                     Tetapkan Magang
                   </Button>
@@ -105,7 +112,12 @@ export function SupervisorDetailDialog({
             </div>
 
             <DialogFooter>
-              <Button variant="outline" onClick={onClose}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onClose}
+                className="min-h-9 w-full sm:w-auto pointer-coarse:min-h-11"
+              >
                 Tutup
               </Button>
             </DialogFooter>

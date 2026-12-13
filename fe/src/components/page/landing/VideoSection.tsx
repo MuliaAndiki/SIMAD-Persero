@@ -6,14 +6,7 @@ import type { GuideItem } from '@/types/api/guide.types';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLenis } from 'lenis/react';
-import {
-  ArrowRight,
-  BookOpen,
-  CheckCircle2,
-  Film,
-  Play,
-  ShieldCheck,
-} from 'lucide-react';
+import { ArrowRight, BookOpen, CheckCircle2, Film, Play, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AcademicNote, ScribbleArrow, ScribbleCircle } from './primitives';
@@ -158,7 +151,11 @@ export function VideoSection() {
         </div>
 
         {/* Lazy Loaded Responsive Video Card */}
-        <div className="video-frame-container relative w-full aspect-video rounded-2xl bg-card border-2 border-border shadow-2xl overflow-hidden mb-12">
+        <div
+          className={`video-frame-container relative w-full rounded-2xl bg-card border-2 border-border shadow-2xl overflow-hidden mb-12 ${
+            isPlaying ? 'aspect-video' : 'min-h-[300px] sm:aspect-video flex flex-col'
+          }`}
+        >
           {isPlaying ? (
             <iframe
               src={embedUrl}
@@ -168,44 +165,50 @@ export function VideoSection() {
               allowFullScreen
             />
           ) : (
-            <div className="absolute inset-0 bg-gradient-to-br from-card via-secondary/60 to-card flex flex-col items-center justify-center p-6 text-center">
-              {/* Corner Watermarks */}
-              <div className="absolute top-4 left-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                <Film className="w-4 h-4 text-primary" />
-                <span>Tutorial Resmi SIMAD</span>
+            <div className="flex-1 bg-gradient-to-br from-card via-secondary/60 to-card flex flex-col items-center justify-between gap-4 p-5 sm:p-6 text-center">
+              {/* Top Row Watermarks */}
+              <div className="flex w-full items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <Film className="w-4 h-4 shrink-0 text-primary" />
+                  <span>Tutorial Resmi SIMAD</span>
+                </div>
+                <div className="hidden sm:block">
+                  <AcademicNote variant="sticky" rotate="none">
+                    Format Video HD
+                  </AcademicNote>
+                </div>
               </div>
-              <div className="absolute top-4 right-4 hidden sm:block">
-                <AcademicNote variant="sticky" rotate="none">
-                  Format Video HD
-                </AcademicNote>
+
+              <div className="flex flex-col items-center">
+                {/* Large Play Trigger Button */}
+                <button
+                  type="button"
+                  onClick={() => setIsPlaying(true)}
+                  className="group relative w-16 h-16 sm:w-24 sm:h-24 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-xl hover:scale-105 active:scale-95 transition-all duration-300 mb-4 sm:mb-6 cursor-pointer"
+                  aria-label="Putar video tutorial"
+                >
+                  <div className="absolute inset-0 rounded-full bg-primary/30 animate-ping group-hover:block" />
+                  <Play className="w-7 h-7 sm:w-10 sm:h-10 ml-1 fill-current" />
+                </button>
+
+                <h3 className="text-base sm:text-2xl font-bold text-foreground max-w-xl mb-1.5 sm:mb-2">
+                  {featuredGuide.title}
+                </h3>
+                <p className="text-xs sm:text-sm text-muted-foreground max-w-lg line-clamp-2">
+                  {featuredGuide.description}
+                </p>
               </div>
 
-              {/* Large Play Trigger Button */}
-              <button
-                type="button"
-                onClick={() => setIsPlaying(true)}
-                className="group relative w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-xl hover:scale-105 active:scale-95 transition-all duration-300 mb-6 cursor-pointer"
-                aria-label="Putar video tutorial"
-              >
-                <div className="absolute inset-0 rounded-full bg-primary/30 animate-ping group-hover:block" />
-                <Play className="w-8 h-8 sm:w-10 sm:h-10 ml-1 fill-current" />
-              </button>
-
-              <h3 className="text-lg sm:text-2xl font-bold text-foreground max-w-xl mb-2">
-                {featuredGuide.title}
-              </h3>
-              <p className="text-xs sm:text-sm text-muted-foreground max-w-lg mb-4 line-clamp-2">
-                {featuredGuide.description}
-              </p>
-
-              <div className="flex items-center gap-4 text-xs font-medium text-foreground/80">
+              <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs font-medium text-foreground/80">
                 <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-success" />
+                  <CheckCircle2 className="w-3.5 h-3.5 text-success shrink-0" />
                   Panduan Terverifikasi HR
                 </span>
-                <span>•</span>
+                <span className="hidden sm:inline" aria-hidden="true">
+                  •
+                </span>
                 <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-primary shrink-0" />
                   PT PLN (Persero)
                 </span>
               </div>

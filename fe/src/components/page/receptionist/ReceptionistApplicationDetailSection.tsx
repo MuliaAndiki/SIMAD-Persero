@@ -9,7 +9,7 @@ import {
   DocumentPreview,
 } from '@/components/organisms/application/DocumentPreview';
 import type { ApplicationResponse } from '@/types/api/application.types';
-import { AlertCircle, ArrowLeft, FileText, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, FileText, Loader2, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 
 export interface ReceptionistApplicationDetailSectionProps {
@@ -17,6 +17,7 @@ export interface ReceptionistApplicationDetailSectionProps {
   isPending: boolean;
   isError: boolean;
   errorMessage?: string;
+  onRetry?: () => void;
 }
 
 export function ReceptionistApplicationDetailSection({
@@ -24,6 +25,7 @@ export function ReceptionistApplicationDetailSection({
   isPending,
   isError,
   errorMessage,
+  onRetry,
 }: ReceptionistApplicationDetailSectionProps) {
   if (isPending) {
     return (
@@ -39,19 +41,33 @@ export function ReceptionistApplicationDetailSection({
   if (isError) {
     return (
       <section className="flex flex-col gap-6">
-        <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-          <AlertCircle className="mt-0.5 size-4 shrink-0" />
-          <div className="flex flex-col gap-1">
-            <p className="font-semibold">Gagal memuat detail pengajuan</p>
-            <p className="opacity-90">{errorMessage}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="font-semibold">Gagal memuat detail pengajuan</p>
+              <p className="break-words opacity-90">{errorMessage}</p>
+            </div>
           </div>
+          {onRetry && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onRetry}
+              className="min-h-9 pointer-coarse:min-h-11 bg-background text-foreground"
+            >
+              <RotateCcw className="mr-1.5 size-3.5" />
+              Coba Lagi
+            </Button>
+          )}
         </div>
-        <Link href="/receptionist/applications">
-          <Button variant="outline">
+        <Button asChild variant="outline" className="w-fit min-h-9 pointer-coarse:min-h-11">
+          <Link href="/receptionist/applications">
             <ArrowLeft className="mr-2 size-4" />
             Kembali
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       </section>
     );
   }
@@ -63,52 +79,70 @@ export function ReceptionistApplicationDetailSection({
           <FileText className="size-8 opacity-40" />
           <p className="text-sm font-medium">Data pengajuan tidak ditemukan.</p>
         </Card>
-        <Link href="/receptionist/applications">
-          <Button variant="outline">
+        <Button asChild variant="outline" className="w-fit min-h-9 pointer-coarse:min-h-11">
+          <Link href="/receptionist/applications">
             <ArrowLeft className="mr-2 size-4" />
             Kembali
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       </section>
     );
   }
+
+  const documents = (application.documents ?? []).filter((d) => d.file?.url);
 
   return (
     <section className="flex flex-col gap-6">
       {/* Header */}
       <header className="flex flex-col gap-3">
-        <Link href="/receptionist/applications">
-          <Button variant="ghost" size="sm" className="w-fit">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="-ml-2 w-fit min-h-9 pointer-coarse:min-h-11"
+        >
+          <Link href="/receptionist/applications">
             <ArrowLeft className="mr-2 size-4" />
             Kembali ke Daftar
-          </Button>
-        </Link>
+          </Link>
+        </Button>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h1 className="text-2xl font-bold text-foreground">Detail Pengajuan Magang</h1>
             {application.applicationNumber && (
-              <p className="text-sm text-muted-foreground">
+              <p className="break-all text-sm text-muted-foreground">
                 Nomor: {application.applicationNumber}
               </p>
             )}
           </div>
-          <ApplicationStatusBadge status={application.status} />
+          <div className="shrink-0">
+            <ApplicationStatusBadge status={application.status} />
+          </div>
         </div>
       </header>
 
       {/* Personal Information */}
-      <Card className="flex flex-col gap-4 p-6">
+      <Card className="flex flex-col gap-4 p-4 sm:p-6">
         <h2 className="text-lg font-semibold text-foreground">Informasi Peserta</h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2">
           <ApplicationDetailField
             label="Nama Lengkap"
             value={application.internProfile?.user?.fullName}
           />
-          <ApplicationDetailField label="Surel" value={application.internProfile?.user?.email} />
-          <ApplicationDetailField label="Nomor Telepon" value={application.internProfile?.phone} />
+          <ApplicationDetailField
+            label="Surel"
+            value={application.internProfile?.user?.email}
+            valueClassName="break-all"
+          />
+          <ApplicationDetailField
+            label="Nomor Telepon"
+            value={application.internProfile?.phone}
+            valueClassName="break-all"
+          />
           <ApplicationDetailField
             label="NIM/NPM"
             value={application.internProfile?.studentNumber}
+            valueClassName="break-all"
           />
           <ApplicationDetailField
             label="Institusi"
@@ -122,9 +156,9 @@ export function ReceptionistApplicationDetailSection({
       </Card>
 
       {/* Internship Details */}
-      <Card className="flex flex-col gap-4 p-6">
+      <Card className="flex flex-col gap-4 p-4 sm:p-6">
         <h2 className="text-lg font-semibold text-foreground">Detail Magang</h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2">
           <ApplicationDetailField
             label="Tanggal Mulai"
             value={
@@ -164,7 +198,7 @@ export function ReceptionistApplicationDetailSection({
         {application.motivation && (
           <div className="flex flex-col gap-2">
             <span className="text-sm font-medium text-foreground">Motivasi</span>
-            <p className="rounded-lg bg-muted/50 p-3 text-sm text-foreground">
+            <p className="break-words rounded-lg bg-muted/50 p-3 text-sm text-foreground">
               {application.motivation}
             </p>
           </div>
@@ -172,42 +206,38 @@ export function ReceptionistApplicationDetailSection({
       </Card>
 
       {/* Documents */}
-      <Card className="flex flex-col gap-4 p-6">
+      <Card className="flex flex-col gap-4 p-4 sm:p-6">
         <h2 className="text-lg font-semibold text-foreground">Dokumen Pelamar</h2>
-        {(() => {
-          const documents = (application.documents ?? []).filter((d) => d.file?.url);
-          if (documents.length > 0) {
-            return (
-              <div className="flex flex-col gap-3">
-                <span className="text-xs font-medium text-muted-foreground">
-                  Dokumen Pelamar ({documents.length})
-                </span>
-                {documents.map((doc) => (
-                  <DocumentPreview
-                    key={doc.id}
-                    subtitle={DOCUMENT_LABELS[doc.type] ?? doc.type}
-                    file={doc.file!}
-                  />
-                ))}
-              </div>
-            );
-          }
-          return (
-            application.introductionLetterFile?.url && (
+        {documents.length > 0 ? (
+          <div className="flex flex-col gap-3">
+            <span className="text-xs font-medium text-muted-foreground">
+              Dokumen Pelamar ({documents.length})
+            </span>
+            {documents.map((doc) => (
               <DocumentPreview
-                subtitle="Surat Pengantar Universitas"
-                file={application.introductionLetterFile}
+                key={doc.id}
+                subtitle={DOCUMENT_LABELS[doc.type] ?? doc.type}
+                file={doc.file!}
               />
-            )
-          );
-        })()}
+            ))}
+          </div>
+        ) : application.introductionLetterFile?.url ? (
+          <DocumentPreview
+            subtitle="Surat Pengantar Universitas"
+            file={application.introductionLetterFile}
+          />
+        ) : (
+          <p className="rounded-lg border border-dashed bg-muted/30 p-4 text-sm text-muted-foreground">
+            Belum ada dokumen yang dilampirkan pelamar.
+          </p>
+        )}
       </Card>
 
       {/* Review Information (if reviewed) */}
       {application.reviewedAt && (
-        <Card className="flex flex-col gap-4 p-6">
+        <Card className="flex flex-col gap-4 p-4 sm:p-6">
           <h2 className="text-lg font-semibold text-foreground">Informasi Review</h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2">
             <ApplicationDetailField
               label="Direview Oleh"
               value={application.reviewedBy?.fullName}
@@ -230,7 +260,7 @@ export function ReceptionistApplicationDetailSection({
           {application.rejectionReason && (
             <div className="flex flex-col gap-2">
               <span className="text-sm font-medium text-foreground">Alasan Penolakan</span>
-              <p className="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+              <p className="break-words rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
                 {application.rejectionReason}
               </p>
             </div>

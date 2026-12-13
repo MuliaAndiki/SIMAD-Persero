@@ -163,7 +163,7 @@ export function InternOverview({
                       </span>
                       <span>
                         Unggah surat pengantar{" "}
-                        <strong>(PDF, maks. 5 MB)</strong>.
+                        <strong>(PDF, maks. 1 MB)</strong>.
                       </span>
                     </li>
                     <li className="flex items-start gap-2">

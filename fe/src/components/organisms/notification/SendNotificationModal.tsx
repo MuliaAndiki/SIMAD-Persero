@@ -73,7 +73,7 @@ export function SendNotificationModal({
               Tipe Pengumuman
             </label>
             <Select value={typeCode} onValueChange={setTypeCode}>
-              <SelectTrigger id="send-notif-type">
+              <SelectTrigger id="send-notif-type" className="w-full">
                 <SelectValue placeholder="Pilih Tipe" />
               </SelectTrigger>
               <SelectContent>
@@ -105,7 +105,7 @@ export function SendNotificationModal({
             <textarea
               id="send-notif-message"
               rows={4}
-              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-base md:text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
               placeholder="Tuliskan isi pengumuman secara rinci..."
               value={message}
               onChange={(e) => setMessage(e.target.value)}
@@ -113,7 +113,7 @@ export function SendNotificationModal({
             />
           </div>
 
-          <DialogFooter className="mt-2">
+          <DialogFooter className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-2 gap-2 border-t bg-background px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
             <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
               Batal
             </Button>

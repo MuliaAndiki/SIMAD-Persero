@@ -14,13 +14,16 @@ export interface CheckEmailSectionProps {
 
 export function CheckEmailSection({ state, service }: CheckEmailSectionProps) {
   const { email, isResending } = state;
+  const hasEmail = Boolean(email.trim());
 
   return (
     <section className="flex min-h-screen items-center justify-center bg-muted px-4 py-8">
       <div className="card-glass w-full max-w-md overflow-hidden rounded-2xl bg-card shadow-xl">
-        <div className="px-8 py-10">
-          <div className="mb-10 text-center">
-            <h1 className="mb-2 text-3xl font-bold text-foreground">Periksa Surel Anda</h1>
+        <div className="p-5 sm:px-8 sm:py-10">
+          <div className="mb-6 text-center sm:mb-8">
+            <h1 className="mb-2 text-2xl font-bold text-foreground sm:text-3xl">
+              Periksa Surel Anda
+            </h1>
             <p className="text-sm text-foreground/60">
               Sistem Informasi Manajemen Magang & Absensi Digital
             </p>
@@ -31,11 +34,11 @@ export function CheckEmailSection({ state, service }: CheckEmailSectionProps) {
             <p className="text-base font-semibold text-foreground">
               Tautan verifikasi telah dikirim
             </p>
-            <p className="text-sm text-foreground/70">
-              {email ? (
+            <p className="min-w-0 text-sm text-foreground/70">
+              {hasEmail ? (
                 <>
-                  Kami mengirim tautan verifikasi ke <strong>{email}</strong>. Klik tautan tersebut
-                  untuk mengaktifkan akun Anda.
+                  Kami mengirim tautan verifikasi ke <strong className="break-all">{email}</strong>.
+                  Klik tautan tersebut untuk mengaktifkan akun Anda.
                 </>
               ) : (
                 'Kami mengirim tautan verifikasi ke surel Anda. Klik tautan tersebut untuk mengaktifkan akun Anda.'
@@ -50,8 +53,19 @@ export function CheckEmailSection({ state, service }: CheckEmailSectionProps) {
               </p>
             </div>
 
+            {!hasEmail && (
+              <p className="text-xs text-muted-foreground">
+                Alamat surel tidak tercantum di tautan. Silakan kembali ke halaman masuk atau daftar
+                ulang untuk mengirim tautan verifikasi.
+              </p>
+            )}
+
             <div className="mt-2 flex w-full flex-col gap-2">
-              <Button onClick={service.onResend} disabled={isResending}>
+              <Button
+                onClick={service.onResend}
+                disabled={isResending || !hasEmail}
+                className="min-h-10 w-full pointer-coarse:min-h-11"
+              >
                 {isResending ? (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 ) : (
@@ -59,7 +73,11 @@ export function CheckEmailSection({ state, service }: CheckEmailSectionProps) {
                 )}
                 {isResending ? 'Mengirim ulang...' : 'Kirim Ulang Surel'}
               </Button>
-              <Button variant="ghost" onClick={service.onGoToLogin}>
+              <Button
+                variant="ghost"
+                onClick={service.onGoToLogin}
+                className="min-h-10 w-full pointer-coarse:min-h-11"
+              >
                 <ArrowLeft className="mr-2 h-4 w-4" />
                 Kembali ke Masuk
               </Button>

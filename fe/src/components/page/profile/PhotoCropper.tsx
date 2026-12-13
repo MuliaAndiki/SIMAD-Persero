@@ -6,7 +6,7 @@ import { Loader2 } from 'lucide-react';
 
 interface PhotoCropperProps {
   imageSrc: string;
-  onCropComplete: (croppedBlob: Blob) => void;
+  onCropComplete: (croppedBlob: Blob) => void | Promise<void>;
   onCancel: () => void;
   isUploading?: boolean;
 }
@@ -19,21 +19,33 @@ export function PhotoCropper({
 }: PhotoCropperProps) {
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
-  const [croppedAreaPixels, setCroppedAreaPixels] = useState(null);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  const [cropError, setCropError] = useState<string | null>(null);
 
-  const onCropCompleteHandler = useCallback((croppedArea: any, croppedAreaPixels: any) => {
-    setCroppedAreaPixels(croppedAreaPixels);
-  }, []);
+  const onCropCompleteHandler = useCallback(
+    (_croppedArea: unknown, areaPixels: { x: number; y: number; width: number; height: number }) => {
+      setCroppedAreaPixels(areaPixels);
+    },
+    [],
+  );
 
   const handleApply = async () => {
     if (!croppedAreaPixels) return;
+    setCropError(null);
     try {
       const croppedBlob = await getCroppedImg(imageSrc, croppedAreaPixels);
-      if (croppedBlob) {
-        onCropComplete(croppedBlob);
+      if (!croppedBlob) {
+        setCropError('Gagal memproses gambar. Silakan pilih foto lain.');
+        return;
       }
-    } catch (e) {
-      console.error(e);
+      await onCropComplete(croppedBlob);
+    } catch {
+      setCropError('Format gambar tidak dapat diproses oleh browser. Gunakan JPG, PNG, atau WebP.');
     }
   };
 
@@ -66,6 +78,8 @@ export function PhotoCropper({
           className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer"
         />
       </div>
+
+      {cropError && <p className="text-xs text-destructive">{cropError}</p>}
 
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="outline" onClick={onCancel} disabled={isUploading}>

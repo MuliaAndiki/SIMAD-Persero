@@ -3,8 +3,17 @@
 import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/atoms/command';
 import { Input } from '@/components/atoms/input';
 import { TableLoader } from '@/components/atoms/loading';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/atoms/popover';
 import {
   Select,
   SelectContent,
@@ -13,18 +22,23 @@ import {
   SelectValue,
 } from '@/components/atoms/select';
 import { ReportError } from '@/components/organisms/reporting/ReportError';
+import { DataCard } from '@/components/organisms/table/DataCard';
+import { DataTableCard } from '@/components/organisms/table/DataTableCard';
+import { ResponsiveDataView } from '@/components/organisms/table/ResponsiveDataView';
 import { StatusBadge } from '@/components/organisms/table/StatusBadge';
-import { TableEmptyState } from '@/components/organisms/table/TableEmptyState';
 import { TablePagination } from '@/components/organisms/table/TablePagination';
 import Api from '@/services/props.service';
 import type { InternshipResponse } from '@/types/api/internship.types';
 import type { OfficeResponse } from '@/types/api/office.types';
 import type { AttendanceReportRow } from '@/types/api/reporting.types';
+import { cn } from '@/utils/classname';
 import { formatDate } from '@/utils/string.format';
 import {
   Briefcase,
   Building2,
   Calendar,
+  Check,
+  ChevronsUpDown,
   Clock,
   Download,
   Filter,
@@ -36,6 +50,7 @@ import {
   X,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 
 const MONTH_OPTIONS = [
   { value: '1', label: 'Januari' },
@@ -121,7 +136,7 @@ export function AttendanceReportTable({
 }: AttendanceReportTableProps) {
   const [isExporting, setIsExporting] = useState(false);
   const [searchTableQuery, setSearchTableQuery] = useState('');
-  const [searchInternDropdown, setSearchInternDropdown] = useState('');
+  const [internPopoverOpen, setInternPopoverOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [showAdvancedFilter, setShowAdvancedFilter] = useState(false);
 
@@ -144,19 +159,6 @@ export function AttendanceReportTable({
       return matchOffice && matchDept;
     });
   }, [allInternships, selectedOfficeId, selectedDepartmentId]);
-
-  // Peserta magang yang disaring oleh pencarian dropdown
-  const filteredDropdownInternships = useMemo(() => {
-    if (!searchInternDropdown.trim()) return availableInternships;
-    const q = searchInternDropdown.toLowerCase();
-    return availableInternships.filter((intern) => {
-      const name = intern.internProfile?.user?.fullName?.toLowerCase() ?? '';
-      const nim = intern.internProfile?.studentNumber?.toLowerCase() ?? '';
-      const email = intern.internProfile?.user?.email?.toLowerCase() ?? '';
-      const inst = intern.internProfile?.institution?.name?.toLowerCase() ?? '';
-      return name.includes(q) || nim.includes(q) || email.includes(q) || inst.includes(q);
-    });
-  }, [availableInternships, searchInternDropdown]);
 
   // Detail intern yang sedang dipilih
   const selectedInternship = useMemo(() => {
@@ -229,6 +231,7 @@ export function AttendanceReportTable({
       });
     } catch (error) {
       console.error('Gagal mengekspor data absensi:', error);
+      toast.error('Gagal mengekspor data absensi ke Excel');
     } finally {
       setIsExporting(false);
     }
@@ -252,7 +255,8 @@ export function AttendanceReportTable({
                 </Badge>
               </div>
               <CardDescription className="text-xs">
-                Gunakan tombol &ldquo;Semua Data&rdquo; untuk memuat seluruh riwayat absensi atau filter berdasarkan kantor, departemen, dan peserta.
+                Gunakan tombol &ldquo;Semua Data&rdquo; untuk memuat seluruh riwayat absensi atau
+                filter berdasarkan kantor, departemen, dan peserta.
               </CardDescription>
             </div>
 
@@ -262,17 +266,17 @@ export function AttendanceReportTable({
                 variant={isAllActive ? 'default' : 'outline'}
                 size="sm"
                 onClick={handleQueryAllClick}
-                className="h-8 gap-1.5 text-xs"
+                className="min-h-8 pointer-coarse:min-h-11 gap-1.5 text-xs"
               >
                 <Users className="size-3.5" />
-                Semua Data 
-                </Button>
+                Semua Data
+              </Button>
 
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setShowAdvancedFilter(!showAdvancedFilter)}
-                className="h-8 gap-1.5 text-xs"
+                className="min-h-8 pointer-coarse:min-h-11 gap-1.5 text-xs sm:hidden"
               >
                 <Filter className="size-3.5" />
                 {showAdvancedFilter ? 'Tutup Filter' : 'Filter Lanjutan'}
@@ -283,7 +287,7 @@ export function AttendanceReportTable({
                   variant="ghost"
                   size="sm"
                   onClick={handleQueryAllClick}
-                  className="h-8 gap-1 text-xs text-muted-foreground hover:text-foreground"
+                  className="min-h-8 pointer-coarse:min-h-11 gap-1 text-xs text-muted-foreground hover:text-foreground"
                 >
                   <RotateCcw className="size-3" />
                   Reset
@@ -304,7 +308,7 @@ export function AttendanceReportTable({
                   type="button"
                   key={tag.value}
                   onClick={() => setStatusFilter(tag.value)}
-                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium transition-all ${
+                  className={`min-h-8 pointer-coarse:min-h-11 inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition-all ${
                     isActive
                       ? 'bg-primary text-primary-foreground shadow-xs'
                       : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -400,8 +404,10 @@ export function AttendanceReportTable({
         </CardHeader>
 
         {/* ─── Kontrol Filter Dropdown & Pencarian Peserta ─── */}
-        <CardContent className={`pt-0 ${showAdvancedFilter || !isAllActive ? 'block' : 'hidden sm:block'}`}>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 pt-2 border-t">
+        <CardContent
+          className={`pt-0 ${showAdvancedFilter || !isAllActive ? 'block' : 'hidden sm:block'}`}
+        >
+          <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @4xl/main:grid-cols-3 @wide/main:grid-cols-5 pt-2 border-t">
             {/* 1. Dropdown Kantor */}
             <div className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
@@ -412,7 +418,7 @@ export function AttendanceReportTable({
                 value={selectedOfficeId || '__all__'}
                 onValueChange={(val) => onSelectOffice(val === '__all__' ? '' : val)}
               >
-                <SelectTrigger className="w-full h-9 text-xs">
+                <SelectTrigger className="w-full h-9 pointer-coarse:h-11 text-xs">
                   <SelectValue placeholder="Semua Kantor (Semua)" />
                 </SelectTrigger>
                 <SelectContent>
@@ -437,7 +443,7 @@ export function AttendanceReportTable({
                 onValueChange={(val) => onSelectDepartment(val === '__all__' ? '' : val)}
                 disabled={!selectedOfficeId && offices.length > 0}
               >
-                <SelectTrigger className="w-full h-9 text-xs">
+                <SelectTrigger className="w-full h-9 pointer-coarse:h-11 text-xs">
                   <SelectValue
                     placeholder={
                       !selectedOfficeId ? 'Pilih Kantor dahulu' : 'Semua Departemen (Semua)'
@@ -455,50 +461,89 @@ export function AttendanceReportTable({
               </Select>
             </div>
 
-            {/* 3. Dropdown Peserta Magang (dengan Search Filter) */}
+            {/* 3. Combobox Peserta Magang */}
             <div className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                 <User className="size-3.5 text-primary" />
                 3. Peserta Magang
               </span>
-              <Select
-                value={selectedInternshipId || '__all__'}
-                onValueChange={(val) => onSelectInternship(val === '__all__' ? '' : val)}
-              >
-                <SelectTrigger className="w-full h-9 text-xs">
-                  <SelectValue placeholder="Semua Peserta (Semua)" />
-                </SelectTrigger>
-                <SelectContent className="max-h-72">
-                  <div className="p-2 pb-1 sticky top-0 bg-popover z-10">
-                    <div className="relative">
-                      <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-                      <Input
-                        placeholder="Cari nama / NIM peserta..."
-                        value={searchInternDropdown}
-                        onChange={(e) => setSearchInternDropdown(e.target.value)}
-                        className="h-8 pl-8 text-xs"
-                        onClick={(e) => e.stopPropagation()}
-                        onKeyDown={(e) => e.stopPropagation()}
-                      />
-                    </div>
-                  </div>
-                  <SelectItem value="__all__">Semua Peserta Magang (Semua)</SelectItem>
-                  {filteredDropdownInternships.length === 0 ? (
-                    <div className="p-3 text-center text-xs text-muted-foreground">
-                      Tidak ditemukan peserta
-                    </div>
-                  ) : (
-                    filteredDropdownInternships.map((intern) => (
-                      <SelectItem key={intern.id} value={intern.id} className="text-xs">
-                        {intern.internProfile?.user?.fullName ?? 'Magang'}{' '}
-                        {intern.internProfile?.studentNumber
-                          ? `(${intern.internProfile.studentNumber})`
-                          : ''}
-                      </SelectItem>
-                    ))
-                  )}
-                </SelectContent>
-              </Select>
+              <Popover open={internPopoverOpen} onOpenChange={setInternPopoverOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    // biome-ignore lint/a11y/useSemanticElements: Combobox pattern menggunakan button trigger popover
+                    role="combobox"
+                    aria-expanded={internPopoverOpen}
+                    className="h-9 pointer-coarse:h-11 w-full justify-between gap-2 px-3 font-normal text-xs"
+                  >
+                    <span className="min-w-0 truncate text-left">
+                      {selectedInternship
+                        ? `${selectedInternship.internProfile?.user?.fullName ?? 'Magang'}${
+                            selectedInternship.internProfile?.studentNumber
+                              ? ` (${selectedInternship.internProfile.studentNumber})`
+                              : ''
+                          }`
+                        : 'Semua Peserta (Semua)'}
+                    </span>
+                    <ChevronsUpDown className="size-3.5 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="start" className="w-[min(22rem,calc(100vw-2rem))] p-0">
+                  <Command>
+                    <CommandInput placeholder="Cari nama, NIM, atau kampus..." />
+                    <CommandList className="max-h-64">
+                      <CommandEmpty>Peserta tidak ditemukan.</CommandEmpty>
+                      <CommandGroup>
+                        <CommandItem
+                          value="__all__ Semua Peserta Magang"
+                          onSelect={() => {
+                            onSelectInternship('');
+                            setInternPopoverOpen(false);
+                          }}
+                          className="cursor-pointer gap-2 text-xs"
+                        >
+                          <Check
+                            className={cn(
+                              'size-3.5 shrink-0',
+                              !selectedInternshipId ? 'opacity-100' : 'opacity-0',
+                            )}
+                          />
+                          <span>Semua Peserta Magang (Semua)</span>
+                        </CommandItem>
+                        {availableInternships.map((intern) => {
+                          const name = intern.internProfile?.user?.fullName ?? 'Magang';
+                          const nim = intern.internProfile?.studentNumber ?? '';
+                          const email = intern.internProfile?.user?.email ?? '';
+                          const inst = intern.internProfile?.institution?.name ?? '';
+                          return (
+                            <CommandItem
+                              key={intern.id}
+                              value={`${name} ${nim} ${email} ${inst}`}
+                              onSelect={() => {
+                                onSelectInternship(intern.id);
+                                setInternPopoverOpen(false);
+                              }}
+                              className="cursor-pointer gap-2 text-xs"
+                            >
+                              <Check
+                                className={cn(
+                                  'size-3.5 shrink-0',
+                                  selectedInternshipId === intern.id ? 'opacity-100' : 'opacity-0',
+                                )}
+                              />
+                              <span className="min-w-0 flex-1 break-words">
+                                {name}
+                                {nim ? ` (${nim})` : ''}
+                              </span>
+                            </CommandItem>
+                          );
+                        })}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
             </div>
 
             {/* 4. Dropdown Bulan */}
@@ -511,7 +556,7 @@ export function AttendanceReportTable({
                 value={selectedMonth ? String(selectedMonth) : '__all__'}
                 onValueChange={(val) => onSelectMonth(val === '__all__' ? undefined : Number(val))}
               >
-                <SelectTrigger className="w-full h-9 text-xs">
+                <SelectTrigger className="w-full h-9 pointer-coarse:h-11 text-xs">
                   <SelectValue placeholder="Semua Bulan" />
                 </SelectTrigger>
                 <SelectContent>
@@ -535,7 +580,7 @@ export function AttendanceReportTable({
                 value={selectedYear ? String(selectedYear) : '__all__'}
                 onValueChange={(val) => onSelectYear(val === '__all__' ? undefined : Number(val))}
               >
-                <SelectTrigger className="w-full h-9 text-xs">
+                <SelectTrigger className="w-full h-9 pointer-coarse:h-11 text-xs">
                   <SelectValue placeholder="Semua Tahun" />
                 </SelectTrigger>
                 <SelectContent>
@@ -564,19 +609,19 @@ export function AttendanceReportTable({
         <div className="flex flex-col gap-6">
           {/* Card Info Peserta (Jika Sedang Memfilter 1 Peserta Spesifik) */}
           {selectedInternship && (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-              <Card className="col-span-1 lg:col-span-2">
+            <div className="grid grid-cols-1 gap-4 @3xl/main:grid-cols-3">
+              <Card className="col-span-1 @3xl/main:col-span-2">
                 <CardHeader className="p-4 pb-2">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                         <User className="size-5" />
                       </div>
-                      <div>
-                        <h2 className="text-base font-bold text-foreground">
+                      <div className="min-w-0">
+                        <h2 className="break-words text-base font-bold text-foreground">
                           {selectedInternship.internProfile?.user?.fullName}
                         </h2>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="break-all text-xs text-muted-foreground">
                           {selectedInternship.internProfile?.studentNumber
                             ? `NIM: ${selectedInternship.internProfile.studentNumber} • `
                             : ''}
@@ -584,9 +629,7 @@ export function AttendanceReportTable({
                         </p>
                       </div>
                     </div>
-                    <Badge variant="outline" className="capitalize text-xs">
-                      {selectedInternship.status?.toLowerCase() ?? 'magang'}
-                    </Badge>
+                    <StatusBadge status={selectedInternship.status} />
                   </div>
                 </CardHeader>
                 <CardContent className="p-4 pt-2 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
@@ -617,19 +660,23 @@ export function AttendanceReportTable({
                 </div>
                 <div className="grid grid-cols-2 gap-2 my-2">
                   <div className="rounded-md border bg-muted/30 p-2">
-                    <div className="text-lg font-bold font-mono text-foreground">{filteredRows.length}</div>
+                    <div className="text-lg font-bold font-mono text-foreground">
+                      {filteredRows.length}
+                    </div>
                     <div className="text-[10px] text-muted-foreground">Total Rekap</div>
                   </div>
                   <div className="rounded-md border border-emerald-500/30 bg-emerald-500/10 p-2">
                     <div className="text-lg font-bold font-mono text-emerald-600 dark:text-emerald-400">
                       {totalPresent}
                     </div>
-                    <div className="text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">Hadir Tepat</div>
+                    <div className="text-[10px] text-emerald-700 dark:text-emerald-300 font-medium">
+                      Hadir Tepat
+                    </div>
                   </div>
                 </div>
-                <div className="text-[11px] text-muted-foreground flex items-center justify-between border-t pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-xs text-muted-foreground">
                   <span>Total Jam Kerja:</span>
-                  <span className="font-semibold text-foreground font-mono">
+                  <span className="font-mono font-semibold text-foreground tabular-nums">
                     {Math.round(totalWorkMinutes / 60)} Jam ({totalWorkMinutes} mnt)
                   </span>
                 </div>
@@ -639,10 +686,12 @@ export function AttendanceReportTable({
 
           {/* Statistik Global jika melihat semua peserta */}
           {!selectedInternship && (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="grid grid-cols-1 @md/main:grid-cols-2 @3xl/main:grid-cols-4 gap-2.5">
               <Card className="p-3 border-border/70 shadow-2xs flex flex-col justify-between">
                 <div className="text-xs font-medium text-muted-foreground">Total Rekap</div>
-                <div className="text-xl font-bold font-mono text-foreground mt-1">{filteredRows.length}</div>
+                <div className="text-xl font-bold font-mono text-foreground mt-1">
+                  {filteredRows.length}
+                </div>
                 <div className="text-[11px] text-muted-foreground">Log kehadiran</div>
               </Card>
               <Card className="p-3 border-border/70 shadow-2xs flex flex-col justify-between">
@@ -664,107 +713,119 @@ export function AttendanceReportTable({
                 <div className="text-xl font-bold font-mono text-foreground mt-1">
                   {Math.round(totalWorkMinutes / 60)} Jam
                 </div>
-                <div className="text-[11px] text-muted-foreground">{totalWorkMinutes} menit kerja</div>
+                <div className="text-[11px] text-muted-foreground">
+                  {totalWorkMinutes} menit kerja
+                </div>
               </Card>
             </div>
           )}
 
-          {/* ─── Tabel Riwayat Absensi ─── */}
-          <Card>
-            <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b space-y-0 py-3.5 gap-3">
-              <div>
-                <CardTitle className="text-base font-semibold">
-                  {selectedInternship
-                    ? `Catatan Riwayat Absensi: ${selectedInternship.internProfile?.user?.fullName}`
-                    : 'Seluruh Catatan Riwayat Absensi'}
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  {totalItems != null ? (
-                    <>
-                      Menampilkan {filteredRows.length} data di halaman ini dari total {totalItems} catatan absensi
-                      {totalPages > 1 && ` (Halaman ${page} dari ${totalPages})`}
-                    </>
-                  ) : (
-                    <>Menampilkan {filteredRows.length} dari total {rows.length} catatan absensi</>
-                  )}
-                </CardDescription>
-              </div>
-
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-                {/* Search Bar untuk Tabel Absensi */}
-                <div className="relative w-full sm:w-64">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-                  <Input
-                    placeholder="Cari peserta / NIM / kantor..."
-                    value={searchTableQuery}
-                    onChange={(e) => setSearchTableQuery(e.target.value)}
-                    className="h-8 pl-8 text-xs w-full"
-                  />
-                  {searchTableQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchTableQuery('')}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                    >
-                      <X className="size-3" />
-                    </button>
-                  )}
-                </div>
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleExport}
-                  disabled={isExporting || filteredRows.length === 0}
-                  className="h-8 gap-1.5 text-xs shrink-0"
-                >
-                  <Download className="size-3.5" />
-                  {isExporting ? 'Mengekspor...' : 'Ekspor Excel'}
-                </Button>
-              </div>
-            </CardHeader>
-
-            <CardContent className="p-0">
-              {filteredRows.length === 0 ? (
-                <TableEmptyState
-                  icon={Calendar}
-                  title="Belum ada data absensi yang sesuai."
-                  message={
-                    searchTableQuery || statusFilter !== 'ALL'
-                      ? 'Coba sesuaikan kata kunci pencarian atau tag status yang dipilih.'
-                      : 'Data absensi untuk kriteria ini belum tersedia. Klik "Semua Data (Query Semua)" untuk melihat seluruh riwayat.'
-                  }
-                  action={
-                    (!isAllActive || statusFilter !== 'ALL' || searchTableQuery) ? (
-                      <Button variant="outline" size="sm" onClick={handleQueryAllClick} className="gap-1.5 text-xs">
-                        <RotateCcw className="size-3.5" />
-                        Tampilkan Semua Data
-                      </Button>
-                    ) : undefined
-                  }
+          {/* ─── Toolbar Search & Ekspor + Tabel / Kartu Riwayat Absensi ─── */}
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 @xl/main:flex-row @xl/main:items-center @xl/main:justify-between rounded-xl border bg-card p-3 sm:p-4 shadow-xs">
+              <div className="relative flex-1 @xl/main:max-w-sm">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                <Input
+                  placeholder="Cari peserta, NIM, atau kantor..."
+                  value={searchTableQuery}
+                  onChange={(e) => setSearchTableQuery(e.target.value)}
+                  className="h-9 pointer-coarse:h-11 pl-9 pr-10 text-base md:text-xs w-full"
                 />
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b text-left text-xs uppercase text-muted-foreground bg-muted/20">
-                        {!selectedInternship && <th className="px-6 py-3 font-medium">Peserta Magang</th>}
-                        {!selectedInternship && <th className="px-6 py-3 font-medium">Penempatan</th>}
-                        <th className="px-6 py-3 font-medium">Tanggal</th>
-                        <th className="px-6 py-3 font-medium">Status</th>
-                        <th className="px-6 py-3 font-medium">Jam Masuk</th>
-                        <th className="px-6 py-3 font-medium">Jam Keluar</th>
-                        <th className="px-6 py-3 font-medium">Durasi Kerja</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredRows.map((row, index) => (
+                {searchTableQuery && (
+                  <button
+                    type="button"
+                    aria-label="Hapus pencarian"
+                    onClick={() => setSearchTableQuery('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 flex size-7 pointer-coarse:size-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                )}
+              </div>
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleExport}
+                disabled={isExporting || filteredRows.length === 0}
+                className="min-h-9 pointer-coarse:min-h-11 gap-1.5 text-xs shrink-0 w-full @xl/main:w-auto"
+              >
+                <Download className="size-3.5" />
+                {isExporting ? 'Mengekspor...' : 'Ekspor Excel'}
+              </Button>
+            </div>
+
+            {(() => {
+              const reportTitle = selectedInternship
+                ? `Catatan Riwayat Absensi: ${selectedInternship.internProfile?.user?.fullName}`
+                : 'Seluruh Catatan Riwayat Absensi';
+              const reportDescription =
+                totalItems != null
+                  ? `Menampilkan ${filteredRows.length} data di halaman ini dari total ${totalItems} catatan absensi${
+                      totalPages > 1 ? ` (Halaman ${page} dari ${totalPages})` : ''
+                    }`
+                  : `Menampilkan ${filteredRows.length} dari total ${rows.length} catatan absensi`;
+              const emptyMessage =
+                searchTableQuery || statusFilter !== 'ALL'
+                  ? 'Coba sesuaikan kata kunci pencarian atau tag status yang dipilih.'
+                  : 'Data absensi untuk kriteria ini belum tersedia. Klik "Semua Data" untuk melihat seluruh riwayat.';
+              const emptyAction =
+                !isAllActive || statusFilter !== 'ALL' || searchTableQuery ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleQueryAllClick}
+                    className="min-h-9 pointer-coarse:min-h-11 gap-1.5 text-xs"
+                  >
+                    <RotateCcw className="size-3.5" />
+                    Tampilkan Semua Data
+                  </Button>
+                ) : undefined;
+
+              const columns = [
+                ...(!selectedInternship
+                  ? [{ label: 'Peserta Magang' }, { label: 'Penempatan' }]
+                  : []),
+                { label: 'Tanggal' },
+                { label: 'Status' },
+                { label: 'Jam Masuk' },
+                { label: 'Jam Keluar' },
+                { label: 'Durasi Kerja' },
+              ];
+
+              return (
+                <ResponsiveDataView
+                  rows={filteredRows}
+                  rowKey={(row) => `${row.date}-${row.email}-${row.checkInAt ?? 'none'}`}
+                  tableBreakpoint="wide"
+                  compactHeader={{
+                    title: reportTitle,
+                    description: reportDescription,
+                  }}
+                  emptyState={{
+                    icon: Calendar,
+                    title: 'Belum ada data absensi yang sesuai.',
+                    message: emptyMessage,
+                    action: emptyAction,
+                  }}
+                  desktop={
+                    <DataTableCard
+                      title={reportTitle}
+                      description={reportDescription}
+                      columns={columns}
+                      isEmpty={filteredRows.length === 0}
+                      emptyIcon={Calendar}
+                      emptyTitle="Belum ada data absensi yang sesuai."
+                      emptyMessage={emptyMessage}
+                      emptyAction={emptyAction}
+                    >
+                      {filteredRows.map((row) => (
                         <tr
-                          key={`${row.date}-${row.intern}-${index}`}
+                          key={`${row.date}-${row.email}-${row.checkInAt ?? 'none'}`}
                           className="border-b last:border-0 hover:bg-muted/40 transition-colors"
                         >
                           {!selectedInternship && (
-                            <td className="px-6 py-3.5">
+                            <td className="px-4 py-3.5">
                               <div className="flex flex-col">
                                 <span className="font-medium text-foreground">{row.intern}</span>
                                 <span className="text-xs text-muted-foreground">
@@ -775,29 +836,29 @@ export function AttendanceReportTable({
                           )}
 
                           {!selectedInternship && (
-                            <td className="px-6 py-3.5 text-xs">
+                            <td className="px-4 py-3.5 text-xs">
                               <div className="flex flex-col gap-0.5">
                                 <span className="font-medium text-foreground flex items-center gap-1">
-                                  <Building2 className="size-3 text-muted-foreground" />
+                                  <Building2 className="size-3 shrink-0 text-muted-foreground" />
                                   {row.office}
                                 </span>
                                 <span className="text-muted-foreground flex items-center gap-1">
-                                  <Briefcase className="size-3 text-muted-foreground" />
+                                  <Briefcase className="size-3 shrink-0 text-muted-foreground" />
                                   {row.department}
                                 </span>
                               </div>
                             </td>
                           )}
 
-                          <td className="px-6 py-3.5 font-medium whitespace-nowrap">
+                          <td className="px-4 py-3.5 font-medium whitespace-nowrap">
                             {formatDate(row.date)}
                           </td>
-                          <td className="px-6 py-3.5">
+                          <td className="px-4 py-3.5">
                             <StatusBadge status={row.status} />
                           </td>
-                          <td className="px-6 py-3.5 whitespace-nowrap">{row.checkInAt ?? '-'}</td>
-                          <td className="px-6 py-3.5 whitespace-nowrap">{row.checkOutAt ?? '-'}</td>
-                          <td className="px-6 py-3.5 text-muted-foreground whitespace-nowrap">
+                          <td className="px-4 py-3.5 whitespace-nowrap">{row.checkInAt ?? '-'}</td>
+                          <td className="px-4 py-3.5 whitespace-nowrap">{row.checkOutAt ?? '-'}</td>
+                          <td className="px-4 py-3.5 text-muted-foreground whitespace-nowrap">
                             {row.totalWorkMinutes != null ? (
                               <span className="inline-flex items-center gap-1">
                                 <Clock className="size-3 text-muted-foreground" />
@@ -809,27 +870,66 @@ export function AttendanceReportTable({
                           </td>
                         </tr>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </CardContent>
-
-            {totalPages > 1 && onPageChange && (
-              <TablePagination
-                page={page}
-                totalPages={totalPages}
-                description={
-                  <span>
-                    Menampilkan baris {((page - 1) * limit) + 1} -{' '}
-                    {Math.min(page * limit, totalItems ?? rows.length)} dari{' '}
-                    <strong className="font-semibold text-foreground">{totalItems ?? rows.length}</strong> catatan absensi
-                  </span>
-                }
-                onPageChange={onPageChange}
-              />
-            )}
-          </Card>
+                    </DataTableCard>
+                  }
+                  renderCard={(row) => (
+                    <DataCard
+                      title={selectedInternship ? formatDate(row.date) : row.intern}
+                      subtitle={
+                        selectedInternship
+                          ? `${row.office} • ${row.department}`
+                          : row.studentNumber !== '-'
+                            ? `${row.studentNumber} • ${row.email}`
+                            : row.email
+                      }
+                      badge={<StatusBadge status={row.status} />}
+                      fields={[
+                        ...(!selectedInternship
+                          ? [
+                              {
+                                label: 'Penempatan',
+                                value: `${row.office} • ${row.department}`,
+                              },
+                              {
+                                label: 'Tanggal',
+                                value: formatDate(row.date),
+                              },
+                            ]
+                          : []),
+                        {
+                          label: 'Jam Masuk / Keluar',
+                          value: `${row.checkInAt ?? '-'} / ${row.checkOutAt ?? '-'}`,
+                        },
+                        {
+                          label: 'Durasi Kerja',
+                          value: row.totalWorkMinutes != null ? `${row.totalWorkMinutes} mnt` : '-',
+                        },
+                      ]}
+                    />
+                  )}
+                  pagination={
+                    totalPages > 1 && onPageChange ? (
+                      <TablePagination
+                        page={page}
+                        totalPages={totalPages}
+                        description={
+                          <span>
+                            Menampilkan baris {(page - 1) * limit + 1} -{' '}
+                            {Math.min(page * limit, totalItems ?? rows.length)} dari{' '}
+                            <strong className="font-semibold text-foreground">
+                              {totalItems ?? rows.length}
+                            </strong>{' '}
+                            catatan absensi
+                          </span>
+                        }
+                        onPageChange={onPageChange}
+                      />
+                    ) : undefined
+                  }
+                />
+              );
+            })()}
+          </div>
         </div>
       )}
     </div>

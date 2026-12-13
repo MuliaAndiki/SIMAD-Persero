@@ -33,18 +33,18 @@ export function ApplicationReviewDetail({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2 text-center sm:text-left">
-        <h2 className="text-lg leading-none font-semibold flex items-center gap-2">
-          <FileText className="size-5" />
-          {app.applicationNumber ?? 'Pengajuan'}
+      <div className="flex flex-col gap-2">
+        <h2 className="flex min-w-0 items-center gap-2 text-lg leading-snug font-semibold">
+          <FileText className="size-5 shrink-0" />
+          <span className="min-w-0 break-all">{app.applicationNumber ?? 'Pengajuan'}</span>
         </h2>
-        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <ApplicationStatusBadge status={app.status} />
-          {app.internProfile?.user.fullName}
+          <span className="min-w-0 break-words">{app.internProfile?.user.fullName}</span>
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2">
         <div className="flex items-start gap-3 rounded-lg border bg-muted/40 p-4">
           <CalendarCheck className="mt-0.5 size-4 shrink-0 text-primary" />
           <div className="flex flex-col gap-0.5">
@@ -63,7 +63,7 @@ export function ApplicationReviewDetail({
 
       <div className="flex flex-col gap-2 rounded-lg border p-4">
         <span className="text-xs font-medium text-muted-foreground">Data Peserta</span>
-        <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 text-sm @xl/main:grid-cols-2">
           <ApplicationDetailField label="Nama" value={app.internProfile?.user.fullName} />
           <ApplicationDetailField label="Surel" value={app.internProfile?.user.email} />
           <ApplicationDetailField label="NIM" value={app.internProfile?.studentNumber} />
@@ -137,11 +137,11 @@ export function ApplicationReviewDetail({
 
       {reviewable && (
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between pt-2 border-t">
-          <Button variant="destructive" onClick={onReject}>
+          <Button variant="destructive" onClick={onReject} className="w-full sm:w-auto">
             <XCircle className="size-4" />
             Tolak
           </Button>
-          <Button onClick={onApprove}>
+          <Button onClick={onApprove} className="w-full sm:w-auto">
             <CheckCircle2 className="size-4" />
             Setujui & Tugaskan
           </Button>

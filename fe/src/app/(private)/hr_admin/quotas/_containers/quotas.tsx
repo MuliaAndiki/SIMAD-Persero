@@ -45,6 +45,17 @@ export default function HrQuotasContainer() {
     [deleteMutation, ns.alert, quotaQuery],
   );
 
+  const handleRetry = useCallback(() => {
+    void quotaQuery.refetch();
+  }, [quotaQuery]);
+
+  const handleResetFilter = useCallback(() => {
+    setSelectedOfficeId('ALL');
+    setSelectedDepartmentId('ALL');
+  }, []);
+
+  const quotas = Array.isArray(quotaQuery.data) ? quotaQuery.data : [];
+
   return (
     <QuotasSection
       state={{
@@ -52,7 +63,7 @@ export default function HrQuotasContainer() {
         isFetching: quotaQuery.isFetching,
         isError: quotaQuery.isError,
         errorMessage: quotaQuery.error?.message,
-        quotas: (quotaQuery.data as any) ?? [],
+        quotas,
         offices: officesQuery.data ?? [],
         departments: departmentsQuery.data ?? [],
         selectedOfficeId,
@@ -62,6 +73,8 @@ export default function HrQuotasContainer() {
         onOfficeFilterChange: setSelectedOfficeId,
         onDepartmentFilterChange: setSelectedDepartmentId,
         onDelete: handleDelete,
+        onRetry: handleRetry,
+        onResetFilter: handleResetFilter,
       }}
     />
   );

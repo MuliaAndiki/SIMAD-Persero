@@ -17,6 +17,7 @@ import {
   Image as ImageIcon,
   MapPin,
   Pencil,
+  RotateCcw,
   Trash2,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -41,6 +42,7 @@ export interface UniversityDetailSectionActions {
   onFieldChange: (field: UniversityFormField, value: string) => void;
   onSubmit: () => void | Promise<void>;
   onDelete: () => void | Promise<void>;
+  onRetry?: () => void;
 }
 
 export interface UniversityDetailSectionProps {
@@ -54,14 +56,14 @@ export function UniversityDetailSection({ state, actions }: UniversityDetailSect
   if (isPending) {
     return (
       <section className="flex flex-col gap-6">
-        <div className="flex items-center gap-4">
-          <Button variant="outline" size="sm" asChild>
+        <div className="flex flex-wrap items-center gap-4">
+          <Button variant="outline" size="sm" asChild className="min-h-9 pointer-coarse:min-h-11">
             <Link href="/hr_admin/universities">
               <ArrowLeft className="size-4" />
               Kembali
             </Link>
           </Button>
-          <div className="h-8 w-64 animate-pulse rounded-md bg-muted/60" />
+          <div className="h-8 w-64 max-w-full animate-pulse rounded-md bg-muted/60" />
         </div>
         <Card className="h-96 animate-pulse bg-muted/40" />
       </section>
@@ -72,19 +74,35 @@ export function UniversityDetailSection({ state, actions }: UniversityDetailSect
     return (
       <section className="flex flex-col gap-6">
         <div>
-          <Button variant="outline" size="sm" asChild>
+          <Button variant="outline" size="sm" asChild className="min-h-9 pointer-coarse:min-h-11">
             <Link href="/hr_admin/universities">
               <ArrowLeft className="size-4" />
               Kembali ke Daftar Universitas
             </Link>
           </Button>
         </div>
-        <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-          <AlertCircle className="mt-0.5 size-4 shrink-0" />
-          <div className="flex flex-col gap-1">
-            <p className="font-semibold">Gagal memuat detail universitas</p>
-            <p className="opacity-90">{errorMessage || 'Data universitas tidak ditemukan.'}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="font-semibold">Gagal memuat detail universitas</p>
+              <p className="break-words opacity-90">
+                {errorMessage || 'Data universitas tidak ditemukan.'}
+              </p>
+            </div>
           </div>
+          {actions.onRetry && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={actions.onRetry}
+              className="min-h-9 bg-background text-foreground pointer-coarse:min-h-11"
+            >
+              <RotateCcw className="mr-1.5 size-3.5" />
+              Coba Lagi
+            </Button>
+          )}
         </div>
       </section>
     );
@@ -93,16 +111,26 @@ export function UniversityDetailSection({ state, actions }: UniversityDetailSect
   return (
     <section className="flex flex-col gap-6">
       {/* Navigation & Header Actions */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <Button variant="outline" size="sm" asChild className="w-fit">
+      <div className="flex flex-col gap-3 @2xl/main:flex-row @2xl/main:items-center @2xl/main:justify-between">
+        <Button
+          variant="outline"
+          size="sm"
+          asChild
+          className="min-h-9 w-full @2xl/main:w-fit pointer-coarse:min-h-11"
+        >
           <Link href="/hr_admin/universities">
             <ArrowLeft className="size-4" />
             Kembali ke Daftar Universitas
           </Link>
         </Button>
 
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={actions.onOpenEdit}>
+        <div className="flex flex-col gap-2 @xl/main:flex-row @xl/main:items-center">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={actions.onOpenEdit}
+            className="min-h-9 w-full @xl/main:w-auto pointer-coarse:min-h-11"
+          >
             <Pencil className="size-4" />
             Edit Universitas
           </Button>
@@ -110,6 +138,7 @@ export function UniversityDetailSection({ state, actions }: UniversityDetailSect
             variant="destructive"
             size="sm"
             disabled={isDeleting}
+            className="min-h-9 w-full @xl/main:w-auto pointer-coarse:min-h-11"
             onClick={() =>
               alert.confirm({
                 title: 'Hapus Universitas?',
@@ -130,8 +159,8 @@ export function UniversityDetailSection({ state, actions }: UniversityDetailSect
 
       {/* Main Header Banner Card */}
       <Card>
-        <CardContent className="p-6">
-          <div className="flex flex-col gap-6 md:flex-row md:items-center">
+        <CardContent className="p-4 @xl/main:p-6">
+          <div className="flex flex-col gap-5 @2xl/main:flex-row @2xl/main:items-center">
             {university.logo ? (
               <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/20 p-2">
                 <img
@@ -146,9 +175,11 @@ export function UniversityDetailSection({ state, actions }: UniversityDetailSect
               </div>
             )}
 
-            <div className="flex flex-1 flex-col gap-2">
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-bold text-foreground">{university.name}</h1>
+                <h1 className="text-xl font-bold text-foreground break-words @xl/main:text-2xl">
+                  {university.name}
+                </h1>
                 {university.shortName && (
                   <span className="rounded-md bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
                     {university.shortName}
@@ -162,9 +193,11 @@ export function UniversityDetailSection({ state, actions }: UniversityDetailSect
               </div>
 
               {(university.city || university.province) && (
-                <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                  <MapPin className="size-4 shrink-0 text-muted-foreground/70" />
-                  <span>{[university.city, university.province].filter(Boolean).join(', ')}</span>
+                <div className="flex items-start gap-1.5 text-sm text-muted-foreground">
+                  <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground/70" />
+                  <span className="break-words">
+                    {[university.city, university.province].filter(Boolean).join(', ')}
+                  </span>
                 </div>
               )}
             </div>
@@ -173,22 +206,24 @@ export function UniversityDetailSection({ state, actions }: UniversityDetailSect
       </Card>
 
       {/* Information Cards Grid */}
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <Card>
+      <div className="grid grid-cols-1 gap-6 @3xl/main:grid-cols-2">
+        <Card className="min-w-0">
           <CardHeader className="border-b">
             <CardTitle className="flex items-center gap-2 text-base">
-              <Building2 className="size-4 text-primary" />
+              <Building2 className="size-4 shrink-0 text-primary" />
               Detail Informasi Institusi
             </CardTitle>
             <CardDescription>Rincian lengkap master data perguruan tinggi</CardDescription>
           </CardHeader>
           <CardContent className="divide-y divide-border/60 text-sm">
-            <div className="flex flex-col justify-between py-3 sm:flex-row">
-              <span className="text-muted-foreground">Nama Lengkap Institusi</span>
-              <span className="font-semibold text-foreground">{university.name}</span>
+            <div className="flex flex-col justify-between gap-1 py-3 @xl/main:flex-row @xl/main:items-center @xl/main:gap-4">
+              <span className="shrink-0 text-muted-foreground">Nama Lengkap Institusi</span>
+              <span className="font-semibold text-foreground break-words @xl/main:text-right">
+                {university.name}
+              </span>
             </div>
-            <div className="flex flex-col justify-between py-3 sm:flex-row">
-              <span className="text-muted-foreground">Akronim / Nama Pendek</span>
+            <div className="flex flex-col justify-between gap-1 py-3 @xl/main:flex-row @xl/main:items-center @xl/main:gap-4">
+              <span className="shrink-0 text-muted-foreground">Akronim / Nama Pendek</span>
               <span className="font-medium text-foreground">
                 {university.shortName ? (
                   <span className="rounded bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
@@ -199,27 +234,31 @@ export function UniversityDetailSection({ state, actions }: UniversityDetailSect
                 )}
               </span>
             </div>
-            <div className="flex flex-col justify-between py-3 sm:flex-row">
-              <span className="text-muted-foreground">Jenjang Pendidikan</span>
-              <span className="font-medium text-foreground">
+            <div className="flex flex-col justify-between gap-1 py-3 @xl/main:flex-row @xl/main:items-center @xl/main:gap-4">
+              <span className="shrink-0 text-muted-foreground">Jenjang Pendidikan</span>
+              <span className="font-medium text-foreground break-words @xl/main:text-right">
                 {university.educationLevel?.name || '-'}
               </span>
             </div>
-            <div className="flex flex-col justify-between py-3 sm:flex-row">
-              <span className="text-muted-foreground">Provinsi</span>
-              <span className="font-medium text-foreground">{university.province || '-'}</span>
+            <div className="flex flex-col justify-between gap-1 py-3 @xl/main:flex-row @xl/main:items-center @xl/main:gap-4">
+              <span className="shrink-0 text-muted-foreground">Provinsi</span>
+              <span className="font-medium text-foreground break-words @xl/main:text-right">
+                {university.province || '-'}
+              </span>
             </div>
-            <div className="flex flex-col justify-between py-3 sm:flex-row">
-              <span className="text-muted-foreground">Kota / Kabupaten</span>
-              <span className="font-medium text-foreground">{university.city || '-'}</span>
+            <div className="flex flex-col justify-between gap-1 py-3 @xl/main:flex-row @xl/main:items-center @xl/main:gap-4">
+              <span className="shrink-0 text-muted-foreground">Kota / Kabupaten</span>
+              <span className="font-medium text-foreground break-words @xl/main:text-right">
+                {university.city || '-'}
+              </span>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader className="border-b">
             <CardTitle className="flex items-center gap-2 text-base">
-              <ImageIcon className="size-4 text-primary" />
+              <ImageIcon className="size-4 shrink-0 text-primary" />
               Logo & Media
             </CardTitle>
             <CardDescription>Preview logo dan link asset institusi</CardDescription>
@@ -234,13 +273,13 @@ export function UniversityDetailSection({ state, actions }: UniversityDetailSect
                     className="max-h-40 object-contain"
                   />
                 </div>
-                <div className="flex flex-col gap-1">
+                <div className="flex min-w-0 flex-col gap-1">
                   <span className="text-xs text-muted-foreground">URL Logo:</span>
                   <a
                     href={university.logo as string}
                     target="_blank"
                     rel="noreferrer"
-                    className="truncate text-xs text-primary underline hover:opacity-80"
+                    className="text-xs text-primary underline break-all hover:opacity-80"
                   >
                     {university.logo as string}
                   </a>

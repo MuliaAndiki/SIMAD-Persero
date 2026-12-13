@@ -44,6 +44,9 @@ export default function ReceptionistProfileContainer() {
         onVerifyTokenSubmit: actions.handleVerifyTokenSubmit,
         onRevokeSession: actions.handleRevokeSession,
         onLogoutAll: actions.handleLogoutAll,
+        onRetry: () => {
+          void profile.refetch();
+        },
       }}
     />
   );

@@ -73,7 +73,9 @@ export default function HrApplicationDetailContainer({ id }: { id: string }) {
         calculateLockedEndDate(approveForm.actualStartDate, requestedStart, requestedEnd)
       : requestedEnd;
 
-  const hasValidRange = Boolean(activeStartDate && activeEndDate && activeStartDate < activeEndDate);
+  const hasValidRange = Boolean(
+    activeStartDate && activeEndDate && activeStartDate < activeEndDate,
+  );
 
   // Query real-time kuota + jadwal keluar anak magang di kantor terpilih
   const officeAvailability = api.quota.query.availability(
@@ -100,8 +102,15 @@ export default function HrApplicationDetailContainer({ id }: { id: string }) {
 
   const activeOfficeName = useMemo(() => {
     const fromList = (offices.data ?? []).find((o) => o.id === activeOfficeId)?.name;
-    return fromList ?? officeAvailability.data?.officeName ?? detail.data?.officeLocation?.name ?? null;
-  }, [offices.data, activeOfficeId, officeAvailability.data?.officeName, detail.data?.officeLocation?.name]);
+    return (
+      fromList ?? officeAvailability.data?.officeName ?? detail.data?.officeLocation?.name ?? null
+    );
+  }, [
+    offices.data,
+    activeOfficeId,
+    officeAvailability.data?.officeName,
+    detail.data?.officeLocation?.name,
+  ]);
 
   // Status ketersediaan untuk form approval (mencegah submit saat slot pasti penuh)
   const quotaStatus = useMemo<ApproveQuotaStatus | undefined>(() => {
@@ -117,7 +126,11 @@ export default function HrApplicationDetailContainer({ id }: { id: string }) {
       };
     }
 
-    if (activeDepartmentId && avail.hasDepartmentAllocation && (avail.departmentAvailable ?? 0) <= 0) {
+    if (
+      activeDepartmentId &&
+      avail.hasDepartmentAllocation &&
+      (avail.departmentAvailable ?? 0) <= 0
+    ) {
       const dept = avail.departments?.find((d) => d.departmentId === activeDepartmentId);
       return {
         isFull: true,
@@ -284,6 +297,9 @@ export default function HrApplicationDetailContainer({ id }: { id: string }) {
         onApplySuggestedStartDate: handleApplySuggestedStartDate,
         onSubmitApprove: handleSubmitApprove,
         onSubmitReject: handleSubmitReject,
+        onRetry: () => {
+          void detail.refetch();
+        },
       }}
     />
   );

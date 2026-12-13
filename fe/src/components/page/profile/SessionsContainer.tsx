@@ -26,6 +26,10 @@ export default function SessionsContainer() {
         onRevokeSession: actions.handleRevokeSession,
         onLogoutAll: actions.handleLogoutAll,
         onDeleteAccount: actions.handleDeleteAccount,
+        onRetry: () => {
+          void sessions.refetch();
+          void profile.refetch();
+        },
       }}
     />
   );
