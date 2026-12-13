@@ -1,4 +1,4 @@
-import { MAX_FILE_SIZE } from '@/utils/storage.util';
+import { MAX_FILE_SIZE, MAX_FILE_SIZE_LABEL } from '@/utils/storage.util';
 import { t } from 'elysia';
 
 /**
@@ -30,7 +30,8 @@ export const UploadProfilePhotoDto = t.Object({
     t.File({
       type: ['image/jpeg', 'image/png', 'image/webp'],
       maxSize: MAX_FILE_SIZE,
-      description: 'Foto profil JPG/JPEG/PNG/WebP maksimal 5 MB',
+      description: `Foto profil JPG/JPEG/PNG/WebP maksimal ${MAX_FILE_SIZE_LABEL}`,
+      error: `Format foto harus JPG/JPEG/PNG/WebP dengan ukuran maksimal ${MAX_FILE_SIZE_LABEL}`,
     }),
   ),
   url: t.Optional(t.String({ description: 'Public URL R2 dari foto profil' })),

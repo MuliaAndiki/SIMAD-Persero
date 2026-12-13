@@ -20,13 +20,15 @@ export function useProfileLogic() {
   const deleteAccount = api.user.mutate.deleteAccount();
 
   const handleUploadPhoto = useCallback(
-    async (file: File) => {
+    async (file: File): Promise<boolean> => {
       try {
         const formData = new FormData();
         formData.append('photo', file);
         await uploadPhoto.mutateAsync(formData);
+        return true;
       } catch (err) {
         console.error('Failed to upload avatar to backend:', err);
+        return false;
       }
     },
     [uploadPhoto],

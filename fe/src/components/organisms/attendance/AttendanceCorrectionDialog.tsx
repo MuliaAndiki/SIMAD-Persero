@@ -25,7 +25,13 @@ import {
   AttendanceCorrectionType,
   type AttendanceCorrectionTypeValue,
 } from '@/types/api/correction.types';
-import { createUploadFormData } from '@/utils/upload-error';
+import {
+  ATTACHMENT_ALLOWED_EXTENSIONS,
+  ATTACHMENT_ALLOWED_MIME_TYPES,
+  MAX_UPLOAD_FILE_SIZE,
+  createUploadFormData,
+  validateUploadFile,
+} from '@/utils/upload-error';
 import { AlertCircle, FileUp, Loader2, UploadCloud, X } from 'lucide-react';
 import React, { useState } from 'react';
 import { toast } from 'sonner';
@@ -73,6 +79,7 @@ export function AttendanceCorrectionDialog({
   const [reason, setReason] = useState('');
   const [evidenceFileId, setEvidenceFileId] = useState<string | null>(null);
   const [evidenceFileName, setEvidenceFileName] = useState<string | null>(null);
+  const [evidenceError, setEvidenceError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
 
   // Reset form setiap kali dialog dibuka atau target tanggal berubah
@@ -85,12 +92,28 @@ export function AttendanceCorrectionDialog({
     setReason('');
     setEvidenceFileId(null);
     setEvidenceFileName(null);
+    setEvidenceError(null);
   }, [open, initialAttendanceId, initialCorrectionType, records]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const validationError = validateUploadFile(file, {
+      label: 'berkas bukti',
+      maxSizeBytes: MAX_UPLOAD_FILE_SIZE,
+      allowedMimes: ATTACHMENT_ALLOWED_MIME_TYPES,
+      allowedExts: ATTACHMENT_ALLOWED_EXTENSIONS,
+      invalidTypeMessage: 'Format berkas bukti harus PDF, JPG, JPEG, PNG, atau WebP.',
+    });
+    if (validationError) {
+      setEvidenceError(validationError);
+      toast.error(validationError);
+      e.target.value = '';
+      return;
+    }
+
+    setEvidenceError(null);
     try {
       setIsUploading(true);
       const formData = createUploadFormData(file, 'corrections');
@@ -101,7 +124,7 @@ export function AttendanceCorrectionDialog({
         setEvidenceFileName(file.name);
       }
     } catch {
-      // Error toast sudah ditangani otomatis oleh useAppMutation
+      setEvidenceError('Gagal mengunggah berkas bukti. Pastikan format dan ukuran maksimal 1 MB.');
     } finally {
       setIsUploading(false);
       e.target.value = '';
@@ -327,7 +350,7 @@ export function AttendanceCorrectionDialog({
                     id="evidence"
                     type="file"
                     className="hidden"
-                    accept="image/*,application/pdf"
+                    accept=".pdf,application/pdf,image/jpeg,image/png,image/webp"
                     onChange={handleFileUpload}
                     disabled={isUploading}
                   />
@@ -341,6 +364,7 @@ export function AttendanceCorrectionDialog({
                       onClick={() => {
                         setEvidenceFileId(null);
                         setEvidenceFileName(null);
+                        setEvidenceError(null);
                       }}
                       className="rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                       aria-label="Hapus berkas bukti"
@@ -350,6 +374,10 @@ export function AttendanceCorrectionDialog({
                   </span>
                 )}
               </div>
+              <p className="text-[11px] text-muted-foreground">
+                Format PDF, JPG, PNG, atau WebP (maks. 1 MB).
+              </p>
+              {evidenceError && <p className="text-xs text-destructive">{evidenceError}</p>}
             </div>
 
             <div className="flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">

@@ -5,7 +5,14 @@ import { Card } from '@/components/atoms/card';
 import { Input } from '@/components/atoms/input';
 import { useApi } from '@/hooks/useService/useApi';
 import type { EducationLevelResponse, InstitutionResponse } from '@/types/api/institution.types';
-import { createUploadFormData, getErrorMessage } from '@/utils/upload-error';
+import {
+  IMAGE_ALLOWED_EXTENSIONS,
+  IMAGE_ALLOWED_MIME_TYPES,
+  MAX_UPLOAD_FILE_SIZE,
+  createUploadFormData,
+  getErrorMessage,
+  validateUploadFile,
+} from '@/utils/upload-error';
 import { GraduationCap, ImagePlus, Loader2, X } from 'lucide-react';
 import { type ChangeEvent, type FormEvent, useState } from 'react';
 
@@ -52,6 +59,19 @@ export function UniversityFormDialog({
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const validationError = validateUploadFile(file, {
+      label: 'logo universitas',
+      maxSizeBytes: MAX_UPLOAD_FILE_SIZE,
+      allowedMimes: IMAGE_ALLOWED_MIME_TYPES,
+      allowedExts: IMAGE_ALLOWED_EXTENSIONS,
+      invalidTypeMessage: 'Format logo harus PNG, JPG, JPEG, atau WebP.',
+    });
+    if (validationError) {
+      setUploadError(validationError);
+      e.target.value = '';
+      return;
+    }
+
     try {
       setUploadError(null);
       setIsUploading(true);
@@ -66,6 +86,7 @@ export function UniversityFormDialog({
       setUploadError(getErrorMessage(err, 'Gagal mengunggah logo universitas.'));
     } finally {
       setIsUploading(false);
+      e.target.value = '';
     }
   };
 
@@ -144,7 +165,7 @@ export function UniversityFormDialog({
                     </Button>
                   )}
                 </div>
-                <span className="text-[11px] text-muted-foreground">PNG, JPG, WebP maks 5MB</span>
+                <span className="text-[11px] text-muted-foreground">PNG, JPG, WebP maks. 1 MB</span>
                 {uploadError && <span className="text-[11px] text-destructive">{uploadError}</span>}
               </div>
             </div>

@@ -99,13 +99,73 @@ export class Lifecycle {
       const code = c.code;
       const error = c.error;
 
+      if (code === 'INVALID_FILE_TYPE') {
+        c.set.status = 422;
+        return {
+          status: 422,
+          message: 'Format file tidak valid atau tidak sesuai dengan tipe yang diizinkan',
+        };
+      }
+
       if (code === 'VALIDATION') {
         c.set.status = 422;
+        const rawBodyValue = (error as any)?.value as Record<string, unknown> | undefined;
         const formattedErrors = Array.isArray(error?.all)
-          ? error.all.map((err: any) => ({
-              field: err.path ? String(err.path).replace(/^\//, '') : 'body',
-              message: err.message || 'Nilai tidak valid',
-            }))
+          ? error.all.map((err: any) => {
+              const field = err.path ? String(err.path).replace(/^\//, '') : 'body';
+              const rawField = rawBodyValue?.[field];
+              const isPhotoField = field === 'photo';
+              const targetLabel = isPhotoField ? 'foto profil' : 'file';
+
+              // Berikan pesan spesifik untuk kegagalan validasi ukuran/format file dari t.File().
+              if (
+                rawField &&
+                typeof rawField === 'object' &&
+                'size' in rawField &&
+                'type' in rawField
+              ) {
+                const fileSize = Number((rawField as { size: number }).size);
+                const fileType = String((rawField as { type: string }).type || '').toLowerCase();
+                const maxSize = Number(err?.schema?.maxSize || 0);
+                const allowedTypes = Array.isArray(err?.schema?.extension)
+                  ? (err.schema.extension as string[])
+                  : null;
+
+                if (fileSize === 0) {
+                  return {
+                    field,
+                    message: `${isPhotoField ? 'Foto profil' : 'File'} tidak boleh kosong (0 byte)`,
+                  };
+                }
+                if (maxSize > 0 && fileSize > maxSize) {
+                  const limitLabel =
+                    maxSize >= 1024 * 1024
+                      ? `${Number((maxSize / (1024 * 1024)).toFixed(2))} MB`
+                      : `${Math.round(maxSize / 1024)} KB`;
+                  return {
+                    field,
+                    message: `Ukuran ${targetLabel} melebihi batas maksimal ${limitLabel}`,
+                  };
+                }
+                if (allowedTypes && fileType && !allowedTypes.includes(fileType)) {
+                  return {
+                    field,
+                    message: isPhotoField
+                      ? 'Format foto profil tidak valid. Gunakan JPG, JPEG, PNG, atau WebP'
+                      : 'Format file tidak valid. Gunakan PDF, JPG, JPEG, PNG, atau WebP',
+                  };
+                }
+              }
+
+              const customMsg =
+                typeof err?.schema?.error === 'string' && err.schema.error.trim()
+                  ? err.schema.error
+                  : null;
+              return {
+                field,
+                message: customMsg || err.message || 'Nilai tidak valid',
+              };
+            })
           : null;
         const firstErrorMsg = formattedErrors?.[0]?.message;
         return {

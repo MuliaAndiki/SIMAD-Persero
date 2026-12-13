@@ -29,6 +29,13 @@ import { ChangeEmailModal } from '@/components/organisms/profile/ChangeEmailModa
 import { DASHBOARD_ROLE_LABELS } from '@/configs/app.config';
 import { profileBasePath } from '@/utils/profile-path';
 import { getInitials } from '@/utils/string.format';
+import {
+  MAX_UPLOAD_FILE_SIZE,
+  PHOTO_ALLOWED_EXTENSIONS,
+  PHOTO_ALLOWED_MIME_TYPES,
+  formatFileSize,
+  validateUploadFile,
+} from '@/utils/upload-error';
 import { PhotoCropper } from './PhotoCropper';
 import type { AuthSession } from '@/types/api/auth.types';
 
@@ -51,7 +58,7 @@ export interface ProfileSectionState {
 
 /** Aksi dari container (mutation) — section hanya memanggil. */
 export interface ProfileSectionService {
-  onUploadPhoto: (file: File) => void | Promise<void>;
+  onUploadPhoto: (file: File) => Promise<boolean>;
   onLogout: () => void;
   // Active Sessions & Change Email actions
   onOpenChangeEmail?: () => void;
@@ -68,24 +75,6 @@ export interface ProfileSectionService {
 export interface ProfileSectionProps {
   state: ProfileSectionState;
   service: ProfileSectionService;
-}
-
-const ALLOWED_PHOTO_TYPES = [
-  'image/jpeg',
-  'image/jpg',
-  'image/png',
-  'image/heic',
-  'image/heif',
-  'image/webp',
-];
-const ALLOWED_PHOTO_EXTENSIONS = ['jpg', 'jpeg', 'png', 'heic', 'heif', 'webp'];
-const MAX_PHOTO_SIZE = 5 * 1024 * 1024; // 5 MB
-
-/** Validasi foto — fallback ke ekstensi karena browser HP sering melaporkan MIME kosong/heic/webp. */
-function isValidPhoto(file: File): boolean {
-  if (file.type && ALLOWED_PHOTO_TYPES.includes(file.type.toLowerCase())) return true;
-  const ext = file.name.split('.').pop()?.toLowerCase();
-  return ext ? ALLOWED_PHOTO_EXTENSIONS.includes(ext) : false;
 }
 
 export function ProfileSection({ state, service }: ProfileSectionProps) {
@@ -259,7 +248,7 @@ function ProfileIdentityCard({
   profile: ProfileResponse;
   internProfile: MyInternProfileResponse | null;
   isUploading: boolean;
-  onUploadPhoto: (file: File) => void | Promise<void>;
+  onUploadPhoto: (file: File) => Promise<boolean>;
 }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -268,35 +257,54 @@ function ProfileIdentityCard({
   const [cropModalOpen, setCropModalOpen] = useState(false);
   const service = { onUploadPhoto };
 
+  const clearCropPreview = () => {
+    setPhotoToCrop((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+  };
+
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!isValidPhoto(file)) {
-      setLocalError('Format foto harus JPG, JPEG, atau PNG.');
-      e.target.value = '';
-      return;
-    }
-    if (file.size > MAX_PHOTO_SIZE) {
-      setLocalError('Ukuran foto maksimal 5 MB.');
+    const validationError = validateUploadFile(file, {
+      label: 'foto profil',
+      maxSizeBytes: MAX_UPLOAD_FILE_SIZE,
+      allowedMimes: PHOTO_ALLOWED_MIME_TYPES,
+      allowedExts: PHOTO_ALLOWED_EXTENSIONS,
+      invalidTypeMessage: 'Format foto harus JPG, JPEG, PNG, atau WebP.',
+    });
+    if (validationError) {
+      setLocalError(validationError);
       e.target.value = '';
       return;
     }
 
     setLocalError(null);
-
-    // Open cropper
-    const objectUrl = URL.createObjectURL(file);
-    setPhotoToCrop(objectUrl);
+    clearCropPreview();
+    setPhotoToCrop(URL.createObjectURL(file));
     setCropModalOpen(true);
     e.target.value = '';
   };
 
   const handleCropComplete = async (croppedBlob: Blob) => {
-    const newFile = new File([croppedBlob], 'profile-photo.jpg', { type: 'image/jpeg' });
-    await service.onUploadPhoto(newFile);
-    setCropModalOpen(false);
-    setPhotoToCrop(null);
+    const mimeType = croppedBlob.type || 'image/webp';
+    const ext = mimeType === 'image/webp' ? 'webp' : 'jpg';
+    const newFile = new File([croppedBlob], `profile-photo.${ext}`, { type: mimeType });
+
+    if (newFile.size > MAX_UPLOAD_FILE_SIZE) {
+      setLocalError(
+        `Ukuran foto hasil kompresi (${formatFileSize(newFile.size)}) melebihi batas maksimal 1 MB.`,
+      );
+      return;
+    }
+
+    const uploaded = await service.onUploadPhoto(newFile);
+    if (uploaded !== false) {
+      setCropModalOpen(false);
+      clearCropPreview();
+    }
   };
 
   return (
@@ -369,6 +377,9 @@ function ProfileIdentityCard({
             )}
             {isUploading ? 'Mengunggah…' : 'Ganti Foto'}
           </Button>
+          <span className="text-[11px] text-muted-foreground">
+            JPG, PNG, WebP maks. 1 MB (dikompres ke .webp)
+          </span>
           {localError && <p className="text-sm text-destructive">{localError}</p>}
         </div>
       </CardContent>
@@ -389,7 +400,7 @@ function ProfileIdentityCard({
         open={cropModalOpen}
         onOpenChange={(open) => {
           setCropModalOpen(open);
-          if (!open) setPhotoToCrop(null);
+          if (!open) clearCropPreview();
         }}
       >
         <DialogContent className="sm:max-w-md">
@@ -402,7 +413,7 @@ function ProfileIdentityCard({
               onCropComplete={handleCropComplete}
               onCancel={() => {
                 setCropModalOpen(false);
-                setPhotoToCrop(null);
+                clearCropPreview();
               }}
               isUploading={isUploading}
             />

@@ -29,7 +29,7 @@ class FileRouter {
       ],
       detail: {
         summary: 'Upload file',
-        description: 'Upload file PDF/JPG/JPEG/PNG/WebP maksimal 5 MB (multipart/form-data).',
+        description: 'Upload file PDF/JPG/JPEG/PNG/WebP maksimal 1 MB (multipart/form-data).',
         tags: ['File'],
       },
     });

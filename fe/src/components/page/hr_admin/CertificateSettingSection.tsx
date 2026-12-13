@@ -12,6 +12,14 @@ import { Input } from "@/components/atoms/input";
 import { Label } from "@/components/atoms/label";
 import type { OfficeResponse } from "@/types/api/office.types";
 import {
+  ATTACHMENT_ALLOWED_EXTENSIONS,
+  ATTACHMENT_ALLOWED_MIME_TYPES,
+  IMAGE_ALLOWED_EXTENSIONS,
+  IMAGE_ALLOWED_MIME_TYPES,
+  MAX_UPLOAD_FILE_SIZE,
+  validateUploadFile,
+} from "@/utils/upload-error";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -85,6 +93,8 @@ export function CertificateSettingSection({
   const [templatePreviewUrl, setTemplatePreviewUrl] = useState<string | null>(
     null,
   );
+  const [signatureError, setSignatureError] = useState<string | null>(null);
+  const [templateError, setTemplateError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -103,30 +113,61 @@ export function CertificateSettingSection({
 
   // Handle signature file change and create temporary preview
   const handleSignatureChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      const file = e.target.files[0];
-      setSignatureFile(file);
-      if (signaturePreviewUrl) {
-        URL.revokeObjectURL(signaturePreviewUrl);
-      }
-      setSignaturePreviewUrl(URL.createObjectURL(file));
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const validationError = validateUploadFile(file, {
+      label: "file tanda tangan",
+      maxSizeBytes: MAX_UPLOAD_FILE_SIZE,
+      allowedMimes: IMAGE_ALLOWED_MIME_TYPES,
+      allowedExts: IMAGE_ALLOWED_EXTENSIONS,
+      invalidTypeMessage: "Format tanda tangan harus PNG, JPG, JPEG, atau WebP.",
+    });
+    if (validationError) {
+      setSignatureError(validationError);
+      e.target.value = "";
+      return;
     }
+
+    setSignatureError(null);
+    setSignatureFile(file);
+    if (signaturePreviewUrl) {
+      URL.revokeObjectURL(signaturePreviewUrl);
+    }
+    setSignaturePreviewUrl(URL.createObjectURL(file));
+    e.target.value = "";
   };
 
   // Handle template file change and create temporary preview
   const handleTemplateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      const file = e.target.files[0];
-      setTemplateFile(file);
-      if (templatePreviewUrl) {
-        URL.revokeObjectURL(templatePreviewUrl);
-      }
-      setTemplatePreviewUrl(URL.createObjectURL(file));
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const validationError = validateUploadFile(file, {
+      label: "template sertifikat",
+      maxSizeBytes: MAX_UPLOAD_FILE_SIZE,
+      allowedMimes: ATTACHMENT_ALLOWED_MIME_TYPES,
+      allowedExts: ATTACHMENT_ALLOWED_EXTENSIONS,
+      invalidTypeMessage: "Format template harus PDF, PNG, JPG, JPEG, atau WebP.",
+    });
+    if (validationError) {
+      setTemplateError(validationError);
+      e.target.value = "";
+      return;
     }
+
+    setTemplateError(null);
+    setTemplateFile(file);
+    if (templatePreviewUrl) {
+      URL.revokeObjectURL(templatePreviewUrl);
+    }
+    setTemplatePreviewUrl(URL.createObjectURL(file));
+    e.target.value = "";
   };
 
   const handleClearSignatureFile = () => {
     setSignatureFile(undefined);
+    setSignatureError(null);
     if (signaturePreviewUrl) {
       URL.revokeObjectURL(signaturePreviewUrl);
       setSignaturePreviewUrl(null);
@@ -135,6 +176,7 @@ export function CertificateSettingSection({
 
   const handleClearTemplateFile = () => {
     setTemplateFile(undefined);
+    setTemplateError(null);
     if (templatePreviewUrl) {
       URL.revokeObjectURL(templatePreviewUrl);
       setTemplatePreviewUrl(null);
@@ -392,16 +434,19 @@ export function CertificateSettingSection({
                       id="signature-upload"
                       name="signature-upload"
                       type="file"
-                      accept="image/png, image/jpeg"
+                      accept="image/png, image/jpeg, image/webp"
                       className="sr-only"
                       onChange={handleSignatureChange}
                       disabled={state.isPending || isSaving}
                     />
                   </label>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Format PNG atau JPG (Maks. 2MB). Disarankan berlatar
+                    Format PNG, JPG, atau WebP (Maks. 1 MB). Disarankan berlatar
                     belakang transparan.
                   </p>
+                  {signatureError && (
+                    <p className="text-xs text-destructive mt-2">{signatureError}</p>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -496,16 +541,19 @@ export function CertificateSettingSection({
                       id="template-upload"
                       name="template-upload"
                       type="file"
-                      accept=".pdf, image/png, image/jpeg"
+                      accept=".pdf, image/png, image/jpeg, image/webp"
                       className="sr-only"
                       onChange={handleTemplateChange}
                       disabled={state.isPending || isSaving}
                     />
                   </label>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Format PDF, PNG, atau JPG (Maks. 10MB). Dimensi template:{" "}
+                    Format PDF, PNG, JPG, atau WebP (Maks. 1 MB). Dimensi template:{" "}
                     <strong>A4 Landscape (29,7 cm × 21 cm)</strong>.
                   </p>
+                  {templateError && (
+                    <p className="text-xs text-destructive mt-2">{templateError}</p>
+                  )}
                 </div>
               </CardContent>
               <CardFooter className="bg-muted/40 py-4 px-6 flex items-center justify-between border-t">

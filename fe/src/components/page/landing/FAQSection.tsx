@@ -31,7 +31,7 @@ const FALLBACK_FAQS = [
     id: 'faq-2',
     question: 'Apa saja dokumen persyaratan wajib yang harus disiapkan?',
     answer:
-      'Dokumen wajib mencakup: (1) Curriculum Vitae (CV) terbaru, (2) Surat Pengantar/Permohonan resmi dari Dekanat atau Ketua Jurusan yang mencantumkan durasi magang, dan (3) Kartu Tanda Mahasiswa (KTM) aktif. Pastikan ukuran file tidak melebihi 2 MB.',
+      'Dokumen wajib mencakup: (1) Curriculum Vitae (CV) terbaru, (2) Surat Pengantar/Permohonan resmi dari Dekanat atau Ketua Jurusan yang mencantumkan durasi magang, dan (3) Kartu Tanda Mahasiswa (KTM) aktif. Pastikan ukuran file tidak melebihi 1 MB.',
   },
   {
     id: 'faq-3',

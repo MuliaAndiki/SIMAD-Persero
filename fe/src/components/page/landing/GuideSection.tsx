@@ -59,7 +59,7 @@ const FALLBACK_GUIDES: Array<Partial<GuideItem> & { fallbackNumber: string }> =
       title: "Upload CV & Surat Pengantar Fakultas",
       slug: "upload-cv-surat-pengantar",
       description:
-        "Unggah Curriculum Vitae terbaru dan Surat Permohonan resmi yang ditandatangani dekanat/jurusan dalam format PDF (maks 2MB).",
+        "Unggah Curriculum Vitae terbaru dan Surat Permohonan resmi yang ditandatangani dekanat/jurusan dalam format PDF (maks. 1 MB).",
       content:
         "Berkas wajib yang harus dilampirkan adalah CV dan Surat Pengantar resmi dari pihak kampus. Pastikan cap stempel dan tanda tangan pimpinan terlihat jelas.",
       displayOrder: 3,

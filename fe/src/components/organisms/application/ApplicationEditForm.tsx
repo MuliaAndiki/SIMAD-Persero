@@ -13,6 +13,13 @@ import type { ApplicationResponse, UpdateApplicationBody } from '@/types/api/app
 import type { OfficeResponse } from '@/types/api/office.types';
 import { cn } from '@/utils/classname';
 import { getFilePreviewUrl } from '@/utils/file-preview';
+import {
+  MAX_UPLOAD_FILE_SIZE,
+  PDF_ALLOWED_EXTENSIONS,
+  PDF_ALLOWED_MIME_TYPES,
+  formatFileSize,
+  validateUploadFile,
+} from '@/utils/upload-error';
 import { AlertCircle, Eye, EyeOff, FileText, UploadCloud } from 'lucide-react';
 import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
@@ -49,14 +56,29 @@ const EditDraftForm: React.FC<EditDraftFormProps> = ({
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0] ?? null;
-    if (selected && selected.size > 5 * 1024 * 1024) {
-      setLocalError('Ukuran berkas maksimal 5MB.');
+    if (!selected) {
+      setFile(null);
+      setWillChangeFile(false);
+      return;
+    }
+
+    const validationError = validateUploadFile(selected, {
+      label: 'berkas',
+      maxSizeBytes: MAX_UPLOAD_FILE_SIZE,
+      allowedMimes: PDF_ALLOWED_MIME_TYPES,
+      allowedExts: PDF_ALLOWED_EXTENSIONS,
+      invalidTypeMessage: 'Format berkas harus PDF.',
+    });
+
+    if (validationError) {
+      setLocalError(validationError);
       setFile(null);
       e.target.value = '';
       return;
     }
+
     setFile(selected);
-    setWillChangeFile(!!selected);
+    setWillChangeFile(true);
     setLocalError(null);
   };
 
@@ -257,7 +279,7 @@ const EditDraftForm: React.FC<EditDraftFormProps> = ({
           {willChangeFile && (
             <div className="flex flex-col gap-2">
               <span className="text-sm font-medium">
-                Unggah Surat Pengantar Baru (PDF, maks 5MB)
+                Unggah Surat Pengantar Baru (PDF, maks. 1 MB)
               </span>
               <label
                 htmlFor="edit-coverLetter"
@@ -269,8 +291,8 @@ const EditDraftForm: React.FC<EditDraftFormProps> = ({
                 </span>
                 <span className="text-xs text-muted-foreground">
                   {file
-                    ? 'Berkas baru siap diunggah'
-                    : 'Unggah surat pengantar baru dalam format PDF'}
+                    ? `Berkas baru siap diunggah (${formatFileSize(file.size)})`
+                    : 'Unggah surat pengantar baru dalam format PDF (maks. 1 MB)'}
                 </span>
                 <input
                   id="edit-coverLetter"

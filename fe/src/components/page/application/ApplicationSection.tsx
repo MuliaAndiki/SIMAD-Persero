@@ -20,6 +20,13 @@ import { cn } from '@/utils/classname';
 import { calculateEndDate } from '@/utils/date-utils';
 import { formatDate } from '@/utils/string.format';
 import {
+  MAX_UPLOAD_FILE_SIZE,
+  PDF_ALLOWED_EXTENSIONS,
+  PDF_ALLOWED_MIME_TYPES,
+  formatFileSize,
+  validateUploadFile,
+} from '@/utils/upload-error';
+import {
   AlertCircle,
   ArrowRight,
   Building2,
@@ -298,18 +305,26 @@ function NewApplicationForm({
     setFile: (file: File | null) => void,
   ) => {
     const selected = e.target.files?.[0] ?? null;
-    if (selected && selected.size === 0) {
-      setLocalError(`${label} tidak boleh kosong (0 byte).`);
+    if (!selected) {
+      setFile(null);
+      return;
+    }
+
+    const validationError = validateUploadFile(selected, {
+      label,
+      maxSizeBytes: MAX_UPLOAD_FILE_SIZE,
+      allowedMimes: PDF_ALLOWED_MIME_TYPES,
+      allowedExts: PDF_ALLOWED_EXTENSIONS,
+      invalidTypeMessage: `Format ${label} harus PDF.`,
+    });
+
+    if (validationError) {
+      setLocalError(validationError);
       setFile(null);
       e.target.value = '';
       return;
     }
-    if (selected && selected.size > 5 * 1024 * 1024) {
-      setLocalError(`Ukuran ${label} maksimal 5MB.`);
-      setFile(null);
-      e.target.value = '';
-      return;
-    }
+
     setFile(selected);
     setLocalError(null);
   };
@@ -494,7 +509,7 @@ function NewApplicationForm({
                   {cvFile ? cvFile.name : 'Pilih File CV (PDF)'}
                 </span>
                 <span className="text-[11px] text-muted-foreground">
-                  {cvFile ? 'CV siap diunggah' : 'Format PDF, maks. 5MB'}
+                  {cvFile ? `CV siap diunggah (${formatFileSize(cvFile.size)})` : 'Format PDF, maks. 1 MB'}
                 </span>
                 <input
                   id="cvUpload"
@@ -517,7 +532,9 @@ function NewApplicationForm({
                   {facultyFile ? facultyFile.name : 'Pilih Surat Fakultas (PDF)'}
                 </span>
                 <span className="text-[11px] text-muted-foreground">
-                  {facultyFile ? 'Surat siap diunggah' : 'Format PDF, maks. 5MB'}
+                  {facultyFile
+                    ? `Surat siap diunggah (${formatFileSize(facultyFile.size)})`
+                    : 'Format PDF, maks. 1 MB'}
                 </span>
                 <input
                   id="facultyUpload"
