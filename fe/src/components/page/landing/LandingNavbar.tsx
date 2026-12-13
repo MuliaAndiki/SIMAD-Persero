@@ -151,7 +151,7 @@ export function LandingNavbar() {
           </nav>
 
           {/* Actions: Verify Sertifikat, Theme, Login, Register */}
-          <div className="hidden md:flex items-center gap-2.5">
+          <div className="hidden lg:flex items-center gap-2.5">
             <div className="w-px h-5 bg-border mx-0.5" />
 
             <ThemeToggle />
@@ -173,13 +173,13 @@ export function LandingNavbar() {
             </Link>
           </div>
 
-          {/* Mobile Menu Button */}
-          <div className="flex items-center gap-2 md:hidden">
+          {/* Mobile & Tablet Menu Button (<1024px) */}
+          <div className="flex items-center gap-2 lg:hidden">
             <ThemeToggle />
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer"
+              className="flex size-11 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer"
               aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
               aria-expanded={mobileMenuOpen}
             >
@@ -189,9 +189,9 @@ export function LandingNavbar() {
         </div>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Mobile & Tablet Drawer (<1024px) */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 top-[65px] z-40 bg-background/95 backdrop-blur-md border-b border-border md:hidden overflow-y-auto animate-enter">
+        <div className="fixed inset-0 top-[65px] z-40 bg-background/95 backdrop-blur-md border-b border-border lg:hidden overflow-y-auto animate-enter">
           <div className="px-6 py-6 flex flex-col gap-4">
             <div className="flex flex-col gap-1 border-b border-border pb-4">
               <span className="text-xs uppercase font-semibold text-muted-foreground tracking-wider mb-2">
@@ -202,7 +202,7 @@ export function LandingNavbar() {
                   key={item.href}
                   href={item.href}
                   onClick={(e) => handleNavClick(e, item.href)}
-                  className="flex items-center justify-between py-2 text-sm font-medium text-foreground hover:text-primary transition-colors"
+                  className="flex min-h-11 items-center justify-between py-2 text-sm font-medium text-foreground hover:text-primary transition-colors"
                 >
                   <span>{item.label}</span>
                   <ChevronRight className="w-4 h-4 text-muted-foreground" />
@@ -210,22 +210,24 @@ export function LandingNavbar() {
               ))}
             </div>
 
-            <div className="flex flex-col gap-2 pt-2">
+            <div className="flex flex-col gap-2.5 pt-2">
               <button
                 type="button"
                 onClick={() => scrollToHash('#verify')}
-                className="flex items-center justify-center gap-2 w-full py-2.5 rounded-md border border-border text-sm font-medium text-foreground hover:bg-muted cursor-pointer"
+                className="flex min-h-11 items-center justify-center gap-2 w-full py-2.5 rounded-md border border-border text-sm font-medium text-foreground hover:bg-muted cursor-pointer"
               >
                 <ShieldCheck className="w-4 h-4 text-primary" />
                 Verifikasi Sertifikat
               </button>
               <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="w-full">
-                <Button variant="outline" className="w-full text-sm font-medium">
+                <Button variant="outline" className="min-h-11 w-full text-sm font-medium">
                   Masuk ke SIMAD
                 </Button>
               </Link>
               <Link href="/register" onClick={() => setMobileMenuOpen(false)} className="w-full">
-                <Button className="w-full text-sm font-semibold">Daftar Magang Baru</Button>
+                <Button className="min-h-11 w-full text-sm font-semibold">
+                  Daftar Magang Baru
+                </Button>
               </Link>
             </div>
           </div>
