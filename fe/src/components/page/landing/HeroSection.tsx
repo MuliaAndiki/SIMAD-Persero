@@ -76,10 +76,10 @@ export function HeroSection() {
 
       <div className="max-w-6xl mx-auto flex flex-col items-center text-center">
         {/* Main Headline with SVG Scribble Underline */}
-        <h1 className="hero-title text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight text-foreground leading-[1.12] max-w-4xl">
+        <h1 className="hero-title text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight text-foreground leading-[1.15] max-w-4xl">
           Ayo Magang di PLN, <br className="hidden sm:inline" />
           Raih Pengalaman Nyata Bersama{' '}
-          <span className="relative inline-block whitespace-nowrap">
+          <span className="relative inline-block">
             <span className="relative z-10 text-primary">PT PLN (Persero)</span>
             <ScribbleUnderline
               colorClassName="text-warning"

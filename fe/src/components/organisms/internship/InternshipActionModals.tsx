@@ -115,7 +115,7 @@ export function ExtendInternshipModal({
             />
           </div>
 
-          <DialogFooter className="mt-2">
+          <DialogFooter className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-2 border-t bg-background px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
             <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
               Batal
             </Button>
@@ -210,7 +210,7 @@ export function ChangeDepartmentModal({
               Departemen Baru
             </label>
             <Select value={departmentId} onValueChange={handleDepartmentChange}>
-              <SelectTrigger id="change-dept-select">
+              <SelectTrigger id="change-dept-select" className="w-full">
                 <SelectValue placeholder="Pilih Departemen" />
               </SelectTrigger>
               <SelectContent>
@@ -228,7 +228,7 @@ export function ChangeDepartmentModal({
               Lokasi Kantor Baru
             </label>
             <Select value={officeLocationId} onValueChange={setOfficeLocationId}>
-              <SelectTrigger id="change-office-select">
+              <SelectTrigger id="change-office-select" className="w-full">
                 <SelectValue placeholder="Pilih Lokasi Kantor" />
               </SelectTrigger>
               <SelectContent>
@@ -250,7 +250,7 @@ export function ChangeDepartmentModal({
               onValueChange={setSupervisorId}
               disabled={!departmentId || deptSupervisors.length === 0}
             >
-              <SelectTrigger id="change-mentor-select">
+              <SelectTrigger id="change-mentor-select" className="w-full">
                 <SelectValue
                   placeholder={
                     departmentId && deptSupervisors.length === 0
@@ -269,7 +269,7 @@ export function ChangeDepartmentModal({
             </Select>
           </div>
 
-          <DialogFooter className="mt-2">
+          <DialogFooter className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-2 border-t bg-background px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
             <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
               Batal
             </Button>
@@ -380,7 +380,7 @@ export function RescheduleStartDateModal({
             />
           </div>
 
-          <DialogFooter className="mt-2">
+          <DialogFooter className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-2 border-t bg-background px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
             <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
               Batal
             </Button>
@@ -454,7 +454,7 @@ export function AssignSupervisorModal({
               Supervisor Pembimbing
             </label>
             <Select value={supervisorId} onValueChange={setSupervisorId}>
-              <SelectTrigger id="assign-super-select">
+              <SelectTrigger id="assign-super-select" className="w-full">
                 <SelectValue placeholder="Pilih Supervisor" />
               </SelectTrigger>
               <SelectContent>
@@ -467,7 +467,7 @@ export function AssignSupervisorModal({
             </Select>
           </div>
 
-          <DialogFooter className="mt-2">
+          <DialogFooter className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-2 border-t bg-background px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
             <Button type="button" variant="outline" onClick={onClose} disabled={isPending}>
               Batal
             </Button>

@@ -21,7 +21,7 @@ export default function HrInternshipsContainer() {
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [page, setPage] = useState(1);
 
-  const debouncedKeyword = useDebounce(keyword, 2000);
+  const debouncedKeyword = useDebounce(keyword, 350);
 
   // Queries dengan server-side filtering & pagination
   const list = api.internship.query.list({
@@ -186,12 +186,15 @@ export default function HrInternshipsContainer() {
         keyword,
         page,
         totalPages: Number(meta?.totalPages) || 1,
-        total: Number(meta?.total) || internships.length,
+        total: meta?.total != null ? Number(meta.total) : internships.length,
         departments: departments.data ?? [],
         offices: offices.data ?? [],
         supervisors: supervisors.data ?? [],
       }}
       actions={{
+        onRetry: () => {
+          void list.refetch();
+        },
         onStatusChange: handleStatusChange,
         onOfficeChange: handleOfficeChange,
         onDepartmentChange: handleDepartmentChange,

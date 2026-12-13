@@ -11,11 +11,11 @@ export default function SkillsContainer() {
   const api = useApi();
   const ns = useAppNameSpace();
   const [keyword, setKeyword] = useState('');
-  const debouncedKeyword = useDebounce(keyword, 2000);
+  const debouncedKeyword = useDebounce(keyword, 350);
 
   const skillsQuery = api.internship.query.skills({
     search: debouncedKeyword,
-    limit: 50,
+    limit: 100,
   });
 
   const isSearching = skillsQuery.isFetching || keyword !== debouncedKeyword;
@@ -26,6 +26,14 @@ export default function SkillsContainer() {
 
   const handleKeywordChange = useCallback((value: string) => {
     setKeyword(value);
+  }, []);
+
+  const handleRetry = useCallback(() => {
+    void skillsQuery.refetch();
+  }, [skillsQuery]);
+
+  const handleResetFilter = useCallback(() => {
+    setKeyword('');
   }, []);
 
   const handleAddSkill = useCallback(
@@ -68,6 +76,8 @@ export default function SkillsContainer() {
         onAddSkill: handleAddSkill,
         onUpdateSkill: handleUpdateSkill,
         onDeleteSkill: handleDeleteSkill,
+        onRetry: handleRetry,
+        onResetFilter: handleResetFilter,
       }}
     />
   );

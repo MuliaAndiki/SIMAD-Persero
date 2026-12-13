@@ -47,7 +47,12 @@ export function RowActionsMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="size-8 p-0" aria-label={label}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="size-8 pointer-coarse:size-11 p-0"
+          aria-label={label}
+        >
           <MoreHorizontal className="size-4" />
         </Button>
       </DropdownMenuTrigger>

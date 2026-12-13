@@ -31,7 +31,7 @@ export interface NotificationCardProps {
 
 function getNotificationTypeVisuals(notification: NotificationResponse) {
   const code = (notification.typeCode || notification.typeName || '').toUpperCase();
-  const text = (notification.title + ' ' + notification.message).toLowerCase();
+  const text = `${notification.title} ${notification.message}`.toLowerCase();
 
   if (notification.isBroadcast || code.includes('BROADCAST') || code.includes('ANNOUNCEMENT')) {
     return {
@@ -100,9 +100,8 @@ export function NotificationCard({
 
   return (
     <div
-      onClick={() => onSelect(notification)}
       className={cn(
-        'group relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl border p-3.5 transition-all cursor-pointer',
+        'group relative flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-xl border p-3.5 transition-all',
         isUnread
           ? 'border-primary/40 bg-primary/[0.03] hover:bg-primary/[0.07] dark:bg-primary/[0.04] dark:hover:bg-primary/[0.08] shadow-2xs'
           : 'border-border/70 bg-card hover:bg-muted/40 hover:border-border text-card-foreground',
@@ -117,7 +116,11 @@ export function NotificationCard({
       )}
 
       {/* Main Content Info */}
-      <div className="flex items-start gap-3 min-w-0 flex-1 pl-1">
+      <button
+        type="button"
+        onClick={() => onSelect(notification)}
+        className="flex min-w-0 w-full flex-1 cursor-pointer items-start gap-3 rounded-lg pl-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         {/* Visual micro-icon */}
         <div
           className={cn(
@@ -160,41 +163,36 @@ export function NotificationCard({
           </div>
 
           {/* Title & Preview */}
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <h3
               className={cn(
-                'text-sm leading-snug truncate',
+                'min-w-0 break-words text-sm leading-snug',
                 isUnread ? 'font-semibold text-foreground' : 'font-medium text-foreground/85',
               )}
             >
               {notification.title}
             </h3>
             {isUnread && (
-              <span
-                className="size-2 shrink-0 rounded-full bg-primary"
-                title="Belum dibaca"
-              />
+              <span className="size-2 shrink-0 rounded-full bg-primary" title="Belum dibaca" />
             )}
           </div>
 
-          <p className="line-clamp-2 text-xs text-muted-foreground leading-relaxed">
+          <p className="line-clamp-2 break-words text-xs text-muted-foreground leading-relaxed">
             {notification.message}
           </p>
         </div>
-      </div>
+      </button>
 
       {/* Action Buttons */}
-      <div
-        className="flex items-center gap-1.5 shrink-0 self-end sm:self-center pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40 w-full sm:w-auto justify-end"
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40 w-full sm:w-auto justify-end flex-wrap">
         {isUnread && onMarkAsRead && (
           <Button
             type="button"
             variant="ghost"
             size="sm"
-            className="h-7 text-xs px-2 text-muted-foreground hover:text-foreground gap-1"
+            className="text-xs px-2 text-muted-foreground hover:text-foreground gap-1"
             title="Tandai telah dibaca"
+            aria-label="Tandai telah dibaca"
             disabled={isMarkingRead}
             onClick={() => onMarkAsRead(notification.id)}
           >
@@ -208,8 +206,9 @@ export function NotificationCard({
             type="button"
             variant="ghost"
             size="sm"
-            className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+            className="size-8 pointer-coarse:size-10 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
             title="Hapus notifikasi"
+            aria-label="Hapus notifikasi"
             disabled={isDeleting}
             onClick={() => onDelete(notification.id)}
           >
@@ -221,7 +220,7 @@ export function NotificationCard({
           type="button"
           variant="outline"
           size="sm"
-          className="h-7 text-xs px-2.5 gap-1 border-border/70"
+          className="text-xs px-2.5 gap-1 border-border/70"
           onClick={() => onSelect(notification)}
         >
           <span>Rincian</span>

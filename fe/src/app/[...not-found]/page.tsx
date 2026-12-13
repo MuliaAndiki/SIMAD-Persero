@@ -3,11 +3,9 @@ import BlankLayout from '@/core/layouts/blank.layout';
 
 const NotFoundPage = async () => {
   return (
-    <main className="w-full">
-      <BlankLayout>
-        <NotFound />
-      </BlankLayout>
-    </main>
+    <BlankLayout>
+      <NotFound />
+    </BlankLayout>
   );
 };
 

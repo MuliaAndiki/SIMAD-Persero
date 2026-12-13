@@ -27,15 +27,57 @@ export function rotateSize(width: number, height: number, rotation: number) {
   };
 }
 
+const DEFAULT_AVATAR_MAX_DIMENSION = 512;
+const DEFAULT_AVATAR_TARGET_BYTES = 50 * 1024; // ~50 KB untuk foto profil seringkas mungkin
+const QUALITY_CANDIDATES = [0.72, 0.56, 0.42, 0.3, 0.22] as const;
+
+export interface CropImageOptions {
+  maxDimension?: number;
+  targetMaxBytes?: number;
+}
+
+function canvasToBlob(canvas: HTMLCanvasElement, mimeType: string, quality?: number): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), mimeType, quality);
+  });
+}
+
+function drawScaledCanvas(
+  sourceCanvas: HTMLCanvasElement,
+  maxDimension: number,
+): HTMLCanvasElement {
+  const longestSide = Math.max(sourceCanvas.width, sourceCanvas.height);
+  const scale = longestSide > maxDimension ? maxDimension / longestSide : 1;
+  const targetWidth = Math.max(1, Math.round(sourceCanvas.width * scale));
+  const targetHeight = Math.max(1, Math.round(sourceCanvas.height * scale));
+
+  if (scale === 1) return sourceCanvas;
+
+  const resizedCanvas = document.createElement('canvas');
+  resizedCanvas.width = targetWidth;
+  resizedCanvas.height = targetHeight;
+  const resizedCtx = resizedCanvas.getContext('2d');
+  if (!resizedCtx) return sourceCanvas;
+
+  resizedCtx.imageSmoothingEnabled = true;
+  resizedCtx.imageSmoothingQuality = 'high';
+  resizedCtx.drawImage(sourceCanvas, 0, 0, targetWidth, targetHeight);
+  return resizedCanvas;
+}
+
 /**
- * Crop the image using a canvas and return a Blob.
+ * Crop image using a canvas, resize to compact bounds, and compress to smallest `.webp` Blob.
  */
 export default async function getCroppedImg(
   imageSrc: string,
   pixelCrop: { x: number; y: number; width: number; height: number },
   rotation = 0,
   flip = { horizontal: false, vertical: false },
+  options: CropImageOptions = {},
 ): Promise<Blob | null> {
+  const maxDimension = options.maxDimension ?? DEFAULT_AVATAR_MAX_DIMENSION;
+  const targetMaxBytes = options.targetMaxBytes ?? DEFAULT_AVATAR_TARGET_BYTES;
+
   const image = await createImage(imageSrc);
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
@@ -69,13 +111,35 @@ export default async function getCroppedImg(
   canvas.width = pixelCrop.width;
   canvas.height = pixelCrop.height;
 
-  // paste generated rotate image at the top left corner
+  // paste generated crop image
   ctx.putImageData(data, 0, 0);
 
-  // As a blob
-  return new Promise((resolve) => {
-    canvas.toBlob((file) => {
-      resolve(file);
-    }, 'image/jpeg');
-  });
+  // Resize & kompres iteratif ke WebP sekecil mungkin
+  const dimensionSteps = [maxDimension, 384, 256].filter(
+    (dim, idx, arr) => dim <= maxDimension && arr.indexOf(dim) === idx,
+  );
+  let bestBlob: Blob | null = null;
+
+  for (const dim of dimensionSteps) {
+    const workingCanvas = drawScaledCanvas(canvas, dim);
+    for (const quality of QUALITY_CANDIDATES) {
+      const candidate = await canvasToBlob(workingCanvas, 'image/webp', quality);
+      if (!candidate) continue;
+
+      // Browser lawas bisa fallback PNG saat diminta image/webp — hentikan loop WebP bila demikian.
+      if (candidate.type !== 'image/webp') {
+        const jpegFallback = await canvasToBlob(workingCanvas, 'image/jpeg', 0.72);
+        return jpegFallback ?? candidate;
+      }
+
+      if (!bestBlob || candidate.size < bestBlob.size) {
+        bestBlob = candidate;
+      }
+      if (candidate.size <= targetMaxBytes) {
+        return candidate;
+      }
+    }
+  }
+
+  return bestBlob;
 }

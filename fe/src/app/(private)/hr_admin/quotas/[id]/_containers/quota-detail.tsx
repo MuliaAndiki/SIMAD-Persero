@@ -41,6 +41,7 @@ export default function QuotaDetailContainer() {
   const [availabilityResult, setAvailabilityResult] = useState<QuotaAvailabilityResult | null>(
     null,
   );
+  const [availabilityError, setAvailabilityError] = useState<string | null>(null);
   const [isChecking, setIsChecking] = useState(false);
 
   // Departemen di kantor ini
@@ -53,6 +54,7 @@ export default function QuotaDetailContainer() {
     async (query: QuotaAvailabilityQuery) => {
       if (!officeId) return;
       setIsChecking(true);
+      setAvailabilityError(null);
       try {
         const res = await (
           await import('@/services/props.service')
@@ -62,7 +64,11 @@ export default function QuotaDetailContainer() {
         });
         setAvailabilityResult(res.data);
       } catch (err) {
-        console.error('Failed to check quota availability:', err);
+        setAvailabilityError(
+          err instanceof Error
+            ? err.message
+            : 'Gagal memeriksa ketersediaan kuota kantor. Silakan coba lagi.',
+        );
       } finally {
         setIsChecking(false);
       }
@@ -119,20 +125,20 @@ export default function QuotaDetailContainer() {
   return (
     <div className="flex flex-col gap-6">
       {/* Top HR Actions Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <Link
             href="/hr_admin/quotas"
-            className="hover:underline flex items-center gap-1 font-medium"
+            className="hover:underline flex items-center gap-1 font-medium shrink-0"
           >
             <ArrowLeft className="size-3.5" />
             Daftar Kuota Kantor
           </Link>
-          <span>/</span>
-          <span className="text-foreground font-semibold">{officeName}</span>
+          <span aria-hidden="true">/</span>
+          <span className="min-w-0 break-words text-foreground font-semibold">{officeName}</span>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Button
             variant="outline"
             size="sm"
@@ -161,7 +167,10 @@ export default function QuotaDetailContainer() {
         officeQuota={quota}
         internships={internshipsQuery.data?.data ?? []}
         isInternshipsPending={internshipsQuery.isPending}
+        isInternshipsError={internshipsQuery.isError}
+        internshipsErrorMessage={internshipsQuery.error?.message}
         availabilityResult={availabilityResult}
+        availabilityError={availabilityError}
         isChecking={isChecking}
         onCheckAvailability={handleCheckAvailability}
         onRefreshInternships={() => {

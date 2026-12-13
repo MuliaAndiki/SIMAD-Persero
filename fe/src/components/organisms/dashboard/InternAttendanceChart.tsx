@@ -147,7 +147,7 @@ export function InternAttendanceChart({
     const rate = totalDays > 0 ? Math.round((attendedDays / totalDays) * 100) : 0;
     const first = chartData[0]?.monthFullLabel;
     const last = chartData[chartData.length - 1]?.monthFullLabel;
-    const rangeLabel = first && last ? (first === last ? first : `${first} – ${last}`) : null;
+    const rangeLabel = first && last ? (first === last ? first : `${first} s.d. ${last}`) : null;
 
     return { totalDays, attendedDays, rate, rangeLabel };
   }, [data, chartData]);
@@ -186,7 +186,7 @@ export function InternAttendanceChart({
             </p>
           </div>
         ) : (
-          <ChartContainer config={chartConfig} className="aspect-auto h-[280px] w-full">
+          <ChartContainer config={chartConfig} className="aspect-auto h-64 w-full sm:h-72">
             <AreaChart
               accessibilityLayer
               data={chartData}
@@ -194,7 +194,7 @@ export function InternAttendanceChart({
                 top: 8,
                 left: 4,
                 right: 12,
-                bottom: 0,
+                bottom: 8,
               }}
             >
               <defs>
@@ -222,7 +222,10 @@ export function InternAttendanceChart({
                   />
                 }
               />
-              <ChartLegend content={<ChartLegendContent />} />
+              <ChartLegend
+                verticalAlign="bottom"
+                content={<ChartLegendContent className="flex-wrap gap-x-3 gap-y-1.5 pt-2" />}
+              />
               {SERIES_KEYS.map((key) => (
                 <Area
                   key={key}
@@ -259,7 +262,7 @@ export function InternAttendanceChart({
               <div className="flex items-center gap-2 leading-none text-xs text-muted-foreground">
                 {summary.rangeLabel ??
                   (internshipStart && internshipEnd
-                    ? `${formatDate(internshipStart)} – ${formatDate(internshipEnd)}`
+                    ? `${formatDate(internshipStart)} s.d. ${formatDate(internshipEnd)}`
                     : 'Periode magang aktif')}
               </div>
             </div>

@@ -1,12 +1,12 @@
-"use client";
+'use client';
 
-import { GuidesManagementSection } from "@/components/page/hr/GuidesManagementSection";
-import { useAppNameSpace } from "@/hooks/useAppNameSpace";
-import { useApi } from "@/hooks/useService/useApi";
-import type { GuideItem } from "@/types/api/guide.types";
-import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { toast } from "sonner";
+import { GuidesManagementSection } from '@/components/page/hr/GuidesManagementSection';
+import { useAppNameSpace } from '@/hooks/useAppNameSpace';
+import { useApi } from '@/hooks/useService/useApi';
+import type { GuideItem } from '@/types/api/guide.types';
+import { useRouter } from 'next/navigation';
+import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 
 export default function HRGuidesContainer() {
   const api = useApi();
@@ -25,13 +25,11 @@ export default function HRGuidesContainer() {
     : ((guidesQuery.data as any)?.data ?? []);
 
   const guides = useMemo(() => {
-    return allGuides.sort(
-      (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0),
-    );
+    return [...allGuides].sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
   }, [allGuides]);
 
   const handleOpenCreate = () => {
-    router.push("/hr_admin/guides/create");
+    router.push('/hr_admin/guides/create');
   };
 
   const handleOpenEdit = (guide: GuideItem) => {
@@ -50,13 +48,11 @@ export default function HRGuidesContainer() {
         body: { isPublished: !guide.isPublished },
       });
       toast.success(
-        guide.isPublished
-          ? "Panduan berhasil diarsipkan"
-          : "Panduan berhasil diterbitkan",
+        guide.isPublished ? 'Panduan berhasil diarsipkan' : 'Panduan berhasil diterbitkan',
       );
       guidesQuery.refetch();
     } catch (err: any) {
-      toast.error(err?.message || "Gagal mengubah status panduan");
+      toast.error(err?.message || 'Gagal mengubah status panduan');
     } finally {
       setTogglingId(null);
     }
@@ -64,20 +60,20 @@ export default function HRGuidesContainer() {
 
   const handleDelete = async (guide: GuideItem) => {
     const confirmed = await ns.alert.confirm({
-      title: "Hapus Panduan?",
+      title: 'Hapus Panduan?',
       deskripsi: `Panduan "${guide.title}" akan dihapus permanen dan tidak tampil lagi ke peserta magang.`,
-      confirmButtonText: "Ya, Hapus",
-      icon: "warning",
+      confirmButtonText: 'Ya, Hapus',
+      icon: 'warning',
     });
     if (!confirmed) return;
 
     try {
       setDeletingId(guide.id);
       await deleteMutation.mutateAsync(guide.id);
-      toast.success("Panduan berhasil dihapus");
+      toast.success('Panduan berhasil dihapus');
       guidesQuery.refetch();
     } catch (err: any) {
-      toast.error(err?.message || "Gagal menghapus panduan");
+      toast.error(err?.message || 'Gagal menghapus panduan');
     } finally {
       setDeletingId(null);
     }
@@ -87,6 +83,8 @@ export default function HRGuidesContainer() {
     <GuidesManagementSection
       guides={guides}
       isLoading={guidesQuery.isPending}
+      isError={guidesQuery.isError}
+      errorMessage={guidesQuery.error instanceof Error ? guidesQuery.error.message : undefined}
       deletingId={deletingId}
       togglingId={togglingId}
       onOpenCreate={handleOpenCreate}
@@ -94,6 +92,9 @@ export default function HRGuidesContainer() {
       onOpenDetail={handleOpenDetail}
       onToggleStatus={handleToggleStatus}
       onDelete={handleDelete}
+      onRetry={() => {
+        void guidesQuery.refetch();
+      }}
     />
   );
 }

@@ -62,7 +62,7 @@ export function AttendanceDetailSection({ state, actions }: AttendanceDetailSect
               Kembali ke Daftar Absensi
             </Link>
           </Button>
-          <h1 className="text-2xl font-bold text-foreground">Detail Absensi</h1>
+          <h1 className="text-xl font-bold text-foreground sm:text-2xl">Detail Absensi</h1>
           <p className="text-sm text-muted-foreground">
             Review absensi peserta dan lakukan override bila diperlukan.
           </p>
@@ -105,16 +105,21 @@ export function AttendanceDetailSection({ state, actions }: AttendanceDetailSect
       ) : (
         <>
           <Card>
-            <CardHeader className="flex flex-row items-start justify-between gap-4 space-y-0 border-b">
-              <div className="flex flex-col gap-1">
-                <CardTitle>{detail.intern?.fullName ?? 'Peserta tidak ditemukan'}</CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  {detail.intern?.email ?? '-'} · {detail.department?.name ?? '-'}
+            <CardHeader className="flex flex-wrap items-start justify-between gap-3 space-y-0 border-b">
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <CardTitle className="min-w-0 break-words">
+                  {detail.intern?.fullName ?? 'Peserta tidak ditemukan'}
+                </CardTitle>
+                <p className="min-w-0 break-words text-sm text-muted-foreground">
+                  <span className="break-all">{detail.intern?.email ?? '-'}</span> ·{' '}
+                  {detail.department?.name ?? '-'}
                 </p>
               </div>
-              <AttendanceStatusBadge status={detail.attendanceStatus} />
+              <div className="shrink-0">
+                <AttendanceStatusBadge status={detail.attendanceStatus} />
+              </div>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 gap-4 pt-6 sm:grid-cols-2 lg:grid-cols-3">
+            <CardContent className="grid grid-cols-1 gap-4 pt-6 @xl/main:grid-cols-2 @3xl/main:grid-cols-3">
               <AttendanceDetailField
                 label="Tanggal Absensi"
                 value={formatDateTime(detail.attendanceDate)}
@@ -152,7 +157,7 @@ export function AttendanceDetailSection({ state, actions }: AttendanceDetailSect
               </CardContent>
             ) : null}
             <CardContent className="border-t pt-6">
-              <Button onClick={actions.onOpenOverride}>
+              <Button onClick={actions.onOpenOverride} className="w-full sm:w-auto">
                 <SlidersHorizontal className="size-4" />
                 Override Status
               </Button>

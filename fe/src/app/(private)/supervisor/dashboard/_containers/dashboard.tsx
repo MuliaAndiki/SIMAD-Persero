@@ -37,7 +37,12 @@ export default function SupervisorDashboardContainer() {
         trend7: trend7Data,
         trend30: trend30.data ?? [],
       }}
-      service={{}}
+      service={{
+        onRetry: () => {
+          void supervisor.refetch();
+          void trend30.refetch();
+        },
+      }}
     />
   );
 }

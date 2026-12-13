@@ -27,8 +27,11 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/atoms/tooltip';
+import { DataCard } from '@/components/organisms/table/DataCard';
+import { ResponsiveDataView } from '@/components/organisms/table/ResponsiveDataView';
 import { StatusBadge } from '@/components/organisms/table/StatusBadge';
 import { TableEmptyState } from '@/components/organisms/table/TableEmptyState';
+import { TablePagination } from '@/components/organisms/table/TablePagination';
 import type { InternshipResponse } from '@/types/api/internship.types';
 import type { OfficeResponse } from '@/types/api/office.types';
 import type {
@@ -37,6 +40,7 @@ import type {
   QuotaItem,
 } from '@/types/api/quota.types';
 import {
+  AlertCircle,
   Building2,
   CheckCircle2,
   ChevronRight,
@@ -47,6 +51,7 @@ import {
   Lock,
   MapPin,
   RefreshCw,
+  RotateCcw,
   Search,
   Users,
   XCircle,
@@ -57,6 +62,7 @@ import { useMemo, useState } from 'react';
 type InternStatusTab = 'OCCUPYING' | 'HISTORY' | 'ALL';
 
 const SLOT_OCCUPYING_STATUSES = new Set(['ACTIVE', 'PENDING']);
+const INTERNS_PAGE_SIZE = 10;
 
 function isSlotOccupyingStatus(status?: string | null): boolean {
   return Boolean(status && SLOT_OCCUPYING_STATUSES.has(status));
@@ -82,7 +88,10 @@ export interface AvailabilitySectionProps {
   officeQuota: QuotaItem | null;
   internships: InternshipResponse[];
   isInternshipsPending?: boolean;
+  isInternshipsError?: boolean;
+  internshipsErrorMessage?: string;
   availabilityResult: QuotaAvailabilityResult | null;
+  availabilityError?: string | null;
   isChecking: boolean;
   onCheckAvailability: (query: QuotaAvailabilityQuery) => void;
   onRefreshInternships?: () => void;
@@ -107,7 +116,10 @@ export function AvailabilitySection({
   officeQuota,
   internships,
   isInternshipsPending = false,
+  isInternshipsError = false,
+  internshipsErrorMessage,
   availabilityResult,
+  availabilityError,
   isChecking,
   onCheckAvailability,
   onRefreshInternships,
@@ -120,19 +132,19 @@ export function AvailabilitySection({
     endDate?: string;
   }>({});
 
-  // State filter departemen & tab status untuk tabel daftar peserta magang
+  // State filter departemen, tab status & pagination untuk tabel daftar peserta magang
   const [activeDeptForInterns, setActiveDeptForInterns] = useState<string>('ALL');
   const [internStatusTab, setInternStatusTab] = useState<InternStatusTab>('OCCUPYING');
   const [internSearchQuery, setInternSearchQuery] = useState('');
+  const [internPage, setInternPage] = useState(1);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
+  const runCheck = () => {
     if (!assignedOfficeId) return;
-
     const nextStart = startDate || undefined;
     const nextEnd = endDate || undefined;
     setAppliedDateRange(nextStart && nextEnd ? { startDate: nextStart, endDate: nextEnd } : {});
     setActiveDeptForInterns(selectedDepartmentId);
+    setInternPage(1);
 
     onCheckAvailability({
       officeLocationId: assignedOfficeId,
@@ -142,13 +154,29 @@ export function AvailabilitySection({
     });
   };
 
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    runCheck();
+  };
+
   const handleRowClickDepartment = (deptId: string) => {
     setActiveDeptForInterns(deptId);
     setInternStatusTab('OCCUPYING');
+    setInternPage(1);
     const element = document.getElementById('interns-table-section');
     if (element) {
       element.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+  };
+
+  const handleTabChange = (nextTab: InternStatusTab) => {
+    setInternStatusTab(nextTab);
+    setInternPage(1);
+  };
+
+  const handleSearchQueryChange = (value: string) => {
+    setInternSearchQuery(value);
+    setInternPage(1);
   };
 
   const officeName = assignedOffice?.name || assignedOfficeName || 'Kantor Unit PLN';
@@ -223,23 +251,32 @@ export function AvailabilitySection({
     });
   }, [occupyingInterns, historyInterns, allDeptInterns, internStatusTab, internSearchQuery]);
 
+  const totalInternPages = Math.max(1, Math.ceil(filteredInterns.length / INTERNS_PAGE_SIZE));
+  const currentInternPage = Math.min(internPage, totalInternPages);
+  const paginatedInterns = useMemo(() => {
+    const start = (currentInternPage - 1) * INTERNS_PAGE_SIZE;
+    return filteredInterns.slice(start, start + INTERNS_PAGE_SIZE);
+  }, [filteredInterns, currentInternPage]);
+
   const activeSelectedDeptName =
     activeDeptForInterns === 'ALL'
       ? 'Semua Bidang di Kantor Ini'
       : departments.find((d) => d.id === activeDeptForInterns)?.name || 'Bidang Terpilih';
 
+  const deptRows = availabilityResult?.departments ?? [];
+
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-5 sm:gap-6">
       {/* Header with Assigned Office Info */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2 mt-0.5">
-            <Building2 className="h-6 w-6 text-primary" />
-            {officeName}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="mt-0.5 flex items-center gap-2 text-xl font-bold text-foreground sm:text-2xl">
+            <Building2 className="size-5 shrink-0 text-primary sm:size-6" />
+            <span className="min-w-0 break-words">{officeName}</span>
           </h1>
-          <p className="text-sm text-muted-foreground flex items-center gap-1">
-            <MapPin className="size-3.5 text-muted-foreground shrink-0" />
-            {officeAddress}
+          <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
+            <MapPin className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+            <span className="min-w-0 break-words">{officeAddress}</span>
           </p>
         </div>
 
@@ -247,21 +284,11 @@ export function AvailabilitySection({
           variant="outline"
           size="sm"
           onClick={() => {
-            const nextStart = startDate || undefined;
-            const nextEnd = endDate || undefined;
-            setAppliedDateRange(
-              nextStart && nextEnd ? { startDate: nextStart, endDate: nextEnd } : {},
-            );
-            onCheckAvailability({
-              officeLocationId: assignedOfficeId,
-              departmentId: selectedDepartmentId === 'ALL' ? undefined : selectedDepartmentId,
-              startDate: nextStart,
-              endDate: nextEnd,
-            });
+            runCheck();
             onRefreshInternships?.();
           }}
           disabled={isChecking || !assignedOfficeId}
-          className="gap-1.5 self-start sm:self-auto"
+          className="w-full gap-1.5 sm:w-auto"
         >
           <RefreshCw className={`size-3.5 ${isChecking ? 'animate-spin' : ''}`} />
           Segarkan Data
@@ -269,17 +296,17 @@ export function AvailabilitySection({
       </div>
 
       {/* High-Density Summary KPI Cards for Assigned Office */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Card className="flex flex-col justify-between p-3.5 border-border/70 hover:border-border shadow-2xs">
+      <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @3xl/main:grid-cols-3">
+        <Card className="flex flex-col justify-between border-border/70 p-3.5 shadow-2xs hover:border-border">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-muted-foreground">Total Kuota Unit</span>
-            <div className="flex size-6.5 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
               <Users className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 flex items-baseline justify-between gap-2">
+          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-bold font-mono tracking-tight text-foreground">
+              <span className="font-mono text-2xl font-bold tracking-tight text-foreground">
                 {totalCapacity}
               </span>
               <span className="text-xs text-muted-foreground">Slot Alokasi</span>
@@ -288,23 +315,23 @@ export function AvailabilitySection({
           </div>
         </Card>
 
-        <Card className="flex flex-col justify-between p-3.5 border-border/70 hover:border-border shadow-2xs">
+        <Card className="flex flex-col justify-between border-border/70 p-3.5 shadow-2xs hover:border-border">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-muted-foreground">Peserta Magang Aktif</span>
-            <div className="flex size-6.5 shrink-0 items-center justify-center rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-400">
               <Clock className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 flex items-baseline justify-between gap-2">
+          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-bold font-mono tracking-tight text-foreground">
+              <span className="font-mono text-2xl font-bold tracking-tight text-foreground">
                 {totalOccupied}
               </span>
               <span className="text-xs text-muted-foreground">/ {totalCapacity} Terisi</span>
             </div>
             <Badge
               variant="outline"
-              className="border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] px-1.5 py-0"
+              className="border-amber-500/40 bg-amber-100 px-1.5 py-0 text-[10px] text-amber-900 dark:bg-amber-950 dark:text-amber-200"
             >
               {totalCapacity > 0
                 ? `${Math.round((totalOccupied / totalCapacity) * 100)}% Okupansi`
@@ -313,23 +340,23 @@ export function AvailabilitySection({
           </div>
         </Card>
 
-        <Card className="flex flex-col justify-between p-3.5 border-border/70 hover:border-border shadow-2xs">
+        <Card className="flex flex-col justify-between border-border/70 p-3.5 shadow-2xs hover:border-border @xl/main:col-span-2 @3xl/main:col-span-1">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-muted-foreground">Sisa Slot Tersedia</span>
-            <div className="flex size-6.5 shrink-0 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
               <CheckCircle2 className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 flex items-baseline justify-between gap-2">
+          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-bold font-mono tracking-tight text-emerald-600 dark:text-emerald-400">
+              <span className="font-mono text-2xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400">
                 {totalAvailable}
               </span>
               <span className="text-xs text-muted-foreground">Slot Siap Isi</span>
             </div>
             <Badge
               variant="outline"
-              className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] px-1.5 py-0"
+              className="border-emerald-600/30 bg-emerald-500/10 px-1.5 py-0 text-[10px] text-emerald-800 dark:text-emerald-300"
             >
               {totalAvailable > 0 ? 'Tersedia' : 'Penuh'}
             </Badge>
@@ -340,8 +367,8 @@ export function AvailabilitySection({
       {/* Filter Checker Card (Locked to Assigned Office) */}
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Search className="h-4 w-4 text-primary" />
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Search className="size-4 shrink-0 text-primary" />
             Pengecekan Ketersediaan Slot Magang di Unit Anda
           </CardTitle>
           <CardDescription>
@@ -350,26 +377,31 @@ export function AvailabilitySection({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSearch} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+          <form
+            onSubmit={handleSearch}
+            className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @wide/main:grid-cols-[1.1fr_1.2fr_1fr_1fr_auto] @wide/main:items-end"
+          >
             {/* Locked Office Field */}
-            <div className="grid gap-1.5">
-              <Label className="text-xs font-medium flex items-center justify-between">
+            <div className="grid min-w-0 gap-1.5">
+              <Label className="flex items-center justify-between text-xs font-medium">
                 <span>Unit Kantor Anda</span>
-                <span className="text-[10px] text-muted-foreground flex items-center gap-0.5">
+                <span className="flex items-center gap-0.5 text-[10px] text-muted-foreground">
                   <Lock className="size-2.5" /> Terkunci
                 </span>
               </Label>
-              <div className="flex h-9 items-center gap-2 rounded-md border bg-muted/40 px-3 text-xs font-medium text-foreground cursor-not-allowed">
-                <Building2 className="size-3.5 text-primary shrink-0" />
+              <div className="flex h-9 pointer-coarse:h-11 items-center gap-2 rounded-md border bg-muted/40 px-3 text-xs font-medium text-foreground cursor-not-allowed">
+                <Building2 className="size-3.5 shrink-0 text-primary" />
                 <span className="truncate">{officeName}</span>
               </div>
             </div>
 
             {/* Department Selection within this office */}
-            <div className="grid gap-1.5">
-              <Label className="text-xs font-medium">Departemen / Bidang</Label>
+            <div className="grid min-w-0 gap-1.5">
+              <Label htmlFor="avail-dept-select" className="text-xs font-medium">
+                Departemen / Bidang
+              </Label>
               <Select value={selectedDepartmentId} onValueChange={setSelectedDepartmentId}>
-                <SelectTrigger>
+                <SelectTrigger id="avail-dept-select" className="w-full">
                   <SelectValue placeholder="Semua Departemen" />
                 </SelectTrigger>
                 <SelectContent>
@@ -383,64 +415,97 @@ export function AvailabilitySection({
               </Select>
             </div>
 
-            {/* Target Dates */}
-            <div className="grid grid-cols-2 gap-2">
-              <div className="grid gap-1.5">
-                <Label className="text-xs font-medium">Target Mulai</Label>
-                <Input
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                />
-              </div>
-              <div className="grid gap-1.5">
-                <Label className="text-xs font-medium">Target Selesai</Label>
-                <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-              </div>
+            {/* Target Start Date */}
+            <div className="grid min-w-0 gap-1.5">
+              <Label htmlFor="avail-start-date" className="text-xs font-medium">
+                Target Mulai
+              </Label>
+              <Input
+                id="avail-start-date"
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+              />
+            </div>
+
+            {/* Target End Date */}
+            <div className="grid min-w-0 gap-1.5">
+              <Label htmlFor="avail-end-date" className="text-xs font-medium">
+                Target Selesai
+              </Label>
+              <Input
+                id="avail-end-date"
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+              />
             </div>
 
             <Button
               type="submit"
               disabled={isChecking || !assignedOfficeId}
-              className="w-full gap-2"
+              className="w-full gap-2 @xl/main:col-span-2 @wide/main:col-span-1 @wide/main:w-auto"
             >
               {isChecking ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <Loader2 className="size-4 animate-spin" />
                   Memeriksa...
                 </>
               ) : (
                 <>
-                  <Search className="h-4 w-4" />
+                  <Search className="size-4" />
                   Periksa Slot Unit
                 </>
               )}
             </Button>
           </form>
 
+          {availabilityError ? (
+            <div className="mt-5 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+              <div className="flex min-w-0 flex-1 items-start gap-3">
+                <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                <div className="min-w-0">
+                  <p className="font-semibold">Gagal memeriksa ketersediaan slot</p>
+                  <p className="break-words text-xs opacity-90">{availabilityError}</p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={runCheck}
+                disabled={isChecking || !assignedOfficeId}
+                className="gap-1.5"
+              >
+                <RotateCcw className="size-3.5" />
+                Coba Lagi
+              </Button>
+            </div>
+          ) : null}
+
           {/* Availability Result Banner & Breakdown */}
           {availabilityResult && (
-            <div className="mt-6 pt-5 border-t flex flex-col gap-5">
+            <div className="mt-6 flex flex-col gap-5 border-t pt-5">
               <div
-                className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                className={`flex flex-col justify-between gap-4 rounded-xl border p-4 sm:flex-row sm:items-center ${
                   availabilityResult.isAvailable
-                    ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-950 dark:text-emerald-100'
-                    : 'bg-rose-500/10 border-rose-500/30 text-rose-950 dark:text-rose-100'
+                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-950 dark:text-emerald-100'
+                    : 'border-rose-500/30 bg-rose-500/10 text-rose-950 dark:text-rose-100'
                 }`}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 items-start gap-3 sm:items-center">
                   {availabilityResult.isAvailable ? (
-                    <CheckCircle2 className="h-7 w-7 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <CheckCircle2 className="size-7 shrink-0 text-emerald-600 dark:text-emerald-400" />
                   ) : (
-                    <XCircle className="h-7 w-7 text-rose-600 dark:text-rose-400 shrink-0" />
+                    <XCircle className="size-7 shrink-0 text-rose-600 dark:text-rose-400" />
                   )}
-                  <div>
-                    <h4 className="font-bold text-base">
+                  <div className="min-w-0">
+                    <h4 className="text-base font-bold">
                       {availabilityResult.isAvailable
                         ? 'Slot Magang di Unit Tersedia'
                         : 'Slot Magang di Unit Sedang Penuh'}
                     </h4>
-                    <p className="text-xs opacity-90 mt-0.5">
+                    <p className="mt-0.5 break-words text-xs opacity-90">
                       Total Kuota Unit: <strong>{availabilityResult.totalCapacity}</strong> • Sedang
                       Aktif: <strong>{availabilityResult.totalOccupied}</strong> • Sisa Tersedia:{' '}
                       <strong>{availabilityResult.totalAvailable}</strong> slot
@@ -455,126 +520,188 @@ export function AvailabilitySection({
                 </div>
                 <Badge
                   variant={availabilityResult.isAvailable ? 'default' : 'destructive'}
-                  className="text-sm px-3 py-1 shrink-0 self-start sm:self-auto"
+                  className="shrink-0 self-start px-3 py-1 text-sm sm:self-auto"
                 >
                   {availabilityResult.totalAvailable} Slot Tersedia
                 </Badge>
               </div>
 
-              {/* Department Breakdown Table with Interactive Row Click */}
-              {availabilityResult.departments && availabilityResult.departments.length > 0 ? (
-                <div className="rounded-xl border overflow-hidden">
-                  <div className="bg-muted/40 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground border-b flex items-center justify-between">
-                    <span>Rincian Alokasi & Okupansi per Bidang ({officeName})</span>
-                    <span className="text-[11px] font-normal normal-case text-muted-foreground">
-                      💡 Klik pada baris departemen untuk melihat daftar peserta magangnya
-                    </span>
-                  </div>
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="bg-muted/20">
-                        <TableHead className="text-xs">Departemen / Bidang</TableHead>
-                        <TableHead className="text-xs text-center">Kapasitas Kuota</TableHead>
-                        <TableHead className="text-xs text-center">
-                          <TooltipProvider>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span className="inline-flex cursor-help items-center justify-center gap-1">
-                                  Peserta Sedang Aktif
-                                  <Info className="size-3 text-muted-foreground" />
-                                </span>
-                              </TooltipTrigger>
-                              <TooltipContent className="max-w-xs text-left">
-                                <p className="text-xs">
-                                  Hanya menghitung peserta berstatus <strong>Aktif</strong> &amp;{' '}
-                                  <strong>Menunggu</strong>. Peserta berstatus{' '}
-                                  <strong>Selesai</strong> otomatis membebaskan slot kuota.
-                                </p>
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
-                        </TableHead>
-                        <TableHead className="text-xs text-center">Sisa Slot Tersedia</TableHead>
-                        <TableHead className="text-xs text-center">Status</TableHead>
-                        <TableHead className="text-xs text-center">Aksi</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {availabilityResult.departments.map((dept) => {
-                        const isSelected = activeDeptForInterns === dept.departmentId;
-
-                        return (
-                          <TableRow
-                            key={dept.departmentId}
-                            onClick={() => handleRowClickDepartment(dept.departmentId)}
-                            className={`cursor-pointer transition-colors ${
-                              isSelected
-                                ? 'bg-primary/10 hover:bg-primary/15 font-medium'
-                                : 'hover:bg-muted/30'
-                            }`}
-                          >
-                            <TableCell className="font-medium text-sm">
-                              <div className="flex items-center gap-2">
-                                <span className="font-semibold text-foreground">
-                                  {dept.departmentName}
-                                </span>
-                                {dept.departmentCode && (
-                                  <Badge variant="outline" className="text-[10px] py-0 font-mono">
-                                    {dept.departmentCode}
-                                  </Badge>
-                                )}
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-center font-mono font-medium">
-                              {dept.allocatedCapacity} Slot
-                            </TableCell>
-                            <TableCell className="text-center font-mono text-muted-foreground">
-                              <div className="flex flex-col items-center">
-                                <span>{dept.occupied} Peserta</span>
-                                {(historyCountByDept.get(dept.departmentId) ?? 0) > 0 && (
-                                  <span className="font-sans text-[10px] text-muted-foreground/80">
-                                    +{historyCountByDept.get(dept.departmentId)} riwayat selesai
-                                  </span>
-                                )}
-                              </div>
-                            </TableCell>
-                            <TableCell className="text-center font-mono font-bold">
-                              <span
-                                className={
-                                  dept.available > 0
-                                    ? 'text-emerald-600 dark:text-emerald-400'
-                                    : 'text-muted-foreground'
-                                }
-                              >
-                                {dept.available} Slot
-                              </span>
-                            </TableCell>
-                            <TableCell className="text-center">
-                              <StatusBadge status={dept.available > 0 ? 'TERSEDIA' : 'PENUH'} />
-                            </TableCell>
-                            <TableCell className="text-center">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleRowClickDepartment(dept.departmentId);
-                                }}
-                                className="h-7 text-xs text-primary gap-1"
-                              >
-                                Lihat Peserta ({dept.occupied})
-                                <ChevronRight className="size-3" />
-                              </Button>
-                            </TableCell>
+              {/* Department Breakdown Presenter */}
+              {deptRows.length > 0 ? (
+                <ResponsiveDataView
+                  rows={deptRows}
+                  rowKey={(dept) => dept.departmentId}
+                  tableBreakpoint="wide"
+                  compactColumns={2}
+                  ariaLabel="Rincian alokasi dan okupansi per bidang"
+                  compactHeader={{
+                    title: `Rincian Alokasi & Okupansi (${officeName})`,
+                    description: 'Pilih bidang untuk menyaring daftar peserta di bawah.',
+                  }}
+                  desktop={
+                    <div className="overflow-x-auto rounded-xl border">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b bg-muted/40 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        <span>Rincian Alokasi & Okupansi per Bidang ({officeName})</span>
+                        <span className="text-[11px] font-normal normal-case text-muted-foreground">
+                          Klik baris departemen untuk melihat daftar peserta magangnya
+                        </span>
+                      </div>
+                      <Table>
+                        <TableHeader>
+                          <TableRow className="bg-muted/20">
+                            <TableHead className="px-4 text-xs">Departemen / Bidang</TableHead>
+                            <TableHead className="px-4 text-center text-xs">
+                              Kapasitas Kuota
+                            </TableHead>
+                            <TableHead className="px-4 text-center text-xs">
+                              <TooltipProvider>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span className="inline-flex cursor-help items-center justify-center gap-1">
+                                      Peserta Sedang Aktif
+                                      <Info className="size-3 text-muted-foreground" />
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="max-w-xs text-left">
+                                    <p className="text-xs">
+                                      Hanya menghitung peserta berstatus <strong>Aktif</strong>{' '}
+                                      &amp; <strong>Menunggu</strong>. Peserta berstatus{' '}
+                                      <strong>Selesai</strong> otomatis membebaskan slot kuota.
+                                    </p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            </TableHead>
+                            <TableHead className="px-4 text-center text-xs">
+                              Sisa Slot Tersedia
+                            </TableHead>
+                            <TableHead className="px-4 text-center text-xs">Status</TableHead>
+                            <TableHead className="px-4 text-center text-xs">Aksi</TableHead>
                           </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                </div>
+                        </TableHeader>
+                        <TableBody>
+                          {deptRows.map((dept) => {
+                            const isSelected = activeDeptForInterns === dept.departmentId;
+
+                            return (
+                              <TableRow
+                                key={dept.departmentId}
+                                onClick={() => handleRowClickDepartment(dept.departmentId)}
+                                className={`cursor-pointer transition-colors ${
+                                  isSelected
+                                    ? 'bg-primary/10 font-medium hover:bg-primary/15'
+                                    : 'hover:bg-muted/30'
+                                }`}
+                              >
+                                <TableCell className="px-4 text-sm font-medium">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="break-words font-semibold text-foreground">
+                                      {dept.departmentName}
+                                    </span>
+                                    {dept.departmentCode && (
+                                      <Badge
+                                        variant="outline"
+                                        className="py-0 font-mono text-[10px]"
+                                      >
+                                        {dept.departmentCode}
+                                      </Badge>
+                                    )}
+                                  </div>
+                                </TableCell>
+                                <TableCell className="px-4 text-center font-mono font-medium">
+                                  {dept.allocatedCapacity} Slot
+                                </TableCell>
+                                <TableCell className="px-4 text-center font-mono text-muted-foreground">
+                                  <div className="flex flex-col items-center">
+                                    <span>{dept.occupied} Peserta</span>
+                                    {(historyCountByDept.get(dept.departmentId) ?? 0) > 0 && (
+                                      <span className="font-sans text-[10px] text-muted-foreground/80">
+                                        +{historyCountByDept.get(dept.departmentId)} riwayat selesai
+                                      </span>
+                                    )}
+                                  </div>
+                                </TableCell>
+                                <TableCell className="px-4 text-center font-mono font-bold">
+                                  <span
+                                    className={
+                                      dept.available > 0
+                                        ? 'text-emerald-700 dark:text-emerald-400'
+                                        : 'text-muted-foreground'
+                                    }
+                                  >
+                                    {dept.available} Slot
+                                  </span>
+                                </TableCell>
+                                <TableCell className="px-4 text-center">
+                                  <StatusBadge status={dept.available > 0 ? 'TERSEDIA' : 'PENUH'} />
+                                </TableCell>
+                                <TableCell className="px-4 text-center">
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleRowClickDepartment(dept.departmentId);
+                                    }}
+                                    className="gap-1 text-xs text-primary"
+                                  >
+                                    Lihat Peserta ({dept.occupied})
+                                    <ChevronRight className="size-3" />
+                                  </Button>
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  }
+                  renderCard={(dept) => {
+                    const historyCount = historyCountByDept.get(dept.departmentId) ?? 0;
+                    const isSelected = activeDeptForInterns === dept.departmentId;
+
+                    return (
+                      <DataCard
+                        className={isSelected ? 'border-primary/50 bg-primary/[0.03]' : undefined}
+                        title={dept.departmentName}
+                        subtitle={dept.departmentCode ? `Kode: ${dept.departmentCode}` : undefined}
+                        badge={<StatusBadge status={dept.available > 0 ? 'TERSEDIA' : 'PENUH'} />}
+                        fields={[
+                          {
+                            label: 'Kapasitas Kuota',
+                            value: `${dept.allocatedCapacity} Slot`,
+                          },
+                          {
+                            label: 'Peserta Aktif',
+                            value:
+                              historyCount > 0
+                                ? `${dept.occupied} (+${historyCount} selesai)`
+                                : `${dept.occupied} Peserta`,
+                          },
+                          {
+                            label: 'Sisa Slot Tersedia',
+                            value: `${dept.available} Slot`,
+                          },
+                        ]}
+                        primaryAction={
+                          <Button
+                            type="button"
+                            variant={isSelected ? 'default' : 'outline'}
+                            size="sm"
+                            className="min-h-11 w-full gap-1.5 sm:w-auto"
+                            onClick={() => handleRowClickDepartment(dept.departmentId)}
+                          >
+                            Lihat Peserta ({dept.occupied})
+                            <ChevronRight className="size-3.5" />
+                          </Button>
+                        }
+                      />
+                    );
+                  }}
+                />
               ) : (
-                <div className="rounded-lg border bg-muted/20 p-4 text-xs text-muted-foreground text-center">
+                <div className="rounded-lg border bg-muted/20 p-4 text-center text-xs text-muted-foreground">
                   Belum ada pembagian alokasi departemen yang dikonfigurasikan pada kuota kantor
                   ini.
                 </div>
@@ -584,17 +711,19 @@ export function AvailabilitySection({
         </CardContent>
       </Card>
 
-      {/* Interactive Interns Information Table (Replaces static quota card) */}
+      {/* Interactive Interns Information Table */}
       <div id="interns-table-section" className="space-y-4 pt-2">
         <Card>
           <CardHeader className="pb-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <CardTitle className="text-base flex items-center gap-2">
-                  <GraduationCap className="size-5 text-primary" />
-                  Informasi Peserta Magang di {officeName}
+            <div className="flex flex-col justify-between gap-3 @wide/main:flex-row @wide/main:items-center">
+              <div className="min-w-0">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <GraduationCap className="size-5 shrink-0 text-primary" />
+                  <span className="min-w-0 break-words">
+                    Informasi Peserta Magang di {officeName}
+                  </span>
                 </CardTitle>
-                <CardDescription>
+                <CardDescription className="mt-1 break-words">
                   Filter aktif:{' '}
                   <strong className="text-foreground">{activeSelectedDeptName}</strong> (
                   {filteredInterns.length} peserta ditampilkan)
@@ -608,13 +737,13 @@ export function AvailabilitySection({
               </div>
 
               {/* Tab Filter Status (sinkron dengan aturan okupansi kuota) */}
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button
                   type="button"
                   size="sm"
                   variant={internStatusTab === 'OCCUPYING' ? 'default' : 'outline'}
-                  onClick={() => setInternStatusTab('OCCUPYING')}
-                  className="h-7 gap-1.5 px-2.5 text-xs"
+                  onClick={() => handleTabChange('OCCUPYING')}
+                  className="gap-1.5 px-3 text-xs"
                 >
                   <span>Aktif &amp; Terjadwal</span>
                   <Badge
@@ -628,8 +757,8 @@ export function AvailabilitySection({
                   type="button"
                   size="sm"
                   variant={internStatusTab === 'HISTORY' ? 'default' : 'outline'}
-                  onClick={() => setInternStatusTab('HISTORY')}
-                  className="h-7 gap-1.5 px-2.5 text-xs"
+                  onClick={() => handleTabChange('HISTORY')}
+                  className="gap-1.5 px-3 text-xs"
                 >
                   <span>Selesai / Riwayat</span>
                   <Badge
@@ -643,8 +772,8 @@ export function AvailabilitySection({
                   type="button"
                   size="sm"
                   variant={internStatusTab === 'ALL' ? 'default' : 'outline'}
-                  onClick={() => setInternStatusTab('ALL')}
-                  className="h-7 gap-1.5 px-2.5 text-xs"
+                  onClick={() => handleTabChange('ALL')}
+                  className="gap-1.5 px-3 text-xs"
                 >
                   <span>Semua</span>
                   <Badge
@@ -660,12 +789,13 @@ export function AvailabilitySection({
             {/* Quick search input */}
             <div className="pt-2">
               <div className="relative max-w-sm">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   placeholder="Cari nama peserta, NIM, instansi..."
+                  aria-label="Cari peserta magang di kantor"
                   value={internSearchQuery}
-                  onChange={(e) => setInternSearchQuery(e.target.value)}
-                  className="pl-9 h-8 text-xs"
+                  onChange={(e) => handleSearchQueryChange(e.target.value)}
+                  className="pl-9 text-base md:text-sm"
                 />
               </div>
             </div>
@@ -674,32 +804,59 @@ export function AvailabilitySection({
           <CardContent>
             {isInternshipsPending ? (
               <TableLoader label="Memuat data peserta magang di unit ini..." />
-            ) : filteredInterns.length === 0 ? (
-              <div className="rounded-lg border border-dashed p-6 bg-muted/10">
-                <TableEmptyState
-                  icon={Users}
-                  title={
+            ) : isInternshipsError ? (
+              <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="font-semibold">Gagal memuat daftar peserta magang</p>
+                    <p className="break-words text-xs opacity-90">
+                      {internshipsErrorMessage ||
+                        'Terjadi kesalahan saat mengambil data peserta di unit ini.'}
+                    </p>
+                  </div>
+                </div>
+                {onRefreshInternships ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={onRefreshInternships}
+                    className="gap-1.5"
+                  >
+                    <RotateCcw className="size-3.5" />
+                    Coba Lagi
+                  </Button>
+                ) : null}
+              </div>
+            ) : (
+              <ResponsiveDataView
+                rows={paginatedInterns}
+                rowKey={(item) => item.id}
+                tableBreakpoint="wide"
+                compactColumns={2}
+                ariaLabel="Daftar peserta magang pada unit"
+                emptyState={{
+                  icon: Users,
+                  title:
                     internStatusTab === 'OCCUPYING'
                       ? 'Tidak Ada Peserta Aktif / Terjadwal'
                       : internStatusTab === 'HISTORY'
                         ? 'Belum Ada Riwayat Peserta Selesai'
-                        : 'Tidak Ada Data Peserta Magang'
-                  }
-                  message={
-                    internSearchQuery
-                      ? `Tidak ditemukan peserta magang yang cocok dengan kata kunci "${internSearchQuery}".`
-                      : internStatusTab === 'OCCUPYING' && historyInterns.length > 0
-                        ? `Tidak ada peserta yang sedang mengisi slot kuota pada ${activeSelectedDeptName}. Terdapat ${historyInterns.length} peserta berstatus selesai yang sudah membebaskan slot.`
-                        : `Belum ada peserta magang yang terdaftar pada ${activeSelectedDeptName} di unit ini.`
-                  }
-                  action={
+                        : 'Tidak Ada Data Peserta Magang',
+                  message: internSearchQuery
+                    ? `Tidak ditemukan peserta magang yang cocok dengan kata kunci "${internSearchQuery}".`
+                    : internStatusTab === 'OCCUPYING' && historyInterns.length > 0
+                      ? `Tidak ada peserta yang sedang mengisi slot kuota pada ${activeSelectedDeptName}. Terdapat ${historyInterns.length} peserta berstatus selesai yang sudah membebaskan slot.`
+                      : `Belum ada peserta magang yang terdaftar pada ${activeSelectedDeptName} di unit ini.`,
+                  action: (
                     <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
                       {internStatusTab === 'OCCUPYING' && historyInterns.length > 0 && (
                         <Button
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => setInternStatusTab('HISTORY')}
+                          onClick={() => handleTabChange('HISTORY')}
                           className="text-xs"
                         >
                           Lihat Riwayat Selesai ({historyInterns.length})
@@ -710,81 +867,185 @@ export function AvailabilitySection({
                           type="button"
                           variant="link"
                           size="sm"
-                          onClick={() => setActiveDeptForInterns('ALL')}
+                          onClick={() => {
+                            setActiveDeptForInterns('ALL');
+                            setInternPage(1);
+                          }}
                           className="text-xs text-primary"
                         >
                           Tampilkan Semua Bidang
                         </Button>
                       )}
                     </div>
-                  }
-                />
-              </div>
-            ) : (
-              <div className="rounded-lg border overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-muted/40">
-                      <TableHead className="text-xs w-12 text-center">No</TableHead>
-                      <TableHead className="text-xs">Nama Peserta Magang</TableHead>
-                      <TableHead className="text-xs">Asal Instansi / Kampus</TableHead>
-                      <TableHead className="text-xs">Departemen / Bidang</TableHead>
-                      <TableHead className="text-xs text-center">Periode Magang</TableHead>
-                      <TableHead className="text-xs text-center">Status</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredInterns.map((intern, index) => {
-                      const userProfile = intern.internProfile?.user;
-                      const institution = intern.internProfile?.institution;
+                  ),
+                }}
+                pagination={
+                  totalInternPages > 1 ? (
+                    <TablePagination
+                      page={currentInternPage}
+                      totalPages={totalInternPages}
+                      description={`Menampilkan ${paginatedInterns.length} dari ${filteredInterns.length} peserta (Halaman ${currentInternPage} dari ${totalInternPages})`}
+                      onPageChange={setInternPage}
+                    />
+                  ) : undefined
+                }
+                desktop={
+                  filteredInterns.length === 0 ? (
+                    <div className="rounded-lg border border-dashed bg-muted/10 p-6">
+                      <TableEmptyState
+                        icon={Users}
+                        title={
+                          internStatusTab === 'OCCUPYING'
+                            ? 'Tidak Ada Peserta Aktif / Terjadwal'
+                            : internStatusTab === 'HISTORY'
+                              ? 'Belum Ada Riwayat Peserta Selesai'
+                              : 'Tidak Ada Data Peserta Magang'
+                        }
+                        message={
+                          internSearchQuery
+                            ? `Tidak ditemukan peserta magang yang cocok dengan kata kunci "${internSearchQuery}".`
+                            : internStatusTab === 'OCCUPYING' && historyInterns.length > 0
+                              ? `Tidak ada peserta yang sedang mengisi slot kuota pada ${activeSelectedDeptName}. Terdapat ${historyInterns.length} peserta berstatus selesai yang sudah membebaskan slot.`
+                              : `Belum ada peserta magang yang terdaftar pada ${activeSelectedDeptName} di unit ini.`
+                        }
+                        action={
+                          <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                            {internStatusTab === 'OCCUPYING' && historyInterns.length > 0 && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handleTabChange('HISTORY')}
+                                className="text-xs"
+                              >
+                                Lihat Riwayat Selesai ({historyInterns.length})
+                              </Button>
+                            )}
+                            {activeDeptForInterns !== 'ALL' && (
+                              <Button
+                                type="button"
+                                variant="link"
+                                size="sm"
+                                onClick={() => {
+                                  setActiveDeptForInterns('ALL');
+                                  setInternPage(1);
+                                }}
+                                className="text-xs text-primary"
+                              >
+                                Tampilkan Semua Bidang
+                              </Button>
+                            )}
+                          </div>
+                        }
+                      />
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto rounded-lg border">
+                      <Table>
+                        <TableHeader>
+                          <TableRow className="bg-muted/40">
+                            <TableHead className="w-12 px-4 text-center text-xs">No</TableHead>
+                            <TableHead className="px-4 text-xs">Nama Peserta Magang</TableHead>
+                            <TableHead className="px-4 text-xs">Asal Instansi / Kampus</TableHead>
+                            <TableHead className="px-4 text-xs">Departemen / Bidang</TableHead>
+                            <TableHead className="px-4 text-center text-xs">
+                              Periode Magang
+                            </TableHead>
+                            <TableHead className="px-4 text-center text-xs">Status</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {paginatedInterns.map((intern, index) => {
+                            const userProfile = intern.internProfile?.user;
+                            const institution = intern.internProfile?.institution;
+                            const rowNum = (currentInternPage - 1) * INTERNS_PAGE_SIZE + index + 1;
 
-                      return (
-                        <TableRow key={intern.id} className="hover:bg-muted/30">
-                          <TableCell className="text-center font-mono text-xs text-muted-foreground">
-                            {index + 1}
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-col">
-                              <span className="font-semibold text-foreground text-sm">
-                                {userProfile?.fullName || 'Peserta Magang'}
-                              </span>
-                              <span className="text-xs text-muted-foreground font-mono">
-                                {intern.internProfile?.studentNumber
-                                  ? `NIM/NISN: ${intern.internProfile.studentNumber}`
-                                  : userProfile?.email || '-'}
-                              </span>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-1.5 text-xs text-foreground">
-                              <GraduationCap className="size-3.5 text-primary shrink-0" />
-                              <span>{institution?.name || institution?.shortName || '-'}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="outline" className="text-xs font-medium bg-muted/30">
-                              {intern.department?.name || 'Departemen'}
-                            </Badge>
-                          </TableCell>
-                          <TableCell className="text-center font-mono text-xs">
-                            <div className="flex flex-col items-center">
-                              <span className="font-medium text-foreground">
-                                {formatDisplayDate(intern.actualStartDate)}
-                              </span>
-                              <span className="text-[11px] text-muted-foreground">
-                                s/d {formatDisplayDate(intern.actualEndDate)}
-                              </span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-center">
-                            <StatusBadge status={intern.status} />
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </div>
+                            return (
+                              <TableRow key={intern.id} className="hover:bg-muted/30">
+                                <TableCell className="px-4 text-center font-mono text-xs text-muted-foreground">
+                                  {rowNum}
+                                </TableCell>
+                                <TableCell className="px-4">
+                                  <div className="flex min-w-0 flex-col">
+                                    <span className="break-words text-sm font-semibold text-foreground">
+                                      {userProfile?.fullName || 'Peserta Magang'}
+                                    </span>
+                                    <span className="break-all font-mono text-xs text-muted-foreground">
+                                      {intern.internProfile?.studentNumber
+                                        ? `NIM/NISN: ${intern.internProfile.studentNumber}`
+                                        : userProfile?.email || '-'}
+                                    </span>
+                                  </div>
+                                </TableCell>
+                                <TableCell className="px-4">
+                                  <div className="flex items-center gap-1.5 text-xs text-foreground">
+                                    <GraduationCap className="size-3.5 shrink-0 text-primary" />
+                                    <span className="break-words">
+                                      {institution?.name || institution?.shortName || '-'}
+                                    </span>
+                                  </div>
+                                </TableCell>
+                                <TableCell className="px-4">
+                                  <Badge
+                                    variant="outline"
+                                    className="bg-muted/30 text-xs font-medium"
+                                  >
+                                    {intern.department?.name || 'Departemen'}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell className="px-4 text-center font-mono text-xs whitespace-nowrap">
+                                  <div className="flex flex-col items-center">
+                                    <span className="font-medium text-foreground">
+                                      {formatDisplayDate(intern.actualStartDate)}
+                                    </span>
+                                    <span className="text-[11px] text-muted-foreground">
+                                      s/d {formatDisplayDate(intern.actualEndDate)}
+                                    </span>
+                                  </div>
+                                </TableCell>
+                                <TableCell className="px-4 text-center">
+                                  <StatusBadge status={intern.status} />
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  )
+                }
+                renderCard={(intern) => {
+                  const userProfile = intern.internProfile?.user;
+                  const institution = intern.internProfile?.institution;
+
+                  return (
+                    <DataCard
+                      title={userProfile?.fullName || 'Peserta Magang'}
+                      subtitle={
+                        intern.internProfile?.studentNumber
+                          ? `NIM/NISN: ${intern.internProfile.studentNumber}`
+                          : userProfile?.email
+                      }
+                      badge={<StatusBadge status={intern.status} />}
+                      fields={[
+                        {
+                          label: 'Instansi',
+                          value: institution?.name || institution?.shortName,
+                        },
+                        {
+                          label: 'Departemen / Bidang',
+                          value: intern.department?.name,
+                        },
+                        {
+                          label: 'Periode Magang',
+                          value: `${formatDisplayDate(intern.actualStartDate)} s/d ${formatDisplayDate(intern.actualEndDate)}`,
+                          spanFull: true,
+                        },
+                      ]}
+                    />
+                  );
+                }}
+              />
             )}
           </CardContent>
         </Card>

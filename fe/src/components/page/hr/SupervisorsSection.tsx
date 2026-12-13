@@ -3,6 +3,7 @@
 import { Button } from '@/components/atoms/button';
 import { Card } from '@/components/atoms/card';
 import { Input } from '@/components/atoms/input';
+import { TableLoader } from '@/components/atoms/loading';
 import {
   Select,
   SelectContent,
@@ -19,7 +20,6 @@ import {
   type SupervisorFormType,
 } from '@/components/organisms/supervisor/SupervisorFormDialog';
 import { SupervisorTable } from '@/components/organisms/supervisor/SupervisorTable';
-import { TableLoader } from '@/components/atoms/loading';
 import type { ApplicationResponse } from '@/types/api/application.types';
 import type { DepartmentResponse } from '@/types/api/department.types';
 import type { OfficeResponse } from '@/types/api/office.types';
@@ -59,6 +59,7 @@ export interface SupervisorsSectionState {
 export interface SupervisorsSectionActions {
   onKeywordChange: (keyword: string) => void;
   onSearch: () => void;
+  onRetry?: () => void;
   onSelectOffice?: (id: string) => void;
   onSelectDepartment?: (id: string) => void;
   onResetFilter?: () => void;
@@ -110,28 +111,36 @@ export function SupervisorsSection({ state, actions }: SupervisorsSectionProps) 
   return (
     <section className="flex flex-col gap-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h1 className="text-2xl font-bold text-foreground">Mentor</h1>
           <p className="text-sm text-muted-foreground">
             Kelola mentor pembimbing dan penugasan peserta magang.
           </p>
         </div>
-        <div className="w-full flex gap-4 justify-end ">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3 w-full sm:w-auto sm:justify-end">
           {actions.onSendNotification && (
-            <Button variant="outline" onClick={() => setSendNotifOpen(true)}>
+            <Button
+              variant="outline"
+              onClick={() => setSendNotifOpen(true)}
+              className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11"
+            >
               <Bell className="mr-2 size-4 text-primary" />
               Kirim Pengumuman
             </Button>
           )}
 
-          <Button variant={'outline'} onClick={() => actions.onOpenCreateForm()}>
-            Buat Supervisor
+          <Button
+            variant={'outline'}
+            onClick={() => actions.onOpenCreateForm()}
+            className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11"
+          >
+            Buat Mentor
           </Button>
         </div>
       </header>
 
       {/* Bar Pencarian dan Filter Kantor & Departemen */}
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2.5 @3xl/main:flex-row @3xl/main:items-center">
         <div className="relative flex-1">
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -140,82 +149,98 @@ export function SupervisorsSection({ state, actions }: SupervisorsSectionProps) 
               setQuery(e.target.value);
               actions.onKeywordChange(e.target.value);
             }}
-            placeholder="Cari nama / email supervisor…"
-            className="pl-9 pr-9"
+            placeholder="Cari nama / email mentor..."
+            className="pl-9 pr-9 h-9 pointer-coarse:h-11 text-base md:text-sm"
           />
           {state.isFetching && (
             <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-primary" />
           )}
         </div>
 
-        {/* Filter Kantor */}
-        <div className="w-full sm:w-[200px]">
-          <Select
-            value={state.selectedOfficeId || '__all__'}
-            onValueChange={(val) => actions.onSelectOffice?.(val === '__all__' ? '' : val)}
-          >
-            <SelectTrigger className="w-full h-9">
-              <SelectValue placeholder="Semua Kantor" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all__">Semua Kantor</SelectItem>
-              {state.offices.map((office) => (
-                <SelectItem key={office.id} value={office.id}>
-                  {office.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <div className="grid grid-cols-1 gap-2.5 @xl/main:grid-cols-2 @3xl/main:flex @3xl/main:items-center">
+          {/* Filter Kantor */}
+          <div className="w-full @3xl/main:w-[200px]">
+            <Select
+              value={state.selectedOfficeId || '__all__'}
+              onValueChange={(val) => actions.onSelectOffice?.(val === '__all__' ? '' : val)}
+            >
+              <SelectTrigger className="w-full h-9 pointer-coarse:h-11">
+                <SelectValue placeholder="Semua Kantor" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all__">Semua Kantor</SelectItem>
+                {state.offices.map((office) => (
+                  <SelectItem key={office.id} value={office.id}>
+                    {office.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-        {/* Filter Departemen */}
-        <div className="w-full sm:w-[200px]">
-          <Select
-            value={state.selectedDepartmentId || '__all__'}
-            onValueChange={(val) => actions.onSelectDepartment?.(val === '__all__' ? '' : val)}
-          >
-            <SelectTrigger className="w-full h-9">
-              <SelectValue placeholder="Semua Departemen" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__all__">Semua Departemen</SelectItem>
-              {availableDepartments.map((dept) => (
-                <SelectItem key={dept.id} value={dept.id}>
-                  {dept.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+          {/* Filter Departemen */}
+          <div className="w-full @3xl/main:w-[200px]">
+            <Select
+              value={state.selectedDepartmentId || '__all__'}
+              onValueChange={(val) => actions.onSelectDepartment?.(val === '__all__' ? '' : val)}
+            >
+              <SelectTrigger className="w-full h-9 pointer-coarse:h-11">
+                <SelectValue placeholder="Semua Departemen" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__all__">Semua Departemen</SelectItem>
+                {availableDepartments.map((dept) => (
+                  <SelectItem key={dept.id} value={dept.id}>
+                    {dept.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-        {(state.selectedOfficeId || state.selectedDepartmentId || query) && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setQuery('');
-              actions.onKeywordChange('');
-              actions.onResetFilter?.();
-            }}
-            className="h-9 px-2.5 text-xs text-muted-foreground hover:text-foreground"
-          >
-            <RotateCcw className="mr-1.5 size-3.5" />
-            Reset
-          </Button>
-        )}
+          {(state.selectedOfficeId || state.selectedDepartmentId || query) && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setQuery('');
+                actions.onKeywordChange('');
+                actions.onResetFilter?.();
+              }}
+              className="h-9 pointer-coarse:h-11 px-2.5 text-xs text-muted-foreground hover:text-foreground justify-start @3xl/main:justify-center"
+            >
+              <RotateCcw className="mr-1.5 size-3.5" />
+              Reset
+            </Button>
+          )}
+        </div>
       </div>
 
       {isInitialLoading ? (
         <Card>
-          <TableLoader label="Memuat data supervisor..." />
+          <TableLoader label="Memuat data mentor..." />
         </Card>
       ) : state.isError ? (
-        <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-          <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-          <div className="flex flex-col gap-1 text-destructive">
-            <p className="font-semibold">Gagal memuat data supervisor</p>
-            <p className="opacity-90">{state.errorMessage}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="font-semibold">Gagal memuat data mentor</p>
+              <p className="break-words opacity-90">{state.errorMessage}</p>
+            </div>
           </div>
+          {actions.onRetry && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={actions.onRetry}
+              className="min-h-9 pointer-coarse:min-h-11 bg-background text-foreground"
+            >
+              <RotateCcw className="mr-1.5 size-3.5" />
+              Coba Lagi
+            </Button>
+          )}
         </div>
       ) : (
         <SupervisorTable

@@ -30,6 +30,9 @@ export default function ApplicationDetailContainer({
         errorMessage: detail.error?.message,
         application: detail.data ?? undefined,
       }}
+      onRetry={() => {
+        void detail.refetch();
+      }}
     />
   );
 }

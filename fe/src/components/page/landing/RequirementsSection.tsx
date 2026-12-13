@@ -24,7 +24,7 @@ const REQUIREMENTS = [
     status: "Wajib",
     badgeType: "sticky" as const,
     icon: FileText,
-    desc: "Format PDF (maks 2MB). Cantumkan riwayat pendidikan, keahlian teknis, dan portofolio proyek relevan.",
+    desc: "Format PDF (maks. 1 MB). Cantumkan riwayat pendidikan, keahlian teknis, dan portofolio proyek relevan.",
   },
   {
     title: "Surat Pengantar Resmi Fakultas",

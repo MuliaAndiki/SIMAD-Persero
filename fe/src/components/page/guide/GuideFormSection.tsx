@@ -9,6 +9,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/atoms/select';
+import { Switch } from '@/components/atoms/switch';
 import { Textarea } from '@/components/atoms/textarea';
 import { GuideVideoPlayer } from '@/components/organisms/guide/GuideVideoPlayer';
 import { ArrowLeft, Loader2 } from 'lucide-react';
@@ -60,8 +61,13 @@ export function GuideFormSection({
   const isValid = form.title.trim().length > 0 && form.content.trim().length > 0;
 
   return (
-    <section className="mx-auto flex w-full  flex-col gap-6">
-      <Button asChild variant="ghost" size="sm" className="h-8 gap-1.5 self-start px-2 text-xs">
+    <section className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+      <Button
+        asChild
+        variant="ghost"
+        size="sm"
+        className="-ml-2 min-h-9 gap-1.5 self-start px-2 text-xs pointer-coarse:min-h-11"
+      >
         <Link href={backHref}>
           <ArrowLeft className="size-3.5" />
           Kembali ke daftar panduan
@@ -83,21 +89,22 @@ export function GuideFormSection({
               onSubmit();
             }}
           >
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-              <div className="grid gap-2 md:col-span-2">
+            <div className="grid grid-cols-1 gap-5 @2xl/main:grid-cols-3">
+              <div className="grid min-w-0 gap-2 @2xl/main:col-span-2">
                 <Label htmlFor="guideTitle">Judul Panduan *</Label>
                 <Input
                   id="guideTitle"
                   placeholder="Contoh: Tata Cara Presensi & Batas Lokasi"
+                  className="h-9 text-base pointer-coarse:h-11 md:text-sm"
                   value={form.title}
                   onChange={(e) => onTitleChange(e.target.value)}
                   required
                 />
               </div>
-              <div className="grid gap-2">
+              <div className="grid min-w-0 gap-2">
                 <Label htmlFor="guideCategory">Kategori *</Label>
                 <Select value={form.category} onValueChange={(v) => onFieldChange('category', v)}>
-                  <SelectTrigger id="guideCategory" className="w-full">
+                  <SelectTrigger id="guideCategory" className="h-9 w-full pointer-coarse:h-11">
                     <SelectValue placeholder="Pilih Kategori" />
                   </SelectTrigger>
                   <SelectContent>
@@ -112,22 +119,24 @@ export function GuideFormSection({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              <div className="grid gap-2">
+            <div className="grid grid-cols-1 gap-5 @2xl/main:grid-cols-2">
+              <div className="grid min-w-0 gap-2">
                 <Label htmlFor="guideSlug">Slug URL (Opsional)</Label>
                 <Input
                   id="guideSlug"
                   placeholder="contoh-tata-cara-presensi"
+                  className="h-9 text-base pointer-coarse:h-11 md:text-sm"
                   value={form.slug}
                   onChange={(e) => onFieldChange('slug', e.target.value)}
                 />
               </div>
-              <div className="grid gap-2">
+              <div className="grid min-w-0 gap-2">
                 <Label htmlFor="guideOrder">Urutan Tampil (Display Order)</Label>
                 <Input
                   id="guideOrder"
                   type="number"
                   min="0"
+                  className="h-9 text-base pointer-coarse:h-11 md:text-sm"
                   value={form.displayOrder}
                   onChange={(e) => onFieldChange('displayOrder', Number(e.target.value))}
                 />
@@ -139,6 +148,7 @@ export function GuideFormSection({
               <Input
                 id="guideDesc"
                 placeholder="Deskripsi singkat panduan..."
+                className="h-9 text-base pointer-coarse:h-11 md:text-sm"
                 value={form.description}
                 onChange={(e) => onFieldChange('description', e.target.value)}
               />
@@ -149,6 +159,7 @@ export function GuideFormSection({
               <Input
                 id="guideVideo"
                 placeholder="https://www.youtube.com/watch?v=..."
+                className="h-9 text-base pointer-coarse:h-11 md:text-sm"
                 value={form.videoUrl}
                 onChange={(e) => onFieldChange('videoUrl', e.target.value)}
               />
@@ -168,31 +179,45 @@ export function GuideFormSection({
               <Textarea
                 id="guideContent"
                 placeholder="Tulis langkah-langkah detail atau petunjuk bagi peserta magang..."
-                rows={14}
+                rows={8}
+                className="min-h-40 text-base @2xl/main:min-h-72 md:text-sm"
                 value={form.content}
                 onChange={(e) => onFieldChange('content', e.target.value)}
                 required
               />
             </div>
 
-            <div className="flex items-center gap-2">
-              <input
+            <div className="flex items-center justify-between gap-4 rounded-xl border bg-muted/20 p-3.5">
+              <div className="min-w-0 space-y-0.5">
+                <Label htmlFor="isPublished" className="cursor-pointer text-sm font-medium">
+                  Publikasikan panduan ini ke peserta magang
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Aktifkan agar panduan langsung muncul di halaman Pusat Panduan peserta.
+                </p>
+              </div>
+              <Switch
                 id="isPublished"
-                type="checkbox"
                 checked={form.isPublished}
-                onChange={(e) => onFieldChange('isPublished', e.target.checked)}
-                className="size-4 rounded border-gray-300 text-primary focus:ring-primary"
+                onCheckedChange={(checked) => onFieldChange('isPublished', checked)}
               />
-              <Label htmlFor="isPublished" className="cursor-pointer text-sm font-normal">
-                Publikasikan panduan ini ke peserta magang
-              </Label>
             </div>
 
-            <div className="flex justify-end gap-2 border-t pt-4">
-              <Button type="button" variant="outline" asChild disabled={isPending}>
+            <div className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                asChild
+                disabled={isPending}
+                className="min-h-10 w-full sm:w-auto pointer-coarse:min-h-11"
+              >
                 <Link href={backHref}>Batal</Link>
               </Button>
-              <Button type="submit" disabled={isPending || !isValid}>
+              <Button
+                type="submit"
+                disabled={isPending || !isValid}
+                className="min-h-10 w-full sm:w-auto pointer-coarse:min-h-11"
+              >
                 {isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
                 {isPending
                   ? 'Menyimpan...'

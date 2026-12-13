@@ -17,13 +17,15 @@ export default function HrApplicationsContainer() {
 
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [keyword, setKeyword] = useState<string>('');
+  const [page, setPage] = useState(1);
 
-  const debouncedKeyword = useDebounce(keyword, 2000);
+  const debouncedKeyword = useDebounce(keyword, 350);
 
   const list = api.application.query.list({
     status: (statusFilter || undefined) as ApplicationStatusValue | undefined,
     keyword: debouncedKeyword || undefined,
-    limit: 100,
+    page,
+    limit: 10,
   });
 
   const isSearching = list.isFetching || keyword !== debouncedKeyword;
@@ -42,8 +44,31 @@ export default function HrApplicationsContainer() {
     [router],
   );
 
+  const handleKeywordChange = useCallback((value: string) => {
+    setKeyword(value);
+    setPage(1);
+  }, []);
+
+  const handleStatusChange = useCallback((value: string) => {
+    setStatusFilter(value);
+    setPage(1);
+  }, []);
+
+  const handleResetFilter = useCallback(() => {
+    setKeyword('');
+    setStatusFilter('');
+    setPage(1);
+  }, []);
+
+  const handleRetry = useCallback(() => {
+    void list.refetch();
+  }, [list]);
+
   const applications = (list.data?.data ??
     (Array.isArray(list.data) ? list.data : [])) as ApplicationResponse[];
+  const meta = list.data?.meta as
+    | { page?: number; totalPages?: number; total?: number }
+    | undefined;
 
   return (
     <ApplicationsSection
@@ -55,13 +80,19 @@ export default function HrApplicationsContainer() {
         applications,
         statusFilter,
         keyword,
+        page: meta?.page ?? page,
+        totalPages: meta?.totalPages ?? 1,
+        total: meta?.total ?? applications.length,
       }}
       actions={{
-        onStatusChange: setStatusFilter,
-        onKeywordChange: setKeyword,
+        onStatusChange: handleStatusChange,
+        onKeywordChange: handleKeywordChange,
+        onPageChange: setPage,
         onSearch: () => {},
         onSelectApplication: handleSelectApplication,
         onReviewApplication: handleReviewApplication,
+        onResetFilter: handleResetFilter,
+        onRetry: handleRetry,
       }}
     />
   );

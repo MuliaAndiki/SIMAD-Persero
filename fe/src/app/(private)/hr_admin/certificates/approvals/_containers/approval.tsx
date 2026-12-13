@@ -17,7 +17,8 @@ export default function HrCertificateApprovalContainer() {
     async (id: string) => {
       const confirmed = await ns.alert.confirm({
         title: 'Setujui & Terbitkan Sertifikat?',
-        deskripsi: 'Sertifikat resmi dengan tanda tangan digital kantor bersangkutan akan langsung diterbitkan dan dapat diunduh oleh peserta magang.',
+        deskripsi:
+          'Sertifikat resmi dengan tanda tangan digital kantor bersangkutan akan langsung diterbitkan dan dapat diunduh oleh peserta magang.',
         confirmButtonText: 'Ya, Terbitkan',
         icon: 'question',
       });
@@ -35,6 +36,10 @@ export default function HrCertificateApprovalContainer() {
     [rejectMutation],
   );
 
+  const handleRetry = useCallback(() => {
+    void pendingQuery.refetch();
+  }, [pendingQuery]);
+
   return (
     <CertificateApprovalSection
       state={{
@@ -48,6 +53,7 @@ export default function HrCertificateApprovalContainer() {
       actions={{
         onApprove: handleApprove,
         onReject: handleReject,
+        onRetry: handleRetry,
       }}
     />
   );

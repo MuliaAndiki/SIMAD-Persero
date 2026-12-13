@@ -26,12 +26,12 @@ export default function ProfileSkillsContainer() {
   const [search, setSearch] = useState('');
   const [proficiency, setProficiency] = useState<ProficiencyValue>('BEGINNER');
   const [selectedSkills, setSelectedSkills] = useState<SelectedSkill[]>([]);
-  const debouncedSearch = useDebounce(search, 400);
+  const debouncedSearch = useDebounce(search, 350);
 
   const myProfile = api.internship.query.myProfile();
   const skills = api.internship.query.skills({
     search: debouncedSearch.trim() || undefined,
-    limit: 20,
+    limit: 50,
   });
   const addSkill = api.internship.mutate.addSkill();
   const removeSkill = api.internship.mutate.removeSkill();
@@ -106,6 +106,10 @@ export default function ProfileSkillsContainer() {
         onRemoveSelected: handleRemoveSelected,
         onRemoveSkill: handleRemoveSkill,
         onSubmit: handleSubmit,
+        onRetry: () => {
+          void skills.refetch();
+          void myProfile.refetch();
+        },
       }}
     />
   );

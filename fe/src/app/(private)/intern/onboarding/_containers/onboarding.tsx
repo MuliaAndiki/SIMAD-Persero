@@ -29,6 +29,9 @@ export default function OnboardingContainer() {
         internship,
         isSubmitting: false,
       }}
+      onRetry={() => {
+        void my.refetch();
+      }}
     />
   );
 }

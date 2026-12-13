@@ -14,13 +14,8 @@ import { createUploadFormData, getErrorMessage } from '@/utils/upload-error';
 export default function ApplicationContainer() {
   const api = useApi();
   const ns = useAppNameSpace();
-  const {
-    hasInternProfile,
-    hasSkills,
-    skillsCount,
-    canApply,
-    isProfileChecking,
-  } = useInternAccess();
+  const { hasInternProfile, hasSkills, skillsCount, canApply, isProfileChecking } =
+    useInternAccess();
 
   // Queries — hanya muat daftar pengajuan setelah profil intern eksis
   const myApps = api.application.query.my({ enabled: hasInternProfile });
@@ -183,6 +178,10 @@ export default function ApplicationContainer() {
         onCancel: handleCancel,
         onUploadFile: handleUploadFile,
         onPreviewFile: handlePreviewFile,
+        onRetry: () => {
+          void myApps.refetch();
+          void officesQuery.refetch();
+        },
       }}
     />
   );

@@ -26,7 +26,7 @@ export default function HrDepartmentsContainer() {
   const [editing, setEditing] = useState<DepartmentResponse | null>(null);
   const [form, setForm] = useState<DepartmentFormState>(EMPTY_FORM);
 
-  const debouncedKeyword = useDebounce(keyword, 2000);
+  const debouncedKeyword = useDebounce(keyword, 350);
 
   const list = api.department.query.list({
     keyword: debouncedKeyword || undefined,
@@ -95,6 +95,14 @@ export default function HrDepartmentsContainer() {
     [update],
   );
 
+  const handleRetry = useCallback(() => {
+    void list.refetch();
+  }, [list]);
+
+  const handleResetFilter = useCallback(() => {
+    setKeyword('');
+  }, []);
+
   return (
     <DepartmentsSection
       state={{
@@ -118,6 +126,8 @@ export default function HrDepartmentsContainer() {
         onFieldChange: handleFieldChange,
         onSubmit: handleSubmit,
         onToggleActive: handleToggleActive,
+        onRetry: handleRetry,
+        onResetFilter: handleResetFilter,
       }}
     />
   );

@@ -26,36 +26,50 @@ import {
  */
 export function StatisticsGrid({ data }: { data: DashboardStatistics }) {
   return (
-    <Card className="flex flex-col gap-3.5 p-3.5 sm:gap-4 sm:p-5">
+    <Card className="flex flex-col gap-3.5 p-4 @xl/main:gap-4 @xl/main:p-5">
       <div className="flex flex-col gap-0.5">
-        <h3 className="text-sm font-bold text-foreground sm:text-base">Statistik Detail Sistem</h3>
-        <p className="text-[11px] text-muted-foreground sm:text-xs">
-          Geser / pilih tab untuk memantau data statistik spesifik.
+        <h3 className="text-sm font-bold text-foreground @xl/main:text-base">
+          Statistik Detail Sistem
+        </h3>
+        <p className="text-xs text-muted-foreground">
+          Pilih tab untuk memantau rincian statistik sistem.
         </p>
       </div>
 
       <Tabs defaultValue="organisasi" className="w-full min-w-0">
-        <TabsList className="w-full max-w-full overflow-x-auto whitespace-nowrap scrollbar-none flex-nowrap justify-start">
-          <TabsTrigger value="organisasi" className="flex items-center gap-1.5 text-xs">
-            <Building2 className="size-3.5" />
+        <TabsList className="h-auto w-full max-w-full flex-nowrap justify-start overflow-x-auto whitespace-nowrap scrollbar-none">
+          <TabsTrigger
+            value="organisasi"
+            className="flex min-h-9 shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs pointer-coarse:min-h-11 @xl/main:text-sm"
+          >
+            <Building2 className="size-3.5 shrink-0" />
             <span>Organisasi</span>
           </TabsTrigger>
-          <TabsTrigger value="pengajuan" className="flex items-center gap-1.5 text-xs">
-            <ClipboardList className="size-3.5" />
+          <TabsTrigger
+            value="pengajuan"
+            className="flex min-h-9 shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs pointer-coarse:min-h-11 @xl/main:text-sm"
+          >
+            <ClipboardList className="size-3.5 shrink-0" />
             <span>Pengajuan</span>
           </TabsTrigger>
-          <TabsTrigger value="magang" className="flex items-center gap-1.5 text-xs">
-            <Briefcase className="size-3.5" />
+          <TabsTrigger
+            value="magang"
+            className="flex min-h-9 shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs pointer-coarse:min-h-11 @xl/main:text-sm"
+          >
+            <Briefcase className="size-3.5 shrink-0" />
             <span>Program Magang</span>
           </TabsTrigger>
-          <TabsTrigger value="operasional" className="flex items-center gap-1.5 text-xs">
-            <UserCog className="size-3.5" />
+          <TabsTrigger
+            value="operasional"
+            className="flex min-h-9 shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs pointer-coarse:min-h-11 @xl/main:text-sm"
+          >
+            <UserCog className="size-3.5 shrink-0" />
             <span>Operasional</span>
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="organisasi" className="mt-2.5 sm:mt-3">
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        <TabsContent value="organisasi" className="mt-3">
+          <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @4xl/main:grid-cols-4">
             <StatCard
               icon={Users}
               label="Total Pengguna"
@@ -87,8 +101,8 @@ export function StatisticsGrid({ data }: { data: DashboardStatistics }) {
           </div>
         </TabsContent>
 
-        <TabsContent value="pengajuan" className="mt-2.5 sm:mt-3">
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        <TabsContent value="pengajuan" className="mt-3">
+          <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @3xl/main:grid-cols-3">
             <StatCard
               icon={ClipboardList}
               label="Total Pengajuan"
@@ -109,12 +123,13 @@ export function StatisticsGrid({ data }: { data: DashboardStatistics }) {
               value={data.approvedApplications.toLocaleString('id-ID')}
               description="Lolos seleksi berkas"
               tone="success"
+              className="@xl/main:col-span-2 @3xl/main:col-span-1"
             />
           </div>
         </TabsContent>
 
-        <TabsContent value="magang" className="mt-2.5 sm:mt-3">
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2">
+        <TabsContent value="magang" className="mt-3">
+          <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2">
             <StatCard
               icon={Briefcase}
               label="Magang Aktif"
@@ -132,8 +147,8 @@ export function StatisticsGrid({ data }: { data: DashboardStatistics }) {
           </div>
         </TabsContent>
 
-        <TabsContent value="operasional" className="mt-2.5 sm:mt-3">
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+        <TabsContent value="operasional" className="mt-3">
+          <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @4xl/main:grid-cols-4">
             <StatCard
               icon={UserCog}
               label="Total Mentor"

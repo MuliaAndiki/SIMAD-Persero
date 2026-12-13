@@ -68,7 +68,7 @@ export function FormDialogShell({
         </DialogHeader>
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           {children}
-          <DialogFooter className="gap-2">
+          <DialogFooter className="sticky bottom-0 z-10 -mx-4 -mb-4 border-t bg-background px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
             <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
               {cancelLabel}
             </Button>

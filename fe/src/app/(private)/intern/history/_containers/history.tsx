@@ -138,6 +138,10 @@ export default function InternHistoryContainer() {
         onNextMonth: handleNextMonth,
         onCurrentMonth: handleCurrentMonth,
         onCancelCorrection: handleCancelCorrection,
+        onRetry: () => {
+          void my.refetch();
+          void internship.refetch();
+        },
       }}
     />
   );

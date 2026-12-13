@@ -12,9 +12,12 @@ import {
   SelectValue,
 } from '@/components/atoms/select';
 import { OverrideAttendanceModal } from '@/components/organisms/attendance/OverrideAttendanceModal';
+import { DataCard } from '@/components/organisms/table/DataCard';
 import { DataTableCard } from '@/components/organisms/table/DataTableCard';
-import { RowActionsMenu } from '@/components/organisms/table/RowActionsMenu';
+import { ResponsiveDataView } from '@/components/organisms/table/ResponsiveDataView';
+import { type RowActionItem, RowActionsMenu } from '@/components/organisms/table/RowActionsMenu';
 import { StatusBadge } from '@/components/organisms/table/StatusBadge';
+import { TablePagination } from '@/components/organisms/table/TablePagination';
 import type { AttendanceSupervisorRow } from '@/types/api/attendance.types';
 import { formatDate, formatDateTime } from '@/utils/string.format';
 import {
@@ -28,7 +31,7 @@ import {
   Search,
   Users,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 export type DateFilterMode = 'today' | 'yesterday' | 'custom';
 
@@ -63,13 +66,63 @@ export interface SupervisorAttendanceSectionProps {
   actions: SupervisorAttendanceSectionActions;
 }
 
+const PAGE_SIZE = 10;
+
 export function SupervisorAttendanceSection({ state, actions }: SupervisorAttendanceSectionProps) {
   const [selectedAttendanceId, setSelectedAttendanceId] = useState<string | null>(null);
   const [selectedInternName, setSelectedInternName] = useState<string | undefined>();
+  const [page, setPage] = useState(1);
 
   const handleOpenOverride = (attendanceId: string, internName?: string) => {
     setSelectedAttendanceId(attendanceId);
     setSelectedInternName(internName);
+  };
+
+  const handleSearchChange = (value: string) => {
+    setPage(1);
+    actions.onSearch(value);
+  };
+
+  const handleDateModeChange = (mode: DateFilterMode) => {
+    setPage(1);
+    actions.onDateFilterModeChange(mode);
+  };
+
+  const handleCustomDateChange = (date: string) => {
+    setPage(1);
+    actions.onCustomDateChange(date);
+  };
+
+  const handleReset = () => {
+    setPage(1);
+    actions.onResetFilters();
+  };
+
+  const totalPages = Math.max(1, Math.ceil(state.rows.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const paginatedRows = useMemo(() => {
+    const start = (currentPage - 1) * PAGE_SIZE;
+    return state.rows.slice(start, start + PAGE_SIZE);
+  }, [state.rows, currentPage]);
+
+  const buildRowActions = (row: AttendanceSupervisorRow): RowActionItem[] => {
+    const att = row.todayAttendance;
+    if (!att?.id) return [];
+    const internName = row.internship.intern?.fullName ?? 'Peserta';
+    return [
+      {
+        key: 'detail',
+        label: 'Lihat Absen',
+        icon: CalendarCheck2,
+        href: `/supervisor/attendance/${att.id}`,
+      },
+      {
+        key: 'override',
+        label: 'Override',
+        icon: Edit3,
+        onSelect: () => handleOpenOverride(att.id, internName),
+      },
+    ];
   };
 
   const renderTimeBlock = (dateString: string | null | undefined) => {
@@ -86,16 +139,43 @@ export function SupervisorAttendanceSection({ state, actions }: SupervisorAttend
     );
   };
 
+  const formatShortTime = (dateString: string | null | undefined) => {
+    if (!dateString) return '-';
+    return formatDateTime(dateString);
+  };
+
   const hasActiveFilter = Boolean(
     state.searchQuery || state.dateFilterMode !== 'today' || state.customDate,
   );
 
+  const tableDescription = hasActiveFilter
+    ? `${state.rows.length} dari ${state.allRowsCount} anak bimbingan ditampilkan`
+    : `${state.allRowsCount} anak bimbingan terdaftar`;
+
+  const emptyMessage = hasActiveFilter
+    ? 'Tidak ada data peserta bimbingan yang sesuai dengan pencarian atau filter tanggal.'
+    : 'Belum ada peserta magang bimbingan yang terdaftar.';
+
+  const emptyAction = hasActiveFilter ? (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={actions.onResetFilters}
+      className="mt-2 gap-1.5 text-xs"
+    >
+      <RotateCcw className="size-3.5" />
+      Reset Pencarian & Filter
+    </Button>
+  ) : undefined;
+
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-5 sm:gap-6">
       {/* Header */}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold text-foreground">Absensi Peserta Bimbingan</h1>
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="text-xl font-bold text-foreground sm:text-2xl">
+            Absensi Peserta Bimbingan
+          </h1>
           <p className="text-sm text-muted-foreground">
             Pantau status absensi harian seluruh peserta magang bimbingan Anda, lakukan pencarian
             berdasarkan hari dan tanggal, serta ekspor laporan.
@@ -108,7 +188,7 @@ export function SupervisorAttendanceSection({ state, actions }: SupervisorAttend
               size="sm"
               onClick={actions.onRefresh}
               disabled={state.isFetching}
-              className="w-fit"
+              className="w-full sm:w-fit"
             >
               <RefreshCw className={`mr-1.5 size-4 ${state.isFetching ? 'animate-spin' : ''}`} />
               Perbarui
@@ -117,15 +197,16 @@ export function SupervisorAttendanceSection({ state, actions }: SupervisorAttend
         </div>
       </header>
 
-      {/* Filter & Search Toolbar (sama seperti pola resepsionis) */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+      {/* Filter & Search Toolbar */}
+      <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @wide/main:flex @wide/main:flex-row @wide/main:items-center">
         {/* Search Input */}
-        <div className="relative flex-1">
-          <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        <div className="relative min-w-0 @xl/main:col-span-2 @wide/main:flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={state.searchQuery}
-            onChange={(e) => actions.onSearch(e.target.value)}
+            onChange={(e) => handleSearchChange(e.target.value)}
             placeholder="Cari nama anak bimbingan, email, departemen, status, 'kemarin', 'hari ini'…"
+            aria-label="Cari absensi peserta bimbingan"
             className="pl-9 pr-9"
           />
           {state.isFetching && (
@@ -136,9 +217,9 @@ export function SupervisorAttendanceSection({ state, actions }: SupervisorAttend
         {/* Filter Tanggal / Hari */}
         <Select
           value={state.dateFilterMode}
-          onValueChange={(value) => actions.onDateFilterModeChange(value as DateFilterMode)}
+          onValueChange={(value) => handleDateModeChange(value as DateFilterMode)}
         >
-          <SelectTrigger className="w-full lg:w-44">
+          <SelectTrigger aria-label="Pilih rentang hari" className="w-full @wide/main:w-44">
             <SelectValue placeholder="Pilih Hari" />
           </SelectTrigger>
           <SelectContent>
@@ -153,8 +234,9 @@ export function SupervisorAttendanceSection({ state, actions }: SupervisorAttend
           <Input
             type="date"
             value={state.customDate}
-            onChange={(e) => actions.onCustomDateChange(e.target.value)}
-            className="w-full lg:w-44 h-9"
+            onChange={(e) => handleCustomDateChange(e.target.value)}
+            aria-label="Pilih tanggal absensi"
+            className="w-full @wide/main:w-44"
           />
         )}
 
@@ -162,22 +244,22 @@ export function SupervisorAttendanceSection({ state, actions }: SupervisorAttend
         {hasActiveFilter && (
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
             size="sm"
-            onClick={actions.onResetFilters}
-            className="text-xs text-muted-foreground hover:text-foreground h-9"
+            onClick={handleReset}
+            className="w-full justify-center gap-1.5 text-xs @xl/main:justify-self-start @wide/main:w-auto @wide/main:shrink-0"
           >
-            <RotateCcw className="mr-1.5 size-3.5" />
-            Reset
+            <RotateCcw className="size-3.5" />
+            Reset Filter
           </Button>
         )}
       </div>
 
       {/* Info Banner Tanggal Aktif */}
       {state.activeDate && (
-        <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3.5 py-2 text-xs text-primary">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3.5 py-2 text-xs text-primary">
           <Calendar className="size-4 shrink-0" />
-          <span>
+          <span className="min-w-0 break-words">
             Menampilkan absensi anak bimbingan untuk tanggal:{' '}
             <strong className="font-semibold">{formatDate(state.activeDate)}</strong>
             {state.dateFilterMode === 'yesterday' && ' (Kemarin)'}
@@ -191,97 +273,130 @@ export function SupervisorAttendanceSection({ state, actions }: SupervisorAttend
           <TableLoader label="Memuat absensi peserta bimbingan..." />
         </Card>
       ) : state.isError ? (
-        <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-          <AlertCircle className="mt-0.5 size-4 shrink-0" />
-          <div>
-            <p className="font-semibold">Gagal memuat rekap absensi</p>
-            <p className="opacity-90">{state.errorMessage}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <div className="min-w-0">
+              <p className="font-semibold">Gagal memuat rekap absensi</p>
+              <p className="break-words opacity-90">{state.errorMessage}</p>
+            </div>
           </div>
+          {actions.onRefresh ? (
+            <Button type="button" variant="outline" size="sm" onClick={actions.onRefresh}>
+              <RotateCcw className="mr-1.5 size-3.5" />
+              Coba Lagi
+            </Button>
+          ) : null}
         </div>
       ) : (
-        <DataTableCard
-          title={`Rekap Absensi: ${state.activeDate ? formatDate(state.activeDate) : 'Hari Ini'}`}
-          description={
-            hasActiveFilter
-              ? `${state.rows.length} dari ${state.allRowsCount} anak bimbingan ditampilkan`
-              : `${state.allRowsCount} anak bimbingan terdaftar`
-          }
-          columns={[
-            { label: 'Peserta Magang' },
-            { label: 'Departemen' },
-            { label: 'Masuk' },
-            { label: 'Pulang' },
-            { label: 'Status' },
-            { label: 'Aksi', className: 'px-6 py-3 text-right font-medium' },
-          ]}
-          isEmpty={state.rows.length === 0}
-          emptyIcon={Users}
-          emptyMessage={
-            hasActiveFilter
-              ? 'Tidak ada data peserta bimbingan yang sesuai dengan pencarian atau filter tanggal.'
-              : 'Belum ada peserta magang bimbingan yang terdaftar.'
-          }
-          emptyAction={
-            hasActiveFilter ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={actions.onResetFilters}
-                className="mt-2 text-xs"
-              >
-                <RotateCcw className="mr-1.5 size-3" />
-                Reset Pencarian & Filter
-              </Button>
+        <ResponsiveDataView
+          rows={paginatedRows}
+          rowKey={(row) => row.internship.id ?? row.internship.intern?.id ?? 'unknown'}
+          tableBreakpoint="wide"
+          compactColumns={2}
+          ariaLabel="Rekap absensi peserta bimbingan"
+          compactHeader={{
+            title: `Rekap Absensi: ${state.activeDate ? formatDate(state.activeDate) : 'Hari Ini'}`,
+            description: tableDescription,
+          }}
+          emptyState={{
+            icon: Users,
+            message: emptyMessage,
+            action: emptyAction,
+          }}
+          pagination={
+            totalPages > 1 ? (
+              <TablePagination
+                page={currentPage}
+                totalPages={totalPages}
+                description={`Menampilkan ${paginatedRows.length} dari ${state.rows.length} peserta (Halaman ${currentPage} dari ${totalPages})`}
+                onPageChange={setPage}
+              />
             ) : undefined
           }
-        >
-          {state.rows.map((row) => {
+          desktop={
+            <DataTableCard
+              title={`Rekap Absensi: ${state.activeDate ? formatDate(state.activeDate) : 'Hari Ini'}`}
+              description={tableDescription}
+              columns={[
+                { label: 'Peserta Magang' },
+                { label: 'Departemen' },
+                { label: 'Masuk' },
+                { label: 'Pulang' },
+                { label: 'Status' },
+                { label: 'Aksi', className: 'px-4 py-3 text-right font-medium' },
+              ]}
+              isEmpty={state.rows.length === 0}
+              emptyIcon={Users}
+              emptyMessage={emptyMessage}
+              emptyAction={emptyAction}
+            >
+              {paginatedRows.map((row) => {
+                const internName = row.internship.intern?.fullName ?? 'Peserta';
+                const att = row.todayAttendance;
+                const rowActions = buildRowActions(row);
+
+                return (
+                  <tr
+                    key={row.internship.id ?? internName}
+                    className="border-b transition-colors last:border-0 hover:bg-muted/40"
+                  >
+                    <td className="px-4 py-4">
+                      <div className="flex min-w-0 flex-col">
+                        <span className="break-words font-medium text-foreground">
+                          {internName}
+                        </span>
+                        <span className="break-all text-xs text-muted-foreground">
+                          {row.internship.intern?.email}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-4">
+                      <span className="break-words">{row.internship.department?.name ?? '-'}</span>
+                    </td>
+                    <td className="px-4 py-4">{renderTimeBlock(att?.checkInAt)}</td>
+                    <td className="px-4 py-4">{renderTimeBlock(att?.checkOutAt)}</td>
+                    <td className="px-4 py-4">
+                      <StatusBadge status={att?.attendanceStatus ?? null} />
+                    </td>
+                    <td className="px-4 py-4 text-right">
+                      {rowActions.length > 0 ? <RowActionsMenu items={rowActions} /> : null}
+                    </td>
+                  </tr>
+                );
+              })}
+            </DataTableCard>
+          }
+          renderCard={(row) => {
             const internName = row.internship.intern?.fullName ?? 'Peserta';
             const att = row.todayAttendance;
 
             return (
-              <tr
-                key={row.internship.id ?? internName}
-                className="border-b transition-colors last:border-0 hover:bg-muted/40"
-              >
-                <td className="px-6 py-4">
-                  <div className="flex flex-col">
-                    <span className="font-medium text-foreground">{internName}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {row.internship.intern?.email}
-                    </span>
-                  </div>
-                </td>
-                <td className="px-6 py-4">{row.internship.department?.name ?? '-'}</td>
-                <td className="px-6 py-4">{renderTimeBlock(att?.checkInAt)}</td>
-                <td className="px-6 py-4">{renderTimeBlock(att?.checkOutAt)}</td>
-                <td className="px-6 py-4">
-                  <StatusBadge status={att?.attendanceStatus ?? null} />
-                </td>
-                <td className="px-6 py-4 text-right">
-                  {att?.id && (
-                    <RowActionsMenu
-                      items={[
-                        {
-                          key: 'detail',
-                          label: 'Lihat Absen',
-                          icon: CalendarCheck2,
-                          href: `/supervisor/attendance/${att.id}`,
-                        },
-                        {
-                          key: 'override',
-                          label: 'Override',
-                          icon: Edit3,
-                          onSelect: () => handleOpenOverride(att.id, internName),
-                        },
-                      ]}
-                    />
-                  )}
-                </td>
-              </tr>
+              <DataCard
+                title={internName}
+                subtitle={row.internship.intern?.email}
+                badge={<StatusBadge status={att?.attendanceStatus ?? null} />}
+                fields={[
+                  {
+                    label: 'Departemen',
+                    value: row.internship.department?.name,
+                    spanFull: true,
+                  },
+                  {
+                    label: 'Masuk',
+                    value: formatShortTime(att?.checkInAt),
+                  },
+                  {
+                    label: 'Pulang',
+                    value: formatShortTime(att?.checkOutAt),
+                  },
+                ]}
+                menuItems={buildRowActions(row)}
+                menuLabel="Aksi"
+              />
             );
-          })}
-        </DataTableCard>
+          }}
+        />
       )}
 
       {/* Modal Override */}

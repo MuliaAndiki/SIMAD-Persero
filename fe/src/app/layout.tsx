@@ -1,6 +1,6 @@
-import { metadata, siteConfig } from './metadata';
 import '@aejkatappaja/phantom-ui/ssr.css';
 import '@/styles/globals.css';
+import { metadata, siteConfig } from './metadata';
 import { AppProviders } from './providers';
 
 export { metadata };
@@ -12,7 +12,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang={siteConfig.locale} suppressHydrationWarning>
-      <body>
+      <body className="font-sans antialiased">
         <AppProviders>{children}</AppProviders>
       </body>
     </html>

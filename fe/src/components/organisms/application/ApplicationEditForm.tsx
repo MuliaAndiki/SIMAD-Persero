@@ -13,6 +13,13 @@ import type { ApplicationResponse, UpdateApplicationBody } from '@/types/api/app
 import type { OfficeResponse } from '@/types/api/office.types';
 import { cn } from '@/utils/classname';
 import { getFilePreviewUrl } from '@/utils/file-preview';
+import {
+  MAX_UPLOAD_FILE_SIZE,
+  PDF_ALLOWED_EXTENSIONS,
+  PDF_ALLOWED_MIME_TYPES,
+  formatFileSize,
+  validateUploadFile,
+} from '@/utils/upload-error';
 import { AlertCircle, Eye, EyeOff, FileText, UploadCloud } from 'lucide-react';
 import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
@@ -49,14 +56,29 @@ const EditDraftForm: React.FC<EditDraftFormProps> = ({
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0] ?? null;
-    if (selected && selected.size > 5 * 1024 * 1024) {
-      setLocalError('Ukuran berkas maksimal 5MB.');
+    if (!selected) {
+      setFile(null);
+      setWillChangeFile(false);
+      return;
+    }
+
+    const validationError = validateUploadFile(selected, {
+      label: 'berkas',
+      maxSizeBytes: MAX_UPLOAD_FILE_SIZE,
+      allowedMimes: PDF_ALLOWED_MIME_TYPES,
+      allowedExts: PDF_ALLOWED_EXTENSIONS,
+      invalidTypeMessage: 'Format berkas harus PDF.',
+    });
+
+    if (validationError) {
+      setLocalError(validationError);
       setFile(null);
       e.target.value = '';
       return;
     }
+
     setFile(selected);
-    setWillChangeFile(!!selected);
+    setWillChangeFile(true);
     setLocalError(null);
   };
 
@@ -194,7 +216,7 @@ const EditDraftForm: React.FC<EditDraftFormProps> = ({
             <div className="flex flex-col gap-2">
               <span className="text-sm font-medium">Surat Pengantar Saat Ini</span>
               <div className="flex flex-col gap-3 rounded-lg border p-4 bg-muted/20">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
                   <div className="flex items-center gap-3 min-w-0">
                     <FileText className="size-5 shrink-0 text-primary" />
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -204,7 +226,7 @@ const EditDraftForm: React.FC<EditDraftFormProps> = ({
                       <span className="text-xs text-muted-foreground">Berkas saat ini</span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button
                       type="button"
                       variant="outline"
@@ -234,7 +256,7 @@ const EditDraftForm: React.FC<EditDraftFormProps> = ({
                       <div className="mt-2 w-full overflow-hidden rounded-lg border border-border bg-muted/10 shadow-inner">
                         <iframe
                           src={previewUrl}
-                          className="h-[400px] w-full border-0"
+                          className="h-[60dvh] min-h-[260px] max-h-[400px] w-full border-0"
                           title={`Pratinjau ${app.introductionLetterFile.originalName}`}
                         />
                       </div>
@@ -257,7 +279,7 @@ const EditDraftForm: React.FC<EditDraftFormProps> = ({
           {willChangeFile && (
             <div className="flex flex-col gap-2">
               <span className="text-sm font-medium">
-                Unggah Surat Pengantar Baru (PDF, maks 5MB)
+                Unggah Surat Pengantar Baru (PDF, maks. 1 MB)
               </span>
               <label
                 htmlFor="edit-coverLetter"
@@ -269,8 +291,8 @@ const EditDraftForm: React.FC<EditDraftFormProps> = ({
                 </span>
                 <span className="text-xs text-muted-foreground">
                   {file
-                    ? 'Berkas baru siap diunggah'
-                    : 'Unggah surat pengantar baru dalam format PDF'}
+                    ? `Berkas baru siap diunggah (${formatFileSize(file.size)})`
+                    : 'Unggah surat pengantar baru dalam format PDF (maks. 1 MB)'}
                 </span>
                 <input
                   id="edit-coverLetter"
@@ -302,11 +324,17 @@ const EditDraftForm: React.FC<EditDraftFormProps> = ({
             </div>
           )}
 
-          <div className="flex gap-3 justify-end border-t pt-4">
-            <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
+          <div className="flex flex-col-reverse gap-2.5 border-t pt-4 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancel}
+              disabled={isSubmitting}
+              className="w-full sm:w-auto"
+            >
               Batal
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
+            <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto">
               {isSubmitting ? 'Menyimpan…' : 'Simpan Perubahan'}
             </Button>
           </div>
