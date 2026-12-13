@@ -33,7 +33,7 @@ export function SupervisorTrendCharts({
   trend30: SupervisorAttendanceTrendPoint[];
 }) {
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 @4xl/main:grid-cols-2">
       <AttendanceTrendChart
         data={toDatum(trend7, false)}
         title="Tren Absensi 7 Hari"

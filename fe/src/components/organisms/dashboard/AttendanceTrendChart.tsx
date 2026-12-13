@@ -56,49 +56,55 @@ export function AttendanceTrendChart({
         {description ? <CardDescription>{description}</CardDescription> : null}
       </CardHeader>
       <CardContent>
-        <div className="h-64 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-              <defs>
-                {ATTENDANCE_SERIES.map((series) => (
-                  <linearGradient
-                    key={series.key}
-                    id={`attendance-${series.key}-${uid}`}
-                    x1="0"
-                    y1="0"
-                    x2="0"
-                    y2="1"
-                  >
-                    <stop offset="5%" stopColor={series.color} stopOpacity={0.35} />
-                    <stop offset="95%" stopColor={series.color} stopOpacity={0.02} />
-                  </linearGradient>
-                ))}
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-              <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
-              <YAxis
-                tickLine={false}
-                axisLine={false}
-                tick={{ fontSize: 12 }}
-                allowDecimals={false}
-              />
-              <Tooltip contentStyle={TOOLTIP_STYLE} />
-              <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-              {ATTENDANCE_SERIES.map((series) => (
-                <Area
-                  key={series.key}
-                  type="monotone"
-                  dataKey={series.key}
-                  name={series.name}
-                  stackId="1"
-                  stroke={series.color}
-                  fill={`url(#attendance-${series.key}-${uid})`}
-                  strokeWidth={2}
+        {data.length === 0 ? (
+          <div className="flex h-64 w-full items-center justify-center rounded-lg border border-dashed text-center text-xs text-muted-foreground p-4">
+            Belum ada data tren presensi untuk periode ini.
+          </div>
+        ) : (
+          <div className="h-64 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={data} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+                <defs>
+                  {ATTENDANCE_SERIES.map((series) => (
+                    <linearGradient
+                      key={series.key}
+                      id={`attendance-${series.key}-${uid}`}
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <stop offset="5%" stopColor={series.color} stopOpacity={0.35} />
+                      <stop offset="95%" stopColor={series.color} stopOpacity={0.02} />
+                    </linearGradient>
+                  ))}
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fontSize: 12 }}
+                  allowDecimals={false}
                 />
-              ))}
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
+                <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
+                {ATTENDANCE_SERIES.map((series) => (
+                  <Area
+                    key={series.key}
+                    type="monotone"
+                    dataKey={series.key}
+                    name={series.name}
+                    stackId="1"
+                    stroke={series.color}
+                    fill={`url(#attendance-${series.key}-${uid})`}
+                    strokeWidth={2}
+                  />
+                ))}
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

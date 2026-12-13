@@ -18,7 +18,7 @@ export function SupervisorOverview({
       : '0%';
 
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @4xl/main:grid-cols-4">
       <StatCard
         icon={Users}
         label="Peserta Departemen"
@@ -35,7 +35,7 @@ export function SupervisorOverview({
         badge={
           <Badge
             variant="outline"
-            className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] px-1.5 py-0"
+            className="border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-xs px-1.5 py-0"
           >
             {presenceRatio}
           </Badge>
@@ -58,7 +58,7 @@ export function SupervisorOverview({
           data.invalidAttendance > 0 ? (
             <Badge
               variant="outline"
-              className="border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[10px] px-1.5 py-0"
+              className="border-rose-500/30 bg-rose-500/10 text-rose-800 dark:text-rose-300 text-xs px-1.5 py-0"
             >
               Perlu Ditinjau
             </Badge>

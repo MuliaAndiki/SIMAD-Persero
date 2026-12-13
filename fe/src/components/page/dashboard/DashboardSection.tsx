@@ -1,15 +1,16 @@
-import { PhantomSkeleton } from "@/components/atoms/PhantomSkeleton";
-import { Card, CardContent, CardHeader } from "@/components/atoms/card";
-import { HrChartsSection } from "@/components/organisms/dashboard/HrChartsSection";
-import { HrOverview } from "@/components/organisms/dashboard/HrOverview";
-import { InternOverview } from "@/components/organisms/dashboard/InternOverview";
-import { RecentActivityList } from "@/components/organisms/dashboard/RecentActivityList";
-import { StatCard } from "@/components/organisms/dashboard/StatCard";
-import { StatisticsGrid } from "@/components/organisms/dashboard/StatisticsGrid";
-import { SupervisorAttendanceChart } from "@/components/organisms/dashboard/SupervisorAttendanceChart";
-import { SupervisorOverview } from "@/components/organisms/dashboard/SupervisorOverview";
-import { SupervisorTrendCharts } from "@/components/organisms/dashboard/SupervisorTrendCharts";
-import { DASHBOARD_ROLE_LABELS } from "@/configs/app.config";
+import { PhantomSkeleton } from '@/components/atoms/PhantomSkeleton';
+import { Button } from '@/components/atoms/button';
+import { Card, CardContent, CardHeader } from '@/components/atoms/card';
+import { HrChartsSection } from '@/components/organisms/dashboard/HrChartsSection';
+import { HrOverview } from '@/components/organisms/dashboard/HrOverview';
+import { InternOverview } from '@/components/organisms/dashboard/InternOverview';
+import { RecentActivityList } from '@/components/organisms/dashboard/RecentActivityList';
+import { StatCard } from '@/components/organisms/dashboard/StatCard';
+import { StatisticsGrid } from '@/components/organisms/dashboard/StatisticsGrid';
+import { SupervisorAttendanceChart } from '@/components/organisms/dashboard/SupervisorAttendanceChart';
+import { SupervisorOverview } from '@/components/organisms/dashboard/SupervisorOverview';
+import { SupervisorTrendCharts } from '@/components/organisms/dashboard/SupervisorTrendCharts';
+import { DASHBOARD_ROLE_LABELS } from '@/configs/app.config';
 import type {
   ChartsResponse,
   DashboardStatistics,
@@ -18,9 +19,9 @@ import type {
   RecentActivityResponse,
   SupervisorAttendanceTrendPoint,
   SupervisorDashboardData,
-} from "@/types/api/dashboard.types";
-import { AlertTriangle, FileClock } from "lucide-react";
-import type { ReactNode } from "react";
+} from '@/types/api/dashboard.types';
+import { AlertTriangle, FileClock, RotateCcw } from 'lucide-react';
+import type { ReactNode } from 'react';
 
 /** State yang dibagi seluruh section dashboard per role (presentation-only). */
 export interface DashboardBaseState {
@@ -30,8 +31,10 @@ export interface DashboardBaseState {
   userName?: string;
 }
 
-/** Service yang dibagi seluruh section dashboard per role (placeholder aksi masa depan). */
-export type DashboardService = Record<string, never>;
+/** Service yang dibagi seluruh section dashboard per role. */
+export type DashboardService = {
+  onRetry?: () => void;
+};
 
 export interface InternOnboardingPrerequisites {
   hasInternProfile: boolean;
@@ -90,7 +93,7 @@ const PLACEHOLDER_CARDS = Array.from({ length: 6 }, (_, i) => ({
  */
 function DashboardLoading({
   count = 4,
-  columns = "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+  columns = 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
 }: {
   count?: number;
   columns?: string;
@@ -113,19 +116,36 @@ function DashboardLoading({
 }
 
 /** Pesan error sederhana (presentation-only). */
-function DashboardError({ message }: { message?: string }) {
+function DashboardError({
+  message,
+  onRetry,
+}: {
+  message?: string;
+  onRetry?: () => void;
+}) {
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
-      <div className="flex flex-col gap-0.5">
-        <span className="font-medium text-foreground">
-          Gagal memuat dashboard
-        </span>
-        <span className="text-muted-foreground">
-          {message ||
-            "Terjadi kesalahan saat mengambil data. Silakan coba lagi."}
-        </span>
+    <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="font-semibold">Gagal memuat dashboard</span>
+          <span className="break-words opacity-90">
+            {message || 'Terjadi kesalahan saat mengambil data. Silakan coba lagi.'}
+          </span>
+        </div>
       </div>
+      {onRetry && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onRetry}
+          className="min-h-9 pointer-coarse:min-h-11 bg-background text-foreground"
+        >
+          <RotateCcw className="mr-1.5 size-3.5" />
+          Coba Lagi
+        </Button>
+      )}
     </div>
   );
 }
@@ -137,7 +157,7 @@ function DashboardError({ message }: { message?: string }) {
  */
 function DashboardBlock<T>({
   block,
-  emptyText = "Belum ada data untuk ditampilkan.",
+  emptyText = 'Belum ada data untuk ditampilkan.',
   fallback,
   children,
 }: {
@@ -160,8 +180,8 @@ function StatisticsSkeleton() {
     <PhantomSkeleton loading>
       <Card className="flex flex-col gap-4 p-5">
         <div className="flex flex-col gap-1.5">
-          <div className="h-5 w-44 rounded bg-muted" />
-          <div className="h-3 w-64 rounded bg-muted" />
+          <div className="h-5 w-44 max-w-full rounded bg-muted" />
+          <div className="h-3 w-64 max-w-full rounded bg-muted" />
         </div>
         <div className="flex flex-wrap gap-2">
           <div className="h-9 w-40 rounded-lg bg-muted" />
@@ -207,8 +227,8 @@ function RecentActivitySkeleton() {
     <PhantomSkeleton loading>
       <Card>
         <CardHeader className="space-y-0.5">
-          <div className="h-5 w-44 rounded bg-muted" />
-          <div className="h-3 w-72 rounded bg-muted" />
+          <div className="h-5 w-44 max-w-full rounded bg-muted" />
+          <div className="h-3 w-72 max-w-full rounded bg-muted" />
         </CardHeader>
         <CardContent className="flex flex-col">
           {PLACEHOLDER_CARDS.slice(0, 5).map((item) => (
@@ -260,6 +280,7 @@ function DashboardFrame({
   isPending,
   isError,
   errorMessage,
+  onRetry,
   hasData,
   skeletonCount,
   skeletonColumns,
@@ -270,6 +291,7 @@ function DashboardFrame({
   isPending: boolean;
   isError: boolean;
   errorMessage?: string;
+  onRetry?: () => void;
   hasData: boolean;
   skeletonCount?: number;
   skeletonColumns?: string;
@@ -277,20 +299,13 @@ function DashboardFrame({
 }) {
   return (
     <section className="flex flex-col gap-6">
-      <DashboardHeader
-        title={userName ? `Halo, ${userName}` : "Dashboard"}
-        subtitle={subtitle}
-      />
+      <DashboardHeader title={userName ? `Halo, ${userName}` : 'Dashboard'} subtitle={subtitle} />
 
-      {isPending ? (
-        <DashboardLoading count={skeletonCount} columns={skeletonColumns} />
-      ) : null}
-      {!isPending && isError ? <DashboardError message={errorMessage} /> : null}
+      {isPending ? <DashboardLoading count={skeletonCount} columns={skeletonColumns} /> : null}
+      {!isPending && isError ? <DashboardError message={errorMessage} onRetry={onRetry} /> : null}
       {!isPending && !isError && hasData ? children : null}
       {!isPending && !isError && !hasData ? (
-        <p className="text-sm text-muted-foreground">
-          Belum ada data untuk ditampilkan.
-        </p>
+        <p className="text-sm text-muted-foreground">Belum ada data untuk ditampilkan.</p>
       ) : null}
     </section>
   );
@@ -300,10 +315,7 @@ function DashboardFrame({
  * InternDashboardSection — tampilan dashboard peserta magang.
  * Presentasi murni; state & service disuplai container (folder /intern/dashboard).
  */
-export function InternDashboardSection({
-  state,
-  service,
-}: InternDashboardSectionProps) {
+export function InternDashboardSection({ state, service }: InternDashboardSectionProps) {
   // service disiapkan untuk aksi masa depan (mis. buka detail notifikasi).
   void service;
 
@@ -318,9 +330,7 @@ export function InternDashboardSection({
       skeletonCount={4}
       skeletonColumns="lg:grid-cols-2"
     >
-      {state.data ? (
-        <InternOverview data={state.data} prerequisites={state.prerequisites} />
-      ) : null}
+      {state.data ? <InternOverview data={state.data} prerequisites={state.prerequisites} /> : null}
     </DashboardFrame>
   );
 }
@@ -333,36 +343,27 @@ export function InternDashboardSection({
  * dan aktivitas terbaru. Tiap blok menangani pending/error/kosong sendiri lewat
  * DashboardBlock sehingga satu kegagalan tidak mengganggu blok lain.
  */
-export function HrDashboardSection({
-  state,
-  service,
-}: HrDashboardSectionProps) {
+export function HrDashboardSection({ state, service }: HrDashboardSectionProps) {
   // service disiapkan untuk aksi masa depan (mis. buka daftar pengajuan).
   void service;
 
   return (
     <section className="flex flex-col gap-6">
       <DashboardHeader
-        title={state.userName ? `Halo, ${state.userName}` : "Dashboard"}
+        title={state.userName ? `Halo, ${state.userName}` : 'Dashboard'}
         subtitle={`Ringkasan aktivitas Anda sebagai ${DASHBOARD_ROLE_LABELS.HR_ADMIN.toLowerCase()} di SIMAD.`}
       />
 
       <DashboardBlock
         block={state.hr}
         fallback={
-          <DashboardLoading
-            count={5}
-            columns="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
-          />
+          <DashboardLoading count={5} columns="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" />
         }
       >
         {(data) => <HrOverview data={data} />}
       </DashboardBlock>
 
-      <DashboardBlock
-        block={state.statistics}
-        fallback={<StatisticsSkeleton />}
-      >
+      <DashboardBlock block={state.statistics} fallback={<StatisticsSkeleton />}>
         {(data) => <StatisticsGrid data={data} />}
       </DashboardBlock>
 
@@ -370,10 +371,7 @@ export function HrDashboardSection({
         {(data) => <HrChartsSection charts={data} />}
       </DashboardBlock>
 
-      <DashboardBlock
-        block={state.recentActivities}
-        fallback={<RecentActivitySkeleton />}
-      >
+      <DashboardBlock block={state.recentActivities} fallback={<RecentActivitySkeleton />}>
         {(data) => <RecentActivityList items={data} />}
       </DashboardBlock>
     </section>
@@ -384,13 +382,7 @@ export function HrDashboardSection({
  * SupervisorDashboardSection — tampilan dashboard supervisor.
  * Presentasi murni; state & service disuplai container (folder /supervisor/dashboard).
  */
-export function SupervisorDashboardSection({
-  state,
-  service,
-}: SupervisorDashboardSectionProps) {
-  // service disiapkan untuk aksi masa depan (mis. buka daftar absensi peserta).
-  void service;
-
+export function SupervisorDashboardSection({ state, service }: SupervisorDashboardSectionProps) {
   return (
     <DashboardFrame
       userName={state.userName}
@@ -398,18 +390,16 @@ export function SupervisorDashboardSection({
       isPending={state.isPending}
       isError={state.isError}
       errorMessage={state.errorMessage}
+      onRetry={service.onRetry}
       hasData={state.data !== null}
       skeletonCount={4}
-      skeletonColumns="sm:grid-cols-2 lg:grid-cols-4"
+      skeletonColumns="@xl/main:grid-cols-2 @4xl/main:grid-cols-4"
     >
       {state.data ? (
         <>
           <SupervisorOverview data={state.data} />
           <SupervisorAttendanceChart data={state.data} />
-          <SupervisorTrendCharts
-            trend7={state.trend7}
-            trend30={state.trend30}
-          />
+          <SupervisorTrendCharts trend7={state.trend7} trend30={state.trend30} />
         </>
       ) : null}
     </DashboardFrame>

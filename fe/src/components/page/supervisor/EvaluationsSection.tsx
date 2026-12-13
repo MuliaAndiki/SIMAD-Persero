@@ -83,8 +83,8 @@ export function EvaluationsSection({
         </Card>
       ) : (
         <>
-          {/* Tampilan Kartu Responsif untuk Mobile (< md) */}
-          <div className="grid grid-cols-1 gap-3 md:hidden">
+          {/* Tampilan Kartu Responsif untuk Mobile & Tablet (< @wide/main = 960px) */}
+          <div className="grid grid-cols-1 gap-3 @2xl/main:grid-cols-2 @wide/main:hidden">
             {internships.map((item) => {
               const internship = item.internship ?? item;
               const internId = internship.id || item.id;
@@ -199,8 +199,8 @@ export function EvaluationsSection({
             })}
           </div>
 
-          {/* Tampilan Tabel untuk Tablet & Desktop (md+) */}
-          <div className="hidden md:block rounded-lg border overflow-x-auto">
+          {/* Tampilan Tabel untuk Desktop Lebar (@wide/main >= 960px) */}
+          <div className="hidden @wide/main:block rounded-lg border overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/50">
