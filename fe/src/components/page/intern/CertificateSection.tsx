@@ -90,7 +90,11 @@ export function CertificateSection({ state, service }: CertificateSectionProps) 
       <CertificateStatusTracker
         internshipStatus={state.internshipStatus}
         certificateNumber={certificate?.certificateNumber}
+        verificationToken={certificate?.verificationToken}
         generatedAt={certificate?.generatedAt}
+        fileExpiresAt={certificate?.fileExpiresAt}
+        fileDeletedAt={certificate?.fileDeletedAt}
+        hasActiveFile={certificate?.hasActiveFile}
         hasCertificate={!!certificate}
         certificateId={certificate?.id}
         onDownload={() => {
@@ -124,6 +128,10 @@ export function CertificateSection({ state, service }: CertificateSectionProps) 
               certificateId={certificate.id}
               certificateNumber={certificate.certificateNumber}
               verificationToken={certificate.verificationToken}
+              generatedAt={certificate.generatedAt}
+              fileExpiresAt={certificate.fileExpiresAt}
+              fileDeletedAt={certificate.fileDeletedAt}
+              hasActiveFile={certificate.hasActiveFile}
               isDownloading={state.isDownloading}
               onDownload={service.onDownload}
             />

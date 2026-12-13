@@ -307,6 +307,8 @@ export interface ICertificate {
   generatedById: string;
   generatedAt: string;
   verificationToken: string;
+  fileExpiresAt?: string | null;
+  fileDeletedAt?: string | null;
   createdAt: string;
 }
 

@@ -40,6 +40,7 @@ import {
   X,
 } from 'lucide-react';
 import Link from 'next/link';
+import { QRCodeSVG } from 'qrcode.react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Draggable, { type DraggableData, type DraggableEvent } from 'react-draggable';
 import { toast } from 'sonner';
@@ -49,7 +50,7 @@ import { toast } from 'sonner';
 export interface FieldItem {
   id: string;
   label: string;
-  type: 'system' | 'custom' | 'signature';
+  type: 'system' | 'custom' | 'qr';
   xPct: number;
   yPct: number;
   scale: number;
@@ -73,12 +74,12 @@ export interface SampleData {
   gradeText: string;
   signerName: string;
   signerRole: string;
-  signatureUrl?: string;
+  verificationCode: string;
+  verificationUrl: string;
 }
 
 export interface CertificateDragEditorProps {
   templateUrl?: string;
-  signatureUrl?: string;
   signerName?: string;
   signerRole?: string;
   internName?: string;
@@ -88,6 +89,7 @@ export interface CertificateDragEditorProps {
   cityName?: string;
   periodText?: string;
   gradeText?: string;
+  verificationCode?: string;
   onLayoutSaved?: (fields: FieldItem[]) => void;
 }
 
@@ -202,14 +204,30 @@ export const DEFAULT_FIELDS: FieldItem[] = [
     align: 'center',
   },
   {
-    id: 'signature',
-    label: 'Tanda Tangan / Cap',
-    type: 'signature',
+    id: 'qrCode',
+    label: 'QR Verifikasi Resmi',
+    type: 'qr',
     xPct: 50,
-    yPct: 76,
+    yPct: 76.5,
     scale: 1.0,
     baseEm: 1.0,
     text: '',
+    align: 'center',
+  },
+  {
+    id: 'verificationCode',
+    label: 'Kode Pribadi Sertifikat',
+    type: 'system',
+    xPct: 50,
+    yPct: 83.2,
+    scale: 1.0,
+    baseEm: 0.56,
+    text: '',
+    color: '#0f172a',
+    bold: true,
+    italic: false,
+    uppercase: false,
+    letterSpacing: '0.06em',
     align: 'center',
   },
   {
@@ -217,7 +235,7 @@ export const DEFAULT_FIELDS: FieldItem[] = [
     label: 'Nama Penandatangan',
     type: 'system',
     xPct: 50,
-    yPct: 87,
+    yPct: 88.5,
     scale: 1.0,
     baseEm: 0.72,
     text: '',
@@ -232,7 +250,7 @@ export const DEFAULT_FIELDS: FieldItem[] = [
     label: 'Jabatan Penandatangan',
     type: 'system',
     xPct: 50,
-    yPct: 91,
+    yPct: 92,
     scale: 1.0,
     baseEm: 0.6,
     text: '',
@@ -247,7 +265,7 @@ export const DEFAULT_FIELDS: FieldItem[] = [
     label: 'Unit PLN',
     type: 'system',
     xPct: 50,
-    yPct: 94.5,
+    yPct: 95,
     scale: 1.0,
     baseEm: 0.6,
     text: 'PLN UID Aceh',
@@ -270,16 +288,75 @@ const COLOR_PRESETS = [
   { label: 'Putih', value: '#ffffff' },
 ];
 
-const LAYOUT_STORAGE_KEY = 'simad_cert_layout_v4';
+const LAYOUT_STORAGE_KEY = 'simad_cert_layout_v5';
+const LEGACY_LAYOUT_STORAGE_KEY = 'simad_cert_layout_v4';
+
+function normalizeFieldsToQrOnly(items: unknown[]): FieldItem[] {
+  const mapped: FieldItem[] = [];
+  let hasQr = false;
+  let hasVerificationCode = false;
+
+  for (const raw of items) {
+    if (!raw || typeof raw !== 'object') continue;
+    const item = raw as Record<string, unknown>;
+    const rawId = typeof item.id === 'string' ? item.id : '';
+    const rawType = typeof item.type === 'string' ? item.type : 'custom';
+
+    if (
+      rawId === 'signature' ||
+      rawType === 'signature' ||
+      rawId === 'qrCode' ||
+      rawType === 'qr'
+    ) {
+      if (hasQr) continue;
+      hasQr = true;
+      mapped.push({
+        id: 'qrCode',
+        label:
+          rawId === 'signature'
+            ? 'QR Verifikasi Resmi'
+            : String(item.label || 'QR Verifikasi Resmi'),
+        type: 'qr',
+        xPct: typeof item.xPct === 'number' ? item.xPct : 50,
+        yPct: typeof item.yPct === 'number' ? item.yPct : 76.5,
+        scale: typeof item.scale === 'number' ? item.scale : 1.0,
+        baseEm: typeof item.baseEm === 'number' ? item.baseEm : 1.0,
+        text: '',
+        align: 'center',
+      });
+      continue;
+    }
+
+    if (rawId === 'verificationCode') {
+      hasVerificationCode = true;
+    }
+
+    mapped.push({
+      ...(item as unknown as FieldItem),
+      type: rawType === 'system' ? 'system' : 'custom',
+    });
+  }
+
+  if (!hasQr) {
+    const defaultQr = DEFAULT_FIELDS.find((f) => f.id === 'qrCode');
+    if (defaultQr) mapped.push(defaultQr);
+  }
+  if (!hasVerificationCode) {
+    const defaultCode = DEFAULT_FIELDS.find((f) => f.id === 'verificationCode');
+    if (defaultCode) mapped.push(defaultCode);
+  }
+  return mapped;
+}
 
 function loadStoredFields(): FieldItem[] {
   if (typeof window === 'undefined') return DEFAULT_FIELDS;
   try {
-    const raw = localStorage.getItem(LAYOUT_STORAGE_KEY);
+    const raw =
+      localStorage.getItem(LAYOUT_STORAGE_KEY) || localStorage.getItem(LEGACY_LAYOUT_STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as FieldItem[];
+      const parsed = JSON.parse(raw) as unknown[];
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
+        return normalizeFieldsToQrOnly(parsed);
       }
     }
   } catch {
@@ -315,6 +392,8 @@ function getFieldDisplayText(field: FieldItem, sample: SampleData): string {
       return sample.gradeText;
     case 'cityDate':
       return `${sample.cityName}, 31 Agustus 2026`;
+    case 'verificationCode':
+      return `Kode Verifikasi: ${sample.verificationCode}`;
     case 'signerName':
       return sample.signerName;
     case 'signerRole':
@@ -422,18 +501,19 @@ function DraggableField({
           </div>
 
           {/* Content Render — Identical styling to Preview */}
-          {field.type === 'signature' ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={sampleData.signatureUrl || '/images/sample-signature.png'}
-              alt="Tanda Tangan"
-              style={{
-                height: `${5 * field.scale}em`,
-                objectFit: 'contain',
-                pointerEvents: 'none',
-              }}
-              draggable={false}
-            />
+          {field.type === 'qr' ? (
+            <div
+              className="rounded border border-slate-200 bg-white p-1 shadow-2xs"
+              style={{ pointerEvents: 'none' }}
+            >
+              <QRCodeSVG
+                value={sampleData.verificationUrl}
+                size={Math.max(40, Math.round(62 * field.scale))}
+                level="M"
+                fgColor="#0f172a"
+                bgColor="#ffffff"
+              />
+            </div>
           ) : (
             <span
               style={{
@@ -583,8 +663,8 @@ function FieldSidebar({
         />
       </div>
 
-      {/* Edit Text Content (if not signature) */}
-      {field.type !== 'signature' && (
+      {/* Edit Text Content (if not QR) */}
+      {field.type !== 'qr' && (
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <label htmlFor="edit-field-text" className="text-xs font-semibold text-foreground">
@@ -625,8 +705,8 @@ function FieldSidebar({
         </div>
       )}
 
-      {/* Color Picker & Presets (if not signature) */}
-      {field.type !== 'signature' && (
+      {/* Color Picker & Presets (if not QR) */}
+      {field.type !== 'qr' && (
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <label
@@ -731,8 +811,8 @@ function FieldSidebar({
         </div>
       </div>
 
-      {/* Font Style: Bold, Italic, Uppercase, Align (if not signature) */}
-      {field.type !== 'signature' && (
+      {/* Font Style: Bold, Italic, Uppercase, Align (if not QR) */}
+      {field.type !== 'qr' && (
         <div className="space-y-1.5">
           <span className="text-xs font-semibold text-foreground">Gaya &amp; Format Teks</span>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -1031,7 +1111,6 @@ function PreviewSidebar({
 
 export function CertificateDragEditor({
   templateUrl,
-  signatureUrl,
   signerName = 'NURLANA',
   signerRole = 'Senior Manager Keuangan, Komunikasi & Umum',
   internName = 'ALYA ISRAJ FATIN',
@@ -1041,6 +1120,7 @@ export function CertificateDragEditor({
   cityName = 'Banda Aceh',
   periodText = '1 Juli hingga 31 Agustus 2026',
   gradeText = 'SANGAT KOMPETEN',
+  verificationCode = 'SIMAD-AB23-CD45',
   onLayoutSaved,
 }: CertificateDragEditorProps) {
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -1065,7 +1145,8 @@ export function CertificateDragEditor({
     gradeText,
     signerName,
     signerRole,
-    signatureUrl,
+    verificationCode,
+    verificationUrl: `https://simad.pln.co.id/verify/${verificationCode}`,
   });
 
   // Keep signer props in sync if changed from parent
@@ -1074,9 +1155,10 @@ export function CertificateDragEditor({
       ...prev,
       signerName: signerName || prev.signerName,
       signerRole: signerRole || prev.signerRole,
-      signatureUrl: signatureUrl || prev.signatureUrl,
+      verificationCode: verificationCode || prev.verificationCode,
+      verificationUrl: `https://simad.pln.co.id/verify/${verificationCode || prev.verificationCode}`,
     }));
-  }, [signerName, signerRole, signatureUrl]);
+  }, [signerName, signerRole, verificationCode]);
 
   // Measure canvas size for 100% proportional font scaling
   useEffect(() => {
@@ -1389,18 +1471,19 @@ export function CertificateDragEditor({
                         textAlign: f.align || 'center',
                       }}
                     >
-                      {f.type === 'signature' ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={sampleData.signatureUrl || '/images/sample-signature.png'}
-                          alt="Tanda Tangan"
-                          style={{
-                            height: `${5 * f.scale}em`,
-                            objectFit: 'contain',
-                            pointerEvents: 'none',
-                          }}
-                          draggable={false}
-                        />
+                      {f.type === 'qr' ? (
+                        <div
+                          className="rounded border border-slate-200 bg-white p-1 shadow-2xs"
+                          style={{ pointerEvents: 'none' }}
+                        >
+                          <QRCodeSVG
+                            value={sampleData.verificationUrl}
+                            size={Math.max(40, Math.round(62 * f.scale))}
+                            level="M"
+                            fgColor="#0f172a"
+                            bgColor="#ffffff"
+                          />
+                        </div>
                       ) : (
                         <span
                           style={{

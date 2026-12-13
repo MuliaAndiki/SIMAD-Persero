@@ -81,6 +81,10 @@ export interface DashboardNotification extends Pick<INotification, 'id' | 'title
 /** Sertifikat di dashboard intern. */
 export interface DashboardCertificate extends Pick<ICertificate, 'id' | 'certificateNumber'> {
   generatedAt: string;
+  verificationToken: string | null;
+  fileExpiresAt: string | null;
+  fileDeletedAt: string | null;
+  hasActiveFile: boolean;
 }
 
 /** Titik grafik kehadiran bulanan intern (GET /dashboard/intern). */

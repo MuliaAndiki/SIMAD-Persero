@@ -17,14 +17,16 @@ export const CERTIFICATE_ENDPOINTS = {
   REJECT: (id: string) => `/certificates/${id}/reject`,
   /** POST /certificates/generate — Generate sertifikat (HR_ADMIN) */
   GENERATE: '/certificates/generate',
+  /** POST /certificates/:id/regenerate — Terbitkan ulang PDF & perpanjang retensi R2 15 hari (HR_ADMIN) */
+  REGENERATE: (id: string) => `/certificates/${id}/regenerate`,
   /** GET /certificates/:certificateId/download — Unduh sertifikat */
   DOWNLOAD: (certificateId: string) => `/certificates/${certificateId}/download`,
   /** GET /certificates/:certificateId — Detail sertifikat */
   DETAIL: (certificateId: string) => `/certificates/${certificateId}`,
   /** GET /certificates/me/download — Unduh sertifikat milik intern langsung */
   DOWNLOAD_MY: '/certificates/me/download',
-  /** Certificate Settings (general / per-office) */
-  SETTINGS: '/certificate-settings',
+  /** Certificate General Settings (GET/PATCH /certificate-settings/general) */
+  SETTINGS: '/certificate-settings/general',
   /** CRUD Office Certificate Settings */
   OFFICE_SETTINGS_LIST: '/certificate-settings',
   OFFICE_SETTING_DETAIL: (officeLocationId: string) => `/certificate-settings/${officeLocationId}`,
@@ -33,4 +35,3 @@ export const CERTIFICATE_ENDPOINTS = {
   LAYOUT: '/certificate-settings/layout',
   OFFICE_SETTING_UPDATE: (id: string) => `/certificate-settings/${id}`,
 } as const;
-
