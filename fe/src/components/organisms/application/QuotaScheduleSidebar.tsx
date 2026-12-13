@@ -98,7 +98,9 @@ export function QuotaScheduleSidebar({
   const departments: DepartmentAvailabilityInfo[] = officeAvailability?.departments ?? [];
   const allOffices: OfficeAvailabilityItem[] = allOfficesAvailability?.offices ?? [];
 
-  const hasActiveQuota = Boolean(officeAvailability?.quotaId && officeAvailability.totalCapacity > 0);
+  const hasActiveQuota = Boolean(
+    officeAvailability?.quotaId && officeAvailability.totalCapacity > 0,
+  );
   const selectedDeptInfo = useMemo(
     () => departments.find((d) => d.departmentId === selectedDepartmentId) ?? null,
     [departments, selectedDepartmentId],
@@ -109,7 +111,9 @@ export function QuotaScheduleSidebar({
   const isConflictFull = isOfficeFull || isDeptFull;
 
   const suggestedDate = isDeptFull
-    ? (selectedDeptInfo?.nextAvailableDate ?? officeAvailability?.departmentNextAvailableDate ?? null)
+    ? (selectedDeptInfo?.nextAvailableDate ??
+      officeAvailability?.departmentNextAvailableDate ??
+      null)
     : isOfficeFull
       ? (officeAvailability?.nextAvailableDate ?? null)
       : null;
@@ -123,7 +127,10 @@ export function QuotaScheduleSidebar({
     [occupants],
   );
   const selectedDeptOccupantCount = useMemo(
-    () => (selectedDepartmentId ? occupants.filter((o) => o.departmentId === selectedDepartmentId).length : 0),
+    () =>
+      selectedDepartmentId
+        ? occupants.filter((o) => o.departmentId === selectedDepartmentId).length
+        : 0,
     [occupants, selectedDepartmentId],
   );
 
@@ -143,7 +150,10 @@ export function QuotaScheduleSidebar({
   );
   const officePct =
     officeAvailability && officeAvailability.totalCapacity > 0
-      ? Math.min(100, Math.round((officeAvailability.totalOccupied / officeAvailability.totalCapacity) * 100))
+      ? Math.min(
+          100,
+          Math.round((officeAvailability.totalOccupied / officeAvailability.totalCapacity) * 100),
+        )
       : 0;
 
   return (
@@ -187,27 +197,27 @@ export function QuotaScheduleSidebar({
             type="button"
             onClick={() => setActiveTab('office')}
             className={cn(
-              'rounded-md px-2.5 py-1.5 transition-colors flex items-center justify-center gap-1.5',
+              'min-h-9 pointer-coarse:min-h-11 rounded-md px-2.5 py-1.5 transition-colors flex items-center justify-center gap-1.5',
               activeTab === 'office'
                 ? 'bg-background text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
-            <MapPin className="size-3.5" />
-            <span>Kantor Terpilih</span>
+            <MapPin className="size-3.5 shrink-0" />
+            <span className="truncate">Kantor Terpilih</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('all')}
             className={cn(
-              'rounded-md px-2.5 py-1.5 transition-colors flex items-center justify-center gap-1.5',
+              'min-h-9 pointer-coarse:min-h-11 rounded-md px-2.5 py-1.5 transition-colors flex items-center justify-center gap-1.5',
               activeTab === 'all'
                 ? 'bg-background text-foreground shadow-xs'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
-            <Building2 className="size-3.5" />
-            <span>Semua Kantor ({allOffices.length})</span>
+            <Building2 className="size-3.5 shrink-0" />
+            <span className="truncate">Semua Kantor ({allOffices.length})</span>
           </button>
         </div>
       </div>
@@ -217,13 +227,16 @@ export function QuotaScheduleSidebar({
         !selectedOfficeId ? (
           <div className="rounded-lg border border-dashed bg-muted/20 p-4 text-center text-xs text-muted-foreground flex flex-col items-center gap-2">
             <Info className="size-5 text-muted-foreground/70" />
-            <p>Pilih lokasi kantor terlebih dahulu untuk melihat detail kuota dan jadwal keluar anak magang.</p>
+            <p>
+              Pilih lokasi kantor terlebih dahulu untuk melihat detail kuota dan jadwal keluar anak
+              magang.
+            </p>
             {allOffices.length > 0 && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-7 text-xs"
+                className="text-xs"
                 onClick={() => setActiveTab('all')}
               >
                 Lihat Semua Kantor
@@ -243,7 +256,8 @@ export function QuotaScheduleSidebar({
               <div className="flex flex-col gap-0.5">
                 <p className="font-semibold">Kuota Kantor Belum Diatur</p>
                 <p className="opacity-90">
-                  Kantor <strong>{selectedOfficeName || 'terpilih'}</strong> belum memiliki batas kuota aktif sehingga persetujuan tidak dibatasi slot.
+                  Kantor <strong>{selectedOfficeName || 'terpilih'}</strong> belum memiliki batas
+                  kuota aktif sehingga persetujuan tidak dibatasi slot.
                 </p>
               </div>
             </div>
@@ -278,7 +292,8 @@ export function QuotaScheduleSidebar({
                         <Clock className="size-3.5 text-amber-600 shrink-0" />
                         <span>
                           Peserta terawal keluar pada{' '}
-                          <strong className="text-foreground">{formatDate(earliestEndDate)}</strong>.
+                          <strong className="text-foreground">{formatDate(earliestEndDate)}</strong>
+                          .
                         </span>
                       </p>
                     )}
@@ -338,9 +353,7 @@ export function QuotaScheduleSidebar({
                   variant={isOfficeFull ? 'destructive' : 'secondary'}
                   className="text-[11px] shrink-0"
                 >
-                  {isOfficeFull
-                    ? 'Penuh'
-                    : `Sisa ${officeAvailability?.totalAvailable ?? 0} slot`}
+                  {isOfficeFull ? 'Penuh' : `Sisa ${officeAvailability?.totalAvailable ?? 0} slot`}
                 </Badge>
               </div>
               <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
@@ -352,8 +365,8 @@ export function QuotaScheduleSidebar({
               <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                 <span>Terisi pada periode ini</span>
                 <span className="font-semibold text-foreground">
-                  {officeAvailability?.totalOccupied ?? 0} / {officeAvailability?.totalCapacity ?? 0}{' '}
-                  peserta
+                  {officeAvailability?.totalOccupied ?? 0} /{' '}
+                  {officeAvailability?.totalCapacity ?? 0} peserta
                 </span>
               </div>
             </div>
@@ -440,7 +453,7 @@ export function QuotaScheduleSidebar({
                           />
                         </div>
                         {deptFull && dept.earliestEndDate && (
-                          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                          <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-muted-foreground">
                             <span>Keluar terawal: {formatDate(dept.earliestEndDate)}</span>
                             {dept.nextAvailableDate && (
                               <span className="text-emerald-700 dark:text-emerald-400 font-medium">
@@ -553,10 +566,7 @@ export function QuotaScheduleSidebar({
                               {item.status === 'ACTIVE' ? 'Aktif' : 'Terjadwal'}
                             </Badge>
                             {item.overlapsRequestedPeriod && (
-                              <Badge
-                                variant="destructive"
-                                className="text-[10px] px-1.5 py-0 h-4"
-                              >
+                              <Badge variant="destructive" className="text-[10px] px-1.5 py-0 h-4">
                                 Bentrok
                               </Badge>
                             )}
@@ -672,7 +682,7 @@ export function QuotaScheduleSidebar({
                         type="button"
                         variant={mode === 'approve' ? 'default' : 'outline'}
                         size="sm"
-                        className="h-7 px-2.5 text-[11px]"
+                        className="px-2.5 text-[11px]"
                         onClick={() => {
                           onSelectOffice(off.officeLocationId);
                           setActiveTab('office');
@@ -686,7 +696,7 @@ export function QuotaScheduleSidebar({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="h-7 px-2 text-[11px] text-primary"
+                        className="px-2 text-[11px] text-primary"
                         onClick={() => setActiveTab('office')}
                       >
                         Lihat Jadwal Keluar →
