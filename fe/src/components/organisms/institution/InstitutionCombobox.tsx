@@ -34,24 +34,26 @@ export function InstitutionCombobox({
           // biome-ignore lint/a11y/useSemanticElements: Using combobox role for radix popover trigger
           role="combobox"
           aria-expanded={open}
-          className="h-[42px] w-full justify-start border-2 border-gray-100 rounded-lg px-4 font-normal text-gray-800"
+          className="min-h-11 h-auto w-full justify-between gap-2 border-input px-3 py-2 font-normal text-foreground"
         >
           {selected ? (
-            <span className="flex items-center gap-2 text-foreground">
+            <span className="flex min-w-0 flex-1 items-center gap-2 text-left text-foreground">
               <Image
                 alt="logo"
                 src={selected.logo ?? '/images/logos.png'}
-                height={32}
-                width={32}
-                className="object-cover rounded-full"
+                height={28}
+                width={28}
+                className="size-7 shrink-0 rounded-full object-cover"
               />
-              {selected.name}
-              {selected.city ? (
-                <span className="text-muted-foreground">— {selected.city}</span>
-              ) : null}
+              <span className="min-w-0 truncate">
+                {selected.name}
+                {selected.city ? (
+                  <span className="text-muted-foreground"> - {selected.city}</span>
+                ) : null}
+              </span>
             </span>
           ) : (
-            <span className="text-muted-foreground">Cari & pilih institusi…</span>
+            <span className="truncate text-muted-foreground">Cari & pilih institusi…</span>
           )}
           <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
         </Button>
@@ -70,22 +72,25 @@ export function InstitutionCombobox({
                     onChange(institution.id);
                     setOpen(false);
                   }}
-                  className="cursor-pointer"
+                  className="cursor-pointer gap-2 py-2.5"
                 >
                   <Image
                     alt="logo"
                     src={institution.logo ?? '/images/logos.png'}
-                    height={32}
-                    width={32}
-                    className="object-cover rounded-full"
+                    height={28}
+                    width={28}
+                    className="size-7 shrink-0 rounded-full object-cover"
                   />
-                  <span className="text-foreground">{institution.name}</span>
-                  {institution.province ? (
-                    <span className="">
-                      — {institution.province}
-                      {institution.city ? `, ${institution.city}` : ''}
-                    </span>
-                  ) : null}
+                  <span className="min-w-0 flex-1 break-words text-foreground">
+                    {institution.name}
+                    {institution.province ? (
+                      <span className="text-muted-foreground">
+                        {' '}
+                        - {institution.province}
+                        {institution.city ? `, ${institution.city}` : ''}
+                      </span>
+                    ) : null}
+                  </span>
                 </CommandItem>
               ))}
             </CommandGroup>

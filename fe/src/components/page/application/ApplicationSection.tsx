@@ -103,7 +103,7 @@ export function ApplicationSection({ state, service }: ApplicationSectionProps) 
   return (
     <section className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold text-foreground">Pengajuan Magang</h1>
+        <h1 className="text-xl font-bold text-foreground sm:text-2xl">Pengajuan Magang</h1>
         <p className="text-sm text-muted-foreground">
           Kelola surat pengantar dan permohonan magang Anda di PLN Persero.
         </p>
@@ -111,14 +111,14 @@ export function ApplicationSection({ state, service }: ApplicationSectionProps) 
 
       {state.prerequisites && !state.prerequisites.canApply && activeApp && (
         <div className="flex flex-col justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm sm:flex-row sm:items-center">
-          <div className="flex items-start gap-2.5">
+          <div className="flex min-w-0 items-start gap-2.5">
             <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-500" />
-            <p className="text-muted-foreground">
+            <p className="min-w-0 text-muted-foreground">
               <strong className="text-foreground">Prasyarat belum lengkap:</strong> pastikan Profil
               Magang dan minimal 1 Keterampilan terisi sebelum mengirim pengajuan.
             </p>
           </div>
-          <Button asChild size="sm" variant="outline" className="w-fit shrink-0">
+          <Button asChild size="sm" variant="outline" className="w-full shrink-0 sm:w-fit">
             <Link
               href={
                 state.prerequisites.hasInternProfile
@@ -172,21 +172,20 @@ function ApplicationLockedCard({
         </div>
         <CardTitle>Pengajuan Magang Masih Terkunci</CardTitle>
         <CardDescription className="max-w-lg">
-          Sebelum membuat pengajuan magang, lengkapi terlebih dahulu{' '}
-          <strong>Profil Magang</strong> dan tambahkan minimal{' '}
-          <strong>1 Keterampilan (Skill)</strong>.
+          Sebelum membuat pengajuan magang, lengkapi terlebih dahulu <strong>Profil Magang</strong>{' '}
+          dan tambahkan minimal <strong>1 Keterampilan (Skill)</strong>.
         </CardDescription>
       </CardHeader>
       <CardContent className="mx-auto flex w-full max-w-lg flex-col gap-4">
         <div className="flex flex-col gap-2.5">
-          <div className="flex items-center justify-between gap-3 rounded-lg border bg-background p-3.5">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background p-3.5">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               {prerequisites.hasInternProfile ? (
                 <CheckCircle2 className="size-5 shrink-0 text-emerald-500" />
               ) : (
                 <CircleDashed className="size-5 shrink-0 text-amber-500" />
               )}
-              <div className="flex flex-col">
+              <div className="flex min-w-0 flex-col">
                 <span className="text-sm font-medium text-foreground">1. Profil Magang</span>
                 <span className="text-xs text-muted-foreground">
                   Institusi pendidikan, jurusan, NIM/NPM, & nomor telepon
@@ -205,17 +204,15 @@ function ApplicationLockedCard({
             </span>
           </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-lg border bg-background p-3.5">
-            <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-background p-3.5">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
               {prerequisites.hasSkills ? (
                 <CheckCircle2 className="size-5 shrink-0 text-emerald-500" />
               ) : (
                 <CircleDashed className="size-5 shrink-0 text-amber-500" />
               )}
-              <div className="flex flex-col">
-                <span className="text-sm font-medium text-foreground">
-                  2. Keterampilan (Skill)
-                </span>
+              <div className="flex min-w-0 flex-col">
+                <span className="text-sm font-medium text-foreground">2. Keterampilan (Skill)</span>
                 <span className="text-xs text-muted-foreground">
                   Minimal 1 keterampilan ditambahkan ke profil magang
                 </span>
@@ -509,7 +506,9 @@ function NewApplicationForm({
                   {cvFile ? cvFile.name : 'Pilih File CV (PDF)'}
                 </span>
                 <span className="text-[11px] text-muted-foreground">
-                  {cvFile ? `CV siap diunggah (${formatFileSize(cvFile.size)})` : 'Format PDF, maks. 1 MB'}
+                  {cvFile
+                    ? `CV siap diunggah (${formatFileSize(cvFile.size)})`
+                    : 'Format PDF, maks. 1 MB'}
                 </span>
                 <input
                   id="cvUpload"
@@ -557,6 +556,7 @@ function NewApplicationForm({
           <div className="flex justify-end border-t pt-4">
             <Button
               type="submit"
+              className="w-full sm:w-auto"
               disabled={
                 isSubmitting ||
                 isUploading ||

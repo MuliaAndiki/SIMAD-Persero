@@ -67,6 +67,14 @@ export interface HistorySectionProps {
 }
 
 const DAY_SHORT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const WORKDAY_HEADERS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
+const FIRST_DAY_COL_START: Record<number, string> = {
+  1: 'col-start-1',
+  2: 'col-start-2',
+  3: 'col-start-3',
+  4: 'col-start-4',
+  5: 'col-start-5',
+};
 const MONTH_NAME = [
   'Januari',
   'Februari',
@@ -322,7 +330,7 @@ function DayCard({
               size="sm"
               variant="outline"
               onClick={() => onViewCorrectionStatus(record, correction)}
-              className="h-7 w-full gap-1 border-amber-500/40 bg-amber-500/10 px-2 text-[11px] font-medium text-amber-700 hover:bg-amber-500/20 hover:text-amber-800 dark:text-amber-300 dark:hover:text-amber-200"
+              className="min-h-8 pointer-coarse:min-h-10 h-auto w-full gap-1 border-amber-500/40 bg-amber-500/10 px-2 py-1 text-[11px] font-medium text-amber-800 hover:bg-amber-500/20 hover:text-amber-900 dark:text-amber-300 dark:hover:text-amber-200"
             >
               <Clock className="size-3 shrink-0" />
               <span className="truncate">Menunggu Review</span>
@@ -336,7 +344,7 @@ function DayCard({
                       <button
                         type="button"
                         onClick={() => onViewCorrectionStatus(record, correction)}
-                        className="flex items-center gap-1 text-left text-[11px] font-medium text-red-600 hover:underline dark:text-red-400"
+                        className="flex min-h-8 pointer-coarse:min-h-10 items-center gap-1 text-left text-[11px] font-medium text-red-600 hover:underline dark:text-red-400"
                       >
                         <XCircle className="size-3 shrink-0" />
                         <span className="truncate">Koreksi ditolak</span>
@@ -358,7 +366,7 @@ function DayCard({
                 size="sm"
                 variant="outline"
                 onClick={() => onRequestCorrection(record, correction)}
-                className="h-7 w-full gap-1 border-red-500/40 bg-red-500/10 px-2 text-[11px] font-medium text-red-600 hover:bg-red-600 hover:text-white dark:text-red-400 dark:hover:text-white"
+                className="min-h-8 pointer-coarse:min-h-10 h-auto w-full gap-1 border-red-500/40 bg-red-500/10 px-2 py-1 text-[11px] font-medium text-red-600 hover:bg-red-600 hover:text-white dark:text-red-400 dark:hover:text-white"
               >
                 <FileEdit className="size-3 shrink-0" />
                 <span className="truncate">Ajukan Ulang</span>
@@ -370,7 +378,7 @@ function DayCard({
               size="sm"
               variant="outline"
               onClick={() => onRequestCorrection(record)}
-              className="h-7 w-full gap-1 border-red-500/40 bg-red-500/10 px-2 text-[11px] font-medium text-red-600 hover:bg-red-600 hover:text-white dark:text-red-400 dark:hover:text-white"
+              className="min-h-8 pointer-coarse:min-h-10 h-auto w-full gap-1 border-red-500/40 bg-red-500/10 px-2 py-1 text-[11px] font-medium text-red-600 hover:bg-red-600 hover:text-white dark:text-red-400 dark:hover:text-white"
             >
               <FileEdit className="size-3 shrink-0" />
               <span className="truncate">Ajukan Koreksi</span>
@@ -420,6 +428,151 @@ function DayCard({
         <Clock className="size-3 shrink-0" />
         Belum ada absensi
       </div>
+    </div>
+  );
+}
+
+/** Presenter daftar ringkas harian untuk ponsel & tablet (<wide/main). */
+function CompactDayCard({
+  dayNumber,
+  date,
+  kind,
+  record,
+  correction,
+  onRequestCorrection,
+  onViewCorrectionStatus,
+}: {
+  dayNumber: number;
+  date: Date;
+  kind: DayCardKind;
+  record?: AttendanceResponse;
+  correction?: AttendanceCorrectionItem;
+  onRequestCorrection: (
+    record: AttendanceResponse,
+    rejectedCorrection?: AttendanceCorrectionItem,
+  ) => void;
+  onViewCorrectionStatus: (
+    record: AttendanceResponse,
+    correction: AttendanceCorrectionItem,
+  ) => void;
+}) {
+  const style = DAY_CARD_STYLE[kind];
+  const dayName = DAY_SHORT[date.getDay()];
+  const statusLabel =
+    kind === 'absent' && record?.attendanceStatus === 'INVALID' ? 'Tidak Valid' : style.label;
+  const isPendingCorrection = correction?.status === 'PENDING';
+  const isRejectedCorrection = correction?.status === 'REJECTED';
+
+  return (
+    <div className={`flex flex-col gap-2.5 rounded-xl border p-3.5 ${style.card}`}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-baseline gap-2">
+          <span className="text-base font-bold text-foreground">{dayNumber}</span>
+          <span className={`text-xs font-medium ${style.text}`}>{dayName}</span>
+        </div>
+        {kind === 'present' ? (
+          <Badge variant="default">{statusLabel}</Badge>
+        ) : kind === 'absent' ? (
+          <Badge variant="destructive">{statusLabel}</Badge>
+        ) : kind === 'pending' ? (
+          <Badge
+            variant="outline"
+            className="border-amber-500/40 text-amber-700 dark:text-amber-300"
+          >
+            {statusLabel}
+          </Badge>
+        ) : (
+          <Badge variant="outline" className="text-muted-foreground">
+            {statusLabel}
+          </Badge>
+        )}
+      </div>
+
+      {record && (kind === 'present' || kind === 'absent') ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          <span className="flex items-center gap-1">
+            <LogIn className="size-3.5 shrink-0" />
+            Masuk: {formatTime(record.checkInAt)}
+          </span>
+          <span className="flex items-center gap-1">
+            <LogOut className="size-3.5 shrink-0" />
+            Pulang: {formatTime(record.checkOutAt)}
+          </span>
+        </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          {kind === 'holiday' ? record?.notes || 'Hari libur' : 'Belum ada absensi'}
+        </p>
+      )}
+
+      {kind === 'present' && record ? (
+        <div className="flex justify-end border-t border-border/50 pt-2.5">
+          <Button asChild size="sm" variant="outline" className="min-h-11 gap-1.5">
+            <Link href={`/intern/history/${record.id}`}>
+              Lihat Detail
+              <ArrowRight className="size-3.5" />
+            </Link>
+          </Button>
+        </div>
+      ) : null}
+
+      {kind === 'absent' && record ? (
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/50 pt-2.5">
+          <Button asChild size="sm" variant="ghost" className="min-h-11 gap-1.5">
+            <Link href={`/intern/history/${record.id}`}>
+              Detail
+              <ArrowUpRight className="size-3.5" />
+            </Link>
+          </Button>
+
+          {isPendingCorrection && correction ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => onViewCorrectionStatus(record, correction)}
+              className="min-h-11 gap-1.5 border-amber-500/40 bg-amber-500/10 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300"
+            >
+              <Clock className="size-3.5 shrink-0" />
+              Menunggu Review
+            </Button>
+          ) : isRejectedCorrection && correction ? (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={() => onViewCorrectionStatus(record, correction)}
+                className="min-h-11 gap-1 text-xs text-red-600 dark:text-red-400"
+              >
+                <XCircle className="size-3.5 shrink-0" />
+                Catatan Penolakan
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => onRequestCorrection(record, correction)}
+                className="min-h-11 gap-1.5 border-red-500/40 bg-red-500/10 text-red-700 hover:bg-red-600 hover:text-white dark:text-red-400"
+              >
+                <FileEdit className="size-3.5 shrink-0" />
+                Ajukan Ulang
+              </Button>
+            </>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => onRequestCorrection(record)}
+              className="min-h-11 gap-1.5 border-red-500/40 bg-red-500/10 text-red-700 hover:bg-red-600 hover:text-white dark:text-red-400"
+            >
+              <FileEdit className="size-3.5 shrink-0" />
+              Ajukan Koreksi
+            </Button>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -595,20 +748,56 @@ export function HistorySection({ state, service }: HistorySectionProps) {
                 Tidak ada hari kerja pada bulan ini dalam periode magang Anda.
               </p>
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7">
-                {classifiedDays.map(({ day, record, kind }) => (
-                  <DayCard
-                    key={day.key}
-                    dayNumber={day.dayNumber}
-                    date={day.date}
-                    kind={kind}
-                    record={record}
-                    correction={record ? correctionByAttendanceId.get(record.id) : undefined}
-                    onRequestCorrection={handleRequestCorrection}
-                    onViewCorrectionStatus={handleViewCorrectionStatus}
-                  />
-                ))}
-              </div>
+              <>
+                {/* Desktop: grid 5 kolom Sen-Jum selaras hari kerja */}
+                <div className="hidden @wide/main:block">
+                  <div className="mb-2 grid grid-cols-5 gap-3 text-center text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    {WORKDAY_HEADERS.map((weekday) => (
+                      <div key={weekday} className="rounded-md bg-muted/40 py-1.5">
+                        {weekday}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-5 gap-3">
+                    {classifiedDays.map(({ day, record, kind }, idx) => (
+                      <div
+                        key={day.key}
+                        className={idx === 0 ? FIRST_DAY_COL_START[day.date.getDay()] : undefined}
+                      >
+                        <DayCard
+                          dayNumber={day.dayNumber}
+                          date={day.date}
+                          kind={kind}
+                          record={record}
+                          correction={record ? correctionByAttendanceId.get(record.id) : undefined}
+                          onRequestCorrection={handleRequestCorrection}
+                          onViewCorrectionStatus={handleViewCorrectionStatus}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Mobile & Tablet: Compact List */}
+                <ul
+                  aria-label="Riwayat absensi bulanan"
+                  className="grid grid-cols-1 gap-2.5 @2xl/main:grid-cols-2 @wide/main:hidden"
+                >
+                  {classifiedDays.map(({ day, record, kind }) => (
+                    <li key={day.key} className="min-w-0">
+                      <CompactDayCard
+                        dayNumber={day.dayNumber}
+                        date={day.date}
+                        kind={kind}
+                        record={record}
+                        correction={record ? correctionByAttendanceId.get(record.id) : undefined}
+                        onRequestCorrection={handleRequestCorrection}
+                        onViewCorrectionStatus={handleViewCorrectionStatus}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
           </CardContent>
         </Card>

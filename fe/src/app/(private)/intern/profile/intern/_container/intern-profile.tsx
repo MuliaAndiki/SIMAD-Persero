@@ -1,7 +1,10 @@
 'use client';
 
 import { InternProfileSection } from '@/components/page/profile/InternProfileSection';
-import type { ProficiencyValue, SelectedSkill } from '@/components/page/profile/ProfileSkillsSection';
+import type {
+  ProficiencyValue,
+  SelectedSkill,
+} from '@/components/page/profile/ProfileSkillsSection';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useApi } from '@/hooks/useService/useApi';
 import type { PickMergeInternship } from '@/types/api/internship.types';
@@ -85,10 +88,7 @@ export default function InternProfileContainer() {
   const skillsCount = savedSkills.length;
   const hasSkills = skillsCount > 0;
 
-  const addedSkillIds = useMemo(
-    () => new Set(savedSkills.map((ps) => ps.skillId)),
-    [savedSkills],
-  );
+  const addedSkillIds = useMemo(() => new Set(savedSkills.map((ps) => ps.skillId)), [savedSkills]);
 
   const removingSkillIds = useMemo(() => {
     if (!removeSkill.isPending || !removeSkill.variables) return new Set<string>();
@@ -156,7 +156,7 @@ export default function InternProfileContainer() {
   return (
     <InternProfileSection
       state={{
-        isPending: me.isPending || institutions.isPending,
+        isPending: me.isPending || institutions.isPending || myProfile.isPending,
         isError: Boolean(me.isError || institutions.isError),
         errorMessage: institutions.error?.message ?? me.error?.message,
         institutions: institutions.data?.data ?? [],

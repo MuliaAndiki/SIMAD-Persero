@@ -240,7 +240,7 @@ export function AttendanceCorrectionDialog({
                 />
               ) : (
                 <Select value={selectedAttendanceId} onValueChange={setSelectedAttendanceId}>
-                  <SelectTrigger id="attendanceRecord">
+                  <SelectTrigger id="attendanceRecord" className="w-full">
                     <SelectValue placeholder="Pilih tanggal absensi" />
                   </SelectTrigger>
                   <SelectContent className="max-h-56">
@@ -267,7 +267,7 @@ export function AttendanceCorrectionDialog({
                 value={correctionType}
                 onValueChange={(val) => setCorrectionType(val as AttendanceCorrectionTypeValue)}
               >
-                <SelectTrigger id="correctionType">
+                <SelectTrigger id="correctionType" className="w-full">
                   <SelectValue placeholder="Pilih jenis koreksi" />
                 </SelectTrigger>
                 <SelectContent>
@@ -288,7 +288,7 @@ export function AttendanceCorrectionDialog({
             </div>
 
             {/* Requested Times */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {(correctionType === AttendanceCorrectionType.CHECK_IN ||
                 correctionType === AttendanceCorrectionType.BOTH ||
                 correctionType === AttendanceCorrectionType.INVALID_OVERRIDE) && (
@@ -389,7 +389,7 @@ export function AttendanceCorrectionDialog({
             </div>
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-2">
+          <DialogFooter className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-2 gap-2 border-t bg-background px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
             <Button
               type="button"
               variant="outline"

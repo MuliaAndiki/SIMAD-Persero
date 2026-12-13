@@ -115,7 +115,7 @@ export function CorrectionStatusDialog({
         </DialogHeader>
 
         <div className="flex flex-col gap-3.5 py-2 text-sm">
-          <div className="flex items-center justify-between rounded-lg border bg-muted/30 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2">
             <span className="text-xs text-muted-foreground">Jenis Koreksi</span>
             <Badge variant="outline" className="text-xs font-medium">
               {getCorrectionTypeLabel(correction.correctionType)}
@@ -123,7 +123,7 @@ export function CorrectionStatusDialog({
           </div>
 
           {(correction.requestedCheckIn || correction.requestedCheckOut) && (
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {correction.requestedCheckIn && (
                 <div className="flex flex-col gap-0.5 rounded-lg border p-2.5">
                   <span className="text-[11px] text-muted-foreground">Jam Masuk Diminta</span>
@@ -151,7 +151,7 @@ export function CorrectionStatusDialog({
               href={correction.evidenceFile.url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+              className="inline-flex min-w-0 items-center gap-1.5 break-all text-xs font-medium text-primary hover:underline"
             >
               <ExternalLink className="size-3.5" />
               Lihat Bukti Pendukung ({correction.evidenceFile.originalName})
@@ -172,7 +172,7 @@ export function CorrectionStatusDialog({
           )}
         </div>
 
-        <DialogFooter className="gap-2 sm:gap-2">
+        <DialogFooter className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-2 gap-2 border-t bg-background px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
           {correction.status === 'PENDING' && onCancel && (
             <Button
               type="button"

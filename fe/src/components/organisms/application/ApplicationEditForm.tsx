@@ -216,7 +216,7 @@ const EditDraftForm: React.FC<EditDraftFormProps> = ({
             <div className="flex flex-col gap-2">
               <span className="text-sm font-medium">Surat Pengantar Saat Ini</span>
               <div className="flex flex-col gap-3 rounded-lg border p-4 bg-muted/20">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
                   <div className="flex items-center gap-3 min-w-0">
                     <FileText className="size-5 shrink-0 text-primary" />
                     <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -226,7 +226,7 @@ const EditDraftForm: React.FC<EditDraftFormProps> = ({
                       <span className="text-xs text-muted-foreground">Berkas saat ini</span>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button
                       type="button"
                       variant="outline"
@@ -256,7 +256,7 @@ const EditDraftForm: React.FC<EditDraftFormProps> = ({
                       <div className="mt-2 w-full overflow-hidden rounded-lg border border-border bg-muted/10 shadow-inner">
                         <iframe
                           src={previewUrl}
-                          className="h-[400px] w-full border-0"
+                          className="h-[60dvh] min-h-[260px] max-h-[400px] w-full border-0"
                           title={`Pratinjau ${app.introductionLetterFile.originalName}`}
                         />
                       </div>
@@ -324,11 +324,17 @@ const EditDraftForm: React.FC<EditDraftFormProps> = ({
             </div>
           )}
 
-          <div className="flex gap-3 justify-end border-t pt-4">
-            <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
+          <div className="flex flex-col-reverse gap-2.5 border-t pt-4 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancel}
+              disabled={isSubmitting}
+              className="w-full sm:w-auto"
+            >
               Batal
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
+            <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto">
               {isSubmitting ? 'Menyimpan…' : 'Simpan Perubahan'}
             </Button>
           </div>
