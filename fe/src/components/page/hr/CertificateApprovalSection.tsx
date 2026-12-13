@@ -21,20 +21,10 @@ import {
   TableRow,
 } from '@/components/atoms/table';
 import { Textarea } from '@/components/atoms/textarea';
+import { EvaluationFormDialog } from '@/components/organisms/evaluation/EvaluationFormDialog';
 import { TableEmptyState } from '@/components/organisms/table/TableEmptyState';
-import type { CertificateResponse } from '@/types/api/certificate.types';
-import { formatDate } from '@/utils/string.format';
-import {
-  AlertCircle,
-  Award,
-  Building2,
-  CheckCircle2,
-  Clock,
-  ExternalLink,
-  GraduationCap,
-  User,
-  XCircle,
-} from 'lucide-react';
+import { formatScore, getGradeBadgeClass, gradeToPredicate } from '@/utils/evaluation-grade';
+import { AlertCircle, Award, CheckCircle2, Clock, Eye, User, XCircle } from 'lucide-react';
 import React, { useState } from 'react';
 
 export interface CertificateApprovalSectionProps {
@@ -54,6 +44,7 @@ export interface CertificateApprovalSectionProps {
 
 export function CertificateApprovalSection({ state, actions }: CertificateApprovalSectionProps) {
   const [selectedCert, setSelectedCert] = useState<any | null>(null);
+  const [previewInternship, setPreviewInternship] = useState<any | null>(null);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
 
@@ -166,8 +157,7 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
                           {internUser?.fullName ?? cert.recipientName ?? '-'}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                          {internUser?.email} •{' '}
-                          {internship.internProfile?.studentNumber ?? ''}
+                          {internUser?.email} • {internship.internProfile?.studentNumber ?? ''}
                         </span>
                       </div>
                     </TableCell>
@@ -181,22 +171,18 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
                     </TableCell>
                     <TableCell className="text-center">
                       <Badge variant="outline" className="font-mono font-bold text-sm">
-                        {evaluation?.finalScore ?? '-'} / 100
+                        {formatScore(evaluation?.finalScore)} / 100
                       </Badge>
                     </TableCell>
                     <TableCell className="text-center">
-                      <Badge
-                        variant="default"
-                        className={
-                          evaluation?.grade === 'A'
-                            ? 'bg-emerald-600'
-                            : evaluation?.grade === 'B'
-                              ? 'bg-blue-600'
-                              : 'bg-amber-600'
-                        }
-                      >
-                        Grade {evaluation?.grade ?? '-'}
-                      </Badge>
+                      <div className="flex flex-col items-center gap-0.5">
+                        <Badge variant="default" className={getGradeBadgeClass(evaluation?.grade)}>
+                          Grade {evaluation?.grade ?? '-'}
+                        </Badge>
+                        <span className="text-[11px] text-muted-foreground">
+                          {gradeToPredicate(evaluation?.grade)}
+                        </span>
+                      </div>
                     </TableCell>
                     <TableCell>
                       <span className="text-xs font-medium text-foreground">
@@ -207,7 +193,20 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1">
+                        {evaluation && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            title="Lihat Rincian Nilai"
+                            aria-label="Lihat Rincian Nilai"
+                            onClick={() => setPreviewInternship(internship)}
+                          >
+                            <Eye className="size-4" aria-hidden="true" />
+                          </Button>
+                        )}
                         <Button
+                          type="button"
                           variant="ghost"
                           size="icon"
                           title="Setujui & Terbitkan"
@@ -216,9 +215,10 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
                           disabled={state.isApproving || state.isRejecting}
                           onClick={() => void actions.onApprove(cert.id)}
                         >
-                          <CheckCircle2 className="size-5" />
+                          <CheckCircle2 className="size-5" aria-hidden="true" />
                         </Button>
                         <Button
+                          type="button"
                           variant="ghost"
                           size="icon"
                           title="Tolak"
@@ -227,7 +227,7 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
                           disabled={state.isApproving || state.isRejecting}
                           onClick={() => handleOpenReject(cert)}
                         >
-                          <XCircle className="size-5" />
+                          <XCircle className="size-5" aria-hidden="true" />
                         </Button>
                       </div>
                     </TableCell>
@@ -238,6 +238,20 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
           </Table>
         </div>
       )}
+
+      {/* Pratinjau Rincian Penilaian Mentor Read-Only */}
+      <EvaluationFormDialog
+        open={Boolean(previewInternship)}
+        mode="readonly"
+        internship={previewInternship}
+        existingEvaluation={previewInternship?.evaluation ?? null}
+        attendanceSummary={
+          previewInternship?.evaluation?.attendanceSummary ??
+          previewInternship?.attendanceSummary ??
+          null
+        }
+        onClose={() => setPreviewInternship(null)}
+      />
 
       {/* Reject Modal */}
       <Dialog open={rejectModalOpen} onOpenChange={setRejectModalOpen}>

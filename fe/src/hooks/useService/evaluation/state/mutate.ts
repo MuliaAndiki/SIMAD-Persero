@@ -1,10 +1,7 @@
 import { queryKey } from '@/configs/query-key';
 import { useAppMutation } from '@/hooks/useService/_shared/useAppMutation';
 import Api from '@/services/props.service';
-import type {
-  EvaluationItem,
-  SaveEvaluationBody,
-} from '@/types/api/evaluation.types';
+import type { EvaluationItem, SaveEvaluationBody } from '@/types/api/evaluation.types';
 import {
   type EvaluationCacheContext,
   readEvaluationSnapshot,
@@ -17,7 +14,7 @@ export function useSaveEvaluationDraft() {
     EvaluationCacheContext
   >({
     mutationFn: ({ internshipId, body }) => Api.Evaluation.SaveDraft(internshipId, body),
-    invalidateKeys: [queryKey.evaluationRoot()],
+    invalidateKeys: [queryKey.evaluationRoot(), queryKey.supervisor.internshipList()],
     optimistic: (ns) => ({ previousData: readEvaluationSnapshot(ns) }),
   });
 }
@@ -29,7 +26,7 @@ export function useUpdateEvaluationDraft() {
     EvaluationCacheContext
   >({
     mutationFn: ({ internshipId, body }) => Api.Evaluation.UpdateDraft(internshipId, body),
-    invalidateKeys: [queryKey.evaluationRoot()],
+    invalidateKeys: [queryKey.evaluationRoot(), queryKey.supervisor.internshipList()],
     optimistic: (ns) => ({ previousData: readEvaluationSnapshot(ns) }),
   });
 }
@@ -41,7 +38,11 @@ export function useSubmitFinalEvaluation() {
     EvaluationCacheContext
   >({
     mutationFn: ({ internshipId, body }) => Api.Evaluation.SubmitFinal(internshipId, body),
-    invalidateKeys: [queryKey.evaluationRoot()],
+    invalidateKeys: [
+      queryKey.evaluationRoot(),
+      queryKey.supervisor.internshipList(),
+      queryKey.certificateRoot(),
+    ],
     optimistic: (ns) => ({ previousData: readEvaluationSnapshot(ns) }),
   });
 }
