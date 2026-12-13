@@ -2,7 +2,7 @@
 
 import { AuditLogsSection } from '@/components/page/hr/AuditLogsSection';
 import { useApi } from '@/hooks/useService/useApi';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 /**
  * Container halaman Audit Log (HR Admin) — orchestration layer.
@@ -18,19 +18,50 @@ export default function HrAuditLogsContainer() {
   const [actionFilter, setActionFilter] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const list = api.auditLog.query.list({
-    module: moduleFilter || undefined,
-    action: actionFilter || undefined,
-    limit: 100,
-  });
+  // Kueri dasar tanpa filter untuk mempertahankan katalog opsi modul & aksi di dropdown
+  const catalogQuery = api.auditLog.query.list({ limit: 100 });
+  const listQueryParams = useMemo(
+    () => ({
+      ...(moduleFilter ? { module: moduleFilter } : {}),
+      ...(actionFilter ? { action: actionFilter } : {}),
+      limit: 100,
+    }),
+    [actionFilter, moduleFilter],
+  );
+  const list = api.auditLog.query.list(listQueryParams);
   const detail = api.auditLog.query.detail(
     { auditId: selectedId ?? '' },
     { enabled: Boolean(selectedId) },
   );
 
+  const logs = list.data?.data ?? (Array.isArray(list.data) ? list.data : []);
+  const catalogLogs =
+    catalogQuery.data?.data ?? (Array.isArray(catalogQuery.data) ? catalogQuery.data : []);
+
+  const moduleOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const item of catalogLogs) set.add(item.module);
+    for (const item of logs) set.add(item.module);
+    if (moduleFilter) set.add(moduleFilter);
+    return [...set].sort((a, b) => a.localeCompare(b));
+  }, [catalogLogs, logs, moduleFilter]);
+
+  const actionOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const item of catalogLogs) set.add(item.action);
+    for (const item of logs) set.add(item.action);
+    if (actionFilter) set.add(actionFilter);
+    return [...set].sort((a, b) => a.localeCompare(b));
+  }, [actionFilter, catalogLogs, logs]);
+
   const handleRetry = useCallback(() => {
     void list.refetch();
   }, [list]);
+
+  const handleResetFilter = useCallback(() => {
+    setModuleFilter('');
+    setActionFilter('');
+  }, []);
 
   return (
     <AuditLogsSection
@@ -38,10 +69,16 @@ export default function HrAuditLogsContainer() {
         isPending: list.isPending,
         isError: list.isError,
         errorMessage: list.error?.message,
-        logs: list.data?.data ?? (Array.isArray(list.data) ? list.data : []),
+        logs,
+        moduleOptions,
+        actionOptions,
         moduleFilter,
         actionFilter,
         detail: detail.data ?? null,
+        detailOpen: Boolean(selectedId),
+        detailPending: Boolean(selectedId) && detail.isPending,
+        detailError: Boolean(selectedId) && detail.isError,
+        detailErrorMessage: detail.error?.message,
       }}
       actions={{
         onModuleChange: setModuleFilter,
@@ -49,6 +86,7 @@ export default function HrAuditLogsContainer() {
         onSelectLog: setSelectedId,
         onCloseDetail: () => setSelectedId(null),
         onRetry: handleRetry,
+        onResetFilter: handleResetFilter,
       }}
     />
   );

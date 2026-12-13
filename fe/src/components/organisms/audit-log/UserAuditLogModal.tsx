@@ -43,11 +43,11 @@ export function UserAuditLogModal({
 
   return (
     <Dialog open={open} onOpenChange={(val) => !val && onClose()}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <History className="size-5 text-primary" />
-            Log Aktivitas Pengguna
+            <History className="size-5 shrink-0 text-primary" />
+            <span>Log Aktivitas Pengguna</span>
           </DialogTitle>
           <DialogDescription>
             Riwayat jejak aktivitas pengguna{' '}
@@ -56,7 +56,7 @@ export function UserAuditLogModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="max-h-96 overflow-y-auto py-2">
+        <div className="max-h-96 overflow-y-auto py-2 pr-1">
           {isPending ? (
             <div className="flex items-center justify-center py-8">
               <Loader2 className="size-6 animate-spin text-muted-foreground" />
@@ -64,30 +64,34 @@ export function UserAuditLogModal({
           ) : logs.length === 0 ? (
             <div className="flex items-center gap-2 rounded-lg border bg-muted/20 p-4 text-sm text-muted-foreground">
               <ShieldAlert className="size-4 shrink-0 text-amber-500" />
-              Belum ada riwayat aktivitas tercatat untuk pengguna ini.
+              <span>Belum ada riwayat aktivitas tercatat untuk pengguna ini.</span>
             </div>
           ) : (
             <div className="flex flex-col gap-3">
               {logs.map((log) => (
                 <div
                   key={log.id}
-                  className="flex flex-col gap-1 rounded-lg border bg-card p-3 text-sm"
+                  className="flex flex-col gap-1.5 rounded-lg border bg-card p-3 text-sm"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="font-mono text-[10px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
+                      <Badge variant="outline" className="font-mono text-xs">
                         {log.module}
                       </Badge>
-                      <span className="font-semibold text-foreground">{log.action}</span>
+                      <span className="font-semibold text-foreground break-words">
+                        {log.action}
+                      </span>
                     </div>
                     <span className="text-xs text-muted-foreground">
                       {formatDate(log.createdAt)}
                     </span>
                   </div>
                   {log.tableName && (
-                    <p className="text-xs text-muted-foreground flex items-center gap-1">
-                      <Activity className="size-3 text-primary" />
-                      Tabel: {log.tableName} (ID: {log.recordId})
+                    <p className="flex min-w-0 items-start gap-1.5 text-xs text-muted-foreground">
+                      <Activity className="mt-0.5 size-3 shrink-0 text-primary" />
+                      <span className="min-w-0 break-all">
+                        Tabel: {log.tableName} (ID: {log.recordId})
+                      </span>
                     </p>
                   )}
                 </div>
@@ -97,7 +101,12 @@ export function UserAuditLogModal({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            className="min-h-9 w-full sm:w-auto pointer-coarse:min-h-11"
+          >
             Tutup
           </Button>
         </DialogFooter>

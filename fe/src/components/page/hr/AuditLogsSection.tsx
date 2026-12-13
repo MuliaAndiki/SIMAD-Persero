@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/atoms/button';
 import { Card } from '@/components/atoms/card';
+import { TableLoader } from '@/components/atoms/loading';
 import {
   Select,
   SelectContent,
@@ -11,18 +12,23 @@ import {
 } from '@/components/atoms/select';
 import { AuditLogDetailDialog } from '@/components/organisms/audit-log/AuditLogDetailDialog';
 import { AuditLogTable } from '@/components/organisms/audit-log/AuditLogTable';
-import { TableLoader } from '@/components/atoms/loading';
 import type { AuditLogResponse } from '@/types/api/auditLog.types';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, RotateCcw } from 'lucide-react';
 
 export interface AuditLogsSectionState {
   isPending: boolean;
   isError: boolean;
   errorMessage?: string;
   logs: AuditLogResponse[];
+  moduleOptions?: string[];
+  actionOptions?: string[];
   moduleFilter: string;
   actionFilter: string;
   detail: AuditLogResponse | null;
+  detailOpen?: boolean;
+  detailPending?: boolean;
+  detailError?: boolean;
+  detailErrorMessage?: string;
 }
 
 export interface AuditLogsSectionActions {
@@ -31,6 +37,7 @@ export interface AuditLogsSectionActions {
   onSelectLog: (id: string) => void;
   onCloseDetail: () => void;
   onRetry: () => void;
+  onResetFilter?: () => void;
 }
 
 export interface AuditLogsSectionProps {
@@ -39,79 +46,110 @@ export interface AuditLogsSectionProps {
 }
 
 export function AuditLogsSection({ state, actions }: AuditLogsSectionProps) {
-  const moduleOptions = [...new Set(state.logs.map((log) => log.module))].sort((a, b) =>
-    a.localeCompare(b),
-  );
-  const actionOptions = [...new Set(state.logs.map((log) => log.action))].sort((a, b) =>
-    a.localeCompare(b),
-  );
+  const moduleOptions =
+    state.moduleOptions ??
+    [...new Set(state.logs.map((log) => log.module))].sort((a, b) => a.localeCompare(b));
+  const actionOptions =
+    state.actionOptions ??
+    [...new Set(state.logs.map((log) => log.action))].sort((a, b) => a.localeCompare(b));
+  const hasFilter = Boolean(state.moduleFilter || state.actionFilter);
 
   return (
     <section className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold text-foreground">Audit Log</h1>
+        <h1 className="text-xl font-bold text-foreground @xl/main:text-2xl">Audit Log</h1>
         <p className="text-sm text-muted-foreground">
           Jejak aktivitas pengguna di seluruh modul sistem.
         </p>
       </header>
 
-        <div className="flex flex-col gap-3 md:flex-row md:items-center">
-            <Select
-              value={state.moduleFilter || 'all'}
-              onValueChange={(value) => actions.onModuleChange(value === 'all' ? '' : value)}
-            >
-              <SelectTrigger className="w-full md:w-52">
-                <SelectValue placeholder="Semua Modul" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua Modul</SelectItem>
-                {moduleOptions.map((module) => (
-                  <SelectItem key={module} value={module}>
-                    {module}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select
-              value={state.actionFilter || 'all'}
-              onValueChange={(value) => actions.onActionChange(value === 'all' ? '' : value)}
-            >
-              <SelectTrigger className="w-full md:w-52">
-                <SelectValue placeholder="Semua Aksi" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua Aksi</SelectItem>
-                {actionOptions.map((action) => (
-                  <SelectItem key={action} value={action}>
-                    {action}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+      <div className="flex flex-col gap-3 @2xl/main:flex-row @2xl/main:items-center">
+        <Select
+          value={state.moduleFilter || 'all'}
+          onValueChange={(value) => actions.onModuleChange(value === 'all' ? '' : value)}
+        >
+          <SelectTrigger className="h-9 w-full pointer-coarse:h-11 @2xl/main:w-52">
+            <SelectValue placeholder="Semua Modul" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Semua Modul</SelectItem>
+            {moduleOptions.map((module) => (
+              <SelectItem key={module} value={module}>
+                {module}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
+          value={state.actionFilter || 'all'}
+          onValueChange={(value) => actions.onActionChange(value === 'all' ? '' : value)}
+        >
+          <SelectTrigger className="h-9 w-full pointer-coarse:h-11 @2xl/main:w-52">
+            <SelectValue placeholder="Semua Aksi" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Semua Aksi</SelectItem>
+            {actionOptions.map((action) => (
+              <SelectItem key={action} value={action}>
+                {action}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {hasFilter && actions.onResetFilter && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={actions.onResetFilter}
+            className="min-h-9 w-full @2xl/main:w-auto pointer-coarse:min-h-11"
+          >
+            <RotateCcw className="mr-1.5 size-3.5" />
+            Reset Filter
+          </Button>
+        )}
+      </div>
 
       {state.isPending ? (
         <Card>
           <TableLoader label="Memuat data audit log..." />
         </Card>
       ) : state.isError ? (
-        <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-          <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-          <div className="flex flex-col gap-1 text-destructive">
-            <p className="font-semibold">Gagal memuat audit log</p>
-            <p className="opacity-90">{state.errorMessage}</p>
-            <Button variant="outline" size="sm" className="mt-1 w-fit" onClick={actions.onRetry}>
-              Coba Lagi
-            </Button>
+        <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+            <div className="flex min-w-0 flex-col gap-1 text-destructive">
+              <p className="font-semibold">Gagal memuat audit log</p>
+              <p className="break-words opacity-90">{state.errorMessage}</p>
+            </div>
           </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="min-h-9 bg-background text-foreground pointer-coarse:min-h-11"
+            onClick={actions.onRetry}
+          >
+            <RotateCcw className="mr-1.5 size-3.5" />
+            Coba Lagi
+          </Button>
         </div>
       ) : (
-        
-          <AuditLogTable logs={state.logs} onSelectLog={actions.onSelectLog} />
-        
+        <AuditLogTable
+          logs={state.logs}
+          onSelectLog={actions.onSelectLog}
+          onResetFilter={hasFilter ? actions.onResetFilter : undefined}
+        />
       )}
 
-      <AuditLogDetailDialog log={state.detail} onClose={actions.onCloseDetail} />
+      <AuditLogDetailDialog
+        open={state.detailOpen}
+        log={state.detail}
+        isPending={state.detailPending}
+        isError={state.detailError}
+        errorMessage={state.detailErrorMessage}
+        onClose={actions.onCloseDetail}
+      />
     </section>
   );
 }

@@ -12,20 +12,25 @@ import {
   DialogTitle,
 } from '@/components/atoms/dialog';
 import { TableLoader } from '@/components/atoms/loading';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/atoms/table';
 import { Textarea } from '@/components/atoms/textarea';
 import { EvaluationFormDialog } from '@/components/organisms/evaluation/EvaluationFormDialog';
+import { DataCard } from '@/components/organisms/table/DataCard';
+import { DataTableCard } from '@/components/organisms/table/DataTableCard';
+import { ResponsiveDataView } from '@/components/organisms/table/ResponsiveDataView';
 import { TableEmptyState } from '@/components/organisms/table/TableEmptyState';
+import { TablePagination } from '@/components/organisms/table/TablePagination';
 import { formatScore, getGradeBadgeClass, gradeToPredicate } from '@/utils/evaluation-grade';
-import { AlertCircle, Award, CheckCircle2, Clock, Eye, User, XCircle } from 'lucide-react';
-import React, { useState } from 'react';
+import {
+  AlertCircle,
+  Award,
+  CheckCircle2,
+  Clock,
+  Eye,
+  RotateCcw,
+  User,
+  XCircle,
+} from 'lucide-react';
+import { useState } from 'react';
 
 export interface CertificateApprovalSectionProps {
   state: {
@@ -39,14 +44,23 @@ export interface CertificateApprovalSectionProps {
   actions: {
     onApprove: (id: string) => Promise<void>;
     onReject: (id: string, reason: string) => Promise<void>;
+    onRetry?: () => void;
   };
 }
+
+const PAGE_SIZE = 10;
 
 export function CertificateApprovalSection({ state, actions }: CertificateApprovalSectionProps) {
   const [selectedCert, setSelectedCert] = useState<any | null>(null);
   const [previewInternship, setPreviewInternship] = useState<any | null>(null);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
+  const [page, setPage] = useState(1);
+
+  const totalPages = Math.max(1, Math.ceil(state.certificates.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const startIdx = (safePage - 1) * PAGE_SIZE;
+  const pagedCertificates = state.certificates.slice(startIdx, startIdx + PAGE_SIZE);
 
   const handleOpenReject = (cert: any) => {
     setSelectedCert(cert);
@@ -61,12 +75,14 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
     setSelectedCert(null);
   };
 
+  const isBusy = state.isApproving || state.isRejecting;
+
   return (
     <section className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-          <Award className="h-6 w-6 text-primary" />
-          Persetujuan & Penerbitan Sertifikat Magang
+        <h1 className="flex items-center gap-2 text-xl font-bold text-foreground @xl/main:text-2xl">
+          <Award className="size-6 shrink-0 text-primary" />
+          <span>Persetujuan & Penerbitan Sertifikat</span>
         </h1>
         <p className="text-sm text-muted-foreground">
           Tinjau penilaian akhir supervisor sebelum menyetujui dan menerbitkan sertifikat resmi
@@ -74,18 +90,17 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
         </p>
       </header>
 
-      {/* High-Density Summary info cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <Card className="flex flex-col justify-between p-3.5 border-border/70 hover:border-border shadow-2xs">
+      <div className="w-full @xl/main:max-w-sm">
+        <Card className="flex flex-col justify-between border-border/70 p-4 shadow-2xs transition-colors hover:border-border">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-muted-foreground">Menunggu Persetujuan</span>
-            <div className="flex size-6.5 shrink-0 items-center justify-center rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400">
+            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300">
               <Clock className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 flex items-baseline justify-between gap-2">
+          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-bold font-mono tracking-tight text-foreground">
+              <span className="font-mono text-2xl font-bold tracking-tight text-foreground tabular-nums">
                 {state.certificates.length}
               </span>
               <span className="text-xs text-muted-foreground">Sertifikat</span>
@@ -93,12 +108,12 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
             {state.certificates.length > 0 ? (
               <Badge
                 variant="outline"
-                className="border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] px-1.5 py-0"
+                className="border-amber-600/30 bg-amber-500/15 px-2 py-0.5 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
               >
                 Antrean Aktif
               </Badge>
             ) : (
-              <Badge variant="outline" className="text-[10px] text-muted-foreground px-1.5 py-0">
+              <Badge variant="outline" className="px-2 py-0.5 text-xs text-muted-foreground">
                 Antrean Bersih
               </Badge>
             )}
@@ -111,14 +126,28 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
           <TableLoader label="Memuat daftar sertifikat pending..." />
         </Card>
       ) : state.isError ? (
-        <Card className="p-8 border-destructive/30 bg-destructive/5 text-destructive flex items-center gap-3">
-          <AlertCircle className="h-5 w-5 shrink-0" />
-          <div>
-            <h4 className="font-semibold text-sm">Gagal memuat sertifikat</h4>
-            <p className="text-xs text-destructive/80 mt-0.5">
-              {state.errorMessage ?? 'Terjadi kesalahan saat memuat data.'}
-            </p>
+        <Card className="flex flex-wrap items-start justify-between gap-3 border-destructive/30 bg-destructive/5 p-5 text-destructive">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <AlertCircle className="mt-0.5 size-5 shrink-0" />
+            <div className="min-w-0">
+              <h4 className="text-sm font-semibold">Gagal memuat sertifikat</h4>
+              <p className="mt-0.5 break-words text-xs text-destructive/90">
+                {state.errorMessage ?? 'Terjadi kesalahan saat memuat data.'}
+              </p>
+            </div>
           </div>
+          {actions.onRetry && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={actions.onRetry}
+              className="min-h-9 bg-background text-foreground pointer-coarse:min-h-11"
+            >
+              <RotateCcw className="mr-1.5 size-3.5" />
+              Coba Lagi
+            </Button>
+          )}
         </Card>
       ) : state.certificates.length === 0 ? (
         <Card>
@@ -129,117 +158,215 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
           />
         </Card>
       ) : (
-        <div className="rounded-lg border overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/50">
-                <TableHead className="font-semibold">Peserta Magang</TableHead>
-                <TableHead className="font-semibold">Unit Kantor & Bidang</TableHead>
-                <TableHead className="font-semibold text-center">Nilai Akhir (Mentor)</TableHead>
-                <TableHead className="font-semibold text-center">Huruf Mutu</TableHead>
-                <TableHead className="font-semibold">Mentor</TableHead>
-                <TableHead className="font-semibold text-right">Aksi Persetujuan</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {state.certificates.map((item) => {
-                // Backend mengembalikan Internship (dengan certificate nested)
+        <ResponsiveDataView
+          rows={pagedCertificates}
+          rowKey={(item) => item.id}
+          tableBreakpoint="wide"
+          compactHeader={{
+            title: 'Antrean Persetujuan Sertifikat',
+            description: `${state.certificates.length} sertifikat menunggu`,
+          }}
+          desktop={
+            <DataTableCard
+              title="Antrean Persetujuan Sertifikat"
+              description={`${state.certificates.length} sertifikat menunggu`}
+              columns={[
+                { label: 'Peserta Magang' },
+                { label: 'Unit Kantor & Bidang' },
+                { label: 'Nilai Akhir', className: 'px-4 py-3 text-center font-medium' },
+                { label: 'Huruf Mutu', className: 'px-4 py-3 text-center font-medium' },
+                { label: 'Mentor' },
+                { label: 'Aksi Persetujuan', className: 'px-4 py-3 text-right font-medium' },
+              ]}
+              isEmpty={false}
+              emptyIcon={Award}
+              emptyMessage="Tidak ada sertifikat menunggu persetujuan."
+            >
+              {pagedCertificates.map((item) => {
                 const internship = item.internship ?? item;
                 const cert = { ...item, id: item.certificate?.id ?? item.id, internship };
                 const internUser = internship.internProfile?.user;
                 const evaluation = internship.evaluation;
+
                 return (
-                  <TableRow key={item.id} className="hover:bg-muted/30 transition-colors">
-                    <TableCell>
-                      <div className="flex flex-col">
-                        <span className="font-semibold text-foreground flex items-center gap-1.5">
-                          <User className="h-3.5 w-3.5 text-primary" />
-                          {internUser?.fullName ?? cert.recipientName ?? '-'}
+                  <tr
+                    key={item.id}
+                    className="border-b transition-colors last:border-0 hover:bg-muted/30"
+                  >
+                    <td className="px-4 py-3.5">
+                      <div className="flex min-w-0 flex-col">
+                        <span className="flex items-center gap-1.5 font-semibold text-foreground break-words">
+                          <User className="size-3.5 shrink-0 text-primary" />
+                          <span>{internUser?.fullName ?? cert.recipientName ?? '-'}</span>
                         </span>
-                        <span className="text-xs text-muted-foreground">
-                          {internUser?.email} • {internship.internProfile?.studentNumber ?? ''}
+                        <span className="text-xs text-muted-foreground break-all">
+                          {[internUser?.email, internship.internProfile?.studentNumber]
+                            .filter(Boolean)
+                            .join(' • ') || '-'}
                         </span>
                       </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-col text-xs text-muted-foreground">
-                        <span className="font-medium text-foreground">
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <div className="flex min-w-0 flex-col text-xs text-muted-foreground">
+                        <span className="font-medium text-foreground break-words">
                           {internship.department?.name ?? '-'}
                         </span>
-                        <span>{internship.officeLocation?.name ?? '-'}</span>
+                        <span className="break-words">
+                          {internship.officeLocation?.name ?? '-'}
+                        </span>
                       </div>
-                    </TableCell>
-                    <TableCell className="text-center">
-                      <Badge variant="outline" className="font-mono font-bold text-sm">
+                    </td>
+                    <td className="px-4 py-3.5 text-center">
+                      <Badge variant="outline" className="font-mono text-sm font-bold tabular-nums">
                         {formatScore(evaluation?.finalScore)} / 100
                       </Badge>
-                    </TableCell>
-                    <TableCell className="text-center">
+                    </td>
+                    <td className="px-4 py-3.5 text-center">
                       <div className="flex flex-col items-center gap-0.5">
                         <Badge variant="default" className={getGradeBadgeClass(evaluation?.grade)}>
                           Grade {evaluation?.grade ?? '-'}
                         </Badge>
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-xs text-muted-foreground">
                           {gradeToPredicate(evaluation?.grade)}
                         </span>
                       </div>
-                    </TableCell>
-                    <TableCell>
-                      <span className="text-xs font-medium text-foreground">
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <span className="text-xs font-medium text-foreground break-words">
                         {evaluation?.supervisor?.fullName ??
                           internship.supervisor?.user?.fullName ??
                           '-'}
                       </span>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-1">
+                    </td>
+                    <td className="px-4 py-3.5 text-right">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
                         {evaluation && (
                           <Button
                             type="button"
-                            variant="ghost"
-                            size="icon"
-                            title="Lihat Rincian Nilai"
-                            aria-label="Lihat Rincian Nilai"
+                            variant="outline"
+                            size="sm"
                             onClick={() => setPreviewInternship(internship)}
+                            className="min-h-9 gap-1.5 pointer-coarse:min-h-11"
                           >
-                            <Eye className="size-4" aria-hidden="true" />
+                            <Eye className="size-3.5" aria-hidden="true" />
+                            Rincian
                           </Button>
                         )}
                         <Button
                           type="button"
-                          variant="ghost"
-                          size="icon"
-                          title="Setujui & Terbitkan"
-                          aria-label="Setujui & Terbitkan"
-                          className="text-emerald-600 hover:bg-emerald-500/10 hover:text-emerald-600"
-                          disabled={state.isApproving || state.isRejecting}
+                          variant="default"
+                          size="sm"
+                          disabled={isBusy}
                           onClick={() => void actions.onApprove(cert.id)}
+                          className="min-h-9 gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700 pointer-coarse:min-h-11"
                         >
-                          <CheckCircle2 className="size-5" aria-hidden="true" />
+                          <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                          Setujui
                         </Button>
                         <Button
                           type="button"
-                          variant="ghost"
-                          size="icon"
-                          title="Tolak"
-                          aria-label="Tolak"
-                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                          disabled={state.isApproving || state.isRejecting}
+                          variant="outline"
+                          size="sm"
+                          disabled={isBusy}
                           onClick={() => handleOpenReject(cert)}
+                          className="min-h-9 gap-1.5 border-destructive/40 text-destructive hover:bg-destructive/10 pointer-coarse:min-h-11"
                         >
-                          <XCircle className="size-5" aria-hidden="true" />
+                          <XCircle className="size-3.5" aria-hidden="true" />
+                          Tolak
                         </Button>
                       </div>
-                    </TableCell>
-                  </TableRow>
+                    </td>
+                  </tr>
                 );
               })}
-            </TableBody>
-          </Table>
-        </div>
+            </DataTableCard>
+          }
+          renderCard={(item) => {
+            const internship = item.internship ?? item;
+            const cert = { ...item, id: item.certificate?.id ?? item.id, internship };
+            const internUser = internship.internProfile?.user;
+            const evaluation = internship.evaluation;
+
+            return (
+              <DataCard
+                title={internUser?.fullName ?? cert.recipientName ?? 'Peserta'}
+                subtitle={internUser?.email ?? undefined}
+                badge={
+                  <Badge variant="default" className={getGradeBadgeClass(evaluation?.grade)}>
+                    Grade {evaluation?.grade ?? '-'}
+                  </Badge>
+                }
+                fields={[
+                  {
+                    label: 'Unit & Bidang',
+                    value: `${internship.officeLocation?.name ?? '-'} / ${internship.department?.name ?? '-'}`,
+                  },
+                  {
+                    label: 'Nilai Akhir',
+                    value: `${formatScore(evaluation?.finalScore)} / 100 (${gradeToPredicate(evaluation?.grade)})`,
+                  },
+                  {
+                    label: 'Mentor',
+                    value:
+                      evaluation?.supervisor?.fullName ??
+                      internship.supervisor?.user?.fullName ??
+                      '-',
+                  },
+                ]}
+                primaryAction={
+                  <div className="flex w-full flex-col gap-2">
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        type="button"
+                        variant="default"
+                        size="sm"
+                        disabled={isBusy}
+                        onClick={() => void actions.onApprove(cert.id)}
+                        className="min-h-9 gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700 pointer-coarse:min-h-11"
+                      >
+                        <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                        Setujui
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={isBusy}
+                        onClick={() => handleOpenReject(cert)}
+                        className="min-h-9 gap-1.5 border-destructive/40 text-destructive hover:bg-destructive/10 pointer-coarse:min-h-11"
+                      >
+                        <XCircle className="size-3.5" aria-hidden="true" />
+                        Tolak
+                      </Button>
+                    </div>
+                    {evaluation && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setPreviewInternship(internship)}
+                        className="min-h-9 w-full gap-1.5 pointer-coarse:min-h-11"
+                      >
+                        <Eye className="size-3.5" aria-hidden="true" />
+                        Lihat Rincian Nilai
+                      </Button>
+                    )}
+                  </div>
+                }
+              />
+            );
+          }}
+          pagination={
+            <TablePagination
+              page={safePage}
+              totalPages={totalPages}
+              description={`Menampilkan ${startIdx + 1}-${Math.min(startIdx + PAGE_SIZE, state.certificates.length)} dari ${state.certificates.length} sertifikat`}
+              onPageChange={setPage}
+            />
+          }
+        />
       )}
 
-      {/* Pratinjau Rincian Penilaian Mentor Read-Only */}
       <EvaluationFormDialog
         open={Boolean(previewInternship)}
         mode="readonly"
@@ -253,12 +380,11 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
         onClose={() => setPreviewInternship(null)}
       />
 
-      {/* Reject Modal */}
       <Dialog open={rejectModalOpen} onOpenChange={setRejectModalOpen}>
-        <DialogContent className="sm:max-w-[450px]">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[450px]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-destructive">
-              <XCircle className="h-5 w-5" />
+              <XCircle className="size-5 shrink-0" />
               Tolak Penerbitan Sertifikat
             </DialogTitle>
             <DialogDescription>
@@ -269,18 +395,26 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
             <Textarea
               rows={3}
               placeholder="Contoh: Nilai belum lengkap atau periode magang belum mencapai durasi minimum..."
+              className="text-base md:text-sm"
               value={rejectionReason}
               onChange={(e) => setRejectionReason(e.target.value)}
             />
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRejectModalOpen(false)}>
+          <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setRejectModalOpen(false)}
+              className="min-h-9 w-full sm:w-auto pointer-coarse:min-h-11"
+            >
               Batal
             </Button>
             <Button
+              type="button"
               variant="destructive"
               onClick={handleConfirmReject}
               disabled={!rejectionReason.trim() || state.isRejecting}
+              className="min-h-9 w-full sm:w-auto pointer-coarse:min-h-11"
             >
               {state.isRejecting ? 'Menolak...' : 'Konfirmasi Tolak'}
             </Button>
