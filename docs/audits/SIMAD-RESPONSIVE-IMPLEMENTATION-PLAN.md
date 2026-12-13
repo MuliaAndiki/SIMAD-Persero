@@ -76,7 +76,7 @@ Tanggal: 2026-12-13 | Branch: `feat/responsive-refactor` | Referensi: [SIMAD-RES
 - [x] **P2.3**: Pemutar Video, Detail Panduan & Formulir Panduan (`/intern/guide/[slug]`, `/hr_admin/guides/[slug]`, `/hr_admin/guides/create`, `/hr_admin/guides/[slug]/edit`) (`M-05`, `M-06`, `M-07`, `L-04`) (`742ff20`)
 - [x] **P2.4**: Modal Sertifikat, Baris Ringkasan Laporan, Lenis Smooth Scroll & Daftar Pendaftaran Resepsionis (`/receptionist/applications`, `OfficeDetailSection`, `lenis.provinder.tsx`) (`M-09`, `M-12`, `M-13`, `M-14`) (`76a0768`)
 - [x] **P2.5**: Konsistensi Paginasi Server & Batas Master Data HR (`/hr_admin/applications`, `/hr_admin/audit-logs`, `/hr_admin/skills`) (`M-11`) (`eb1d607`)
-- [ ] **P3**: Seluruh temuan Low (`L-01` s.d. `L-06`, pembersihan file mati)
+- [x] **P3**: Seluruh temuan Low (`L-01` s.d. `L-03`, `L-06` pembersihan 5 file mati; `L-04` & `L-05` selesai di `P2.2`/`P2.3`) (`31a9eee`)
 
 ### Phase 4 & 5: Visual Verification, Regression & Final Report
 - [ ] Uji browser di 8 viewport (`320x568` s.d. `1440x900`) apabila Chrome remote debugging & backend/akun uji tersedia (tandai `VERIFIED` / `NOT VERIFIED` secara jujur)
