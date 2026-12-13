@@ -19,7 +19,7 @@ const DecoratedInput = React.forwardRef<HTMLInputElement, DecoratedInputProps>(
 
         <Input
           ref={ref}
-          className={cn(iconLeft ? 'pl-10' : '', iconRight ? 'pr-10' : '', className)}
+          className={cn(iconLeft ? 'pl-10' : '', iconRight ? 'pr-11' : '', className)}
           {...props}
         />
 

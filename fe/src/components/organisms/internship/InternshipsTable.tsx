@@ -68,7 +68,7 @@ export function InternshipsTable({
         { label: 'Supervisor' },
         { label: 'Periode' },
         { label: 'Status' },
-        { label: 'Aksi', className: 'px-6 py-3 text-right font-medium' },
+        { label: 'Aksi', className: 'px-4 py-3 text-right font-medium' },
       ]}
       isEmpty={internships.length === 0}
       emptyIcon={Users}
@@ -99,7 +99,7 @@ export function InternshipsTable({
             key={internship.id}
             className="border-b transition-colors last:border-0 hover:bg-muted/40"
           >
-            <td className="px-6 py-4">
+            <td className="px-4 py-4">
               <div className="flex flex-col">
                 <span className="font-medium">
                   {internship.internProfile?.user.fullName ?? '-'}
@@ -109,12 +109,12 @@ export function InternshipsTable({
                 </span>
               </div>
             </td>
-            <td className="px-6 py-4">{internship.internProfile?.institution?.name ?? '-'}</td>
-            <td className="px-6 py-4">{internship.internProfile?.major?.name ?? '-'}</td>
-            <td className="px-6 py-4">{internship.officeLocation?.name ?? '-'}</td>
-            <td className="px-6 py-4">{internship.department?.name ?? '-'}</td>
-            <td className="px-6 py-4">{supervisor}</td>
-            <td className="px-6 py-4">
+            <td className="px-4 py-4">{internship.internProfile?.institution?.name ?? '-'}</td>
+            <td className="px-4 py-4">{internship.internProfile?.major?.name ?? '-'}</td>
+            <td className="px-4 py-4">{internship.officeLocation?.name ?? '-'}</td>
+            <td className="px-4 py-4">{internship.department?.name ?? '-'}</td>
+            <td className="px-4 py-4">{supervisor}</td>
+            <td className="px-4 py-4">
               <div className="flex flex-col gap-0.5">
                 <span>{formatDate(internship.actualStartDate)}</span>
                 <span className="text-xs text-muted-foreground">
@@ -122,10 +122,10 @@ export function InternshipsTable({
                 </span>
               </div>
             </td>
-            <td className="px-6 py-4">
+            <td className="px-4 py-4">
               <StatusBadge status={internship.status} />
             </td>
-            <td className="px-6 py-4 text-right">
+            <td className="px-4 py-4 text-right">
               <RowActionsMenu
                 label="Aksi Magang"
                 contentClassName="w-52"

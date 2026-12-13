@@ -53,7 +53,7 @@ export function ReceptionistTable({
         { label: 'Kantor Penugasan' },
         { label: 'Cakupan Akses' },
         { label: 'Status' },
-        { label: 'Aksi', className: 'px-6 py-3 text-right font-medium' },
+        { label: 'Aksi', className: 'px-4 py-3 text-right font-medium' },
       ]}
       isEmpty={receptionists.length === 0}
       emptyIcon={UserCog}
@@ -75,15 +75,15 @@ export function ReceptionistTable({
     >
       {receptionists.map((item) => (
         <tr key={item.id} className="border-b transition-colors last:border-0 hover:bg-muted/40">
-          <td className="px-6 py-4 font-medium">{item.fullName}</td>
-          <td className="px-6 py-4 text-muted-foreground">{item.email}</td>
-          <td className="px-6 py-4">
+          <td className="px-4 py-4 font-medium">{item.fullName}</td>
+          <td className="px-4 py-4 text-muted-foreground">{item.email}</td>
+          <td className="px-4 py-4">
             <div className="flex items-center gap-1.5">
               <Building2 className="size-3.5 text-muted-foreground shrink-0" />
               <span className="font-medium">{getOfficeName(item)}</span>
             </div>
           </td>
-          <td className="px-6 py-4">
+          <td className="px-4 py-4">
             <Badge
               variant="outline"
               className="bg-primary/5 text-primary text-[11px] font-medium border-primary/20"
@@ -91,11 +91,11 @@ export function ReceptionistTable({
               Semua Departemen
             </Badge>
           </td>
-          <td className="px-6 py-4">
+          <td className="px-4 py-4">
             <StatusBadge active={item.isActive} />
           </td>
 
-          <td className="px-6 py-4 text-right">
+          <td className="px-4 py-4 text-right">
             <RowActionsMenu
               items={[
                 {

@@ -66,7 +66,7 @@ export function InternsSection({ state, service }: InternsSectionProps) {
             { label: 'Departemen' },
             { label: 'Periode Magang' },
             { label: 'Status' },
-            { label: 'Aksi', className: 'px-6 py-3 text-right font-medium' },
+            { label: 'Aksi', className: 'px-4 py-3 text-right font-medium' },
           ]}
           isEmpty={state.rows.length === 0}
           emptyIcon={UsersRound}
@@ -83,14 +83,14 @@ export function InternsSection({ state, service }: InternsSectionProps) {
                 key={internshipId ?? intern?.id ?? 'unknown'}
                 className="border-b transition-colors last:border-0 hover:bg-muted/40"
               >
-                <td className="px-6 py-4">
+                <td className="px-4 py-4">
                   <div className="flex flex-col">
                     <span className="font-medium text-foreground">{intern?.fullName ?? '-'}</span>
                     <span className="text-xs text-muted-foreground">{intern?.email ?? '-'}</span>
                   </div>
                 </td>
-                <td className="px-6 py-4">{department?.name ?? '-'}</td>
-                <td className="px-6 py-4">
+                <td className="px-4 py-4">{department?.name ?? '-'}</td>
+                <td className="px-4 py-4">
                   {row.internship.startDate || row.internship.endDate ? (
                     <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                       <CalendarDays className="size-3.5 shrink-0" />
@@ -103,10 +103,10 @@ export function InternsSection({ state, service }: InternsSectionProps) {
                     <span className="text-xs text-muted-foreground">-</span>
                   )}
                 </td>
-                <td className="px-6 py-4">
+                <td className="px-4 py-4">
                   <StatusBadge status={row.internship.status} />
                 </td>
-                <td className="px-6 py-4 text-right">
+                <td className="px-4 py-4 text-right">
                   {internshipId ? (
                     <RowActionsMenu
                       items={[

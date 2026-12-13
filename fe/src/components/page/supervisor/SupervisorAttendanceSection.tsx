@@ -212,7 +212,7 @@ export function SupervisorAttendanceSection({ state, actions }: SupervisorAttend
             { label: 'Masuk' },
             { label: 'Pulang' },
             { label: 'Status' },
-            { label: 'Aksi', className: 'px-6 py-3 text-right font-medium' },
+            { label: 'Aksi', className: 'px-4 py-3 text-right font-medium' },
           ]}
           isEmpty={state.rows.length === 0}
           emptyIcon={Users}
@@ -244,7 +244,7 @@ export function SupervisorAttendanceSection({ state, actions }: SupervisorAttend
                 key={row.internship.id ?? internName}
                 className="border-b transition-colors last:border-0 hover:bg-muted/40"
               >
-                <td className="px-6 py-4">
+                <td className="px-4 py-4">
                   <div className="flex flex-col">
                     <span className="font-medium text-foreground">{internName}</span>
                     <span className="text-xs text-muted-foreground">
@@ -252,13 +252,13 @@ export function SupervisorAttendanceSection({ state, actions }: SupervisorAttend
                     </span>
                   </div>
                 </td>
-                <td className="px-6 py-4">{row.internship.department?.name ?? '-'}</td>
-                <td className="px-6 py-4">{renderTimeBlock(att?.checkInAt)}</td>
-                <td className="px-6 py-4">{renderTimeBlock(att?.checkOutAt)}</td>
-                <td className="px-6 py-4">
+                <td className="px-4 py-4">{row.internship.department?.name ?? '-'}</td>
+                <td className="px-4 py-4">{renderTimeBlock(att?.checkInAt)}</td>
+                <td className="px-4 py-4">{renderTimeBlock(att?.checkOutAt)}</td>
+                <td className="px-4 py-4">
                   <StatusBadge status={att?.attendanceStatus ?? null} />
                 </td>
-                <td className="px-6 py-4 text-right">
+                <td className="px-4 py-4 text-right">
                   {att?.id && (
                     <RowActionsMenu
                       items={[

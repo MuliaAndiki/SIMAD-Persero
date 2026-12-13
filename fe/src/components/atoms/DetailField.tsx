@@ -25,9 +25,9 @@ export function DetailField({
   valueClassName,
 }: DetailFieldProps) {
   return (
-    <div className={cn('flex flex-col gap-0.5', className)}>
+    <div className={cn('flex min-w-0 flex-col gap-0.5', className)}>
       <span className={cn('text-xs text-muted-foreground', labelClassName)}>{label}</span>
-      <span className={cn('font-medium', valueClassName)}>
+      <span className={cn('min-w-0 break-words font-medium', valueClassName)}>
         {value !== undefined && value !== null && value !== '' ? value : fallback}
       </span>
     </div>

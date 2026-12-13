@@ -33,7 +33,7 @@ export function OfficeTable({ offices, isDeleting, onDelete }: OfficeTableProps)
         { label: 'Jadwal Presensi (WIB)' },
         { label: 'Alamat' },
         { label: 'Radius' },
-        { label: 'Aksi', className: 'px-6 py-3 text-right font-medium' },
+        { label: 'Aksi', className: 'px-4 py-3 text-right font-medium' },
       ]}
       isEmpty={offices.length === 0}
       emptyIcon={MapPin}
@@ -49,14 +49,14 @@ export function OfficeTable({ offices, isDeleting, onDelete }: OfficeTableProps)
             className="border-b transition-colors last:border-0 hover:bg-muted/40 cursor-pointer"
             onClick={() => router.push(`/hr_admin/offices/${office.id}`)}
           >
-            <td className="px-6 py-4">
+            <td className="px-4 py-4">
               <div className="flex items-center gap-2">
                 <Building2 className="size-4 text-primary shrink-0" />
                 <span className="font-semibold text-foreground hover:underline">{office.name}</span>
               </div>
             </td>
 
-            <td className="px-6 py-4">
+            <td className="px-4 py-4">
               {office.departments.length === 0 ? (
                 <span className="text-xs text-muted-foreground italic">-</span>
               ) : (
@@ -70,33 +70,36 @@ export function OfficeTable({ offices, isDeleting, onDelete }: OfficeTableProps)
               )}
             </td>
 
-            <td className="px-6 py-4">
+            <td className="px-4 py-4">
               <div className="flex flex-col gap-1">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
                   <Clock className="size-3.5 text-primary" />
                   <span>
-                    Batas: <strong>{setting?.lateAfter ?? DEFAULT_ATTENDANCE_HOURS.lateAfter} WIB</strong>
+                    Batas:{' '}
+                    <strong>{setting?.lateAfter ?? DEFAULT_ATTENDANCE_HOURS.lateAfter} WIB</strong>
                   </span>
                 </div>
                 <span className="text-[11px] text-muted-foreground">
-                  Masuk {setting?.checkInStart ?? DEFAULT_ATTENDANCE_HOURS.checkInStart}–{setting?.checkInEnd ?? DEFAULT_ATTENDANCE_HOURS.checkInEnd} • Pulang{' '}
-                  {setting?.checkOutStart ?? DEFAULT_ATTENDANCE_HOURS.checkOutStart}–{setting?.checkOutEnd ?? DEFAULT_ATTENDANCE_HOURS.checkOutEnd}
+                  Masuk {setting?.checkInStart ?? DEFAULT_ATTENDANCE_HOURS.checkInStart}–
+                  {setting?.checkInEnd ?? DEFAULT_ATTENDANCE_HOURS.checkInEnd} • Pulang{' '}
+                  {setting?.checkOutStart ?? DEFAULT_ATTENDANCE_HOURS.checkOutStart}–
+                  {setting?.checkOutEnd ?? DEFAULT_ATTENDANCE_HOURS.checkOutEnd}
                 </span>
               </div>
             </td>
 
-            <td className="max-w-xs truncate px-6 py-4 text-muted-foreground text-xs">
+            <td className="max-w-xs truncate px-4 py-4 text-muted-foreground text-xs">
               {office.address || '-'}
             </td>
 
-            <td className="px-6 py-4">
+            <td className="px-4 py-4">
               <Badge variant="outline" className="font-mono text-xs">
                 {office.radiusMeter} m
               </Badge>
             </td>
 
             {/* biome-ignore lint/a11y/useKeyWithClickEvents: stops row-navigation click from bubbling */}
-            <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
+            <td className="px-4 py-4 text-right" onClick={(e) => e.stopPropagation()}>
               <RowActionsMenu
                 label="Aksi Kantor"
                 contentClassName="w-48"

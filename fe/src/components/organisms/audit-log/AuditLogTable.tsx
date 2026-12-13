@@ -26,7 +26,7 @@ export function AuditLogTable({ logs, onSelectLog }: AuditLogTableProps) {
         { label: 'Modul' },
         { label: 'Aksi' },
         { label: 'Tabel' },
-        { label: 'Aksi', className: 'px-6 py-3 text-right font-medium' },
+        { label: 'Aksi', className: 'px-4 py-3 text-right font-medium' },
       ]}
       isEmpty={logs.length === 0}
       emptyIcon={ScrollText}
@@ -34,14 +34,14 @@ export function AuditLogTable({ logs, onSelectLog }: AuditLogTableProps) {
     >
       {logs.map((log) => (
         <tr key={log.id} className="border-b transition-colors last:border-0 hover:bg-muted/40">
-          <td className="px-6 py-4">{formatDate(log.createdAt)}</td>
-          <td className="px-6 py-4">{log.user?.fullName ?? 'Sistem'}</td>
-          <td className="px-6 py-4">
+          <td className="px-4 py-4">{formatDate(log.createdAt)}</td>
+          <td className="px-4 py-4">{log.user?.fullName ?? 'Sistem'}</td>
+          <td className="px-4 py-4">
             <Badge variant="secondary">{log.module}</Badge>
           </td>
-          <td className="px-6 py-4">{log.action}</td>
-          <td className="px-6 py-4 text-muted-foreground">{log.tableName}</td>
-          <td className="px-6 py-4 text-right">
+          <td className="px-4 py-4">{log.action}</td>
+          <td className="px-4 py-4 text-muted-foreground">{log.tableName}</td>
+          <td className="px-4 py-4 text-right">
             <RowActionsMenu
               items={[
                 {

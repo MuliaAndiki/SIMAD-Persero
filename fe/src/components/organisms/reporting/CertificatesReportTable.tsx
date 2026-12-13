@@ -51,16 +51,16 @@ export function CertificatesReportTable({
     >
       {rows.map((row) => (
         <tr key={row.certificateNumber} className="border-b last:border-0 hover:bg-muted/40">
-          <td className="px-6 py-4 font-medium">{row.certificateNumber}</td>
-          <td className="px-6 py-4">
+          <td className="px-4 py-4 font-medium">{row.certificateNumber}</td>
+          <td className="px-4 py-4">
             <div className="flex flex-col">
               <span className="font-medium">{row.intern}</span>
               <span className="text-xs text-muted-foreground">{row.email}</span>
             </div>
           </td>
-          <td className="px-6 py-4">{row.department}</td>
-          <td className="px-6 py-4">{formatDate(row.generatedAt)}</td>
-          <td className="px-6 py-4">{row.generatedBy}</td>
+          <td className="px-4 py-4">{row.department}</td>
+          <td className="px-4 py-4">{formatDate(row.generatedAt)}</td>
+          <td className="px-4 py-4">{row.generatedBy}</td>
         </tr>
       ))}
     </DataTableCard>

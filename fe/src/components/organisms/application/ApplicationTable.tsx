@@ -33,7 +33,7 @@ export function ApplicationTable({
         { label: 'Peserta' },
         { label: 'Periode' },
         { label: 'Status' },
-        { label: 'Aksi', className: 'px-6 py-3 text-right font-medium' },
+        { label: 'Aksi', className: 'px-4 py-3 text-right font-medium' },
       ]}
       isEmpty={applications.length === 0}
       emptyIcon={FileText}
@@ -43,8 +43,8 @@ export function ApplicationTable({
         const reviewable = REVIEWABLE_STATUSES.includes(app.status as ApplicationStatusValue);
         return (
           <tr key={app.id} className="border-b transition-colors last:border-0 hover:bg-muted/40">
-            <td className="px-6 py-4 font-medium">{app.applicationNumber ?? '-'}</td>
-            <td className="px-6 py-4">
+            <td className="px-4 py-4 font-medium">{app.applicationNumber ?? '-'}</td>
+            <td className="px-4 py-4">
               <div className="flex flex-col">
                 <span className="font-medium">{app.internProfile?.user.fullName ?? '-'}</span>
                 <span className="text-xs text-muted-foreground">
@@ -52,7 +52,7 @@ export function ApplicationTable({
                 </span>
               </div>
             </td>
-            <td className="px-6 py-4">
+            <td className="px-4 py-4">
               <div className="flex flex-col gap-0.5">
                 <span>{formatDate(app.requestedStartDate)}</span>
                 <span className="text-xs text-muted-foreground">
@@ -60,10 +60,10 @@ export function ApplicationTable({
                 </span>
               </div>
             </td>
-            <td className="px-6 py-4">
+            <td className="px-4 py-4">
               <StatusBadge status={app.status} />
             </td>
-            <td className="px-6 py-4 text-right">
+            <td className="px-4 py-4 text-right">
               <div className="flex items-center justify-end gap-1">
                 <Tooltip>
                   <TooltipTrigger asChild>

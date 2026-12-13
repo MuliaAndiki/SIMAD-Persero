@@ -115,7 +115,7 @@ export function PasswordStrengthMeter({ value, className }: PasswordStrengthMete
         ))}
       </div>
 
-      <ul className="grid grid-cols-2 gap-x-3 gap-y-1 pt-0.5 text-[11px]">
+      <ul className="grid grid-cols-1 gap-x-3 gap-y-1 pt-0.5 text-[11px] sm:grid-cols-2">
         {criteriaItems.map((item) => (
           <li
             key={item.key}
@@ -173,7 +173,7 @@ export function PasswordStrengthField({
             variant="ghost"
             size="sm"
             onClick={handleGenerate}
-            className="h-7 px-2 text-xs text-primary hover:text-primary"
+            className="h-9 pointer-coarse:h-10 px-2 text-xs text-primary hover:text-primary"
           >
             <Wand2 className="mr-1 size-3.5" />
             Generate Kuat
@@ -193,7 +193,7 @@ export function PasswordStrengthField({
             type="button"
             onClick={onToggleShowPassword}
             aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-            className="flex items-center justify-center text-muted-foreground hover:text-foreground focus:outline-none"
+            className="-mr-2 flex size-9 pointer-coarse:size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>

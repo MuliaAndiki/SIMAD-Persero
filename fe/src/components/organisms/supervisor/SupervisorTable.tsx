@@ -62,7 +62,7 @@ export function SupervisorTable({
         { label: 'Departemen' },
         { label: 'Status' },
         { label: 'Bimbingan Aktif' },
-        { label: 'Aksi', className: 'px-6 py-3 text-right font-medium' },
+        { label: 'Aksi', className: 'px-4 py-3 text-right font-medium' },
       ]}
       isEmpty={supervisors.length === 0}
       emptyIcon={UserCheck}
@@ -73,26 +73,26 @@ export function SupervisorTable({
           key={supervisor.id}
           className="border-b transition-colors last:border-0 hover:bg-muted/40"
         >
-          <td className="px-6 py-4 font-medium">{supervisor.fullName}</td>
-          <td className="px-6 py-4 text-muted-foreground">{supervisor.email}</td>
-          <td className="px-6 py-4">
+          <td className="px-4 py-4 font-medium">{supervisor.fullName}</td>
+          <td className="px-4 py-4 text-muted-foreground">{supervisor.email}</td>
+          <td className="px-4 py-4">
             <div className="flex items-center gap-1.5">
               <Building2 className="size-3.5 text-muted-foreground shrink-0" />
               <span>{getOfficeName(supervisor)}</span>
             </div>
           </td>
-          <td className="px-6 py-4">
+          <td className="px-4 py-4">
             <div className="flex items-center gap-1.5">
               <Briefcase className="size-3.5 text-muted-foreground shrink-0" />
               <span>{getDeptName(supervisor)}</span>
             </div>
           </td>
-          <td className="px-6 py-4">
+          <td className="px-4 py-4">
             <StatusBadge active={supervisor.isActive} />
           </td>
-          <td className="px-6 py-4">{supervisor.activeAssignmentsCount}</td>
+          <td className="px-4 py-4">{supervisor.activeAssignmentsCount}</td>
 
-          <td className="px-6 py-4 text-right">
+          <td className="px-4 py-4 text-right">
             <RowActionsMenu
               label="Opsi"
               contentClassName="w-52"

@@ -26,7 +26,7 @@ export function DepartmentTable({ departments, onOpenEdit, onToggleActive }: Dep
         { label: 'Nama' },
         { label: 'Deskripsi' },
         { label: 'Status' },
-        { label: 'Aksi', className: 'px-6 py-3 text-right font-medium' },
+        { label: 'Aksi', className: 'px-4 py-3 text-right font-medium' },
       ]}
       isEmpty={departments.length === 0}
       emptyIcon={Building2}
@@ -52,15 +52,15 @@ export function DepartmentTable({ departments, onOpenEdit, onToggleActive }: Dep
             key={department.id}
             className="border-b transition-colors last:border-0 hover:bg-muted/40"
           >
-            <td className="px-6 py-4 font-medium">{department.code}</td>
-            <td className="px-6 py-4">{department.name}</td>
-            <td className="max-w-xs truncate px-6 py-4 text-muted-foreground">
+            <td className="px-4 py-4 font-medium">{department.code}</td>
+            <td className="px-4 py-4">{department.name}</td>
+            <td className="max-w-xs truncate px-4 py-4 text-muted-foreground">
               {department.description || '-'}
             </td>
-            <td className="px-6 py-4">
+            <td className="px-4 py-4">
               <StatusBadge active={department.isActive} />
             </td>
-            <td className="px-6 py-4 text-right">
+            <td className="px-4 py-4 text-right">
               <RowActionsMenu items={actions} />
             </td>
           </tr>

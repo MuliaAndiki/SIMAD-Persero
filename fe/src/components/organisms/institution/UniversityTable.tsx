@@ -9,11 +9,7 @@ export interface UniversityTableProps {
   onDelete?: (institution: InstitutionResponse) => void;
 }
 
-export function UniversityTable({
-  universities,
-  onEdit,
-  onDelete,
-}: UniversityTableProps) {
+export function UniversityTable({ universities, onEdit, onDelete }: UniversityTableProps) {
   return (
     <DataTableCard
       title="Daftar Universitas & Perguruan Tinggi"
@@ -23,7 +19,7 @@ export function UniversityTable({
         { label: 'Akronim' },
         { label: 'Jenjang' },
         { label: 'Lokasi' },
-        { label: 'Aksi', className: 'px-6 py-3 text-right font-medium' },
+        { label: 'Aksi', className: 'px-4 py-3 text-right font-medium' },
       ]}
       isEmpty={universities.length === 0}
       emptyIcon={GraduationCap}
@@ -31,7 +27,7 @@ export function UniversityTable({
     >
       {universities.map((item) => (
         <tr key={item.id} className="border-b transition-colors last:border-0 hover:bg-muted/40">
-          <td className="px-6 py-4 font-medium text-foreground">
+          <td className="px-4 py-4 font-medium text-foreground">
             <div className="flex items-center gap-3">
               {item.logo ? (
                 <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-muted/20">
@@ -49,7 +45,7 @@ export function UniversityTable({
               <span>{item.name}</span>
             </div>
           </td>
-          <td className="px-6 py-4">
+          <td className="px-4 py-4">
             {item.shortName ? (
               <span className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
                 {item.shortName}
@@ -58,7 +54,7 @@ export function UniversityTable({
               <span className="text-muted-foreground">-</span>
             )}
           </td>
-          <td className="px-6 py-4 text-xs">
+          <td className="px-4 py-4 text-xs">
             {item.educationLevel?.name ? (
               <span className="rounded-md border border-border bg-muted/50 px-2 py-0.5 text-xs font-medium text-foreground">
                 {item.educationLevel.name}
@@ -67,7 +63,7 @@ export function UniversityTable({
               <span className="text-muted-foreground">-</span>
             )}
           </td>
-          <td className="px-6 py-4 text-muted-foreground">
+          <td className="px-4 py-4 text-muted-foreground">
             {item.city || item.province ? (
               <div className="flex items-center gap-1.5 text-xs">
                 <MapPin className="size-3.5 shrink-0 text-muted-foreground/70" />
@@ -77,7 +73,7 @@ export function UniversityTable({
               '-'
             )}
           </td>
-          <td className="px-6 py-4 text-right">
+          <td className="px-4 py-4 text-right">
             <RowActionsMenu
               items={[
                 {

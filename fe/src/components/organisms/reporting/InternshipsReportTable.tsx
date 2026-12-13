@@ -47,9 +47,7 @@ export function InternshipsReportTable({
     let result = rows;
 
     if (selectedStatus !== 'ALL') {
-      result = result.filter(
-        (row) => row.status?.toUpperCase() === selectedStatus.toUpperCase(),
-      );
+      result = result.filter((row) => row.status?.toUpperCase() === selectedStatus.toUpperCase());
     }
 
     if (searchQuery.trim()) {
@@ -164,7 +162,11 @@ export function InternshipsReportTable({
         ]}
         isEmpty={filteredRows.length === 0}
         emptyIcon={Users}
-        emptyTitle={searchQuery || selectedStatus !== 'ALL' ? 'Peserta Tidak Ditemukan' : 'Belum Ada Peserta Magang'}
+        emptyTitle={
+          searchQuery || selectedStatus !== 'ALL'
+            ? 'Peserta Tidak Ditemukan'
+            : 'Belum Ada Peserta Magang'
+        }
         emptyMessage={
           searchQuery || selectedStatus !== 'ALL'
             ? 'Tidak ada peserta magang yang cocok dengan kata kunci atau filter status yang dipilih.'
@@ -188,8 +190,11 @@ export function InternshipsReportTable({
         }
       >
         {filteredRows.map((row) => (
-          <tr key={`${row.intern}-${row.email}`} className="border-b last:border-0 hover:bg-muted/40 transition-colors">
-            <td className="px-6 py-4">
+          <tr
+            key={`${row.intern}-${row.email}`}
+            className="border-b last:border-0 hover:bg-muted/40 transition-colors"
+          >
+            <td className="px-4 py-4">
               <div className="flex flex-col">
                 <span className="font-medium text-foreground">{row.intern}</span>
                 <span className="text-xs text-muted-foreground">
@@ -198,16 +203,16 @@ export function InternshipsReportTable({
                 </span>
               </div>
             </td>
-            <td className="px-6 py-4 text-muted-foreground">{row.institution}</td>
-            <td className="px-6 py-4 text-muted-foreground">{row.major}</td>
-            <td className="px-6 py-4">
+            <td className="px-4 py-4 text-muted-foreground">{row.institution}</td>
+            <td className="px-4 py-4 text-muted-foreground">{row.major}</td>
+            <td className="px-4 py-4">
               <span className="font-medium text-foreground">{row.department}</span>
               {row.office && (
                 <span className="text-xs text-muted-foreground block">{row.office}</span>
               )}
             </td>
-            <td className="px-6 py-4 text-muted-foreground">{row.supervisor}</td>
-            <td className="px-6 py-4">
+            <td className="px-4 py-4 text-muted-foreground">{row.supervisor}</td>
+            <td className="px-4 py-4">
               <div className="flex flex-col gap-0.5 whitespace-nowrap">
                 <span>{formatDate(row.actualStartDate)}</span>
                 <span className="text-xs text-muted-foreground">
@@ -215,7 +220,7 @@ export function InternshipsReportTable({
                 </span>
               </div>
             </td>
-            <td className="px-6 py-4">
+            <td className="px-4 py-4">
               <Badge variant="secondary" className="capitalize text-xs">
                 {row.status?.toLowerCase() ?? '-'}
               </Badge>
