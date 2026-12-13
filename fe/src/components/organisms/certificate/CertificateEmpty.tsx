@@ -23,8 +23,8 @@ export function CertificateEmpty({
 
   return (
     <Card>
-      <CardContent className="flex flex-col items-center justify-center p-12 text-center">
-        <div className="mb-6 rounded-full bg-muted p-4">
+      <CardContent className="flex flex-col items-center justify-center p-6 text-center @xl/main:p-10">
+        <div className="mb-5 rounded-full bg-muted p-4">
           {isCompleted || isCertificateGenerated ? (
             <CheckCircle2 className="size-12 text-emerald-600" />
           ) : isActive ? (
@@ -70,12 +70,12 @@ export function CertificateEmpty({
         </p>
 
         {isCompleted && onDownload && (
-          <div className="mt-6">
+          <div className="mt-6 w-full @xl/main:w-auto">
             <Button
               onClick={onDownload}
               disabled={isDownloading}
               size="lg"
-              className="gap-2 px-8 font-medium shadow-sm"
+              className="min-h-11 w-full gap-2 px-6 font-medium shadow-sm @xl/main:w-auto"
             >
               {isDownloading ? (
                 <>

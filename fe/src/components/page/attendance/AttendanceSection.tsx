@@ -3,6 +3,7 @@ import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
 import { StatCard } from '@/components/organisms/dashboard/StatCard';
+import { DEFAULT_ATTENDANCE_HOURS } from '@/constants/attendance.constants';
 import type {
   AttendanceOfficeInfo,
   AttendanceResponse,
@@ -25,6 +26,7 @@ import {
   RotateCcw,
   XCircle,
 } from 'lucide-react';
+import Link from 'next/link';
 
 /** State yang disuplai container — section murni presentasi. */
 export interface AttendanceSectionState {
@@ -57,7 +59,7 @@ const PLACEHOLDER_STATS = Array.from({ length: 6 }, (_, i) => ({
 function AttendanceLoading() {
   return (
     <PhantomSkeleton loading>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @3xl/main:grid-cols-3 @wide/main:grid-cols-6">
         {PLACEHOLDER_STATS.map((card) => (
           <StatCard key={card.id} icon={Clock} label="Memuat data…" value="0" tone="muted" />
         ))}
@@ -113,6 +115,7 @@ function AttendanceHeader({ userName }: { userName?: string }) {
 function TodayCard({
   today,
   office,
+  setting,
   isCheckInPending,
   isCheckOutPending,
   onCheckIn,
@@ -120,6 +123,7 @@ function TodayCard({
 }: {
   today: AttendanceResponse | null;
   office?: AttendanceOfficeInfo | null;
+  setting?: AttendanceSettingInfo | null;
   isCheckInPending: boolean;
   isCheckOutPending: boolean;
   onCheckIn: () => void;
@@ -128,6 +132,11 @@ function TodayCard({
   const canCheckIn = !today || !today.checkInAt;
   const canCheckOut = Boolean(today?.checkInAt) && !today?.checkOutAt;
   const hasAttendanceRecord = Boolean(today && (today.id || today.checkInAt));
+  const checkInStart = setting?.checkInStart ?? DEFAULT_ATTENDANCE_HOURS.checkInStart;
+  const checkInEnd = setting?.checkInEnd ?? DEFAULT_ATTENDANCE_HOURS.checkInEnd;
+  const lateAfter = setting?.lateAfter ?? DEFAULT_ATTENDANCE_HOURS.lateAfter;
+  const checkOutStart = setting?.checkOutStart ?? DEFAULT_ATTENDANCE_HOURS.checkOutStart;
+  const checkOutEnd = setting?.checkOutEnd ?? DEFAULT_ATTENDANCE_HOURS.checkOutEnd;
 
   return (
     <Card>
@@ -178,18 +187,25 @@ function TodayCard({
             <Clock className="size-3.5 text-primary" />
             <span>Ketentuan Jam & Lokasi Absensi SIMAD:</span>
           </div>
-          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-1.5 @xl/main:grid-cols-2">
             <span>
-              • Jam Check-in: <strong className="text-foreground">08:00 - 10:00 WIB</strong>
+              • Check-in:{' '}
+              <strong className="text-foreground">
+                {checkInStart} - {checkInEnd} WIB
+              </strong>{' '}
+              (Tepat waktu s.d. {lateAfter})
             </span>
             <span>
-              • Jam Check-out: <strong className="text-foreground">17:00 - 20:00 WIB</strong>
+              • Check-out:{' '}
+              <strong className="text-foreground">
+                {checkOutStart} - {checkOutEnd} WIB
+              </strong>
             </span>
           </div>
           {office ? (
-            <div className="mt-1 flex items-center gap-1.5 border-t border-border/60 pt-2 text-[11px] text-foreground">
-              <MapPin className="size-3.5 text-primary shrink-0" />
-              <span className="font-medium">{office.name}</span>
+            <div className="mt-1 flex items-center gap-1.5 border-t border-border/60 pt-2 text-xs text-foreground">
+              <MapPin className="size-3.5 shrink-0 text-primary" />
+              <span className="font-medium break-words">{office.name}</span>
               <span className="text-muted-foreground">({office.radiusMeter}m radius)</span>
             </div>
           ) : null}
@@ -202,13 +218,22 @@ function TodayCard({
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {canCheckIn ? (
-              <Button onClick={onCheckIn} disabled={isCheckInPending}>
+              <Button
+                onClick={onCheckIn}
+                disabled={isCheckInPending}
+                className="min-h-10 w-full @xl/main:w-auto pointer-coarse:min-h-11"
+              >
                 <LogIn />
                 {isCheckInPending ? 'Memproses…' : 'Check-in'}
               </Button>
             ) : null}
             {canCheckOut ? (
-              <Button variant="secondary" onClick={onCheckOut} disabled={isCheckOutPending}>
+              <Button
+                variant="secondary"
+                onClick={onCheckOut}
+                disabled={isCheckOutPending}
+                className="min-h-10 w-full @xl/main:w-auto pointer-coarse:min-h-11"
+              >
                 <LogOut />
                 {isCheckOutPending ? 'Memproses…' : 'Check-out'}
               </Button>
@@ -234,7 +259,7 @@ function SummaryGrid({
   if (!summary) return null;
 
   return (
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
+    <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @3xl/main:grid-cols-3 @wide/main:grid-cols-6">
       <StatCard
         icon={CalendarCheck}
         label="Total Hari"
@@ -285,12 +310,17 @@ function SummaryGrid({
 function HistoryCard({ history }: { history: AttendanceResponse[] }) {
   return (
     <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <History className="size-4 text-primary" />
-          Riwayat Kehadiran
-        </CardTitle>
-        <CardDescription>10 catatan absensi terbaru Anda.</CardDescription>
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+        <div>
+          <CardTitle className="flex items-center gap-2">
+            <History className="size-4 text-primary" />
+            Riwayat Kehadiran
+          </CardTitle>
+          <CardDescription>10 catatan absensi terbaru Anda.</CardDescription>
+        </div>
+        <Button asChild variant="outline" size="sm" className="min-h-9 pointer-coarse:min-h-11">
+          <Link href="/intern/history">Lihat Kalender</Link>
+        </Button>
       </CardHeader>
       <CardContent>
         {history.length > 0 ? (
@@ -350,14 +380,18 @@ export function AttendanceSection({
       {!state.isPending && !state.isError && hasData ? (
         <>
           <SummaryGrid summary={state.summary} />
-          <TodayCard
-            today={state.today}
-            office={state.office}
-            isCheckInPending={state.isCheckInPending}
-            isCheckOutPending={state.isCheckOutPending}
-            onCheckIn={service.onCheckIn}
-            onCheckOut={service.onCheckOut}
-          />
+          <div className="grid grid-cols-1 gap-6 @4xl/main:grid-cols-2">
+            <TodayCard
+              today={state.today}
+              office={state.office}
+              setting={state.setting}
+              isCheckInPending={state.isCheckInPending}
+              isCheckOutPending={state.isCheckOutPending}
+              onCheckIn={service.onCheckIn}
+              onCheckOut={service.onCheckOut}
+            />
+            <HistoryCard history={state.history} />
+          </div>
         </>
       ) : null}
       {!state.isPending && !state.isError && !hasData ? (
