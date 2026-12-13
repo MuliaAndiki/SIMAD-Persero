@@ -57,9 +57,9 @@ export function EditProfileSection({ state, service }: EditProfileSectionProps) 
   return (
     <section className="flex flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold text-foreground">Ubah Profil</h1>
+        <h1 className="text-xl font-bold text-foreground sm:text-2xl">Ubah Profil</h1>
         <p className="text-sm text-muted-foreground">
-          Perbarui nama lengkap dan nomor telepon yang terhubung dengan akun Anda.
+          Perbarui nama lengkap yang terhubung dengan akun Anda.
         </p>
       </header>
 
@@ -72,7 +72,7 @@ export function EditProfileSection({ state, service }: EditProfileSectionProps) 
   );
 }
 
-/** Form edit nama lengkap & nomor telepon. */
+/** Form edit nama lengkap. */
 function EditProfileForm({
   profile,
   isUpdating,
@@ -108,7 +108,9 @@ function EditProfileForm({
           <UserRound className="size-4 text-primary" />
           Informasi Pribadi
         </CardTitle>
-        <CardDescription>Hanya nama lengkap dan nomor telepon yang dapat diubah.</CardDescription>
+        <CardDescription>
+          Saat ini hanya nama lengkap yang dapat diubah secara mandiri.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
@@ -141,11 +143,11 @@ function EditProfileForm({
             </div>
           )}
 
-          <div className="flex justify-end gap-3 border-t pt-4">
-            <Button asChild type="button" variant="outline">
+          <div className="flex flex-col-reverse gap-2.5 border-t pt-4 sm:flex-row sm:justify-end">
+            <Button asChild type="button" variant="outline" className="w-full sm:w-auto">
               <Link href={backPath}>Batal</Link>
             </Button>
-            <Button type="submit" disabled={isUpdating}>
+            <Button type="submit" disabled={isUpdating} className="w-full sm:w-auto">
               {isUpdating ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (

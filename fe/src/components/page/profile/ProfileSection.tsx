@@ -27,6 +27,7 @@ import { ActiveSessionsCard } from '@/components/organisms/profile/ActiveSession
 import { AppSettingsCard } from '@/components/organisms/profile/AppSettingsCard';
 import { ChangeEmailModal } from '@/components/organisms/profile/ChangeEmailModal';
 import { DASHBOARD_ROLE_LABELS } from '@/configs/app.config';
+import type { AuthSession } from '@/types/api/auth.types';
 import { profileBasePath } from '@/utils/profile-path';
 import { getInitials } from '@/utils/string.format';
 import {
@@ -37,7 +38,6 @@ import {
   validateUploadFile,
 } from '@/utils/upload-error';
 import { PhotoCropper } from './PhotoCropper';
-import type { AuthSession } from '@/types/api/auth.types';
 
 /** State yang disuplai container — section murni presentasi. */
 export interface ProfileSectionState {
@@ -156,7 +156,13 @@ export function ProfileSection({ state, service }: ProfileSectionProps) {
             </div>
             <div className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-4">
               <dt className="text-xs text-muted-foreground">Peran</dt>
-              <dd className="text-sm font-medium">{DASHBOARD_ROLE_LABELS[profile.role?.toUpperCase() as keyof typeof DASHBOARD_ROLE_LABELS] ?? profile.role ?? '-'}</dd>
+              <dd className="text-sm font-medium">
+                {DASHBOARD_ROLE_LABELS[
+                  profile.role?.toUpperCase() as keyof typeof DASHBOARD_ROLE_LABELS
+                ] ??
+                  profile.role ??
+                  '-'}
+              </dd>
             </div>
           </dl>
         </CardContent>
@@ -174,9 +180,7 @@ export function ProfileSection({ state, service }: ProfileSectionProps) {
               </Link>
             </Button>
             <Button asChild>
-              <Link href={`${basePath}/skills`}>
-                Kelola Keterampilan
-              </Link>
+              <Link href={`${basePath}/skills`}>Kelola Keterampilan</Link>
             </Button>
           </>
         )}
@@ -190,22 +194,20 @@ export function ProfileSection({ state, service }: ProfileSectionProps) {
           <Mail className="size-4" />
           Ubah Surel
         </Button>
-        {(roleUpper === 'INTERN' || roleUpper === 'HR_ADMIN') && (
-          <>
-            <Button asChild>
-              <Link href={`${basePath}/edit`}>
-                <PenLine className="size-4" />
-                Ubah Profil
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href={`${basePath}/password`}>
-                <KeyRound className="size-4" />
-                Ganti Kata Sandi
-              </Link>
-            </Button>
-          </>
+        {(roleUpper === 'INTERN' || roleUpper === 'HR_ADMIN' || roleUpper === 'SUPERVISOR') && (
+          <Button asChild>
+            <Link href={`${basePath}/edit`}>
+              <PenLine className="size-4" />
+              Ubah Profil
+            </Link>
+          </Button>
         )}
+        <Button asChild variant="outline">
+          <Link href={`${basePath}/password`}>
+            <KeyRound className="size-4" />
+            Ganti Kata Sandi
+          </Link>
+        </Button>
         <Button
           variant="destructive"
           onClick={() =>
@@ -342,7 +344,13 @@ function ProfileIdentityCard({
                 ) : null}
               </>
             ) : (
-              <Badge variant="secondary">{DASHBOARD_ROLE_LABELS[profile.role?.toUpperCase() as keyof typeof DASHBOARD_ROLE_LABELS] ?? profile.role ?? '-'}</Badge>
+              <Badge variant="secondary">
+                {DASHBOARD_ROLE_LABELS[
+                  profile.role?.toUpperCase() as keyof typeof DASHBOARD_ROLE_LABELS
+                ] ??
+                  profile.role ??
+                  '-'}
+              </Badge>
             )}
           </div>
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
