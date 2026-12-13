@@ -16,6 +16,7 @@ import {
   Mail,
   PenLine,
   Phone,
+  RotateCcw,
   ShieldCheck,
   UserRound,
 } from 'lucide-react';
@@ -23,7 +24,6 @@ import Link from 'next/link';
 import { useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 
-import { ActiveSessionsCard } from '@/components/organisms/profile/ActiveSessionsCard';
 import { AppSettingsCard } from '@/components/organisms/profile/AppSettingsCard';
 import { ChangeEmailModal } from '@/components/organisms/profile/ChangeEmailModal';
 import { DASHBOARD_ROLE_LABELS } from '@/configs/app.config';
@@ -70,6 +70,7 @@ export interface ProfileSectionService {
   onVerifyTokenSubmit?: (token: string) => Promise<boolean | undefined>;
   onRevokeSession?: (sessionId: string) => void;
   onLogoutAll?: () => void;
+  onRetry?: () => void;
 }
 
 export interface ProfileSectionProps {
@@ -91,14 +92,28 @@ export function ProfileSection({ state, service }: ProfileSectionProps) {
 
   if (state.isError) {
     return (
-      <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-        <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-        <div className="flex flex-col gap-0.5">
-          <span className="font-medium text-foreground">Gagal memuat profil</span>
-          <span className="text-muted-foreground">
-            {state.errorMessage || 'Terjadi kesalahan saat mengambil data. Silakan coba lagi.'}
-          </span>
+      <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <AlertCircle className="mt-0.5 size-4 shrink-0" />
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="font-semibold">Gagal memuat profil</span>
+            <span className="break-words opacity-90">
+              {state.errorMessage || 'Terjadi kesalahan saat mengambil data. Silakan coba lagi.'}
+            </span>
+          </div>
         </div>
+        {service.onRetry && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={service.onRetry}
+            className="min-h-9 pointer-coarse:min-h-11 bg-background text-foreground"
+          >
+            <RotateCcw className="mr-1.5 size-3.5" />
+            Coba Lagi
+          </Button>
+        )}
       </div>
     );
   }
@@ -135,28 +150,28 @@ export function ProfileSection({ state, service }: ProfileSectionProps) {
           <CardDescription>Informasi akun yang terdaftar pada sistem.</CardDescription>
         </CardHeader>
         <CardContent>
-          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-4">
+          <dl className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-1 rounded-lg border bg-muted/40 p-4">
               <dt className="text-xs text-muted-foreground">Nama Lengkap</dt>
-              <dd className="text-sm font-medium">{profile.fullName}</dd>
+              <dd className="min-w-0 break-words text-sm font-medium">{profile.fullName}</dd>
             </div>
-            <div className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-4">
+            <div className="flex min-w-0 flex-col gap-1 rounded-lg border bg-muted/40 p-4">
               <dt className="text-xs text-muted-foreground">Surel</dt>
-              <dd className="flex items-center gap-1.5 text-sm font-medium">
+              <dd className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
                 <Mail className="size-3.5 shrink-0 text-primary" />
-                {profile.email}
+                <span className="min-w-0 break-all">{profile.email}</span>
               </dd>
             </div>
-            <div className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-4">
+            <div className="flex min-w-0 flex-col gap-1 rounded-lg border bg-muted/40 p-4">
               <dt className="text-xs text-muted-foreground">Nomor Telepon</dt>
-              <dd className="flex items-center gap-1.5 text-sm font-medium">
+              <dd className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
                 <Phone className="size-3.5 shrink-0 text-primary" />
-                {profile.phone || '-'}
+                <span className="min-w-0 break-words">{profile.phone || '-'}</span>
               </dd>
             </div>
-            <div className="flex flex-col gap-1 rounded-lg border bg-muted/40 p-4">
+            <div className="flex min-w-0 flex-col gap-1 rounded-lg border bg-muted/40 p-4">
               <dt className="text-xs text-muted-foreground">Peran</dt>
-              <dd className="text-sm font-medium">
+              <dd className="min-w-0 break-words text-sm font-medium">
                 {DASHBOARD_ROLE_LABELS[
                   profile.role?.toUpperCase() as keyof typeof DASHBOARD_ROLE_LABELS
                 ] ??
@@ -170,39 +185,60 @@ export function ProfileSection({ state, service }: ProfileSectionProps) {
 
       <AppSettingsCard />
 
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
         {isIntern && (
           <>
-            <Button asChild>
+            <Button asChild className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11">
               <Link href={`${basePath}/intern`}>
                 <GraduationCap className="size-4" />
                 Profil Magang
               </Link>
             </Button>
-            <Button asChild>
+            <Button
+              asChild
+              variant="outline"
+              className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11"
+            >
               <Link href={`${basePath}/skills`}>Kelola Keterampilan</Link>
             </Button>
           </>
         )}
-        <Button asChild variant="outline">
+        <Button
+          asChild
+          variant="outline"
+          className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11"
+        >
           <Link href={`${basePath}/sessions`}>
             <ShieldCheck className="size-4 text-primary" />
-            Keamanan & Sesi
+            Keamanan &amp; Sesi
           </Link>
         </Button>
-        <Button type="button" variant="outline" onClick={service.onOpenChangeEmail}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={service.onOpenChangeEmail}
+          className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11"
+        >
           <Mail className="size-4" />
           Ubah Surel
         </Button>
         {(roleUpper === 'INTERN' || roleUpper === 'HR_ADMIN' || roleUpper === 'SUPERVISOR') && (
-          <Button asChild>
+          <Button
+            asChild
+            variant={isIntern ? 'outline' : 'default'}
+            className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11"
+          >
             <Link href={`${basePath}/edit`}>
               <PenLine className="size-4" />
               Ubah Profil
             </Link>
           </Button>
         )}
-        <Button asChild variant="outline">
+        <Button
+          asChild
+          variant="outline"
+          className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11"
+        >
           <Link href={`${basePath}/password`}>
             <KeyRound className="size-4" />
             Ganti Kata Sandi
@@ -210,6 +246,7 @@ export function ProfileSection({ state, service }: ProfileSectionProps) {
         </Button>
         <Button
           variant="destructive"
+          className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11 sm:ml-auto"
           onClick={() =>
             state.alert.confirm({
               title: 'Keluar ?',
@@ -311,40 +348,54 @@ function ProfileIdentityCard({
 
   return (
     <Card>
-      <CardContent className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-        <Avatar
-          className="size-24 text-2xl font-semibold cursor-pointer hover:opacity-80 transition-opacity ring-2 ring-transparent hover:ring-[#00A2E9]/50"
-          onClick={() => {
-            if (profile.profilePhoto) setViewPhotoOpen(true);
-          }}
-        >
-          {profile.profilePhoto ? (
-            <AvatarImage
-              key={profile.profilePhoto}
-              src={profile.profilePhoto}
-              alt={profile.fullName}
-            />
-          ) : null}
-          <AvatarFallback>{getInitials(profile.fullName) || '?'}</AvatarFallback>
-        </Avatar>
+      <CardContent className="flex flex-col items-start gap-5 @xl/main:flex-row @xl/main:items-center">
+        {profile.profilePhoto ? (
+          <button
+            type="button"
+            onClick={() => setViewPhotoOpen(true)}
+            aria-label="Lihat foto profil"
+            className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <Avatar className="size-24 text-2xl font-semibold cursor-pointer hover:opacity-80 transition-opacity ring-2 ring-transparent hover:ring-primary/50">
+              <AvatarImage
+                key={profile.profilePhoto}
+                src={profile.profilePhoto}
+                alt={profile.fullName}
+              />
+              <AvatarFallback>{getInitials(profile.fullName) || '?'}</AvatarFallback>
+            </Avatar>
+          </button>
+        ) : (
+          <Avatar className="size-24 shrink-0 text-2xl font-semibold">
+            <AvatarFallback>{getInitials(profile.fullName) || '?'}</AvatarFallback>
+          </Avatar>
+        )}
 
-        <div className="flex flex-1 flex-col gap-1.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 w-full">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-bold text-foreground">{profile.fullName}</h2>
+            <h2 className="min-w-0 break-words text-xl font-bold text-foreground">
+              {profile.fullName}
+            </h2>
             {internProfile ? (
               <>
                 {internProfile.studentNumber ? (
-                  <Badge variant="secondary">{internProfile.studentNumber}</Badge>
+                  <Badge variant="secondary" className="whitespace-normal break-words">
+                    {internProfile.studentNumber}
+                  </Badge>
                 ) : null}
                 {internProfile.institution?.shortName ? (
-                  <Badge variant="secondary">{internProfile.institution.shortName}</Badge>
+                  <Badge variant="secondary" className="whitespace-normal break-words">
+                    {internProfile.institution.shortName}
+                  </Badge>
                 ) : null}
                 {internProfile.major?.name ? (
-                  <Badge variant="secondary">{internProfile.major.name}</Badge>
+                  <Badge variant="secondary" className="whitespace-normal break-words">
+                    {internProfile.major.name}
+                  </Badge>
                 ) : null}
               </>
             ) : (
-              <Badge variant="secondary">
+              <Badge variant="secondary" className="whitespace-normal break-words">
                 {DASHBOARD_ROLE_LABELS[
                   profile.role?.toUpperCase() as keyof typeof DASHBOARD_ROLE_LABELS
                 ] ??
@@ -353,17 +404,17 @@ function ProfileIdentityCard({
               </Badge>
             )}
           </div>
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <p className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
             <Mail className="size-3.5 shrink-0" />
-            {profile.email}
+            <span className="min-w-0 break-all">{profile.email}</span>
           </p>
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <p className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
             <Phone className="size-3.5 shrink-0" />
-            {profile.phone || '-'}
+            <span className="min-w-0 break-words">{profile.phone || '-'}</span>
           </p>
         </div>
 
-        <div className="flex flex-col items-start gap-2 sm:items-end">
+        <div className="flex w-full flex-col items-start gap-2 @xl/main:w-auto @xl/main:items-end">
           <input
             ref={fileInputRef}
             type="file"
@@ -377,6 +428,7 @@ function ProfileIdentityCard({
             size="sm"
             disabled={isUploading}
             onClick={() => fileInputRef.current?.click()}
+            className="w-full @xl/main:w-auto min-h-9 pointer-coarse:min-h-11"
           >
             {isUploading ? (
               <Loader2 className="size-4 animate-spin" />

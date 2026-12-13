@@ -47,6 +47,9 @@ export default function SupervisorProfileContainer() {
         onVerifyTokenSubmit: actions.handleVerifyTokenSubmit,
         onRevokeSession: actions.handleRevokeSession,
         onLogoutAll: actions.handleLogoutAll,
+        onRetry: () => {
+          void profile.refetch();
+        },
       }}
     />
   );

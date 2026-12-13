@@ -120,10 +120,20 @@ export function ChangeEmailModal({
             </div>
 
             <DialogFooter className="mt-2">
-              <Button type="button" variant="outline" onClick={handleClose} disabled={isPending}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleClose}
+                disabled={isPending}
+                className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11"
+              >
                 Batal
               </Button>
-              <Button type="submit" disabled={isPending || !newEmail || !password}>
+              <Button
+                type="submit"
+                disabled={isPending || !newEmail || !password}
+                className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11"
+              >
                 {isPending ? (
                   <Loader2 className="mr-1.5 size-4 animate-spin" />
                 ) : (
