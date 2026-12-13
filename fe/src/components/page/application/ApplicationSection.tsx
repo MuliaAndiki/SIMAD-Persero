@@ -33,6 +33,7 @@ import {
   CheckCircle2,
   CircleDashed,
   Lock,
+  RotateCcw,
   UploadCloud,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -68,6 +69,7 @@ export interface ApplicationSectionService {
     kind?: 'cv' | 'pengantar',
   ) => Promise<{ fileId: string; fileUrl?: string } | null>;
   onPreviewFile?: (fileUrl: string) => void;
+  onRetry?: () => void;
 }
 
 export interface ApplicationSectionProps {
@@ -88,12 +90,26 @@ export function ApplicationSection({ state, service }: ApplicationSectionProps) 
 
   if (state.isError) {
     return (
-      <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-        <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-        <div className="flex flex-col gap-1 text-destructive">
-          <p className="font-semibold">Gagal memuat data pengajuan</p>
-          <p className="opacity-90">{state.errorMessage}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+          <div className="flex min-w-0 flex-col gap-1 text-destructive">
+            <p className="font-semibold">Gagal memuat data pengajuan</p>
+            <p className="break-words opacity-90">{state.errorMessage}</p>
+          </div>
         </div>
+        {service.onRetry && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={service.onRetry}
+            className="min-h-9 bg-background text-foreground pointer-coarse:min-h-11"
+          >
+            <RotateCcw className="mr-1.5 size-3.5" />
+            Coba Lagi
+          </Button>
+        )}
       </div>
     );
   }

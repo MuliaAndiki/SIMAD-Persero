@@ -9,7 +9,7 @@ import {
 } from '@/components/page/profile/ProfileSkillsSection';
 import type { InstitutionResponse } from '@/types/api/institution.types';
 import type { PickMergeInternship } from '@/types/api/internship.types';
-import { AlertCircle, ArrowRight, CheckCircle2, CircleDashed } from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, CircleDashed, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import type { FormEvent } from 'react';
 
@@ -31,6 +31,7 @@ export interface InternProfileSectionProps {
   };
   service: {
     handleSubmit: (e: FormEvent<HTMLFormElement>) => void;
+    onRetry?: () => void;
     skillsService: ProfileSkillsSectionProps['service'];
   };
 }
@@ -46,14 +47,28 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
 
   if (state.isError) {
     return (
-      <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-        <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-        <div className="flex flex-col gap-0.5">
-          <span className="font-medium text-foreground">Gagal memuat data institusi</span>
-          <span className="text-muted-foreground">
-            {state.errorMessage || 'Terjadi kesalahan saat mengambil data. Silakan coba lagi.'}
-          </span>
+      <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="font-medium text-foreground">Gagal memuat data institusi</span>
+            <span className="break-words text-muted-foreground">
+              {state.errorMessage || 'Terjadi kesalahan saat mengambil data. Silakan coba lagi.'}
+            </span>
+          </div>
         </div>
+        {service.onRetry && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={service.onRetry}
+            className="min-h-9 bg-background text-foreground pointer-coarse:min-h-11"
+          >
+            <RotateCcw className="mr-1.5 size-3.5" />
+            Coba Lagi
+          </Button>
+        )}
       </div>
     );
   }

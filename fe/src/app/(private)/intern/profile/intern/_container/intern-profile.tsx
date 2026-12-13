@@ -45,7 +45,7 @@ export default function InternProfileContainer() {
   const [search, setSearch] = useState('');
   const [proficiency, setProficiency] = useState<ProficiencyValue>('BEGINNER');
   const [selectedSkills, setSelectedSkills] = useState<SelectedSkill[]>([]);
-  const debouncedSearch = useDebounce(search, 400);
+  const debouncedSearch = useDebounce(search, 350);
 
   const skills = api.internship.query.skills({
     search: debouncedSearch.trim() || undefined,
@@ -187,6 +187,11 @@ export default function InternProfileContainer() {
       }}
       service={{
         handleSubmit,
+        onRetry: () => {
+          void me.refetch();
+          void institutions.refetch();
+          void myProfile.refetch();
+        },
         skillsService: {
           onSearchChange: setSearch,
           onProficiencyChange: setProficiency,

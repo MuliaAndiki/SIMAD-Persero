@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/atoms/input';
 import type { ProfileResponse } from '@/types/api/user.types';
 import { profileBasePath } from '@/utils/profile-path';
-import { AlertCircle, Loader2, Save, UserRound } from 'lucide-react';
+import { AlertCircle, Loader2, RotateCcw, Save, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -21,6 +21,7 @@ export interface EditProfileSectionState {
 /** Aksi dari container (mutation) — section hanya memanggil. */
 export interface EditProfileSectionService {
   onUpdateProfile: (data: { fullName: string }) => void | Promise<void>;
+  onRetry?: () => void;
 }
 
 export interface EditProfileSectionProps {
@@ -39,14 +40,28 @@ export function EditProfileSection({ state, service }: EditProfileSectionProps) 
 
   if (state.isError) {
     return (
-      <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-        <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-        <div className="flex flex-col gap-0.5">
-          <span className="font-medium text-foreground">Gagal memuat profil</span>
-          <span className="text-muted-foreground">
-            {state.errorMessage || 'Terjadi kesalahan saat mengambil data. Silakan coba lagi.'}
-          </span>
+      <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <span className="font-medium text-foreground">Gagal memuat profil</span>
+            <span className="break-words text-muted-foreground">
+              {state.errorMessage || 'Terjadi kesalahan saat mengambil data. Silakan coba lagi.'}
+            </span>
+          </div>
         </div>
+        {service.onRetry && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={service.onRetry}
+            className="min-h-9 bg-background text-foreground pointer-coarse:min-h-11"
+          >
+            <RotateCcw className="mr-1.5 size-3.5" />
+            Coba Lagi
+          </Button>
+        )}
       </div>
     );
   }

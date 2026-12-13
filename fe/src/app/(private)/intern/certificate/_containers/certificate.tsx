@@ -87,6 +87,10 @@ export default function InternCertificateContainer() {
       }}
       service={{
         onDownload: handleDownload,
+        onRetry: () => {
+          void myCertificates.refetch();
+          void internship.refetch();
+        },
       }}
     />
   );

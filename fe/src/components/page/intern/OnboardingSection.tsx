@@ -10,6 +10,7 @@ import {
   Loader2,
   Mail,
   MapPin,
+  RotateCcw,
   Shirt,
   User,
   UserCheck,
@@ -35,6 +36,7 @@ export interface OnboardingSectionState {
 
 export interface OnboardingSectionProps {
   state: OnboardingSectionState;
+  onRetry?: () => void;
 }
 
 /** Baris placeholder skeleton — key statis agar tidak memakai indeks array. */
@@ -90,16 +92,30 @@ function OnboardingLoading() {
 }
 
 /** Pesan error — tampil jika query internship gagal. */
-function OnboardingError({ message }: { message?: string }) {
+function OnboardingError({ message, onRetry }: { message?: string; onRetry?: () => void }) {
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
-      <div className="flex flex-col gap-1">
-        <p className="font-medium text-destructive">Gagal memuat data</p>
-        <p className="text-muted-foreground">
-          {message ?? 'Silakan muat ulang halaman untuk mencoba lagi.'}
-        </p>
+    <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="font-medium text-destructive">Gagal memuat data</p>
+          <p className="break-words text-muted-foreground">
+            {message ?? 'Silakan muat ulang halaman untuk mencoba lagi.'}
+          </p>
+        </div>
       </div>
+      {onRetry && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onRetry}
+          className="min-h-9 bg-background text-foreground pointer-coarse:min-h-11"
+        >
+          <RotateCcw className="mr-1.5 size-3.5" />
+          Coba Lagi
+        </Button>
+      )}
     </div>
   );
 }
@@ -311,7 +327,7 @@ function InternshipInfoCard({ internship }: InternshipInfoCardProps) {
   );
 }
 
-export function OnboardingSection({ state }: OnboardingSectionProps) {
+export function OnboardingSection({ state, onRetry }: OnboardingSectionProps) {
   const { internship } = state;
 
   return (
@@ -326,7 +342,7 @@ export function OnboardingSection({ state }: OnboardingSectionProps) {
       {state.isPending ? (
         <OnboardingLoading />
       ) : state.isError ? (
-        <OnboardingError message={state.errorMessage} />
+        <OnboardingError message={state.errorMessage} onRetry={onRetry} />
       ) : !internship ? (
         <NoInternshipCard />
       ) : (

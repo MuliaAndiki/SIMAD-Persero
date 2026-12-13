@@ -28,7 +28,7 @@ import type { DepartmentResponse } from '@/types/api/department.types';
 import type { OfficeResponse } from '@/types/api/office.types';
 import type { QuotaAvailabilityResult } from '@/types/api/quota.types';
 import type { SupervisorResponse } from '@/types/api/supervisor.types';
-import { AlertCircle, ArrowLeft, CalendarClock } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CalendarClock, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 
@@ -75,6 +75,7 @@ export interface ApplicationReviewSectionActions {
   onApplySuggestedStartDate: (isoDate: string) => void;
   onSubmitApprove: () => void | Promise<void>;
   onSubmitReject: () => void | Promise<void>;
+  onRetry?: () => void;
 }
 
 export interface ApplicationReviewSectionProps {
@@ -113,12 +114,26 @@ export function ApplicationReviewSection({ state, actions }: ApplicationReviewSe
           <Card className="xl:col-span-5 h-72 animate-pulse bg-muted/20" />
         </div>
       ) : state.isError ? (
-        <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-          <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-          <div className="flex min-w-0 flex-col gap-1 text-destructive">
-            <p className="font-semibold">Gagal memuat data pengajuan</p>
-            <p className="break-words opacity-90">{state.errorMessage}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+            <div className="flex min-w-0 flex-col gap-1 text-destructive">
+              <p className="font-semibold">Gagal memuat data pengajuan</p>
+              <p className="break-words opacity-90">{state.errorMessage}</p>
+            </div>
           </div>
+          {actions.onRetry && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={actions.onRetry}
+              className="min-h-9 bg-background text-foreground pointer-coarse:min-h-11"
+            >
+              <RotateCcw className="mr-1.5 size-3.5" />
+              Coba Lagi
+            </Button>
+          )}
         </div>
       ) : state.detail ? (
         <>

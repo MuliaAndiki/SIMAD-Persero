@@ -11,7 +11,7 @@ export function ReceptionistApplicationsContainer() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<ApplicationStatusValue | undefined>(undefined);
 
-  const debouncedSearch = useDebounce(search, 2000);
+  const debouncedSearch = useDebounce(search, 350);
 
   const { data, isPending, isFetching, isError, error, refetch } = api.application.query.list({
     limit: 100,
@@ -29,6 +29,11 @@ export function ReceptionistApplicationsContainer() {
     setStatus(newStatus);
   };
 
+  const handleResetFilter = () => {
+    setSearch('');
+    setStatus(undefined);
+  };
+
   return (
     <ReceptionistApplicationsSection
       applications={data?.data ?? (Array.isArray(data) ? data : [])}
@@ -41,6 +46,7 @@ export function ReceptionistApplicationsContainer() {
       onSearch={handleSearch}
       onStatusFilter={handleStatusFilter}
       onRefresh={refetch}
+      onResetFilter={handleResetFilter}
     />
   );
 }

@@ -7,7 +7,7 @@ import { ApplicationStatusBadge } from '@/components/organisms/application/Appli
 import { DocumentPreview } from '@/components/organisms/application/DocumentPreview';
 import type { ApplicationResponse } from '@/types/api/application.types';
 import { formatDate } from '@/utils/string.format';
-import { AlertCircle, ArrowLeft, CalendarClock, FileText, User } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CalendarClock, FileText, RotateCcw, User } from 'lucide-react';
 import Link from 'next/link';
 
 export interface ApplicationDetailSectionState {
@@ -19,13 +19,14 @@ export interface ApplicationDetailSectionState {
 
 export interface ApplicationDetailSectionProps {
   state: ApplicationDetailSectionState;
+  onRetry?: () => void;
 }
 
 /**
  * Detail pengajuan magang — halaman dynamic route `[id]`.
  * Presentasional murni: data berasal dari container (orchestration layer).
  */
-export function ApplicationDetailSection({ state }: ApplicationDetailSectionProps) {
+export function ApplicationDetailSection({ state, onRetry }: ApplicationDetailSectionProps) {
   if (state.isPending) {
     return (
       <PhantomSkeleton loading>
@@ -39,12 +40,28 @@ export function ApplicationDetailSection({ state }: ApplicationDetailSectionProp
 
   if (state.isError || !state.application) {
     return (
-      <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-        <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-        <div className="flex flex-col gap-1 text-destructive">
-          <p className="font-semibold">Gagal memuat detail pengajuan</p>
-          <p className="opacity-90">{state.errorMessage ?? 'Pengajuan tidak ditemukan.'}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
+          <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
+          <div className="flex min-w-0 flex-col gap-1 text-destructive">
+            <p className="font-semibold">Gagal memuat detail pengajuan</p>
+            <p className="break-words opacity-90">
+              {state.errorMessage ?? 'Pengajuan tidak ditemukan.'}
+            </p>
+          </div>
         </div>
+        {onRetry && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onRetry}
+            className="min-h-9 bg-background text-foreground pointer-coarse:min-h-11"
+          >
+            <RotateCcw className="mr-1.5 size-3.5" />
+            Coba Lagi
+          </Button>
+        )}
       </div>
     );
   }

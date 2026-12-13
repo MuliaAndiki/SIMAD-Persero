@@ -85,6 +85,9 @@ export default function AttendanceDetailContainer({
       }}
       service={{
         onCancelCorrection: handleCancelCorrection,
+        onRetry: () => {
+          void detail.refetch();
+        },
       }}
     />
   );

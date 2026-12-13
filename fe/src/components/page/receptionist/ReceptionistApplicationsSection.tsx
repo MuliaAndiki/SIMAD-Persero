@@ -13,7 +13,7 @@ import {
 } from '@/components/atoms/select';
 import { ApplicationStatusBadge } from '@/components/organisms/application/ApplicationStatusBadge';
 import type { ApplicationResponse, ApplicationStatusValue } from '@/types/api/application.types';
-import { AlertCircle, FileText, Loader2, RefreshCw, Search, User } from 'lucide-react';
+import { AlertCircle, FileText, Loader2, RefreshCw, RotateCcw, Search, User } from 'lucide-react';
 import Link from 'next/link';
 
 export interface ReceptionistApplicationsSectionProps {
@@ -27,6 +27,7 @@ export interface ReceptionistApplicationsSectionProps {
   onSearch: (query: string) => void;
   onStatusFilter: (status: ApplicationStatusValue | undefined) => void;
   onRefresh: () => void;
+  onResetFilter?: () => void;
 }
 
 const STATUS_OPTIONS = [
@@ -48,8 +49,10 @@ export function ReceptionistApplicationsSection({
   onSearch,
   onStatusFilter,
   onRefresh,
+  onResetFilter,
 }: ReceptionistApplicationsSectionProps) {
   const isInitialLoading = isPending && applications.length === 0;
+  const hasFilter = Boolean(searchQuery || statusFilter);
 
   return (
     <section className="flex flex-col gap-6">
@@ -116,21 +119,52 @@ export function ReceptionistApplicationsSection({
           ))}
         </div>
       ) : isError ? (
-        <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-          <AlertCircle className="mt-0.5 size-4 shrink-0" />
-          <div className="flex flex-col gap-1">
-            <p className="font-semibold">Gagal memuat data pengajuan</p>
-            <p className="opacity-90">{errorMessage}</p>
+        <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="font-semibold">Gagal memuat data pengajuan</p>
+              <p className="break-words opacity-90">{errorMessage}</p>
+            </div>
           </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onRefresh}
+            className="min-h-9 bg-background text-foreground pointer-coarse:min-h-11"
+          >
+            <RotateCcw className="mr-1.5 size-3.5" />
+            Coba Lagi
+          </Button>
         </div>
       ) : applications.length === 0 ? (
-        <Card className="flex flex-col items-center justify-center gap-2 p-8 text-center text-muted-foreground">
+        <Card className="flex flex-col items-center justify-center gap-3 p-8 text-center text-muted-foreground">
           <FileText className="size-8 opacity-40" />
           <p className="text-sm font-medium">
-            {searchQuery || statusFilter
+            {hasFilter
               ? 'Tidak ada pengajuan yang sesuai dengan pencarian.'
               : 'Belum ada pengajuan magang.'}
           </p>
+          {hasFilter && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (onResetFilter) {
+                  onResetFilter();
+                } else {
+                  onSearch('');
+                  onStatusFilter(undefined);
+                }
+              }}
+              className="min-h-9 pointer-coarse:min-h-11"
+            >
+              <RotateCcw className="mr-1.5 size-3.5" />
+              Reset Filter
+            </Button>
+          )}
         </Card>
       ) : (
         <>

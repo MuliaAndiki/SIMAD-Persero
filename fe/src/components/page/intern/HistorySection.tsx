@@ -31,6 +31,7 @@ import {
   FileEdit,
   LogIn,
   LogOut,
+  RotateCcw,
   XCircle,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -59,6 +60,7 @@ export interface HistorySectionService {
   onNextMonth: () => void;
   onCurrentMonth: () => void;
   onCancelCorrection?: (correctionId: string) => Promise<boolean>;
+  onRetry?: () => void;
 }
 
 export interface HistorySectionProps {
@@ -177,16 +179,30 @@ function HistoryLoading() {
   );
 }
 
-function HistoryError({ message }: { message?: string }) {
+function HistoryError({ message, onRetry }: { message?: string; onRetry?: () => void }) {
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
-      <div className="flex flex-col gap-1">
-        <p className="font-medium text-destructive">Gagal memuat riwayat absensi</p>
-        <p className="text-muted-foreground">
-          {message ?? 'Silakan muat ulang halaman untuk mencoba lagi.'}
-        </p>
+    <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="font-medium text-destructive">Gagal memuat riwayat absensi</p>
+          <p className="break-words text-muted-foreground">
+            {message ?? 'Silakan muat ulang halaman untuk mencoba lagi.'}
+          </p>
+        </div>
       </div>
+      {onRetry && (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onRetry}
+          className="min-h-9 bg-background text-foreground pointer-coarse:min-h-11"
+        >
+          <RotateCcw className="mr-1.5 size-3.5" />
+          Coba Lagi
+        </Button>
+      )}
     </div>
   );
 }
@@ -703,7 +719,7 @@ export function HistorySection({ state, service }: HistorySectionProps) {
       {state.isPending ? (
         <HistoryLoading />
       ) : state.isError ? (
-        <HistoryError message={state.errorMessage} />
+        <HistoryError message={state.errorMessage} onRetry={service.onRetry} />
       ) : (
         <Card>
           <CardHeader className="flex flex-col gap-3">
