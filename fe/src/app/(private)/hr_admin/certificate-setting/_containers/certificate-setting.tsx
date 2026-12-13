@@ -1,8 +1,12 @@
 'use client';
 
+import { Button } from '@/components/atoms/button';
+import { Card, CardContent } from '@/components/atoms/card';
+import { TableLoader } from '@/components/atoms/loading';
 import { CertificateSettingSection } from '@/components/page/hr_admin/CertificateSettingSection';
 import { useApi } from '@/hooks/useService/useApi';
 import { createUploadFormData, getErrorMessage } from '@/utils/upload-error';
+import { AlertCircle, RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -173,6 +177,47 @@ export default function CertificateSettingContainer() {
       toast.error('Gagal memperbarui tanda tangan');
     }
   };
+
+  if (settingsQuery.isPending && !settingsQuery.data) {
+    return (
+      <Card>
+        <TableLoader label="Memuat pengaturan sertifikat..." />
+      </Card>
+    );
+  }
+
+  if (settingsQuery.isError && !settingsQuery.data) {
+    return (
+      <Card className="border-destructive/30 bg-destructive/5">
+        <CardContent className="flex flex-wrap items-start justify-between gap-3 p-4 text-sm text-destructive sm:p-6">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <div className="min-w-0 space-y-1">
+              <p className="font-semibold">Gagal memuat pengaturan sertifikat</p>
+              <p className="break-words text-xs opacity-90">
+                {settingsQuery.error instanceof Error
+                  ? settingsQuery.error.message
+                  : 'Terjadi kesalahan saat mengambil konfigurasi sertifikat.'}
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void settingsQuery.refetch();
+              void officesQuery.refetch();
+            }}
+            className="min-h-9 pointer-coarse:min-h-11 bg-background text-foreground"
+          >
+            <RotateCcw className="mr-1.5 size-3.5" />
+            Coba Lagi
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <CertificateSettingSection
