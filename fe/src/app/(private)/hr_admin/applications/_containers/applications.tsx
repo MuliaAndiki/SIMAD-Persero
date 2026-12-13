@@ -18,7 +18,7 @@ export default function HrApplicationsContainer() {
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [keyword, setKeyword] = useState<string>('');
 
-  const debouncedKeyword = useDebounce(keyword, 2000);
+  const debouncedKeyword = useDebounce(keyword, 350);
 
   const list = api.application.query.list({
     status: (statusFilter || undefined) as ApplicationStatusValue | undefined,
@@ -42,6 +42,15 @@ export default function HrApplicationsContainer() {
     [router],
   );
 
+  const handleResetFilter = useCallback(() => {
+    setKeyword('');
+    setStatusFilter('');
+  }, []);
+
+  const handleRetry = useCallback(() => {
+    void list.refetch();
+  }, [list]);
+
   const applications = (list.data?.data ??
     (Array.isArray(list.data) ? list.data : [])) as ApplicationResponse[];
 
@@ -62,6 +71,8 @@ export default function HrApplicationsContainer() {
         onSearch: () => {},
         onSelectApplication: handleSelectApplication,
         onReviewApplication: handleReviewApplication,
+        onResetFilter: handleResetFilter,
+        onRetry: handleRetry,
       }}
     />
   );

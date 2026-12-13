@@ -26,15 +26,17 @@ function toAttendanceDatum(points: ChartsResponse['attendanceTrend']): Attendanc
  */
 export function HrChartsSection({ charts }: { charts: ChartsResponse }) {
   return (
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-      <div className="lg:col-span-2">
+    <div className="grid grid-cols-1 gap-4 @3xl/main:grid-cols-3">
+      <div className="min-w-0 @3xl/main:col-span-2">
         <AttendanceTrendChart
           data={toAttendanceDatum(charts.attendanceTrend)}
           description="6 bulan terakhir"
         />
       </div>
-      <DepartmentDistributionChart data={charts.departmentDistribution} />
-      <div className="lg:col-span-3">
+      <div className="min-w-0">
+        <DepartmentDistributionChart data={charts.departmentDistribution} />
+      </div>
+      <div className="min-w-0 @3xl/main:col-span-3">
         <InternshipTrendChart data={charts.internshipTrend} />
       </div>
     </div>

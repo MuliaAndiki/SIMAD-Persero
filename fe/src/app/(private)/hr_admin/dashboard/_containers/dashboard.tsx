@@ -43,24 +43,36 @@ export default function HrDashboardContainer() {
           isPending: statistics.isPending,
           isError: statistics.isError,
           errorMessage: statistics.error?.message,
+          onRetry: () => {
+            void statistics.refetch();
+          },
         },
         statistics: {
           data: statistics.data ?? null,
           isPending: statistics.isPending,
           isError: statistics.isError,
           errorMessage: statistics.error?.message,
+          onRetry: () => {
+            void statistics.refetch();
+          },
         },
         charts: {
           data: charts.data ?? null,
           isPending: charts.isPending,
           isError: charts.isError,
           errorMessage: charts.error?.message,
+          onRetry: () => {
+            void charts.refetch();
+          },
         },
         recentActivities: {
           data: recentActivities.data ?? null,
           isPending: recentActivities.isPending,
           isError: recentActivities.isError,
           errorMessage: recentActivities.error?.message,
+          onRetry: () => {
+            void recentActivities.refetch();
+          },
         },
       }}
       service={{}}

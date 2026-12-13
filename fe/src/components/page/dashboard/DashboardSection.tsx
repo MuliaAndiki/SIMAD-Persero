@@ -57,6 +57,7 @@ export interface DashboardBlockState<T> {
   isPending: boolean;
   isError: boolean;
   errorMessage?: string;
+  onRetry?: () => void;
 }
 
 export interface HrDashboardSectionState {
@@ -167,7 +168,7 @@ function DashboardBlock<T>({
   children: (data: T) => ReactNode;
 }) {
   if (block.isPending) return <>{fallback}</>;
-  if (block.isError) return <DashboardError message={block.errorMessage} />;
+  if (block.isError) return <DashboardError message={block.errorMessage} onRetry={block.onRetry} />;
   if (!block.data) {
     return <p className="text-sm text-muted-foreground">{emptyText}</p>;
   }
@@ -178,18 +179,18 @@ function DashboardBlock<T>({
 function StatisticsSkeleton() {
   return (
     <PhantomSkeleton loading>
-      <Card className="flex flex-col gap-4 p-5">
+      <Card className="flex flex-col gap-4 p-4 @xl/main:p-5">
         <div className="flex flex-col gap-1.5">
           <div className="h-5 w-44 max-w-full rounded bg-muted" />
           <div className="h-3 w-64 max-w-full rounded bg-muted" />
         </div>
         <div className="flex flex-wrap gap-2">
-          <div className="h-9 w-40 rounded-lg bg-muted" />
-          <div className="h-9 w-36 rounded-lg bg-muted" />
-          <div className="h-9 w-36 rounded-lg bg-muted" />
-          <div className="h-9 w-32 rounded-lg bg-muted" />
+          <div className="h-9 w-36 max-w-full rounded-lg bg-muted" />
+          <div className="h-9 w-32 max-w-full rounded-lg bg-muted" />
+          <div className="h-9 w-36 max-w-full rounded-lg bg-muted" />
+          <div className="h-9 w-28 max-w-full rounded-lg bg-muted" />
         </div>
-        <div className="mt-2 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-2 grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @4xl/main:grid-cols-4">
           {PLACEHOLDER_CARDS.slice(0, 4).map((card) => (
             <div
               key={`stats-skeleton-${card.id}`}
@@ -212,10 +213,10 @@ function StatisticsSkeleton() {
 function ChartsSkeleton() {
   return (
     <PhantomSkeleton loading>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card className="h-64 lg:col-span-2" />
+      <div className="grid grid-cols-1 gap-4 @3xl/main:grid-cols-3">
+        <Card className="h-64 @3xl/main:col-span-2" />
         <Card className="h-64" />
-        <Card className="h-72 lg:col-span-3" />
+        <Card className="h-72 @3xl/main:col-span-3" />
       </div>
     </PhantomSkeleton>
   );
@@ -357,7 +358,10 @@ export function HrDashboardSection({ state, service }: HrDashboardSectionProps) 
       <DashboardBlock
         block={state.hr}
         fallback={
-          <DashboardLoading count={5} columns="sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" />
+          <DashboardLoading
+            count={5}
+            columns="@xl/main:grid-cols-2 @3xl/main:grid-cols-3 @wide/main:grid-cols-5"
+          />
         }
       >
         {(data) => <HrOverview data={data} />}
