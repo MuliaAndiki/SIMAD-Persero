@@ -1,37 +1,10 @@
-type ClassDictionary = Record<string, boolean | undefined | null>;
-type ClassArray = ClassValue[];
-export type ClassValue =
-  | string
-  | number
-  | null
-  | undefined
-  | boolean
-  | ClassDictionary
-  | ClassArray;
+import { type ClassValue, clsx } from 'clsx';
+import { twMerge } from 'tailwind-merge';
 
-function toClassName(input: ClassValue): string {
-  if (!input) return '';
-
-  if (typeof input === 'string' || typeof input === 'number') {
-    return String(input);
-  }
-
-  if (Array.isArray(input)) {
-    return input.map(toClassName).filter(Boolean).join(' ');
-  }
-
-  if (typeof input === 'object') {
-    return Object.entries(input)
-      .filter(([, isEnabled]) => Boolean(isEnabled))
-      .map(([className]) => className)
-      .join(' ');
-  }
-
-  return '';
-}
+export type { ClassValue };
 
 export function cn(...inputs: ClassValue[]): string {
-  return inputs.map(toClassName).filter(Boolean).join(' ');
+  return twMerge(clsx(inputs));
 }
 
 export function delay(ms: number) {
