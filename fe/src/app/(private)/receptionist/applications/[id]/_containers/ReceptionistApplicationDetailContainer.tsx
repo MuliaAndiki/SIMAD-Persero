@@ -13,7 +13,7 @@ export function ReceptionistApplicationDetailContainer({
   applicationId,
 }: ReceptionistApplicationDetailContainerProps) {
   const api = useApi();
-  const { data, isPending, isError, error } = api.application.query.detail(
+  const { data, isPending, isError, error, refetch } = api.application.query.detail(
     { id: applicationId },
     { enabled: Boolean(applicationId) },
   );
@@ -24,6 +24,9 @@ export function ReceptionistApplicationDetailContainer({
       isPending={isPending}
       isError={isError}
       errorMessage={error?.message}
+      onRetry={() => {
+        void refetch();
+      }}
     />
   );
 }
