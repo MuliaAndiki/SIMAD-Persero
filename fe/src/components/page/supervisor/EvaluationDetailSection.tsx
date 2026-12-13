@@ -322,7 +322,7 @@ export function EvaluationDetailSection({
           </Button>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
+        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
           {/* Kolom Kiri: Identitas, Aspek 1 (Absensi Terkunci), Aspek 2-6, Catatan */}
           <div className="min-w-0 flex flex-col gap-6">
             {/* Identitas Peserta */}
@@ -333,12 +333,12 @@ export function EvaluationDetailSection({
                   Identitas Peserta Bimbingan
                 </CardTitle>
               </CardHeader>
-              <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+              <CardContent className="grid grid-cols-1 gap-4 text-sm @xl/main:grid-cols-2 @3xl/main:grid-cols-3">
                 <div className="min-w-0">
                   <span className="block text-xs text-muted-foreground">Nama Peserta</span>
                   <span className="font-semibold text-foreground break-words">{internName}</span>
                   {internEmail && (
-                    <span className="block text-xs text-muted-foreground truncate">
+                    <span className="block break-all text-xs text-muted-foreground">
                       {internEmail}
                     </span>
                   )}
@@ -406,8 +406,8 @@ export function EvaluationDetailSection({
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-end gap-4">
-                  <div className="sm:w-44 shrink-0 space-y-1.5">
+                <div className="flex flex-col gap-4">
+                  <div className="w-full max-w-xs space-y-1.5">
                     <Label htmlFor="eval-discipline-score" className="text-xs font-medium">
                       Skor Kedisiplinan (Terkunci)
                     </Label>
@@ -488,7 +488,7 @@ export function EvaluationDetailSection({
                   </div>
                 </div>
               </CardHeader>
-              <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <CardContent className="grid grid-cols-1 gap-4 @2xl/main:grid-cols-2">
                 {MANUAL_ASPECTS.map((aspect) => {
                   const key = aspect.key as ManualAspectKey;
                   const fieldState = parsedManual[key];
@@ -576,7 +576,7 @@ export function EvaluationDetailSection({
           </div>
 
           {/* Kolom Kanan (Sticky di Desktop): Ringkasan Nilai, Aksi & Skala */}
-          <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
+          <aside className="flex flex-col gap-4 xl:sticky xl:top-6">
             <Card className="border-primary/30">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base">Ringkasan Nilai Akhir</CardTitle>

@@ -169,7 +169,7 @@ export function OverrideAttendanceDialog({
               value={form.type}
               onValueChange={(value) => handleTypeChange(value as OverrideAttendanceType)}
             >
-              <SelectTrigger id="overrideType">
+              <SelectTrigger id="overrideType" className="w-full">
                 <SelectValue placeholder="Pilih jenis" />
               </SelectTrigger>
               <SelectContent>
@@ -209,10 +209,10 @@ export function OverrideAttendanceDialog({
               placeholder="Contoh: Kendala GPS / Konfirmasi Tugas Luar…"
               rows={3}
               required
-              className="flex w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full rounded-lg border border-input bg-transparent px-3 py-2 text-base shadow-xs outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
             />
           </div>
-          <DialogFooter className="mt-2 gap-2">
+          <DialogFooter className="sticky bottom-0 z-10 -mx-4 -mb-4 mt-2 gap-2 border-t bg-background px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
             <Button type="button" variant="outline" onClick={onClose} disabled={isSubmitting}>
               Batal
             </Button>
