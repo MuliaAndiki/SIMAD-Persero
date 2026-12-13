@@ -3,16 +3,17 @@
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Loader2, MapPin, Navigation, Search, X } from 'lucide-react';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type React from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Circle,
   MapContainer,
   Marker,
   Popup,
   TileLayer,
+  ZoomControl,
   useMap,
   useMapEvents,
-  ZoomControl,
 } from 'react-leaflet';
 
 // Pin SVG Khusus Kantor PLN
@@ -57,9 +58,16 @@ function parseCoordinateString(input: string): [number, number] | null {
   const clean = input.replace(/^@/, '').trim();
   const match = clean.match(/^(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)$/);
   if (!match) return null;
-  const lat = parseFloat(match[1]);
-  const lng = parseFloat(match[2]);
-  if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+  const lat = Number.parseFloat(match[1]);
+  const lng = Number.parseFloat(match[2]);
+  if (
+    !Number.isNaN(lat) &&
+    !Number.isNaN(lng) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180
+  ) {
     return [Number(lat.toFixed(6)), Number(lng.toFixed(6))];
   }
   return null;
@@ -75,10 +83,7 @@ function MapClickHandler({
   useMapEvents({
     click(e) {
       if (isInteractive && onLocationSelect) {
-        onLocationSelect(
-          Number(e.latlng.lat.toFixed(6)),
-          Number(e.latlng.lng.toFixed(6)),
-        );
+        onLocationSelect(Number(e.latlng.lat.toFixed(6)), Number(e.latlng.lng.toFixed(6)));
       }
     },
   });
@@ -130,10 +135,7 @@ export function OfficeLocationMap({
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   const hasCoordinates =
-    latitude != null &&
-    longitude != null &&
-    !Number.isNaN(latitude) &&
-    !Number.isNaN(longitude);
+    latitude != null && longitude != null && !Number.isNaN(latitude) && !Number.isNaN(longitude);
 
   const centerPos = useMemo<[number, number]>(() => {
     if (hasCoordinates) {
@@ -321,10 +323,7 @@ export function OfficeLocationMap({
         const marker = e.target;
         if (marker != null) {
           const latLng = marker.getLatLng();
-          onLocationSelect(
-            Number(latLng.lat.toFixed(6)),
-            Number(latLng.lng.toFixed(6)),
-          );
+          onLocationSelect(Number(latLng.lat.toFixed(6)), Number(latLng.lng.toFixed(6)));
         }
       },
     }),
@@ -332,15 +331,17 @@ export function OfficeLocationMap({
   );
 
   return (
-    <div className={`relative z-0 w-full overflow-hidden rounded-xl border border-border bg-muted/20 shadow-xs ${heightClassName}`}>
+    <div
+      className={`relative z-0 w-full overflow-hidden rounded-xl border border-border bg-muted/20 shadow-xs ${heightClassName}`}
+    >
       {/* ─── Search Field Overlay (Top Overlay dengan Z-Index Tinggi) ─── */}
       {showSearch && (
         <div
           ref={searchBoxRef}
-          className="absolute top-2.5 left-2.5 right-2.5 sm:right-auto sm:w-84 md:w-96 z-[500]"
+          className="absolute top-2.5 right-2.5 left-2.5 z-[500] sm:right-auto sm:w-80 sm:max-w-[calc(100%-1.25rem)] lg:w-96"
         >
           <div className="relative flex items-center">
-            <div className="absolute left-3 flex items-center pointer-events-none text-muted-foreground">
+            <div className="pointer-events-none absolute left-3 flex items-center text-muted-foreground">
               {isSearching ? (
                 <Loader2 className="size-4 animate-spin text-primary" />
               ) : (
@@ -363,7 +364,7 @@ export function OfficeLocationMap({
               }}
               onKeyDown={handleKeyDown}
               placeholder="Cari lokasi, jalan, kota, atau koordinat..."
-              className="w-full h-9 pl-9 pr-20 rounded-lg border border-border/80 bg-background/95 text-xs text-foreground shadow-md backdrop-blur-md transition-all placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
+              className="h-10 w-full rounded-lg border border-border/80 bg-background/95 pr-20 pl-9 text-base text-foreground shadow-md backdrop-blur-md transition-all placeholder:text-muted-foreground focus:border-primary focus:ring-2 focus:ring-primary/40 focus:outline-none md:h-9 md:text-sm"
             />
 
             <div className="absolute right-2 flex items-center gap-1">
@@ -371,8 +372,9 @@ export function OfficeLocationMap({
                 <button
                   type="button"
                   onClick={handleClearSearch}
-                  className="p-1 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                  className="flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:size-9"
                   title="Hapus pencarian"
+                  aria-label="Hapus pencarian"
                 >
                   <X className="size-3.5" />
                 </button>
@@ -390,7 +392,7 @@ export function OfficeLocationMap({
                     performSearch(searchQuery).finally(() => setIsSearching(false));
                   }}
                   disabled={isSearching}
-                  className="h-6 px-2 text-[10px] font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 rounded-md transition-colors flex items-center gap-1 shrink-0"
+                  className="flex h-7 shrink-0 items-center gap-1 rounded-md bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50"
                 >
                   {isSearching ? <Loader2 className="size-3 animate-spin" /> : 'Cari'}
                 </button>
@@ -443,7 +445,11 @@ export function OfficeLocationMap({
                 <div className="p-4 text-center text-xs text-muted-foreground">
                   <p className="font-medium text-foreground mb-1">Lokasi tidak ditemukan</p>
                   <p className="text-[11px]">
-                    Coba gunakan nama kota, nama jalan, atau masukkan koordinat (contoh: <code className="bg-muted px-1 py-0.5 rounded text-foreground">-5.3812, 105.2567</code>).
+                    Coba gunakan nama kota, nama jalan, atau masukkan koordinat (contoh:{' '}
+                    <code className="bg-muted px-1 py-0.5 rounded text-foreground">
+                      -5.3812, 105.2567
+                    </code>
+                    ).
                   </p>
                 </div>
               ) : null}
@@ -469,10 +475,7 @@ export function OfficeLocationMap({
 
         <MapCenterController position={centerPos} flyTarget={flyTarget} />
 
-        <MapClickHandler
-          onLocationSelect={onLocationSelect}
-          isInteractive={isInteractive}
-        />
+        <MapClickHandler onLocationSelect={onLocationSelect} isInteractive={isInteractive} />
 
         {hasCoordinates && (
           <>
@@ -516,9 +519,9 @@ export function OfficeLocationMap({
 
       {/* ─── Helper Badge (Bottom Left Overlay) ─── */}
       {isInteractive && (
-        <div className="absolute bottom-2.5 left-2.5 z-[400] max-w-[85%] rounded-lg bg-background/90 px-3 py-1.5 text-xs text-foreground shadow-md backdrop-blur-xs border flex items-center gap-2">
-          <MapPin className="size-3.5 text-primary shrink-0" />
-          <span className="truncate">
+        <div className="pointer-events-none absolute bottom-2.5 left-2.5 z-[400] flex max-w-[calc(100%-4rem)] items-center gap-2 rounded-lg border bg-background/90 px-3 py-1.5 text-xs text-foreground shadow-md backdrop-blur-xs">
+          <MapPin className="size-3.5 shrink-0 text-primary" />
+          <span className="line-clamp-2">
             {hasCoordinates
               ? 'Klik peta atau geser pin untuk mengubah titik kantor'
               : 'Cari lokasi di atas atau klik peta untuk menetapkan koordinat'}
