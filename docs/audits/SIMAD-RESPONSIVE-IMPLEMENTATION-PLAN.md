@@ -26,7 +26,7 @@ Tanggal: 2026-12-13 | Branch: `feat/responsive-refactor` | Referensi: [SIMAD-RES
 ## 2. Architecture Decisions Locked (Gate A Approved)
 
 1. **Kontras Brand**: `--primary` mode terang digelapkan ke `#0077B6` (rasio putih >=4.8:1) dan mode gelap dinaikkan kontrasnya (mis. `#0F6EB4` / `#1070B8` rasio >=4.5:1 dengan teks putih), `--muted-foreground` >=4.5:1, `--input` dipertegas >=3:1, `StatusBadge` amber & emerald memakai kontras teks aman `>=4.5:1`.
-2. **Font**: Muat `Poppins` melalui `next/font/google` di `layout.tsx` (bila jaringan build sandbox mengizinkan) dan hapus override mati `--font-geist-sans`.
+2. **Font**: Override mati `--font-geist-sans` & `--font-geist-mono` di `globals.css` sudah dihapus sehingga `--font-sans` memakai stack `"Poppins"`. Pemuatan `Poppins` via `next/font/google` tidak dapat dijalankan di sandbox offline (gagal menghubungi `fonts.googleapis.com` saat build), sehingga sementara dicatat sebagai catatan terbuka untuk diselesaikan saat build online atau self-hosted `next/font/local`.
 3. **SelectTrigger**: Default `SelectTrigger` tetap dipertahankan (`w-fit`) agar tidak merusak komponen yang mengandalkan lebar konten; `w-full` diterapkan spesifik per halaman bermasalah.
 4. **Touch Target**: Gunakan variant `pointer-coarse:` Tailwind v4 (`44x44px`) sehingga kepadatan mouse desktop tetap terjaga.
 5. **Sidebar & Container Query**: Sidebar otomatis mode ikon (`48px`) pada `768-1023px`, penuh mulai `1024px`, menghormati toggle manual pengguna; konten `AppShell` memakai `@container/main` dengan `--container-wide: 60rem`.
@@ -43,13 +43,13 @@ Tanggal: 2026-12-13 | Branch: `feat/responsive-refactor` | Referensi: [SIMAD-RES
 - [x] Tulis `docs/audits/SIMAD-RESPONSIVE-IMPLEMENTATION-PLAN.md`
 - [x] Sinkronkan task milestone di MoraSpace & baca skill `antislop-ui`, `antislop-layoutmobile`, `simad-engineering-constitution`
 
-### Phase 1: Responsive Foundation (Gerbang B setelah selesai)
-- [ ] **F1**: `cn()` memakai `tailwind-merge` + `classname.test.ts` + audit dampak override `Card`
-- [ ] **F2**: `globals.css` & `layout.tsx` (font Poppins, kontras `--primary`/`--muted-foreground`/`--input`, `StatusBadge`, `--container-wide`, `prefers-reduced-motion`, `@utility scrollbar-none`, persempit transisi `*`)
-- [ ] **F3**: Primitif sentuh (`Button`, `Input` fix `disabled:cursor-not-allowed`, `SelectTrigger`, `Textarea`, `DialogContent max-h-[90dvh] overflow-y-auto`, tombol tutup 44px, `DropdownMenuItem`, `RowActionsMenu`)
-- [ ] **F4**: `AppShell` (`useShellSidebar`, `@container/main`, `SidebarInset min-w-0`, padding responsif, hapus `SidebarProvider` ganda & `console.log`)
-- [ ] **F5**: `BottomNav` <=5 slot ("Lainnya" sheet untuk Intern) + `MobileAccountMenu` (Profil, Sesi, Ganti Sandi, Keluar untuk 4 role)
-- [ ] **F6**: Komponen bersama (`TablePagination`, `DocumentPreview`, `PasswordStrengthField`, `DetailField`, `DataTableCard px-4`, `FormDialogShell`)
+### Phase 1: Responsive Foundation (Gerbang B setelah selesai - Selesai / In Review)
+- [x] **F1**: `cn()` memakai `tailwind-merge` + `classname.test.ts` + audit dampak override `Card` (`d4a4bc1`)
+- [x] **F2**: `globals.css` & `layout.tsx` (stack font Poppins, kontras `--primary`/`--muted-foreground`/`--input`, `StatusBadge`, `--container-wide`, `prefers-reduced-motion`, `@utility scrollbar-none`, persempit transisi `*`) (`10b4b48`; `next/font/google` tertunda karena sandbox offline)
+- [x] **F3**: Primitif sentuh (`Button`, `Input` fix `disabled:cursor-not-allowed`, `SelectTrigger`, `Textarea`, `DialogContent max-h-[90dvh] overflow-y-auto`, tombol tutup 44px, `DropdownMenuItem`, `RowActionsMenu`) (`f25a2f9`)
+- [x] **F4**: `AppShell` (`useShellSidebar`, `@container/main`, `SidebarInset min-w-0`, padding responsif, hapus `SidebarProvider` ganda & `console.log`) (`ddb81dd`)
+- [x] **F5**: `BottomNav` <=5 slot ("Lainnya" sheet untuk Intern) + `MobileAccountMenu` (Profil, Sesi, Ganti Sandi, Keluar untuk 4 role) (`0958a2d`)
+- [x] **F6**: Komponen bersama (`TablePagination`, `DocumentPreview`, `PasswordStrengthField`, `DetailField`, `DataTableCard px-4` beserta penyesuaian `px-4` pada 12 tabel pemanggil, `FormDialogShell`)
 
 ### Phase 2: Responsive Data Presentation System + Pilot (Gerbang C setelah selesai)
 - [ ] **P2.1**: Bangun `ResponsiveDataView` (`@wide/main:block` desktop + `@wide/main:hidden` compact list, zero duplicate state/fetch)
