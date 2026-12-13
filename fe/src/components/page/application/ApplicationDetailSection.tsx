@@ -4,12 +4,11 @@ import { PhantomSkeleton } from '@/components/atoms/PhantomSkeleton';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
 import { ApplicationStatusBadge } from '@/components/organisms/application/ApplicationStatusBadge';
+import { DocumentPreview } from '@/components/organisms/application/DocumentPreview';
 import type { ApplicationResponse } from '@/types/api/application.types';
-import { getFilePreviewUrl } from '@/utils/file-preview';
 import { formatDate } from '@/utils/string.format';
-import { AlertCircle, ArrowLeft, CalendarClock, Eye, EyeOff, FileText, User } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CalendarClock, FileText, User } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
 
 export interface ApplicationDetailSectionState {
   isPending: boolean;
@@ -27,8 +26,6 @@ export interface ApplicationDetailSectionProps {
  * Presentasional murni: data berasal dari container (orchestration layer).
  */
 export function ApplicationDetailSection({ state }: ApplicationDetailSectionProps) {
-  const [showPdfPreview, setShowPdfPreview] = useState(true);
-
   if (state.isPending) {
     return (
       <PhantomSkeleton loading>
@@ -62,7 +59,7 @@ export function ApplicationDetailSection({ state }: ApplicationDetailSectionProp
           asChild
           variant="ghost"
           size="sm"
-          className="w-fit gap-1.5 px-0 text-muted-foreground"
+          className="-ml-2 w-fit min-h-9 pointer-coarse:min-h-11 gap-1.5 px-2 text-muted-foreground"
         >
           <Link href="/intern/application">
             <ArrowLeft className="size-4" />
@@ -71,7 +68,7 @@ export function ApplicationDetailSection({ state }: ApplicationDetailSectionProp
         </Button>
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold text-foreground">
+            <h1 className="min-w-0 break-words text-2xl font-bold text-foreground">
               {app.applicationNumber ?? 'Draft'}
             </h1>
             <ApplicationStatusBadge status={app.status} />
@@ -88,21 +85,21 @@ export function ApplicationDetailSection({ state }: ApplicationDetailSectionProp
           <CardDescription>Detail permohonan magang yang diajukan.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-5">
-          <div className="grid gap-5 md:grid-cols-2">
-            <div className="flex items-start gap-3">
+          <div className="grid gap-5 @xl/main:grid-cols-2">
+            <div className="flex min-w-0 items-start gap-3">
               <CalendarClock className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-              <div className="flex flex-col gap-0.5">
+              <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-xs text-muted-foreground">Periode Magang</span>
-                <span className="text-sm font-medium">
-                  {formatDate(app.requestedStartDate)} — {formatDate(app.requestedEndDate)}
+                <span className="break-words text-sm font-medium">
+                  {formatDate(app.requestedStartDate)} - {formatDate(app.requestedEndDate)}
                 </span>
               </div>
             </div>
-            <div className="flex items-start gap-3">
+            <div className="flex min-w-0 items-start gap-3">
               <FileText className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-              <div className="flex flex-col gap-0.5">
+              <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="text-xs text-muted-foreground">Surat Pengantar</span>
-                <span className="text-sm font-medium">
+                <span className="break-all text-sm font-medium">
                   {app.introductionLetterFile?.originalName ?? 'Belum diunggah'}
                 </span>
               </div>
@@ -111,60 +108,16 @@ export function ApplicationDetailSection({ state }: ApplicationDetailSectionProp
 
           <div className="flex flex-col gap-1.5">
             <span className="text-xs text-muted-foreground">Motivasi</span>
-            <p className="text-sm leading-relaxed text-foreground">{app.motivation || '—'}</p>
+            <p className="break-words text-sm leading-relaxed text-foreground">
+              {app.motivation || '-'}
+            </p>
           </div>
 
           {app.introductionLetterFile && (
-            <div className="flex flex-col gap-3 rounded-lg border p-4 bg-muted/10">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-center gap-3 min-w-0">
-                  <FileText className="size-5 shrink-0 text-primary" />
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="truncate text-sm font-semibold">
-                      {app.introductionLetterFile.originalName}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      Surat Pengantar Universitas
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    type="button"
-                    onClick={() => setShowPdfPreview((prev) => !prev)}
-                  >
-                    {showPdfPreview ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                    {showPdfPreview ? 'Tutup Preview' : 'Preview PDF'}
-                  </Button>
-                  {(() => {
-                    const previewUrl = getFilePreviewUrl(app.introductionLetterFile);
-                    return previewUrl ? (
-                      <Button asChild variant="outline" size="sm">
-                        <a href={previewUrl} target="_blank" rel="noreferrer">
-                          Buka di Tab Baru
-                        </a>
-                      </Button>
-                    ) : null;
-                  })()}
-                </div>
-              </div>
-
-              {showPdfPreview &&
-                (() => {
-                  const previewUrl = getFilePreviewUrl(app.introductionLetterFile);
-                  return previewUrl ? (
-                    <div className="mt-2 w-full overflow-hidden rounded-lg border border-border bg-muted/10 shadow-inner">
-                      <iframe
-                        src={previewUrl}
-                        className="h-[520px] w-full border-0"
-                        title={`Preview ${app.introductionLetterFile.originalName}`}
-                      />
-                    </div>
-                  ) : null;
-                })()}
-            </div>
+            <DocumentPreview
+              subtitle="Surat Pengantar Universitas"
+              file={app.introductionLetterFile}
+            />
           )}
 
           {intern && (
@@ -172,14 +125,20 @@ export function ApplicationDetailSection({ state }: ApplicationDetailSectionProp
               <hr className="border-border/60" />
               <div className="flex flex-col gap-1.5">
                 <span className="text-xs text-muted-foreground">Data Pemohon</span>
-                <div className="grid gap-3 text-sm md:grid-cols-2">
-                  <div className="flex items-center gap-2">
-                    <User className="size-4 text-muted-foreground" />
-                    <span className="font-medium">{intern.user.fullName}</span>
+                <div className="grid gap-3 text-sm @xl/main:grid-cols-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <User className="size-4 shrink-0 text-muted-foreground" />
+                    <span className="min-w-0 break-words font-medium">{intern.user.fullName}</span>
                   </div>
-                  <span className="text-muted-foreground">{intern.studentNumber}</span>
-                  <span className="text-muted-foreground">{intern.institution?.name ?? '—'}</span>
-                  <span className="text-muted-foreground">{intern.major?.name ?? '—'}</span>
+                  <span className="min-w-0 break-all text-muted-foreground">
+                    {intern.studentNumber}
+                  </span>
+                  <span className="min-w-0 break-words text-muted-foreground">
+                    {intern.institution?.name ?? '-'}
+                  </span>
+                  <span className="min-w-0 break-words text-muted-foreground">
+                    {intern.major?.name ?? '-'}
+                  </span>
                 </div>
               </div>
             </>

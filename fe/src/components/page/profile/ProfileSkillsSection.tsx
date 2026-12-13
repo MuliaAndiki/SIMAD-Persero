@@ -17,12 +17,14 @@ import {
   Check,
   Loader2,
   Plus,
+  RotateCcw,
   Save,
   Search,
   Trash2,
   X,
 } from 'lucide-react';
 import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
+import Link from 'next/link';
 
 export type ProficiencyValue = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 
@@ -81,6 +83,7 @@ export interface ProfileSkillsSectionProps {
     onRemoveSelected: (skillId: string) => void;
     onRemoveSkill: (skillId: string) => void;
     onSubmit: () => void;
+    onRetry?: () => void;
   };
 }
 
@@ -127,7 +130,12 @@ export function ProfileSkillsSection({
         <header className="flex flex-col gap-1">
           {state.router && (
             <div>
-              <Button onClick={() => state.router?.back()} size={'sm'} variant={'outline'}>
+              <Button
+                onClick={() => state.router?.back()}
+                size={'sm'}
+                variant={'outline'}
+                className="min-h-9 pointer-coarse:min-h-11"
+              >
                 <ArrowLeft className="size-4" />
                 Kembali
               </Button>
@@ -144,12 +152,27 @@ export function ProfileSkillsSection({
 
       {!state.hasProfile && (
         <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 text-sm">
-          <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-500" />
-          <div className="flex flex-col gap-0.5">
+          <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div className="flex min-w-0 flex-col gap-1">
             <span className="font-medium text-foreground">Profil magang belum disimpan</span>
             <span className="text-muted-foreground">
-              Simpan data <strong>Profil Magang</strong> terlebih dahulu di atas sebelum menambahkan
-              keterampilan.
+              {embedded ? (
+                <>
+                  Simpan data <strong>Profil Magang</strong> terlebih dahulu pada formulir di atas
+                  sebelum menambahkan keterampilan.
+                </>
+              ) : (
+                <>
+                  Lengkapi dan simpan data <strong>Profil Magang</strong> terlebih dahulu sebelum
+                  menambahkan keterampilan.{' '}
+                  <Link
+                    href="/intern/profile/intern"
+                    className="font-medium text-primary underline underline-offset-2"
+                  >
+                    Buka Profil Magang
+                  </Link>
+                </>
+              )}
             </span>
           </div>
         </div>
@@ -176,11 +199,11 @@ export function ProfileSkillsSection({
                     key={item.skillId}
                     className="inline-flex items-center gap-2 rounded-full border bg-muted/50 py-1 pl-3 pr-1.5 text-sm"
                   >
-                    <span className="font-medium text-foreground">
+                    <span className="min-w-0 break-words font-medium text-foreground">
                       {item.skill?.name || 'Keterampilan'}
                     </span>
                     {level && (
-                      <Badge variant="secondary" className="text-[11px]">
+                      <Badge variant="secondary" className="text-xs">
                         {level}
                       </Badge>
                     )}
@@ -189,7 +212,7 @@ export function ProfileSkillsSection({
                       disabled={isRemoving}
                       aria-label={`Hapus ${item.skill?.name || 'keterampilan'}`}
                       onClick={() => service.onRemoveSkill(item.skillId)}
-                      className="flex size-7 pointer-coarse:size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                      className="flex size-8 pointer-coarse:size-11 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
                     >
                       {isRemoving ? (
                         <Loader2 className="size-3.5 animate-spin" />
@@ -216,14 +239,14 @@ export function ProfileSkillsSection({
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <div className="relative sm:flex-1">
+          <div className="flex flex-col gap-3 @2xl/main:flex-row @2xl/main:items-center">
+            <div className="relative @2xl/main:flex-1">
               <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={state.search}
                 onChange={(e) => service.onSearchChange(e.target.value)}
-                placeholder="Cari keterampilan…"
-                className="pl-9 pr-9"
+                placeholder="Cari keterampilan..."
+                className="pl-9 pr-9 h-9 pointer-coarse:h-11 text-base md:text-sm"
               />
               {(state.isSearching || state.isLoading) && (
                 <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-primary" />
@@ -233,7 +256,7 @@ export function ProfileSkillsSection({
               value={state.proficiency}
               onValueChange={(value) => service.onProficiencyChange(value as ProficiencyValue)}
             >
-              <SelectTrigger className="w-full sm:w-56">
+              <SelectTrigger className="w-full @2xl/main:w-56 h-9 pointer-coarse:h-11">
                 <SelectValue placeholder="Tingkat keahlian" />
               </SelectTrigger>
               <SelectContent>
@@ -252,17 +275,29 @@ export function ProfileSkillsSection({
               <span>Memuat daftar keterampilan...</span>
             </div>
           ) : state.isError ? (
-            <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-              <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="font-medium text-foreground">
-                  Gagal memuat daftar keterampilan
-                </span>
-                <span className="text-muted-foreground">
-                  {state.errorMessage ||
-                    'Terjadi kesalahan saat mengambil data. Silakan coba lagi.'}
-                </span>
+            <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+              <div className="flex min-w-0 flex-1 items-start gap-3">
+                <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="font-semibold">Gagal memuat daftar keterampilan</span>
+                  <span className="break-words opacity-90">
+                    {state.errorMessage ||
+                      'Terjadi kesalahan saat mengambil data. Silakan coba lagi.'}
+                  </span>
+                </div>
               </div>
+              {service.onRetry && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={service.onRetry}
+                  className="min-h-9 pointer-coarse:min-h-11 bg-background text-foreground"
+                >
+                  <RotateCcw className="mr-1.5 size-3.5" />
+                  Coba Lagi
+                </Button>
+              )}
             </div>
           ) : state.skills.length === 0 ? (
             <p className="rounded-lg border border-dashed bg-muted/40 p-4 text-center text-sm text-muted-foreground">
@@ -298,6 +333,7 @@ export function ProfileSkillsSection({
                           aria-label={`Hapus ${skill.name || 'keterampilan'} dari profil`}
                           disabled={isRemoving}
                           onClick={() => service.onRemoveSkill(skill.id)}
+                          className="size-9 pointer-coarse:size-11"
                         >
                           {isRemoving ? (
                             <Loader2 className="size-4 animate-spin" />
@@ -313,6 +349,7 @@ export function ProfileSkillsSection({
                         variant={selected ? 'default' : 'outline'}
                         disabled={!state.hasProfile}
                         onClick={() => service.onToggleSelect(skill)}
+                        className="min-h-9 pointer-coarse:min-h-11 shrink-0"
                       >
                         {selected ? <Check className="size-4" /> : <Plus className="size-4" />}
                         {selected ? 'Dipilih' : 'Pilih'}
@@ -342,9 +379,9 @@ export function ProfileSkillsSection({
           ) : (
             <ul className="divide-y">
               {state.selectedSkills.map(({ skill, proficiency }) => (
-                <li key={skill.id} className="flex items-center justify-between gap-4 py-3">
-                  <div className="flex flex-col items-start gap-1.5">
-                    <span className="text-sm font-medium text-foreground">
+                <li key={skill.id} className="flex items-center justify-between gap-3 py-3">
+                  <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+                    <span className="min-w-0 break-words text-sm font-medium text-foreground">
                       {skill.name || 'Tanpa nama'}
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -358,6 +395,7 @@ export function ProfileSkillsSection({
                     variant="ghost"
                     aria-label={`Hapus ${skill.name || 'keterampilan'}`}
                     onClick={() => service.onRemoveSelected(skill.id)}
+                    className="size-9 pointer-coarse:size-11 shrink-0"
                   >
                     <X className="size-4" />
                   </Button>
@@ -368,7 +406,7 @@ export function ProfileSkillsSection({
 
           <Button
             type="button"
-            className="w-full sm:w-auto sm:self-end"
+            className="w-full sm:w-auto sm:self-end min-h-9 pointer-coarse:min-h-11"
             disabled={state.selectedSkills.length === 0 || !state.hasProfile || state.isSubmitting}
             onClick={service.onSubmit}
           >
