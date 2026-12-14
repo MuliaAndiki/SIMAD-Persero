@@ -55,10 +55,14 @@ export interface InternshipReportRow
 /** Baris laporan sertifikat (GET /reports/certificates). */
 export interface CertificateReportRow
   extends Pick<ICertificate, 'certificateNumber' | 'generatedAt'> {
+  id: string;
   intern: string;
   email: string;
   department: string;
   generatedBy: string;
+  verificationToken: string | null;
+  fileExpiresAt: string | null;
+  fileDeletedAt: string | null;
 }
 
 /** Ringkasan laporan dashboard (GET /reports/dashboard). */
@@ -71,6 +75,8 @@ export interface DashboardReportData {
   approvedApplications: number;
   activeInternships: number;
   completedInternships: number;
+  archivedInternships?: number;
+  uniqueAlumniInstitutions?: number;
   totalSupervisors: number;
   totalAttendance: number;
   attendanceToday: number;

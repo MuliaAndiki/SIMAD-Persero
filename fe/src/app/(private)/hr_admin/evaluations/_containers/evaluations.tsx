@@ -11,6 +11,11 @@ export default function HrEvaluationsContainer() {
     <EvaluationsOverviewSection
       evaluations={evaluationsQuery.data ?? []}
       isPending={evaluationsQuery.isPending}
+      isError={evaluationsQuery.isError}
+      errorMessage={evaluationsQuery.error?.message}
+      onRetry={() => {
+        void evaluationsQuery.refetch();
+      }}
     />
   );
 }

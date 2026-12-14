@@ -50,6 +50,7 @@ export const queryKey = {
     my: () => ['internship', 'my'] as const,
     list: (query?: Record<string, any>) => ['internship', 'list', query] as const,
     profile: () => ['internship', 'profile'] as const,
+    skillsRoot: () => ['internship', 'skills'] as const,
     skills: (query?: Record<string, any>) => ['internship', 'skills', query] as const,
     detail: (id: string) => ['internship', 'detail', id] as const,
   },
@@ -126,7 +127,8 @@ export const queryKey = {
     dashboard: () => ['supervisor', 'dashboard'] as const,
     list: (query?: Record<string, any>) => ['supervisor', 'list', query] as const,
     detail: (supervisorId: string) => ['supervisor', 'detail', supervisorId] as const,
-    internshipList: (query?: Record<string, any>) => ['supervisor', 'internshipList', query] as const,
+    internshipList: (query?: Record<string, any>) =>
+      ['supervisor', 'internshipList', query] as const,
   },
 
   receptionistRoot: () => ['receptionist'] as const,
@@ -168,5 +170,12 @@ export const queryKey = {
   healthRoot: () => ['health'] as const,
   health: {
     ping: () => ['health', 'ping'] as const,
+  },
+
+  archiveRoot: () => ['archive'] as const,
+  archive: {
+    summary: (query?: Record<string, any>) => ['archive', 'summary', query] as const,
+    alumni: (query?: Record<string, any>) => ['archive', 'alumni', query] as const,
+    preview: () => ['archive', 'preview'] as const,
   },
 } as const;

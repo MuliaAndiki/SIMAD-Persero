@@ -32,9 +32,11 @@ export interface IUser {
   emailVerified: boolean;
   emailVerifiedAt: Date | null;
   lastLoginAt: Date | null;
+  lastActiveAt: Date | null;
   isActive: boolean;
   createdAt: Date | null;
   updatedAt: Date | null;
+  archivedAt: Date | null;
   deletedAt: Date | null;
   departmentId: string | null;
   officeId: string | null;
@@ -97,6 +99,7 @@ export interface ISkill {
   id: string;
   name: string | null;
   category: string | null;
+  icon: string | null;
   createdAt: Date | null;
 }
 
@@ -175,7 +178,7 @@ export interface IInternshipApplication {
   id: string;
   internProfileId: string;
   applicationNumber: string | null;
-  introductionLetterFileId: string;
+  introductionLetterFileId: string | null;
   requestedStartDate: Date | null;
   requestedEndDate: Date | null;
   motivation: string | null;
@@ -198,6 +201,9 @@ export interface IInternship {
   status: string | null;
   onboardingCompleted: boolean;
   completedAt: Date | null;
+  archivedAt: Date | null;
+  archiveTrigger: string | null;
+  archivedAttendanceSummary: Json | null;
   createdAt: Date | null;
   updatedAt: Date | null;
 }
@@ -313,6 +319,9 @@ export interface ICertificate {
   generatedById: string | null;
   generatedAt: Date | null;
   verificationToken: string | null;
+  fileExpiresAt: Date | null;
+  fileDeletedAt: Date | null;
+  expiryReminderSentAt: Date | null;
   createdAt: Date | null;
 }
 

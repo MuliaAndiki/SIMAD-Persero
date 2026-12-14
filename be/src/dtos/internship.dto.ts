@@ -74,12 +74,14 @@ export const CreateProfileInternDto = t.Object({
 export const CreateSkillDto = t.Object({
   name: t.String({ minLength: 1, error: 'Nama skill wajib diisi' }),
   category: t.String({ minLength: 1, error: 'Kategori skill wajib diisi' }),
+  icon: t.Optional(t.Union([t.String({ maxLength: 500 }), t.Null()])),
 });
 
 /** PUT /internships/skill/:id */
 export const UpdateSkillDto = t.Object({
   name: t.Optional(t.String({ minLength: 1 })),
   category: t.Optional(t.String({ minLength: 1 })),
+  icon: t.Optional(t.Union([t.String({ maxLength: 500 }), t.Null()])),
 });
 
 /** GET /internships query */

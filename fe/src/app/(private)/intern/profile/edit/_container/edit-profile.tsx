@@ -32,7 +32,12 @@ export default function EditProfileContainer() {
         profile: profile.data ?? null,
         isUpdating: updateProfile.isPending,
       }}
-      service={{ onUpdateProfile: handleUpdateProfile }}
+      service={{
+        onUpdateProfile: handleUpdateProfile,
+        onRetry: () => {
+          void profile.refetch();
+        },
+      }}
     />
   );
 }

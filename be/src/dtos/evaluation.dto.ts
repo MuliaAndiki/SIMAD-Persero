@@ -5,7 +5,7 @@ export const InternshipIdParam = t.Object({
 });
 
 export const SaveEvaluationDto = t.Object({
-  disciplineScore: t.Numeric({ minimum: 0, maximum: 100 }),
+  disciplineScore: t.Optional(t.Numeric({ minimum: 0, maximum: 100 })),
   responsibilityScore: t.Numeric({ minimum: 0, maximum: 100 }),
   teamworkScore: t.Numeric({ minimum: 0, maximum: 100 }),
   communicationScore: t.Numeric({ minimum: 0, maximum: 100 }),

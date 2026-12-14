@@ -58,7 +58,7 @@ export function AlertModal({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex justify-center gap-2 pt-4">
+        <div className="flex flex-col-reverse gap-2 pt-4 sm:flex-row sm:justify-center">
           {cancelText && (
             <button
               type="button"
@@ -66,9 +66,9 @@ export function AlertModal({
                 onCancel?.();
                 setOpen(false);
               }}
-              className="px-4 py-2 text-sm rounded border border-gray-300 bg-destructive dark:border-gray-600"
+              className="min-h-10 pointer-coarse:min-h-11 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
             >
-              <span className="text-white font-semibold">{cancelText}</span>
+              {cancelText}
             </button>
           )}
           <button
@@ -77,7 +77,7 @@ export function AlertModal({
               onConfirm?.();
               setOpen(false);
             }}
-            className={`${confirmButtonColor} text-white font-semibold px-4 py-2 rounded text-sm`}
+            className={`${confirmButtonColor} min-h-10 pointer-coarse:min-h-11 text-white font-semibold px-4 py-2 rounded-md text-sm`}
           >
             {confirmButtonText}
           </button>

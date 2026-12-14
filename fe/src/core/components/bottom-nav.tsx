@@ -8,29 +8,73 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/atoms/dropdown-menu';
-import { ROLE_SIDEBAR_MENU, SIDEBAR_MENU, isItemActive, isMenuActive } from '@/configs/app.config';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/atoms/sheet';
+import {
+  ROLE_SIDEBAR_MENU,
+  SIDEBAR_MENU,
+  type SidebarMenuItem,
+  isItemActive,
+  isMenuActive,
+} from '@/configs/app.config';
 import { useAppNameSpace } from '@/hooks/useAppNameSpace';
 import { useInternAccess } from '@/hooks/useInternAccess';
 import { useApi } from '@/hooks/useService/useApi';
 import { cn } from '@/utils/classname';
+import { profileBasePath } from '@/utils/profile-path';
 import { formatDate } from '@/utils/string.format';
-import { Lock } from 'lucide-react';
+import { LayoutGrid, Lock, User } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useState } from 'react';
+
+const MAX_PRIMARY_SLOTS = 4;
+const INTERN_ACTIVE_PRIMARY_URLS = [
+  '/intern/dashboard',
+  '/intern/attendance',
+  '/intern/history',
+  '/intern/certificate',
+];
+
+function splitBottomNavItems(menus: SidebarMenuItem[]) {
+  if (menus.length <= 5) {
+    return { primaryItems: menus, overflowItems: [] as SidebarMenuItem[] };
+  }
+
+  const prioritized = INTERN_ACTIVE_PRIMARY_URLS.map((url) =>
+    menus.find((m) => m.url === url),
+  ).filter((m): m is SidebarMenuItem => Boolean(m));
+
+  const fallback = menus.filter((m) => !prioritized.includes(m));
+  const primaryItems = [...prioritized, ...fallback].slice(0, MAX_PRIMARY_SLOTS);
+  const overflowItems = menus.filter((m) => !primaryItems.includes(m));
+
+  return { primaryItems, overflowItems };
+}
 
 /**
- * Bottom navigation khusus mobile (md:hidden).
+ * Bottom navigation khusus mobile (<768px / md:hidden).
  *
- * Menyediakan akses cepat ke modul utama SIMAD di layar kecil —
- * melengkapi sidebar desktop pada AppShell.
- * Mendukung Popover / Dropdown untuk menu yang memiliki subMenu.
+ * Maksimal 5 slot seimbang dengan tinggi >=48px:
+ * - <=5 menu (pra-magang, Supervisor, Receptionist, HR Admin): tampil langsung.
+ * - >5 menu (Intern magang aktif): 4 menu harian + tombol "Lainnya" (bottom sheet)
+ *   yang menampung menu sisa beserta pintasan Profil Akun.
  */
 export function BottomNav() {
   const pathname = usePathname();
   const api = useApi();
   const ns = useAppNameSpace();
+  const [moreOpen, setMoreOpen] = useState(false);
+
   const {
     isIntern,
+    isArchived,
     hasActiveInternship,
     isInternshipPending,
     internshipStartDate,
@@ -47,175 +91,265 @@ export function BottomNav() {
       ? ROLE_SIDEBAR_MENU[role]
       : null) ?? SIDEBAR_MENU;
 
-  // Sembunyikan menu yang menuntut magang aktif (Absensi/Riwayat) bila belum ada.
-  const menus = roleMenus.filter((item) => !item.requiresInternship || hasActiveInternship);
+  const menus = roleMenus.filter(
+    (item) =>
+      (!item.requiresInternship || hasActiveInternship) && (!item.hideWhenArchived || !isArchived),
+  );
+  const { primaryItems, overflowItems } = splitBottomNavItems(menus);
+  const hasOverflow = overflowItems.length > 0;
+  const isOverflowActive = overflowItems.some((item) => isItemActive(item, pathname));
+
+  const getLockState = (item: SidebarMenuItem) => {
+    const isProfileLocked = Boolean(
+      item.requiresProfileComplete &&
+        isIntern &&
+        !isProfileChecking &&
+        !canApply &&
+        !hasActiveInternship,
+    );
+    const isPendingStartLocked = Boolean(
+      item.requiresStartedInternship && isIntern && !isChecking && isInternshipPending,
+    );
+    const showProgressBadge = Boolean(
+      item.showOnboardingProgress &&
+        isIntern &&
+        !isProfileChecking &&
+        !canApply &&
+        !hasActiveInternship,
+    );
+    return { isProfileLocked, isPendingStartLocked, showProgressBadge };
+  };
+
+  const handleLockedClick = (item: SidebarMenuItem, isProfileLocked: boolean) => {
+    setMoreOpen(false);
+    if (isProfileLocked) {
+      const lockHint = !hasInternProfile
+        ? 'Lengkapi Profil Magang dan minimal 1 Keterampilan terlebih dahulu.'
+        : 'Tambahkan minimal 1 Keterampilan di Profil Magang terlebih dahulu.';
+      const targetUrl = hasInternProfile
+        ? '/intern/profile/intern#skills'
+        : '/intern/profile/intern';
+      ns.alert.toast({
+        title: 'Pengajuan Terkunci',
+        message: lockHint,
+        icon: 'warning',
+      });
+      ns.router.push(targetUrl);
+      return;
+    }
+
+    const startLabel = internshipStartDate ? formatDate(internshipStartDate) : null;
+    const pendingHint = startLabel
+      ? `Status magang Anda masih PENDING. Anda akan otomatis bisa mengakses ${item.name.toLowerCase()} mulai tanggal masuk ${startLabel}.`
+      : `Status magang Anda masih PENDING. Anda akan otomatis bisa mengakses ${item.name.toLowerCase()} pada tanggal masuk yang telah ditentukan.`;
+    ns.alert.toast({
+      title: `${item.name} Belum Dibuka`,
+      message: pendingHint,
+      icon: 'info',
+    });
+  };
+
+  const renderPrimarySlot = (item: SidebarMenuItem) => {
+    const hasSubMenu = Boolean(item.subMenu && item.subMenu.length > 0);
+    const isActive = isItemActive(item, pathname);
+    const Icon = item.icon;
+    const { isProfileLocked, isPendingStartLocked, showProgressBadge } = getLockState(item);
+
+    const slotClass = cn(
+      'flex min-h-12 w-full flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium transition-colors cursor-pointer outline-none',
+      isProfileLocked || isPendingStartLocked
+        ? 'text-muted-foreground/70 hover:text-muted-foreground'
+        : isActive
+          ? 'text-primary'
+          : 'text-muted-foreground hover:text-foreground',
+    );
+
+    if (hasSubMenu && item.subMenu) {
+      return (
+        <li key={item.name} className="flex-1 min-w-0">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                aria-current={isActive ? 'page' : undefined}
+                className={slotClass}
+              >
+                <Icon className="size-5 shrink-0" strokeWidth={isActive ? 2.2 : 1.8} />
+                <span className="truncate max-w-[68px] text-center">{item.name}</span>
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              side="top"
+              align="center"
+              sideOffset={10}
+              className="w-52 p-1.5 shadow-xl border-border/80 rounded-xl bg-background/98 backdrop-blur-md"
+            >
+              <DropdownMenuLabel className="text-xs font-semibold text-muted-foreground px-2 py-1">
+                {item.name}
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator className="my-1" />
+              {item.subMenu.map((subItem) => {
+                const isSubActive = isMenuActive(subItem.url, pathname);
+                const SubIcon = subItem.icon;
+                return (
+                  <DropdownMenuItem key={subItem.url} asChild>
+                    <Link
+                      href={subItem.url}
+                      className={cn(
+                        'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors cursor-pointer',
+                        isSubActive
+                          ? 'bg-primary/10 text-primary font-semibold'
+                          : 'text-foreground/85 hover:bg-accent hover:text-foreground',
+                      )}
+                    >
+                      {SubIcon && <SubIcon className="size-4 shrink-0" />}
+                      <span>{subItem.name}</span>
+                    </Link>
+                  </DropdownMenuItem>
+                );
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </li>
+      );
+    }
+
+    if (isProfileLocked || isPendingStartLocked) {
+      return (
+        <li key={item.name} className="flex-1 min-w-0">
+          <button
+            type="button"
+            onClick={() => handleLockedClick(item, isProfileLocked)}
+            className={slotClass}
+          >
+            <span className="relative">
+              <Icon className="size-5" strokeWidth={1.8} />
+              <Lock className="absolute -right-1.5 -top-1 size-3 text-amber-600 dark:text-amber-400" />
+            </span>
+            <span className="truncate max-w-[68px] text-center">{item.name}</span>
+          </button>
+        </li>
+      );
+    }
+
+    return (
+      <li key={item.name} className="flex-1 min-w-0">
+        <Link href={item.url} aria-current={isActive ? 'page' : undefined} className={slotClass}>
+          <span className="relative">
+            <Icon className="size-5" strokeWidth={isActive ? 2.2 : 1.8} />
+            {showProgressBadge && (
+              <span className="absolute -right-2.5 -top-1.5 rounded-full bg-amber-700 px-1 text-[9px] font-bold leading-tight text-white">
+                {completedPrerequisites}/2
+              </span>
+            )}
+          </span>
+          <span className="truncate max-w-[68px] text-center">{item.name}</span>
+        </Link>
+      </li>
+    );
+  };
 
   return (
     <nav
       aria-label="Navigasi bawah"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-background/95 backdrop-blur-md md:hidden"
     >
-      <ul className="mx-auto flex max-w-md items-stretch justify-around px-2 pb-[env(safe-area-inset-bottom)]">
-        {menus.map((item) => {
-          const hasSubMenu = Boolean(item.subMenu && item.subMenu.length > 0);
-          const isActive = isItemActive(item, pathname);
-          const Icon = item.icon;
+      <ul className="mx-auto flex max-w-lg items-stretch justify-around gap-1 px-1.5 pb-[env(safe-area-inset-bottom)]">
+        {primaryItems.map(renderPrimarySlot)}
 
-          if (hasSubMenu && item.subMenu) {
-            return (
-              <li key={item.name} className="flex-1">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      type="button"
-                      aria-current={isActive ? 'page' : undefined}
-                      className={cn(
-                        'flex w-full flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition-colors cursor-pointer outline-none',
-                        isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
-                      )}
-                    >
-                      <Icon className="size-5" strokeWidth={isActive ? 2.2 : 1.8} />
-                      <span className="truncate max-w-[56px] text-center">{item.name}</span>
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    side="top"
-                    align="center"
-                    sideOffset={10}
-                    className="w-48 p-1.5 shadow-xl border-border/80 rounded-xl bg-background/98 backdrop-blur-md"
-                  >
-                    <DropdownMenuLabel className="text-xs font-semibold text-muted-foreground px-2 py-1">
-                      {item.name}
-                    </DropdownMenuLabel>
-                    <DropdownMenuSeparator className="my-1" />
-                    {item.subMenu.map((subItem) => {
-                      const isSubActive = isMenuActive(subItem.url, pathname);
-                      const SubIcon = subItem.icon;
-                      return (
-                        <DropdownMenuItem key={subItem.url} asChild>
-                          <Link
-                            href={subItem.url}
-                            className={cn(
-                              'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors cursor-pointer',
-                              isSubActive
-                                ? 'bg-primary/10 text-primary font-semibold'
-                                : 'text-foreground/80 hover:bg-accent hover:text-foreground',
-                            )}
-                          >
-                            {SubIcon && <SubIcon className="size-4 shrink-0" />}
-                            <span>{subItem.name}</span>
-                          </Link>
-                        </DropdownMenuItem>
-                      );
-                    })}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </li>
-            );
-          }
-
-          const isProfileLocked = Boolean(
-            item.requiresProfileComplete &&
-              isIntern &&
-              !isProfileChecking &&
-              !canApply &&
-              !hasActiveInternship,
-          );
-          const isPendingStartLocked = Boolean(
-            item.requiresStartedInternship && isIntern && !isChecking && isInternshipPending,
-          );
-          const showProgressBadge = Boolean(
-            item.showOnboardingProgress &&
-              isIntern &&
-              !isProfileChecking &&
-              !canApply &&
-              !hasActiveInternship,
-          );
-
-          if (isProfileLocked) {
-            const lockHint = !hasInternProfile
-              ? 'Lengkapi Profil Magang dan minimal 1 Keterampilan terlebih dahulu.'
-              : 'Tambahkan minimal 1 Keterampilan di Profil Magang terlebih dahulu.';
-            const targetUrl = hasInternProfile
-              ? '/intern/profile/intern#skills'
-              : '/intern/profile/intern';
-
-            return (
-              <li key={item.name} className="flex-1">
+        {hasOverflow && (
+          <li className="flex-1 min-w-0">
+            <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
+              <SheetTrigger asChild>
                 <button
                   type="button"
-                  onClick={() => {
-                    ns.alert.toast({
-                      title: 'Pengajuan Terkunci',
-                      message: lockHint,
-                      icon: 'warning',
-                    });
-                    ns.router.push(targetUrl);
-                  }}
-                  className="flex w-full cursor-pointer flex-col items-center gap-1 py-2.5 text-[10px] font-medium text-muted-foreground/60 transition-colors hover:text-muted-foreground"
-                >
-                  <span className="relative">
-                    <Icon className="size-5" strokeWidth={1.8} />
-                    <Lock className="absolute -right-1.5 -top-1 size-3 text-amber-500" />
-                  </span>
-                  <span className="truncate max-w-[56px] text-center">{item.name}</span>
-                </button>
-              </li>
-            );
-          }
-
-          if (isPendingStartLocked) {
-            const startLabel = internshipStartDate ? formatDate(internshipStartDate) : null;
-            const pendingHint = startLabel
-              ? `Status magang Anda masih PENDING. Anda akan otomatis bisa mengakses ${item.name.toLowerCase()} mulai tanggal masuk ${startLabel}.`
-              : `Status magang Anda masih PENDING. Anda akan otomatis bisa mengakses ${item.name.toLowerCase()} pada tanggal masuk yang telah ditentukan.`;
-
-            return (
-              <li key={item.name} className="flex-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    ns.alert.toast({
-                      title: `${item.name} Belum Dibuka`,
-                      message: pendingHint,
-                      icon: 'info',
-                    });
-                  }}
-                  className="flex w-full cursor-pointer flex-col items-center gap-1 py-2.5 text-[10px] font-medium text-muted-foreground/60 transition-colors hover:text-muted-foreground"
-                >
-                  <span className="relative">
-                    <Icon className="size-5" strokeWidth={1.8} />
-                    <Lock className="absolute -right-1.5 -top-1 size-3 text-amber-500" />
-                  </span>
-                  <span className="truncate max-w-[56px] text-center">{item.name}</span>
-                </button>
-              </li>
-            );
-          }
-
-          return (
-            <li key={item.name} className="flex-1">
-              <Link
-                href={item.url}
-                aria-current={isActive ? 'page' : undefined}
-                className={cn(
-                  'flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium transition-colors',
-                  isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                <span className="relative">
-                  <Icon className="size-5" strokeWidth={isActive ? 2.2 : 1.8} />
-                  {showProgressBadge && (
-                    <span className="absolute -right-2.5 -top-1.5 rounded-full bg-amber-500 px-1 text-[9px] font-bold leading-tight text-white">
-                      {completedPrerequisites}/2
-                    </span>
+                  aria-current={isOverflowActive ? 'page' : undefined}
+                  className={cn(
+                    'flex min-h-12 w-full flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium transition-colors cursor-pointer outline-none',
+                    isOverflowActive
+                      ? 'text-primary'
+                      : 'text-muted-foreground hover:text-foreground',
                   )}
-                </span>
-                <span className="truncate max-w-[56px] text-center">{item.name}</span>
-              </Link>
-            </li>
-          );
-        })}
+                >
+                  <LayoutGrid
+                    className="size-5 shrink-0"
+                    strokeWidth={isOverflowActive ? 2.2 : 1.8}
+                  />
+                  <span className="truncate max-w-[68px] text-center">Lainnya</span>
+                </button>
+              </SheetTrigger>
+              <SheetContent
+                side="bottom"
+                className="rounded-t-2xl pb-[calc(1rem+env(safe-area-inset-bottom))]"
+              >
+                <SheetHeader className="text-left pb-2">
+                  <SheetTitle>Menu Lainnya</SheetTitle>
+                  <SheetDescription>Akses cepat fitur magang & akun SIMAD.</SheetDescription>
+                </SheetHeader>
+                <div className="flex flex-col gap-1 px-4">
+                  {overflowItems.map((item) => {
+                    const isActive = isItemActive(item, pathname);
+                    const Icon = item.icon;
+                    const { isProfileLocked, isPendingStartLocked, showProgressBadge } =
+                      getLockState(item);
+
+                    if (isProfileLocked || isPendingStartLocked) {
+                      return (
+                        <button
+                          key={item.name}
+                          type="button"
+                          onClick={() => handleLockedClick(item, isProfileLocked)}
+                          className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-muted-foreground hover:bg-muted/60"
+                        >
+                          <Icon className="size-5 shrink-0" />
+                          <span className="flex-1 truncate">{item.name}</span>
+                          <Lock className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                        </button>
+                      );
+                    }
+
+                    return (
+                      <Link
+                        key={item.name}
+                        href={item.url}
+                        onClick={() => setMoreOpen(false)}
+                        aria-current={isActive ? 'page' : undefined}
+                        className={cn(
+                          'flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors',
+                          isActive
+                            ? 'bg-primary/10 text-primary font-semibold'
+                            : 'text-foreground hover:bg-muted/60',
+                        )}
+                      >
+                        <Icon className="size-5 shrink-0" />
+                        <span className="flex-1 truncate">{item.name}</span>
+                        {showProgressBadge && (
+                          <span className="rounded-full bg-amber-700 px-2 py-0.5 text-[11px] font-semibold text-white">
+                            {completedPrerequisites}/2
+                          </span>
+                        )}
+                      </Link>
+                    );
+                  })}
+
+                  <Link
+                    href={profileBasePath(role)}
+                    onClick={() => setMoreOpen(false)}
+                    className={cn(
+                      'mt-1 flex min-h-12 w-full items-center gap-3 rounded-xl border-t pt-3 px-3 text-sm font-medium transition-colors',
+                      isMenuActive(profileBasePath(role), pathname)
+                        ? 'text-primary font-semibold'
+                        : 'text-foreground hover:bg-muted/60',
+                    )}
+                  >
+                    <User className="size-5 shrink-0" />
+                    <span className="flex-1 truncate">Profil & Akun</span>
+                  </Link>
+                </div>
+              </SheetContent>
+            </Sheet>
+          </li>
+        )}
       </ul>
     </nav>
   );

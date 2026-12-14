@@ -1,8 +1,13 @@
 'use client';
 
+import { ArchivedAlumniNoticeCard } from '@/components/organisms/dashboard/ArchivedAlumniNoticeCard';
 import { InternProfileSection } from '@/components/page/profile/InternProfileSection';
-import type { ProficiencyValue, SelectedSkill } from '@/components/page/profile/ProfileSkillsSection';
+import type {
+  ProficiencyValue,
+  SelectedSkill,
+} from '@/components/page/profile/ProfileSkillsSection';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useInternAccess } from '@/hooks/useInternAccess';
 import { useApi } from '@/hooks/useService/useApi';
 import type { PickMergeInternship } from '@/types/api/internship.types';
 import { useEffect, useMemo, useState } from 'react';
@@ -14,6 +19,7 @@ import { useEffect, useMemo, useState } from 'react';
  */
 export default function InternProfileContainer() {
   const api = useApi();
+  const { isArchived, internship, isChecking } = useInternAccess();
 
   const me = api.auth.query.me();
   const institutions = api.institution.query.list({ page: 1, limit: 100 });
@@ -42,7 +48,7 @@ export default function InternProfileContainer() {
   const [search, setSearch] = useState('');
   const [proficiency, setProficiency] = useState<ProficiencyValue>('BEGINNER');
   const [selectedSkills, setSelectedSkills] = useState<SelectedSkill[]>([]);
-  const debouncedSearch = useDebounce(search, 400);
+  const debouncedSearch = useDebounce(search, 350);
 
   const skills = api.internship.query.skills({
     search: debouncedSearch.trim() || undefined,
@@ -85,10 +91,7 @@ export default function InternProfileContainer() {
   const skillsCount = savedSkills.length;
   const hasSkills = skillsCount > 0;
 
-  const addedSkillIds = useMemo(
-    () => new Set(savedSkills.map((ps) => ps.skillId)),
-    [savedSkills],
-  );
+  const addedSkillIds = useMemo(() => new Set(savedSkills.map((ps) => ps.skillId)), [savedSkills]);
 
   const removingSkillIds = useMemo(() => {
     if (!removeSkill.isPending || !removeSkill.variables) return new Set<string>();
@@ -153,10 +156,14 @@ export default function InternProfileContainer() {
 
   const isSearching = skills.isFetching || search !== debouncedSearch;
 
+  if (!isChecking && isArchived) {
+    return <ArchivedAlumniNoticeCard section="profile" archivedAt={internship?.archivedAt} />;
+  }
+
   return (
     <InternProfileSection
       state={{
-        isPending: me.isPending || institutions.isPending,
+        isPending: me.isPending || institutions.isPending || myProfile.isPending,
         isError: Boolean(me.isError || institutions.isError),
         errorMessage: institutions.error?.message ?? me.error?.message,
         institutions: institutions.data?.data ?? [],
@@ -187,6 +194,11 @@ export default function InternProfileContainer() {
       }}
       service={{
         handleSubmit,
+        onRetry: () => {
+          void me.refetch();
+          void institutions.refetch();
+          void myProfile.refetch();
+        },
         skillsService: {
           onSearchChange: setSearch,
           onProficiencyChange: setProficiency,

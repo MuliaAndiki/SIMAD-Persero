@@ -1,9 +1,13 @@
 'use client';
 
-import { Card } from '@/components/atoms/card';
-import { OfficeFormCard, type OfficeFormValues } from '@/components/organisms/office/OfficeFormCard';
+import { Button } from '@/components/atoms/button';
+import {
+  OfficeFormCard,
+  type OfficeFormValues,
+} from '@/components/organisms/office/OfficeFormCard';
 import { useApi } from '@/hooks/useService/useApi';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Loader2, RotateCcw } from 'lucide-react';
+import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback } from 'react';
 import { toast } from 'sonner';
@@ -48,7 +52,7 @@ export default function EditOfficeContainer() {
         toast.error(err?.message || 'Gagal menyimpan perubahan kantor');
       }
     },
-    [api, officeId, router, updateMutation],
+    [officeId, router, updateMutation],
   );
 
   if (officeQuery.isPending) {
@@ -62,13 +66,40 @@ export default function EditOfficeContainer() {
 
   if (officeQuery.isError || !officeQuery.data) {
     return (
-      <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-        <AlertCircle className="size-5 shrink-0 mt-0.5" />
-        <div>
-          <h4 className="font-semibold">Kantor tidak ditemukan</h4>
-          <p className="text-xs opacity-90 mt-0.5">
-            {officeQuery.error?.message || 'Data kantor tidak dapat dimuat atau telah dihapus.'}
-          </p>
+      <div className="flex flex-col gap-4">
+        <Button
+          variant="outline"
+          size="sm"
+          asChild
+          className="min-h-9 w-fit pointer-coarse:min-h-11"
+        >
+          <Link href="/hr_admin/offices">
+            <ArrowLeft className="mr-1.5 size-4" />
+            Kembali ke Daftar Kantor
+          </Link>
+        </Button>
+        <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <AlertCircle className="mt-0.5 size-5 shrink-0" />
+            <div className="min-w-0">
+              <h4 className="font-semibold">Kantor tidak ditemukan</h4>
+              <p className="mt-0.5 break-words text-xs opacity-90">
+                {officeQuery.error?.message || 'Data kantor tidak dapat dimuat atau telah dihapus.'}
+              </p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void officeQuery.refetch();
+            }}
+            className="min-h-9 bg-background text-foreground pointer-coarse:min-h-11"
+          >
+            <RotateCcw className="mr-1.5 size-3.5" />
+            Coba Lagi
+          </Button>
         </div>
       </div>
     );
@@ -78,6 +109,12 @@ export default function EditOfficeContainer() {
     <OfficeFormCard
       initialData={officeQuery.data}
       departments={departmentsQuery.data ?? []}
+      departmentsPending={departmentsQuery.isPending}
+      departmentsError={departmentsQuery.isError}
+      departmentsErrorMessage={departmentsQuery.error?.message}
+      onRetryDepartments={() => {
+        void departmentsQuery.refetch();
+      }}
       isSaving={updateMutation.isPending}
       onSave={handleSave}
     />

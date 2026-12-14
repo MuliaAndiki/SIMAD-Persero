@@ -37,6 +37,10 @@ export default function ForgotPasswordContainer() {
         formForgot,
         isPending: forgotPassword.isPending,
         isSuccess: forgotPassword.isSuccess,
+        errorMessage: forgotPassword.isError
+          ? forgotPassword.error?.message ||
+            'Gagal mengirim tautan reset kata sandi. Silakan coba lagi.'
+          : undefined,
       }}
       service={{
         handleSubmit,

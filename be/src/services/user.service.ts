@@ -9,7 +9,12 @@ import type {
   UpdateProfileBody,
 } from "@/types/user.types";
 import { DEFAULT_ROLE_CODE, validatePasswordPolicy } from "@/utils/auth.util";
-import { ALLOWED_PHOTO_MIME_TYPES, MAX_FILE_SIZE } from "@/utils/storage.util";
+import {
+  ALLOWED_PHOTO_MIME_TYPES,
+  MAX_FILE_SIZE,
+  MAX_FILE_SIZE_LABEL,
+  inferMimeFromFilename,
+} from "@/utils/storage.util";
 import bcryptjs from "bcryptjs";
 import prisma from "../../prisma/client";
 
@@ -124,10 +129,13 @@ class UserService {
         file.mimeType as (typeof ALLOWED_PHOTO_MIME_TYPES)[number],
       )
     ) {
-      throw new AppError(422, "Invalid photo type. Allowed: JPG, JPEG, PNG, WebP");
+      throw new AppError(422, "Format foto profil tidak valid. Gunakan JPG, JPEG, PNG, atau WebP");
+    }
+    if (file.size <= 0 || file.buffer.length === 0) {
+      throw new AppError(422, "Foto profil tidak boleh kosong (0 byte)");
     }
     if (file.size > MAX_FILE_SIZE) {
-      throw new AppError(422, "Photo size exceeds the 5 MB limit");
+      throw new AppError(422, `Ukuran foto profil melebihi batas maksimal ${MAX_FILE_SIZE_LABEL}`);
     }
 
     const dbUser = await prisma.user.findUnique({
@@ -171,10 +179,11 @@ class UserService {
       throw new AppError(404, "Account not found");
     }
 
+    const inferredMime = inferMimeFromFilename(url);
     const file = await FileService.saveUrl(user.id, {
       url,
-      originalName: originalName || "avatar.jpg",
-      mimeType: "image/jpeg",
+      originalName: originalName || "avatar.webp",
+      mimeType: inferredMime !== "application/octet-stream" ? inferredMime : "image/webp",
     });
 
     await prisma.user.update({

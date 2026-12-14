@@ -1,5 +1,6 @@
 'use client';
 
+import { ArchivedAlumniNoticeCard } from '@/components/organisms/dashboard/ArchivedAlumniNoticeCard';
 import {
   type ProficiencyValue,
   ProfileSkillsSection,
@@ -7,6 +8,7 @@ import {
 } from '@/components/page/profile/ProfileSkillsSection';
 import { useAppNameSpace } from '@/hooks/useAppNameSpace';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useInternAccess } from '@/hooks/useInternAccess';
 import { useApi } from '@/hooks/useService/useApi';
 import { useMemo, useState } from 'react';
 
@@ -23,15 +25,16 @@ import { useMemo, useState } from 'react';
 export default function ProfileSkillsContainer() {
   const api = useApi();
   const ns = useAppNameSpace();
+  const { isArchived, internship, isChecking } = useInternAccess();
   const [search, setSearch] = useState('');
   const [proficiency, setProficiency] = useState<ProficiencyValue>('BEGINNER');
   const [selectedSkills, setSelectedSkills] = useState<SelectedSkill[]>([]);
-  const debouncedSearch = useDebounce(search, 400);
+  const debouncedSearch = useDebounce(search, 350);
 
   const myProfile = api.internship.query.myProfile();
   const skills = api.internship.query.skills({
     search: debouncedSearch.trim() || undefined,
-    limit: 20,
+    limit: 50,
   });
   const addSkill = api.internship.mutate.addSkill();
   const removeSkill = api.internship.mutate.removeSkill();
@@ -80,6 +83,10 @@ export default function ProfileSkillsContainer() {
     );
   };
 
+  if (!isChecking && isArchived) {
+    return <ArchivedAlumniNoticeCard section="skills" archivedAt={internship?.archivedAt} />;
+  }
+
   return (
     <ProfileSkillsSection
       state={{
@@ -106,6 +113,10 @@ export default function ProfileSkillsContainer() {
         onRemoveSelected: handleRemoveSelected,
         onRemoveSkill: handleRemoveSkill,
         onSubmit: handleSubmit,
+        onRetry: () => {
+          void skills.refetch();
+          void myProfile.refetch();
+        },
       }}
     />
   );

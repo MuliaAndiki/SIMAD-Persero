@@ -1,4 +1,12 @@
-import { AppError } from "@/http/error";
+import { DEFAULT_ATTENDANCE_HOURS } from '@/constants/attendance.constants';
+import { AppError } from '@/http/error';
+import {
+  formatTimeWib,
+  sendApplicationSubmittedEmail,
+  sendStartDateEmail,
+  sendSupervisorAssignmentEmail,
+} from '@/services/email.service';
+import FileService from '@/services/file.service';
 import {
   ACTIVE_APPLICATION_STATUSES,
   ApplicationDocumentType,
@@ -8,20 +16,12 @@ import {
   type CreateApplicationBody,
   type RejectApplicationBody,
   type UpdateApplicationBody,
-} from "@/types/application.types";
-import type { AuthUser } from "@/types/auth.types";
-import { DEFAULT_ATTENDANCE_HOURS } from "@/constants/attendance.constants";
-import { calculateLockedEndDate, parseIsoDateUtc } from "@/utils/duration.util";
-import { InternshipStatus } from "@/types/internship.types";
-import {
-  formatTimeWib,
-  sendApplicationSubmittedEmail,
-  sendStartDateEmail,
-  sendSupervisorAssignmentEmail,
-} from "@/services/email.service";
-import FileService from "@/services/file.service";
-import { getLogger } from "../utils/logger";
-import prisma from "../../prisma/client";
+} from '@/types/application.types';
+import type { AuthUser } from '@/types/auth.types';
+import { InternshipStatus } from '@/types/internship.types';
+import { calculateLockedEndDate, parseIsoDateUtc } from '@/utils/duration.util';
+import prisma from '../../prisma/client';
+import { getLogger } from '../utils/logger';
 
 /**
  * Service layer for the Internship Application module.
@@ -57,9 +57,9 @@ class ApplicationService {
     const now = new Date();
     const datePart = [
       now.getFullYear(),
-      String(now.getMonth() + 1).padStart(2, "0"),
-      String(now.getDate()).padStart(2, "0"),
-    ].join("");
+      String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0'),
+    ].join('');
     const random = Math.floor(1000 + Math.random() * 9000);
     return `APP-${datePart}-${random}`;
   }
@@ -73,7 +73,7 @@ class ApplicationService {
     if (!profile || profile.deletedAt) {
       throw new AppError(
         422,
-        "Profil magang belum lengkap. Silakan lengkapi profil magang terlebih dahulu.",
+        'Profil magang belum lengkap. Silakan lengkapi profil magang terlebih dahulu.',
       );
     }
     return profile.id;
@@ -85,7 +85,7 @@ class ApplicationService {
    * 2. Minimal 1 keterampilan (skill) pada profil magang
    */
   private async assertInternReadyForApplication(userId: string): Promise<string> {
-    const profile = await prisma.internProfile.findUnique({
+    const profile = (await prisma.internProfile.findUnique({
       where: { userId },
       select: {
         id: true,
@@ -94,11 +94,35 @@ class ApplicationService {
         majorId: true,
         studentNumber: true,
         phone: true,
+        user: {
+          select: { archivedAt: true },
+        },
+        internships: {
+          where: { status: InternshipStatus.ARCHIVED },
+          select: { id: true },
+          take: 1,
+        },
         _count: {
           select: { profileSkills: true },
         },
       },
-    });
+    })) as {
+      id: string;
+      deletedAt: Date | null;
+      institutionId: string;
+      majorId: string;
+      studentNumber: string;
+      phone: string;
+      user?: { archivedAt?: Date | null } | null;
+      internships?: Array<{ id: string }>;
+      _count: { profileSkills: number };
+    } | null;
+    if (profile?.user?.archivedAt || (profile?.internships?.length ?? 0) > 0) {
+      throw new AppError(
+        403,
+        'Akun alumni berada dalam mode Arsip (hanya-baca) dan tidak dapat membuat pengajuan magang baru.',
+      );
+    }
     if (
       !profile ||
       profile.deletedAt ||
@@ -109,23 +133,20 @@ class ApplicationService {
     ) {
       throw new AppError(
         422,
-        "Profil magang belum lengkap. Silakan lengkapi profil magang terlebih dahulu.",
+        'Profil magang belum lengkap. Silakan lengkapi profil magang terlebih dahulu.',
       );
     }
     if (profile._count.profileSkills < 1) {
       throw new AppError(
         422,
-        "Keterampilan (skill) belum diisi. Tambahkan minimal 1 keterampilan di profil magang terlebih dahulu.",
+        'Keterampilan (skill) belum diisi. Tambahkan minimal 1 keterampilan di profil magang terlebih dahulu.',
       );
     }
     return profile.id;
   }
 
   /** Ensure no other active application exists for this intern profile. */
-  private async assertNoActiveApplication(
-    internProfileId: string,
-    excludeId?: string,
-  ) {
+  private async assertNoActiveApplication(internProfileId: string, excludeId?: string) {
     const where: Record<string, unknown> = {
       internProfileId,
       status: { in: ACTIVE_APPLICATION_STATUSES },
@@ -137,7 +158,7 @@ class ApplicationService {
     if (existing) {
       throw new AppError(
         409,
-        "You already have an active application. Please wait until it is resolved.",
+        'You already have an active application. Please wait until it is resolved.',
       );
     }
   }
@@ -147,18 +168,18 @@ class ApplicationService {
     const start = new Date(startDate);
     const end = new Date(endDate);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-      throw new AppError(400, "Invalid date format");
+      throw new AppError(400, 'Invalid date format');
     }
     if (start >= end) {
-      throw new AppError(400, "Start date must be before end date");
+      throw new AppError(400, 'Start date must be before end date');
     }
     if (start < new Date()) {
-      throw new AppError(400, "Start date must be in the future");
+      throw new AppError(400, 'Start date must be in the future');
     }
   }
 
   /** Validate that a file exists and is not deleted. */
-  private async assertFileExists(fileId: string, label = "File") {
+  private async assertFileExists(fileId: string, label = 'File') {
     const file = await prisma.file.findUnique({
       where: { id: fileId },
       select: { id: true, deletedAt: true },
@@ -175,7 +196,7 @@ class ApplicationService {
       select: { id: true },
     });
     if (!office) {
-      throw new AppError(404, "Office location not found");
+      throw new AppError(404, 'Office location not found');
     }
   }
 
@@ -188,23 +209,22 @@ class ApplicationService {
     await this.assertOfficeExists(input.officeLocationId);
 
     // Resolve primary introduction letter file (for backwards compatibility)
-    const introFileId =
-      input.facultyLetterFileId || input.coverLetterFileId || input.cvFileId;
+    const introFileId = input.facultyLetterFileId || input.coverLetterFileId || input.cvFileId;
 
     if (!introFileId) {
       throw new AppError(
         400,
-        "Dokumen pengajuan magang (CV / Surat Permohonan) wajib dilampirkan.",
+        'Dokumen pengajuan magang (CV / Surat Permohonan) wajib dilampirkan.',
       );
     }
 
-    await this.assertFileExists(introFileId, "Dokumen pengajuan");
+    await this.assertFileExists(introFileId, 'Dokumen pengajuan');
 
     if (input.cvFileId) {
-      await this.assertFileExists(input.cvFileId, "CV File");
+      await this.assertFileExists(input.cvFileId, 'CV File');
     }
     if (input.facultyLetterFileId) {
-      await this.assertFileExists(input.facultyLetterFileId, "Surat Permohonan Fakultas");
+      await this.assertFileExists(input.facultyLetterFileId, 'Surat Permohonan Fakultas');
     }
 
     return prisma.$transaction(async (tx) => {
@@ -219,7 +239,7 @@ class ApplicationService {
       if (activeExisting) {
         throw new AppError(
           409,
-          "You already have an active application. Please wait until it is resolved.",
+          'You already have an active application. Please wait until it is resolved.',
         );
       }
 
@@ -292,7 +312,7 @@ class ApplicationService {
 
     const apps = await prisma.internshipApplication.findMany({
       where: { internProfileId },
-      orderBy: { createdAt: "desc" },
+      orderBy: { createdAt: 'desc' },
       include: {
         documents: {
           include: {
@@ -312,27 +332,18 @@ class ApplicationService {
 
   // ─── 14.3 Update Draft Application ──────────────────────────
 
-  public async updateDraft(
-    id: string,
-    userId: string,
-    input: UpdateApplicationBody,
-  ) {
+  public async updateDraft(id: string, userId: string, input: UpdateApplicationBody) {
     const app = await this.findOwnedApplication(id, userId);
 
     if (app.status !== ApplicationStatus.DRAFT) {
-      throw new AppError(400, "Only DRAFT applications can be edited");
+      throw new AppError(400, 'Only DRAFT applications can be edited');
     }
 
     const data: Record<string, unknown> = {};
 
-    if (
-      input.requestedStartDate !== undefined ||
-      input.requestedEndDate !== undefined
-    ) {
-      const startDate =
-        input.requestedStartDate ?? app.requestedStartDate?.toISOString();
-      const endDate =
-        input.requestedEndDate ?? app.requestedEndDate?.toISOString();
+    if (input.requestedStartDate !== undefined || input.requestedEndDate !== undefined) {
+      const startDate = input.requestedStartDate ?? app.requestedStartDate?.toISOString();
+      const endDate = input.requestedEndDate ?? app.requestedEndDate?.toISOString();
       if (startDate && endDate) {
         this.validateDates(startDate, endDate);
       }
@@ -349,7 +360,7 @@ class ApplicationService {
     }
 
     if (input.coverLetterFileId !== undefined) {
-      await this.assertFileExists(input.coverLetterFileId, "Cover letter");
+      await this.assertFileExists(input.coverLetterFileId, 'Cover letter');
       data.introductionLetterFileId = input.coverLetterFileId;
     }
 
@@ -363,7 +374,11 @@ class ApplicationService {
       select: { fileId: true },
     });
     const candidateOldFileIds = Array.from(
-      new Set([app.introductionLetterFileId, ...existingDocs.map((d) => d.fileId)].filter(Boolean)),
+      new Set(
+        [app.introductionLetterFileId, ...existingDocs.map((d) => d.fileId)].filter(
+          (fileId): fileId is string => Boolean(fileId),
+        ),
+      ),
     );
 
     const updatedApp = await prisma.$transaction(async (tx) => {
@@ -372,7 +387,7 @@ class ApplicationService {
       }
 
       if (input.cvFileId) {
-        await this.assertFileExists(input.cvFileId, "CV File");
+        await this.assertFileExists(input.cvFileId, 'CV File');
         await tx.applicationDocument.upsert({
           where: {
             applicationId_type: {
@@ -390,7 +405,7 @@ class ApplicationService {
       }
 
       if (input.facultyLetterFileId) {
-        await this.assertFileExists(input.facultyLetterFileId, "Surat Permohonan Fakultas");
+        await this.assertFileExists(input.facultyLetterFileId, 'Surat Permohonan Fakultas');
         await tx.applicationDocument.upsert({
           where: {
             applicationId_type: {
@@ -453,20 +468,14 @@ class ApplicationService {
     await this.assertInternReadyForApplication(userId);
     const app = await this.findOwnedApplication(id, userId);
 
-    if (
-      app.status !== ApplicationStatus.DRAFT &&
-      app.status !== ApplicationStatus.RESUBMITTED
-    ) {
-      throw new AppError(
-        400,
-        "Only DRAFT or RESUBMITTED applications can be submitted",
-      );
+    if (app.status !== ApplicationStatus.DRAFT && app.status !== ApplicationStatus.RESUBMITTED) {
+      throw new AppError(400, 'Only DRAFT or RESUBMITTED applications can be submitted');
     }
 
     if (!app.requestedStartDate || !app.requestedEndDate) {
       throw new AppError(
         400,
-        "Tanggal mulai dan tanggal selesai magang wajib diisi sebelum mengajukan",
+        'Tanggal mulai dan tanggal selesai magang wajib diisi sebelum mengajukan',
       );
     }
 
@@ -483,7 +492,7 @@ class ApplicationService {
     if (!hasCv || !hasFacultyLetter) {
       throw new AppError(
         400,
-        "Dokumen CV dan Surat Permohonan Fakultas wajib diunggah sebelum mengajukan permohonan magang.",
+        'Dokumen CV dan Surat Permohonan Fakultas wajib diunggah sebelum mengajukan permohonan magang.',
       );
     }
 
@@ -496,10 +505,7 @@ class ApplicationService {
         data: { status: ApplicationStatus.SUBMITTED },
       });
       if (transition.count === 0) {
-        throw new AppError(
-          400,
-          "Only DRAFT or RESUBMITTED applications can be submitted",
-        );
+        throw new AppError(400, 'Only DRAFT or RESUBMITTED applications can be submitted');
       }
 
       return tx.internshipApplication.findUniqueOrThrow({
@@ -535,7 +541,7 @@ class ApplicationService {
       }).catch((err) => {
         getLogger().warn(
           { err, applicationId: id },
-          "[submit] Gagal mengirim email konfirmasi pengajuan magang",
+          '[submit] Gagal mengirim email konfirmasi pengajuan magang',
         );
       });
     }
@@ -550,11 +556,11 @@ class ApplicationService {
     const app = await this.findOwnedApplication(id, userId);
 
     if (app.status === ApplicationStatus.APPROVED) {
-      throw new AppError(400, "Cannot cancel an already approved application");
+      throw new AppError(400, 'Cannot cancel an already approved application');
     }
 
     await prisma.internshipApplication.delete({ where: { id } });
-    return { message: "Application cancelled and removed" };
+    return { message: 'Application cancelled and removed' };
   }
 
   // ─── 14.6 List All Applications (HR) ────────────────────────
@@ -577,56 +583,56 @@ class ApplicationService {
     if (query.keyword) {
       const kw = query.keyword.trim();
       where.OR = [
-        { applicationNumber: { contains: kw, mode: "insensitive" } },
+        { applicationNumber: { contains: kw, mode: 'insensitive' } },
         {
           internProfile: {
             user: {
-              fullName: { contains: kw, mode: "insensitive" },
+              fullName: { contains: kw, mode: 'insensitive' },
             },
           },
         },
         {
           internProfile: {
             user: {
-              email: { contains: kw, mode: "insensitive" },
+              email: { contains: kw, mode: 'insensitive' },
             },
           },
         },
         {
           internProfile: {
-            studentNumber: { contains: kw, mode: "insensitive" },
+            studentNumber: { contains: kw, mode: 'insensitive' },
           },
         },
         {
           internProfile: {
             institution: {
-              name: { contains: kw, mode: "insensitive" },
+              name: { contains: kw, mode: 'insensitive' },
             },
           },
         },
         {
           internProfile: {
             major: {
-              name: { contains: kw, mode: "insensitive" },
+              name: { contains: kw, mode: 'insensitive' },
             },
           },
         },
         {
           officeLocation: {
-            name: { contains: kw, mode: "insensitive" },
+            name: { contains: kw, mode: 'insensitive' },
           },
         },
         {
           internship: {
             department: {
-              name: { contains: kw, mode: "insensitive" },
+              name: { contains: kw, mode: 'insensitive' },
             },
           },
         },
         {
           internship: {
             department: {
-              code: { contains: kw, mode: "insensitive" },
+              code: { contains: kw, mode: 'insensitive' },
             },
           },
         },
@@ -644,7 +650,7 @@ class ApplicationService {
       where.internProfile = {
         ...(where.internProfile as Record<string, unknown> | undefined),
         institution: {
-          name: { contains: query.institution, mode: "insensitive" },
+          name: { contains: query.institution, mode: 'insensitive' },
         },
       };
     }
@@ -652,7 +658,7 @@ class ApplicationService {
     const [data, total] = await prisma.$transaction([
       prisma.internshipApplication.findMany({
         where,
-        orderBy: { createdAt: "desc" },
+        orderBy: { createdAt: 'desc' },
         skip,
         take: limit,
         include: {
@@ -715,7 +721,7 @@ class ApplicationService {
             major: { select: { id: true, name: true } },
             profileSkills: {
               select: {
-                skill: { select: { id: true, name: true, category: true } },
+                skill: { select: { id: true, name: true, category: true, icon: true } },
               },
             },
           },
@@ -743,18 +749,18 @@ class ApplicationService {
     });
 
     if (!app) {
-      throw new AppError(404, "Application not found");
+      throw new AppError(404, 'Application not found');
     }
 
     // INTERN hanya boleh melihat aplikasi miliknya sendiri.
-    const isIntern = roles?.some((r) => r.toLowerCase() === "intern");
+    const isIntern = roles?.some((r) => r.toLowerCase() === 'intern');
     if (isIntern) {
       if (!userId) {
-        throw new AppError(403, "Forbidden");
+        throw new AppError(403, 'Forbidden');
       }
       const internProfileId = await this.getInternProfileId(userId);
       if (app.internProfileId !== internProfileId) {
-        throw new AppError(403, "You do not own this application");
+        throw new AppError(403, 'You do not own this application');
       }
     }
 
@@ -763,11 +769,7 @@ class ApplicationService {
 
   // ─── 14.8 Approve Application (HR) ──────────────────────────
 
-  public async approve(
-    id: string,
-    reviewerId: string,
-    input: ApproveApplicationBody,
-  ) {
+  public async approve(id: string, reviewerId: string, input: ApproveApplicationBody) {
     const app = await prisma.internshipApplication.findUnique({
       where: { id },
       include: {
@@ -779,17 +781,14 @@ class ApplicationService {
       },
     });
     if (!app) {
-      throw new AppError(404, "Application not found");
+      throw new AppError(404, 'Application not found');
     }
 
     if (
       app.status !== ApplicationStatus.SUBMITTED &&
       app.status !== ApplicationStatus.UNDER_REVIEW
     ) {
-      throw new AppError(
-        400,
-        "Only SUBMITTED or UNDER_REVIEW applications can be approved",
-      );
+      throw new AppError(400, 'Only SUBMITTED or UNDER_REVIEW applications can be approved');
     }
 
     // Validate department
@@ -797,7 +796,7 @@ class ApplicationService {
       where: { id: input.departmentId },
     });
     if (!department || !department.isActive) {
-      throw new AppError(404, "Department not found or inactive");
+      throw new AppError(404, 'Department not found or inactive');
     }
 
     // Validate office location — default ke kantor pilihan intern saat pengajuan.
@@ -810,7 +809,7 @@ class ApplicationService {
         select: { id: true, name: true, address: true },
       });
       if (!office) {
-        throw new AppError(404, "Office location not found");
+        throw new AppError(404, 'Office location not found');
       }
       officeLocationId = office.id;
       officeRecord = office;
@@ -826,26 +825,28 @@ class ApplicationService {
       },
     });
     if (!supervisorUser || !supervisorUser.isActive) {
-      throw new AppError(404, "Supervisor user not found or inactive");
+      throw new AppError(404, 'Supervisor user not found or inactive');
     }
-    const isSupervisor = supervisorUser.userRoles.some(
-      (ur) => ur.role?.code === "supervisor",
-    );
+    const isSupervisor = supervisorUser.userRoles.some((ur) => ur.role?.code === 'supervisor');
     if (!isSupervisor) {
-      throw new AppError(
-        400,
-        "Selected user does not have the SUPERVISOR role",
-      );
+      throw new AppError(400, 'Selected user does not have the SUPERVISOR role');
     }
 
     // Tentukan tanggal aktual yang disetujui HR (actualStartDate WAJIB)
-    if (!input.actualStartDate || typeof input.actualStartDate !== "string" || !input.actualStartDate.trim()) {
-      throw new AppError(422, "Tanggal mulai aktual (actualStartDate) wajib diisi saat menyetujui pengajuan");
+    if (
+      !input.actualStartDate ||
+      typeof input.actualStartDate !== 'string' ||
+      !input.actualStartDate.trim()
+    ) {
+      throw new AppError(
+        422,
+        'Tanggal mulai aktual (actualStartDate) wajib diisi saat menyetujui pengajuan',
+      );
     }
 
     const actualStart = parseIsoDateUtc(input.actualStartDate);
     if (!actualStart) {
-      throw new AppError(422, "Format tanggal mulai aktual (actualStartDate) tidak valid");
+      throw new AppError(422, 'Format tanggal mulai aktual (actualStartDate) tidak valid');
     }
 
     // Durasi magang terkunci mengikuti pengajuan awal pelamar:
@@ -861,21 +862,24 @@ class ApplicationService {
     } else if (input.actualEndDate) {
       const parsedEnd = parseIsoDateUtc(input.actualEndDate);
       if (!parsedEnd) {
-        throw new AppError(422, "Format tanggal selesai aktual (actualEndDate) tidak valid");
+        throw new AppError(422, 'Format tanggal selesai aktual (actualEndDate) tidak valid');
       }
       actualEnd = parsedEnd;
     } else if (app.requestedEndDate) {
       const parsedReqEnd = parseIsoDateUtc(app.requestedEndDate);
       if (!parsedReqEnd) {
-        throw new AppError(422, "Format tanggal selesai pengajuan (requestedEndDate) tidak valid");
+        throw new AppError(422, 'Format tanggal selesai pengajuan (requestedEndDate) tidak valid');
       }
       actualEnd = parsedReqEnd;
     } else {
-      throw new AppError(422, "Tanggal selesai aktual (actualEndDate) wajib diisi karena tanggal selesai pengajuan tidak tersedia");
+      throw new AppError(
+        422,
+        'Tanggal selesai aktual (actualEndDate) wajib diisi karena tanggal selesai pengajuan tidak tersedia',
+      );
     }
 
     if (actualStart >= actualEnd) {
-      throw new AppError(400, "Tanggal mulai aktual harus sebelum tanggal selesai aktual");
+      throw new AppError(400, 'Tanggal mulai aktual harus sebelum tanggal selesai aktual');
     }
 
     // Transactional: quota validation + update application + create internship + supervisor assignment
@@ -960,7 +964,7 @@ class ApplicationService {
       if (transition.count === 0) {
         throw new AppError(
           409,
-          "Pengajuan ini sudah diproses sebelumnya (tidak lagi berstatus SUBMITTED/UNDER_REVIEW).",
+          'Pengajuan ini sudah diproses sebelumnya (tidak lagi berstatus SUBMITTED/UNDER_REVIEW).',
         );
       }
 
@@ -1009,7 +1013,7 @@ class ApplicationService {
           oldStatus: null,
           newStatus: InternshipStatus.PENDING,
           changedById: reviewerId,
-          notes: input.notes || "Application approved, internship created with quota allocation.",
+          notes: input.notes || 'Application approved, internship created with quota allocation.',
         },
       });
 
@@ -1020,7 +1024,7 @@ class ApplicationService {
     const attendanceSetting = officeLocationId
       ? await prisma.attendanceSetting.findFirst({
           where: { officeLocationId },
-          orderBy: { createdAt: "desc" },
+          orderBy: { createdAt: 'desc' },
           select: { lateAfter: true },
         })
       : null;
@@ -1050,13 +1054,13 @@ class ApplicationService {
           supervisorName: supervisorUser.fullName,
           checkInTime,
           notes: input.notes ?? null,
-          badgeText: "Pengajuan Disetujui",
-          badgeTone: "success",
-          headline: "Selamat! Pengajuan magang Anda telah disetujui oleh HR.",
+          badgeText: 'Pengajuan Disetujui',
+          badgeTone: 'success',
+          headline: 'Selamat! Pengajuan magang Anda telah disetujui oleh HR.',
         }).catch((err) => {
           getLogger().warn(
             { err, applicationId: id },
-            "[approve] Gagal mengirim email penetapan tanggal masuk & departemen",
+            '[approve] Gagal mengirim email penetapan tanggal masuk & departemen',
           );
         }),
       );
@@ -1067,7 +1071,7 @@ class ApplicationService {
         sendSupervisorAssignmentEmail({
           to: supervisorUser.email,
           supervisorName: supervisorUser.fullName,
-          internName: internUser?.fullName ?? "-",
+          internName: internUser?.fullName ?? '-',
           applicationNumber: app.applicationNumber,
           departmentName: department.name,
           officeName: officeRecord?.name ?? null,
@@ -1076,7 +1080,7 @@ class ApplicationService {
         }).catch((err) => {
           getLogger().warn(
             { err, applicationId: id },
-            "[approve] Gagal mengirim email penunjukan supervisor",
+            '[approve] Gagal mengirim email penunjukan supervisor',
           );
         }),
       );
@@ -1091,26 +1095,19 @@ class ApplicationService {
 
   // ─── 14.9 Reject Application (HR) ──────────────────────────
 
-  public async reject(
-    id: string,
-    reviewerId: string,
-    input: RejectApplicationBody,
-  ) {
+  public async reject(id: string, reviewerId: string, input: RejectApplicationBody) {
     const app = await prisma.internshipApplication.findUnique({
       where: { id },
     });
     if (!app) {
-      throw new AppError(404, "Application not found");
+      throw new AppError(404, 'Application not found');
     }
 
     if (
       app.status !== ApplicationStatus.SUBMITTED &&
       app.status !== ApplicationStatus.UNDER_REVIEW
     ) {
-      throw new AppError(
-        400,
-        "Only SUBMITTED or UNDER_REVIEW applications can be rejected",
-      );
+      throw new AppError(400, 'Only SUBMITTED or UNDER_REVIEW applications can be rejected');
     }
 
     return prisma.$transaction(async (tx) => {
@@ -1129,7 +1126,7 @@ class ApplicationService {
       if (transition.count === 0) {
         throw new AppError(
           409,
-          "Pengajuan ini sudah diproses sebelumnya (tidak lagi berstatus SUBMITTED/UNDER_REVIEW).",
+          'Pengajuan ini sudah diproses sebelumnya (tidak lagi berstatus SUBMITTED/UNDER_REVIEW).',
         );
       }
       return tx.internshipApplication.findUniqueOrThrow({ where: { id } });
@@ -1142,7 +1139,7 @@ class ApplicationService {
     const app = await this.findOwnedApplication(id, userId);
 
     if (app.status !== ApplicationStatus.DRAFT) {
-      throw new AppError(400, "Only DRAFT applications can be deleted");
+      throw new AppError(400, 'Only DRAFT applications can be deleted');
     }
 
     const existingDocs = await prisma.applicationDocument.findMany({
@@ -1150,7 +1147,11 @@ class ApplicationService {
       select: { fileId: true },
     });
     const candidateFileIds = Array.from(
-      new Set([app.introductionLetterFileId, ...existingDocs.map((d) => d.fileId)].filter(Boolean)),
+      new Set(
+        [app.introductionLetterFileId, ...existingDocs.map((d) => d.fileId)].filter(
+          (fileId): fileId is string => Boolean(fileId),
+        ),
+      ),
     );
 
     await prisma.internshipApplication.delete({ where: { id } });
@@ -1159,7 +1160,7 @@ class ApplicationService {
       candidateFileIds.map((fileId) => FileService.removeIfUnreferenced(fileId).catch(() => {})),
     );
 
-    return { message: "Draft application deleted" };
+    return { message: 'Draft application deleted' };
   }
 
   // ─── Private Utilities ──────────────────────────────────────
@@ -1173,11 +1174,11 @@ class ApplicationService {
     });
 
     if (!app) {
-      throw new AppError(404, "Application not found");
+      throw new AppError(404, 'Application not found');
     }
 
     if (app.internProfileId !== internProfileId) {
-      throw new AppError(403, "You do not own this application");
+      throw new AppError(403, 'You do not own this application');
     }
 
     return app;

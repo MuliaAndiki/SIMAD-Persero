@@ -5,8 +5,19 @@ export const EvaluationStatus = {
   FINAL: 'FINAL',
 } as const;
 
-export type EvaluationStatusValue =
-  (typeof EvaluationStatus)[keyof typeof EvaluationStatus];
+export type EvaluationStatusValue = (typeof EvaluationStatus)[keyof typeof EvaluationStatus];
+
+export interface AttendanceScoreBreakdown {
+  disciplineScore: number;
+  totalWorkdays: number;
+  onTimeCount: number;
+  lateCount: number;
+  absentCount: number;
+  invalidCount: number;
+  pendingReviewCount: number;
+  isLocked: true;
+  formulaDescription: string;
+}
 
 export interface EvaluationItem {
   id: string | null;
@@ -20,6 +31,8 @@ export interface EvaluationItem {
   initiativeScore: number;
   finalScore: number;
   grade: string | null;
+  gradePredicate?: string | null;
+  attendanceSummary?: AttendanceScoreBreakdown | null;
   comments: string | null;
   status: EvaluationStatusValue | string;
   submittedAt?: string | null;
@@ -48,7 +61,8 @@ export interface EvaluationItem {
 }
 
 export interface SaveEvaluationBody {
-  disciplineScore: number;
+  /** Opsional; backend selalu menghitung ulang secara otoritatif dari absensi peserta. */
+  disciplineScore?: number;
   responsibilityScore: number;
   teamworkScore: number;
   communicationScore: number;

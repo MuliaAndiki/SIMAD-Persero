@@ -18,6 +18,7 @@ import {
   Lock,
   LogOut,
   Monitor,
+  RotateCcw,
   ShieldCheck,
   Smartphone,
   Trash2,
@@ -38,6 +39,7 @@ export interface SessionsSectionService {
   onRevokeSession: (sessionId: string) => void;
   onLogoutAll: () => void;
   onDeleteAccount: () => void;
+  onRetry?: () => void;
 }
 
 export interface SessionsSectionProps {
@@ -53,10 +55,10 @@ export function SessionsSection({ state, service }: SessionsSectionProps) {
       <PhantomSkeleton loading>
         <div className="flex flex-col gap-6">
           <div className="h-8 w-40 rounded-md bg-muted" />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @3xl/main:grid-cols-3">
             <Card className="h-24" />
             <Card className="h-24" />
-            <Card className="h-24" />
+            <Card className="h-24 @xl/main:col-span-2 @3xl/main:col-span-1" />
           </div>
           <Card className="h-64" />
         </div>
@@ -73,14 +75,28 @@ export function SessionsSection({ state, service }: SessionsSectionProps) {
             Kembali ke Profil
           </Link>
         </Button>
-        <div className="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm">
-          <AlertCircle className="mt-0.5 size-4 shrink-0 text-destructive" />
-          <div className="flex flex-col gap-0.5">
-            <span className="font-medium text-foreground">Gagal memuat sesi aktif</span>
-            <span className="text-muted-foreground">
-              {state.errorMessage || 'Terjadi kesalahan saat mengambil data sesi.'}
-            </span>
+        <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+          <div className="flex min-w-0 flex-1 items-start gap-3">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="font-semibold">Gagal memuat sesi aktif</span>
+              <span className="break-words opacity-90">
+                {state.errorMessage || 'Terjadi kesalahan saat mengambil data sesi.'}
+              </span>
+            </div>
           </div>
+          {service.onRetry && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={service.onRetry}
+              className="min-h-9 pointer-coarse:min-h-11 bg-background text-foreground"
+            >
+              <RotateCcw className="mr-1.5 size-3.5" />
+              Coba Lagi
+            </Button>
+          )}
         </div>
       </div>
     );
@@ -98,7 +114,7 @@ export function SessionsSection({ state, service }: SessionsSectionProps) {
             asChild
             variant="ghost"
             size="sm"
-            className="-ml-2 w-fit text-muted-foreground hover:text-foreground"
+            className="-ml-2 w-fit min-h-9 pointer-coarse:min-h-11 text-muted-foreground hover:text-foreground"
           >
             <Link href={basePath}>
               <ArrowLeft className="mr-1.5 size-4" />
@@ -117,15 +133,15 @@ export function SessionsSection({ state, service }: SessionsSectionProps) {
       </div>
 
       {/* High-Density Metrics Summary Grid */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Card className="flex flex-col justify-between p-3.5 border-border/70 hover:border-border shadow-2xs">
+      <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @3xl/main:grid-cols-3">
+        <Card className="flex min-w-0 flex-col justify-between p-3.5 border-border/70 hover:border-border shadow-2xs">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-muted-foreground">Total Sesi Aktif</span>
             <div className="flex size-6.5 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
               <Laptop className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 flex items-baseline justify-between gap-2">
+          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
             <div className="flex items-baseline gap-1">
               <span className="text-2xl font-bold font-mono tracking-tight text-foreground">
                 {state.sessions.length}
@@ -136,46 +152,46 @@ export function SessionsSection({ state, service }: SessionsSectionProps) {
           </div>
         </Card>
 
-        <Card className="flex flex-col justify-between p-3.5 border-border/70 hover:border-border shadow-2xs">
+        <Card className="flex min-w-0 flex-col justify-between p-3.5 border-border/70 hover:border-border shadow-2xs">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-muted-foreground">Keamanan Sesi</span>
-            <div className="flex size-6.5 shrink-0 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+            <div className="flex size-6.5 shrink-0 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
               <ShieldCheck className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 flex items-baseline justify-between gap-2">
+          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-sm font-semibold text-foreground">Terlindungi</span>
             <Badge
               variant="outline"
-              className="border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] px-1.5 py-0"
+              className="border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-xs px-2 py-0.5"
             >
               JWT Enkripsi
             </Badge>
           </div>
         </Card>
 
-        <Card className="flex flex-col justify-between p-3.5 border-border/70 hover:border-border shadow-2xs">
+        <Card className="flex min-w-0 flex-col justify-between p-3.5 border-border/70 hover:border-border shadow-2xs @xl/main:col-span-2 @3xl/main:col-span-1">
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-medium text-muted-foreground">Sesi Masuk Aktif</span>
-            <div className="flex size-6.5 shrink-0 items-center justify-center rounded-md bg-sky-500/10 text-sky-600 dark:text-sky-400">
+            <div className="flex size-6.5 shrink-0 items-center justify-center rounded-md bg-sky-500/10 text-sky-700 dark:text-sky-400">
               <Clock className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 flex items-baseline justify-between gap-2">
-            <span className="text-xs font-semibold text-foreground truncate">
+          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+            <span className="text-xs font-semibold text-foreground break-words">
               {currentSession ? formatDate(currentSession.createdAt) : '-'}
             </span>
-            <span className="text-[10px] text-muted-foreground shrink-0">Waktu Login</span>
+            <span className="text-xs text-muted-foreground shrink-0">Waktu Login</span>
           </div>
         </Card>
       </div>
 
       {/* Active Sessions List */}
       <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b pb-4">
-          <div className="flex flex-col gap-1">
+        <CardHeader className="flex flex-col gap-3 @2xl/main:flex-row @2xl/main:items-center @2xl/main:justify-between border-b pb-4">
+          <div className="flex min-w-0 flex-col gap-1">
             <CardTitle className="flex items-center gap-2 text-lg">
-              <Monitor className="size-5 text-primary" />
+              <Monitor className="size-5 shrink-0 text-primary" />
               Daftar Perangkat Terhubung
             </CardTitle>
             <CardDescription>
@@ -186,7 +202,7 @@ export function SessionsSection({ state, service }: SessionsSectionProps) {
             <Button
               variant="outline"
               size="sm"
-              className="w-full sm:w-auto text-destructive border-destructive/20 hover:bg-destructive/10"
+              className="w-full @2xl/main:w-auto min-h-9 pointer-coarse:min-h-11 text-destructive border-destructive/20 hover:bg-destructive/10"
               onClick={service.onLogoutAll}
               disabled={state.isRevoking}
             >
@@ -213,13 +229,13 @@ export function SessionsSection({ state, service }: SessionsSectionProps) {
               {state.sessions.map((session) => (
                 <div
                   key={session.id}
-                  className={`group relative flex flex-col gap-3 sm:flex-row sm:items-center justify-between rounded-xl border p-4 transition-all duration-200 ${
+                  className={`group relative flex flex-col gap-3 @xl/main:flex-row @xl/main:items-center justify-between rounded-xl border p-4 transition-all duration-200 ${
                     session.isCurrent
                       ? 'border-primary/40 bg-primary/5 shadow-sm'
                       : 'bg-card hover:bg-muted/30 hover:border-muted-foreground/20'
                   }`}
                 >
-                  <div className="flex items-start sm:items-center gap-3.5">
+                  <div className="flex min-w-0 items-start sm:items-center gap-3.5">
                     <div
                       className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${
                         session.isCurrent
@@ -230,21 +246,21 @@ export function SessionsSection({ state, service }: SessionsSectionProps) {
                       <Laptop className="size-5" />
                     </div>
 
-                    <div className="flex flex-col gap-1">
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-foreground text-sm sm:text-base">
-                          Sesi ID: {session.id.slice(0, 12)}…
+                        <span className="break-all font-semibold text-foreground text-sm sm:text-base">
+                          Sesi ID: {session.id.slice(0, 12)}...
                         </span>
                         {session.isCurrent ? (
                           <Badge
                             variant="default"
-                            className="gap-1 bg-emerald-600 hover:bg-emerald-600 text-white text-[11px] px-2 py-0.5"
+                            className="gap-1 bg-emerald-700 hover:bg-emerald-700 text-white text-xs px-2 py-0.5 whitespace-normal"
                           >
-                            <span className="size-1.5 rounded-full bg-white animate-pulse" />
+                            <span className="size-1.5 rounded-full bg-white animate-pulse shrink-0" />
                             Sesi Saat Ini (Perangkat Ini)
                           </Badge>
                         ) : (
-                          <Badge variant="outline" className="text-[11px] text-muted-foreground">
+                          <Badge variant="outline" className="text-xs text-muted-foreground">
                             Perangkat Lain
                           </Badge>
                         )}
@@ -262,11 +278,11 @@ export function SessionsSection({ state, service }: SessionsSectionProps) {
                   </div>
 
                   {!session.isCurrent && (
-                    <div className="flex items-center justify-end border-t pt-3 sm:border-t-0 sm:pt-0">
+                    <div className="flex items-center justify-end border-t pt-3 @xl/main:border-t-0 @xl/main:pt-0 shrink-0">
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="w-full sm:w-auto text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        className="w-full @xl/main:w-auto min-h-9 pointer-coarse:min-h-11 text-destructive hover:bg-destructive/10 hover:text-destructive"
                         onClick={() => service.onRevokeSession(session.id)}
                         disabled={state.isRevoking}
                       >
@@ -295,7 +311,7 @@ export function SessionsSection({ state, service }: SessionsSectionProps) {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs text-muted-foreground">
+          <ul className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 text-xs text-muted-foreground">
             <li className="flex items-start gap-2">
               <Key className="size-4 shrink-0 text-primary mt-0.5" />
               <span>
@@ -318,10 +334,14 @@ export function SessionsSection({ state, service }: SessionsSectionProps) {
           <CardTitle className="text-base flex items-center gap-2">Hapus Akun Anda</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="w-full flex flex-col space-y-2">
-            <span className="text-sm font-light">Lakukan Penghapusan Account:</span>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-sm text-muted-foreground">
+              Menghapus akun akan mencabut seluruh sesi dan menonaktifkan akses Anda secara
+              permanen.
+            </span>
             <Button
               variant={'destructive'}
+              className="w-full sm:w-fit shrink-0 min-h-9 pointer-coarse:min-h-11"
               disabled={state.isPending}
               onClick={() =>
                 state.ns.confirm({

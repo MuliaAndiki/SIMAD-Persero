@@ -13,7 +13,8 @@ import type {
   DashboardReportData,
   InternshipReportRow,
 } from '@/types/api/reporting.types';
-import { BarChart3, CalendarCheck, ScrollText, Users } from 'lucide-react';
+import { Archive, BarChart3, CalendarCheck, ScrollText, Users } from 'lucide-react';
+import Link from 'next/link';
 
 export type ReportsTab = 'attendance' | 'internships' | 'certificates' | 'dashboard';
 
@@ -77,11 +78,24 @@ const TABS: { value: ReportsTab; label: string; icon: typeof BarChart3 }[] = [
 export function ReportsSection({ state, actions }: ReportsSectionProps) {
   return (
     <section className="flex flex-col gap-6">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold text-foreground">Laporan</h1>
-        <p className="text-sm text-muted-foreground">
-          Rekap absensi, peserta magang, sertifikat, dan ringkasan sistem.
-        </p>
+      <header className="flex flex-col gap-3 @xl/main:flex-row @xl/main:items-center @xl/main:justify-between">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-bold text-foreground">Laporan</h1>
+          <p className="text-sm text-muted-foreground">
+            Rekap absensi, peserta magang, sertifikat, dan ringkasan sistem.
+          </p>
+        </div>
+        <Button
+          asChild
+          variant="outline"
+          size="sm"
+          className="w-fit min-h-10 pointer-coarse:min-h-11"
+        >
+          <Link href="/hr_admin/archives">
+            <Archive className="mr-1.5 size-4" />
+            Buka Arsip Alumni
+          </Link>
+        </Button>
       </header>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -94,6 +108,7 @@ export function ReportsSection({ state, actions }: ReportsSectionProps) {
               variant={isActive ? 'default' : 'outline'}
               size="sm"
               onClick={() => actions.onTabChange(tab.value)}
+              className="min-h-9 pointer-coarse:min-h-11 gap-2"
             >
               <Icon className="size-4" />
               {tab.label}

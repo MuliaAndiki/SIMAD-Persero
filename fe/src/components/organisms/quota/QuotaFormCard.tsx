@@ -1,31 +1,22 @@
-"use client";
+'use client';
 
-import { Badge } from "@/components/atoms/badge";
-import { Button } from "@/components/atoms/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/atoms/card";
-import { Input } from "@/components/atoms/input";
-import { Label } from "@/components/atoms/label";
+import { Badge } from '@/components/atoms/badge';
+import { Button } from '@/components/atoms/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
+import { Input } from '@/components/atoms/input';
+import { Label } from '@/components/atoms/label';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/atoms/select";
-import { Switch } from "@/components/atoms/switch";
-import { Textarea } from "@/components/atoms/textarea";
-import type { DepartmentResponse } from "@/types/api/department.types";
-import type { OfficeResponse } from "@/types/api/office.types";
-import type {
-  DepartmentAllocationInput,
-  QuotaItem,
-} from "@/types/api/quota.types";
+} from '@/components/atoms/select';
+import { Switch } from '@/components/atoms/switch';
+import { Textarea } from '@/components/atoms/textarea';
+import type { DepartmentResponse } from '@/types/api/department.types';
+import type { OfficeResponse } from '@/types/api/office.types';
+import type { DepartmentAllocationInput, QuotaItem } from '@/types/api/quota.types';
 import {
   AlertCircle,
   ArrowLeft,
@@ -35,10 +26,11 @@ import {
   Loader2,
   Save,
   Users,
-} from "lucide-react";
-import Link from "next/link";
-import React, { useMemo, useState } from "react";
-import { toast } from "sonner";
+} from 'lucide-react';
+import Link from 'next/link';
+import type React from 'react';
+import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 
 export interface QuotaFormValues {
   officeLocationId: string;
@@ -68,21 +60,21 @@ export function QuotaFormCard({
   // Inisialisasi alokasi departemen dari initialData atau 0 untuk semua departemen
   const initialAllocations = useMemo(() => {
     const existingMap = new Map<string, number>();
-    (initialData?.departmentAllocations || []).forEach((a) => {
+    for (const a of initialData?.departmentAllocations || []) {
       existingMap.set(a.departmentId, a.capacity);
-    });
+    }
 
     return departments.map((d) => ({
       departmentId: d.id,
       capacity: existingMap.get(d.id) ?? 0,
-      notes: "",
+      notes: '',
     }));
   }, [initialData, departments]);
 
   const [form, setForm] = useState<QuotaFormValues>({
-    officeLocationId: initialData?.officeLocationId ?? offices[0]?.id ?? "",
+    officeLocationId: initialData?.officeLocationId ?? offices[0]?.id ?? '',
     totalCapacity: initialData?.totalCapacity ?? 20,
-    notes: initialData?.notes ?? "",
+    notes: initialData?.notes ?? '',
     isActive: initialData?.isActive ?? true,
     allocations: initialAllocations,
   });
@@ -94,9 +86,7 @@ export function QuotaFormCard({
   // Departemen yang dinaungi kantor terpilih (atau fallback ke semua departemen)
   const availableDepartments = useMemo(() => {
     if (selectedOffice?.departments && selectedOffice.departments.length > 0) {
-      const officeDeptIds = new Set(
-        selectedOffice.departments.map((d) => d.id),
-      );
+      const officeDeptIds = new Set(selectedOffice.departments.map((d) => d.id));
       return departments.filter((d) => officeDeptIds.has(d.id));
     }
     return departments;
@@ -129,9 +119,7 @@ export function QuotaFormCard({
     let remainder = form.totalCapacity % count;
 
     const newAllocations = departments.map((dept) => {
-      const isAvailableInOffice = availableDepartments.some(
-        (d) => d.id === dept.id,
-      );
+      const isAvailableInOffice = availableDepartments.some((d) => d.id === dept.id);
       if (!isAvailableInOffice) {
         return { departmentId: dept.id, capacity: 0 };
       }
@@ -145,7 +133,7 @@ export function QuotaFormCard({
     });
 
     setForm((prev) => ({ ...prev, allocations: newAllocations }));
-    toast.success("Kuota berhasil dibagi merata ke seluruh bidang");
+    toast.success('Kuota berhasil dibagi merata ke seluruh bidang');
   };
 
   const activeAllocations = useMemo(() => {
@@ -153,26 +141,20 @@ export function QuotaFormCard({
   }, [form.allocations]);
 
   const totalAllocated = useMemo(() => {
-    return activeAllocations.reduce(
-      (sum, a) => sum + (Number(a.capacity) || 0),
-      0,
-    );
+    return activeAllocations.reduce((sum, a) => sum + (Number(a.capacity) || 0), 0);
   }, [activeAllocations]);
 
   const isOverAllocated = totalAllocated > Number(form.totalCapacity);
-  const remainingToAllocate = Math.max(
-    0,
-    Number(form.totalCapacity) - totalAllocated,
-  );
+  const remainingToAllocate = Math.max(0, Number(form.totalCapacity) - totalAllocated);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.officeLocationId) {
-      toast.error("Pilih kantor cabang PLN terlebih dahulu");
+      toast.error('Pilih kantor cabang PLN terlebih dahulu');
       return;
     }
     if (!form.totalCapacity || form.totalCapacity < 1) {
-      toast.error("Total kuota kantor minimal 1 peserta");
+      toast.error('Total kuota kantor minimal 1 peserta');
       return;
     }
     if (isOverAllocated) {
@@ -192,59 +174,49 @@ export function QuotaFormCard({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-6">
       {/* Top Header & Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+      <div className="flex flex-col gap-4 @wide/main:flex-row @wide/main:items-center @wide/main:justify-between">
+        <div className="min-w-0">
+          <div className="mb-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <Link
               href="/hr_admin/quotas"
-              className="hover:underline flex items-center gap-1"
+              className="flex shrink-0 items-center gap-1 hover:underline"
             >
               <ArrowLeft className="size-3.5" />
               Daftar Kuota Kantor
             </Link>
-            <span>/</span>
-            <span className="text-foreground font-medium">
-              {isEdit
-                ? `Edit Kuota: ${selectedOffice?.name || "Kantor"}`
-                : "Tambah Master Kuota"}
+            <span aria-hidden="true">/</span>
+            <span className="min-w-0 break-words font-medium text-foreground">
+              {isEdit ? `Edit Kuota: ${selectedOffice?.name || 'Kantor'}` : 'Tambah Master Kuota'}
             </span>
           </div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Users className="size-6 text-primary" />
-            {isEdit
-              ? "Ubah Kuota Kantor & Alokasi Bidang"
-              : "Buat Master Kuota Kantor PLN Baru"}
+          <h1 className="flex items-center gap-2 text-xl font-bold text-foreground sm:text-2xl">
+            <Users className="size-5 shrink-0 text-primary sm:size-6" />
+            <span className="min-w-0 break-words">
+              {isEdit ? 'Ubah Kuota Kantor & Alokasi Bidang' : 'Buat Master Kuota Kantor PLN Baru'}
+            </span>
           </h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Konfigurasikan total kuota kapasitas penerimaan magang kantor serta
-            distribusi slot per departemen.
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Konfigurasikan total kuota kapasitas penerimaan magang kantor serta distribusi slot per
+            departemen.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <Button variant="outline" asChild disabled={isSaving}>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Button variant="outline" asChild disabled={isSaving} className="flex-1 sm:flex-none">
             <Link href="/hr_admin/quotas">Batal</Link>
           </Button>
           <Button
             type="submit"
             disabled={isSaving || isOverAllocated}
-            className="gap-2"
+            className="flex-1 gap-2 sm:flex-none"
           >
-            {isSaving ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Save className="size-4" />
-            )}
-            {isSaving
-              ? "Menyimpan..."
-              : isEdit
-                ? "Simpan Perubahan"
-                : "Buat Kuota"}
+            {isSaving ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+            {isSaving ? 'Menyimpan...' : isEdit ? 'Simpan Perubahan' : 'Buat Kuota'}
           </Button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         {/* Left Column: Office & Main Capacity */}
         <div className="flex flex-col gap-6">
           <Card>
@@ -254,37 +226,31 @@ export function QuotaFormCard({
                 Unit Kantor & Kapasitas Master
               </CardTitle>
               <CardDescription>
-                Pilih lokasi kantor PLN dan tentukan total kuota maksimal
-                peserta magang.
+                Pilih lokasi kantor PLN dan tentukan total kuota maksimal peserta magang.
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {/* Office Selector */}
               <div className="grid gap-2">
                 <Label htmlFor="officeLocationId" className="font-semibold">
-                  Lokasi Unit Kantor PLN{" "}
-                  <span className="text-destructive">*</span>
+                  Lokasi Unit Kantor PLN <span className="text-destructive">*</span>
                 </Label>
                 {isEdit ? (
                   <div className="p-3 rounded-lg border bg-muted/40 text-sm space-y-1">
                     <p className="font-semibold text-foreground flex items-center gap-1.5">
                       <Building2 className="size-4 text-primary shrink-0" />
-                      {selectedOffice?.name || "Kantor PLN"}
+                      {selectedOffice?.name || 'Kantor PLN'}
                     </p>
                     {selectedOffice?.address && (
-                      <p className="text-xs text-muted-foreground">
-                        {selectedOffice.address}
-                      </p>
+                      <p className="text-xs text-muted-foreground">{selectedOffice.address}</p>
                     )}
                   </div>
                 ) : (
                   <Select
                     value={form.officeLocationId}
-                    onValueChange={(val) =>
-                      setForm((prev) => ({ ...prev, officeLocationId: val }))
-                    }
+                    onValueChange={(val) => setForm((prev) => ({ ...prev, officeLocationId: val }))}
                   >
-                    <SelectTrigger id="officeLocationId">
+                    <SelectTrigger id="officeLocationId" className="w-full">
                       <SelectValue placeholder="Pilih Kantor PLN" />
                     </SelectTrigger>
                     <SelectContent>
@@ -301,8 +267,7 @@ export function QuotaFormCard({
               {/* Total Capacity */}
               <div className="grid gap-2">
                 <Label htmlFor="totalCapacity" className="font-semibold">
-                  Total Kapasitas Kuota Kantor{" "}
-                  <span className="text-destructive">*</span>
+                  Total Kapasitas Kuota Kantor <span className="text-destructive">*</span>
                 </Label>
                 <div className="relative">
                   <Input
@@ -325,8 +290,7 @@ export function QuotaFormCard({
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Batas maksimal penerimaan seluruh anak magang aktif di unit
-                  kantor ini.
+                  Batas maksimal penerimaan seluruh anak magang aktif di unit kantor ini.
                 </p>
               </div>
 
@@ -337,16 +301,13 @@ export function QuotaFormCard({
                     Status Kuota Aktif
                   </Label>
                   <p className="text-xs text-muted-foreground">
-                    Aktifkan agar kantor ini dapat menerima pendaftaran magang
-                    baru.
+                    Aktifkan agar kantor ini dapat menerima pendaftaran magang baru.
                   </p>
                 </div>
                 <Switch
                   id="isActive"
                   checked={form.isActive}
-                  onCheckedChange={(val) =>
-                    setForm((prev) => ({ ...prev, isActive: val }))
-                  }
+                  onCheckedChange={(val) => setForm((prev) => ({ ...prev, isActive: val }))}
                 />
               </div>
 
@@ -358,9 +319,7 @@ export function QuotaFormCard({
                   rows={3}
                   placeholder="Catatan penetapan kuota dari HR..."
                   value={form.notes}
-                  onChange={(e) =>
-                    setForm((prev) => ({ ...prev, notes: e.target.value }))
-                  }
+                  onChange={(e) => setForm((prev) => ({ ...prev, notes: e.target.value }))}
                 />
               </div>
             </CardContent>
@@ -368,7 +327,7 @@ export function QuotaFormCard({
         </div>
 
         {/* Right Column: Department Allocations Breakdown */}
-        <div className="lg:col-span-2 flex flex-col gap-6">
+        <div className="xl:col-span-2 flex flex-col gap-6 min-w-0">
           <Card>
             <CardHeader className="pb-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -378,8 +337,8 @@ export function QuotaFormCard({
                     Distribusi Alokasi Kuota per Bidang / Departemen
                   </CardTitle>
                   <CardDescription>
-                    Tentukan jatah slot untuk masing-masing bidang di kantor{" "}
-                    {selectedOffice?.name || "ini"}.
+                    Tentukan jatah slot untuk masing-masing bidang di kantor{' '}
+                    {selectedOffice?.name || 'ini'}.
                   </CardDescription>
                 </div>
 
@@ -400,15 +359,15 @@ export function QuotaFormCard({
               <div
                 className={`p-4 rounded-xl border space-y-2 ${
                   isOverAllocated
-                    ? "bg-destructive/10 border-destructive/30 text-destructive"
+                    ? 'bg-destructive/10 border-destructive/30 text-destructive'
                     : totalAllocated === form.totalCapacity
-                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-950 dark:text-emerald-100"
-                      : "bg-muted/30 border-border"
+                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-950 dark:text-emerald-100'
+                      : 'bg-muted/30 border-border'
                 }`}
               >
                 <div className="flex items-center justify-between text-xs font-semibold">
                   <span>
-                    Status Alokasi:{" "}
+                    Status Alokasi:{' '}
                     <strong className="text-sm">
                       {totalAllocated} / {form.totalCapacity} Slot
                     </strong>
@@ -425,8 +384,7 @@ export function QuotaFormCard({
                     </Badge>
                   ) : (
                     <span className="text-muted-foreground">
-                      Sisa Belum Dibagi:{" "}
-                      <strong>{remainingToAllocate} Slot</strong>
+                      Sisa Belum Dibagi: <strong>{remainingToAllocate} Slot</strong>
                     </span>
                   )}
                 </div>
@@ -436,10 +394,10 @@ export function QuotaFormCard({
                   <div
                     className={`h-full transition-all duration-300 ${
                       isOverAllocated
-                        ? "bg-destructive"
+                        ? 'bg-destructive'
                         : totalAllocated === form.totalCapacity
-                          ? "bg-emerald-500"
-                          : "bg-primary"
+                          ? 'bg-emerald-500'
+                          : 'bg-primary'
                     }`}
                     style={{
                       width: `${Math.min(100, form.totalCapacity ? (totalAllocated / form.totalCapacity) * 100 : 0)}%`,
@@ -449,53 +407,48 @@ export function QuotaFormCard({
               </div>
 
               {/* Department Allocation Steppers List */}
-              <div className="space-y-3">
-                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground block">
+              <div className="@container/alloc space-y-3">
+                <Label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Daftar Bidang & Jumlah Slot yang Diberikan
                 </Label>
 
                 {availableDepartments.length === 0 ? (
-                  <div className="p-8 text-center text-muted-foreground text-xs rounded-lg border border-dashed">
+                  <div className="rounded-lg border border-dashed p-8 text-center text-xs text-muted-foreground">
                     Belum ada departemen yang dihubungkan ke kantor ini.
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[460px] overflow-y-auto pr-1">
+                  <div className="grid grid-cols-1 gap-3 @2xl/alloc:grid-cols-2 max-h-[520px] overflow-y-auto pr-1">
                     {availableDepartments.map((dept) => {
                       const currentAllocation =
-                        form.allocations.find((a) => a.departmentId === dept.id)
-                          ?.capacity ?? 0;
+                        form.allocations.find((a) => a.departmentId === dept.id)?.capacity ?? 0;
 
                       return (
                         <div
                           key={dept.id}
-                          className={`p-3 rounded-lg border flex items-center justify-between gap-3 transition-all ${
+                          className={`flex flex-col gap-3 rounded-lg border p-3.5 transition-all sm:flex-row sm:items-center sm:justify-between ${
                             currentAllocation > 0
-                              ? "bg-primary/5 border-primary/40"
-                              : "bg-background hover:bg-muted/30 border-border"
+                              ? 'border-primary/40 bg-primary/5'
+                              : 'border-border bg-background hover:bg-muted/30'
                           }`}
                         >
                           <div className="min-w-0 flex-1">
-                            <span className="text-sm font-semibold text-foreground truncate block">
+                            <span className="block break-words text-sm font-semibold text-foreground">
                               {dept.name}
                             </span>
-                            <span className="text-xs font-mono text-muted-foreground">
-                              {dept.code || "DEPT"}
+                            <span className="font-mono text-xs text-muted-foreground">
+                              {dept.code || 'DEPT'}
                             </span>
                           </div>
 
-                          <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="flex shrink-0 items-center justify-end gap-2">
                             <Button
                               type="button"
                               variant="outline"
                               size="icon"
-                              onClick={() =>
-                                handleAllocationChange(
-                                  dept.id,
-                                  currentAllocation - 1,
-                                )
-                              }
+                              aria-label={`Kurangi alokasi ${dept.name ?? 'departemen'}`}
+                              onClick={() => handleAllocationChange(dept.id, currentAllocation - 1)}
                               disabled={currentAllocation <= 0}
-                              className="size-7 text-sm font-bold"
+                              className="size-9 pointer-coarse:size-11 text-sm font-bold"
                             >
                               -
                             </Button>
@@ -503,26 +456,20 @@ export function QuotaFormCard({
                               type="number"
                               min="0"
                               max={form.totalCapacity}
+                              aria-label={`Jumlah slot ${dept.name ?? 'departemen'}`}
                               value={currentAllocation}
                               onChange={(e) =>
-                                handleAllocationChange(
-                                  dept.id,
-                                  Number(e.target.value) || 0,
-                                )
+                                handleAllocationChange(dept.id, Number(e.target.value) || 0)
                               }
-                              className="w-16 text-center font-mono font-bold text-sm h-7"
+                              className="h-9 pointer-coarse:h-11 w-16 text-center font-mono text-base font-bold md:text-sm"
                             />
                             <Button
                               type="button"
                               variant="outline"
                               size="icon"
-                              onClick={() =>
-                                handleAllocationChange(
-                                  dept.id,
-                                  currentAllocation + 1,
-                                )
-                              }
-                              className="size-7 text-sm font-bold"
+                              aria-label={`Tambah alokasi ${dept.name ?? 'departemen'}`}
+                              onClick={() => handleAllocationChange(dept.id, currentAllocation + 1)}
+                              className="size-9 pointer-coarse:size-11 text-sm font-bold"
                             >
                               +
                             </Button>

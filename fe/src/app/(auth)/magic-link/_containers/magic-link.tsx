@@ -9,6 +9,8 @@ import { useEffect, useRef, useState } from 'react';
 
 type MagicLinkStatus = 'verifying' | 'success' | 'error';
 
+const VERIFY_TIMEOUT_MS = 30000;
+
 export default function MagicLinkContainer() {
   const api = useApi();
   const router = useRouter();
@@ -45,6 +47,16 @@ export default function MagicLinkContainer() {
     setStatus('verifying');
     setMessage('Memverifikasi tautan, mohon tunggu sebentar...');
 
+    // Failsafe 30 detik agar pengguna bisa mencoba ulang bila verifikasi token menggantung.
+    const timeout = setTimeout(() => {
+      if (!active) return;
+      active = false;
+      setStatus('error');
+      setMessage(
+        'Verifikasi tautan memakan waktu terlalu lama. Periksa koneksi internet Anda lalu coba lagi.',
+      );
+    }, VERIFY_TIMEOUT_MS);
+
     let promise: Promise<TResponse<AuthSessionResponse>>;
     if (inFlightRef.current?.token === token && inFlightRef.current.attempt === retryCount) {
       promise = inFlightRef.current.promise;
@@ -69,10 +81,14 @@ export default function MagicLinkContainer() {
             : 'Tautan tidak valid atau sudah kedaluwarsa.';
         setStatus('error');
         setMessage(errMessage);
+      })
+      .finally(() => {
+        clearTimeout(timeout);
       });
 
     return () => {
       active = false;
+      clearTimeout(timeout);
     };
   }, [token, retryCount]);
 

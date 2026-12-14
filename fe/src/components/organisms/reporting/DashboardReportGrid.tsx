@@ -1,8 +1,8 @@
 'use client';
 
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/atoms/card';
-import { ReportError } from '@/components/organisms/reporting/ReportError';
+import { Card } from '@/components/atoms/card';
 import { StatCard } from '@/components/organisms/dashboard/StatCard';
+import { ReportError } from '@/components/organisms/reporting/ReportError';
 import type { DashboardReportData } from '@/types/api/reporting.types';
 import {
   Award,
@@ -40,7 +40,7 @@ export function DashboardReportGrid({
 }: DashboardReportGridProps) {
   if (isPending) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 @xl/main:grid-cols-2 gap-4">
         <Card className="h-44 animate-pulse bg-muted/40" />
         <Card className="h-44 animate-pulse bg-muted/40" />
         <Card className="h-44 animate-pulse bg-muted/40" />
@@ -62,7 +62,7 @@ export function DashboardReportGrid({
             Struktur Organisasi & Entitas
           </h3>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 @xl/main:grid-cols-3 gap-3">
           <StatCard
             icon={Building2}
             label="Bidang / Departemen"
@@ -95,7 +95,7 @@ export function DashboardReportGrid({
             Alur Pengajuan & Seleksi
           </h3>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 @xl/main:grid-cols-3 gap-3">
           <StatCard
             icon={FileClock}
             label="Total Pengajuan"
@@ -128,7 +128,7 @@ export function DashboardReportGrid({
             Pelaksanaan Magang & Pembimbing
           </h3>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 @xl/main:grid-cols-3 gap-3">
           <StatCard
             icon={Timer}
             label="Magang Aktif"
@@ -150,6 +150,20 @@ export function DashboardReportGrid({
             description="Mentor pembimbing"
             tone="muted"
           />
+          <StatCard
+            icon={FileCheck2}
+            label="Arsip Alumni"
+            value={data.archivedInternships ?? 0}
+            description="Resume alumni tersimpan"
+            tone="info"
+          />
+          <StatCard
+            icon={UserCheck}
+            label="Kampus / Sekolah Alumni"
+            value={data.uniqueAlumniInstitutions ?? 0}
+            description="Asal institusi lulusan"
+            tone="muted"
+          />
         </div>
       </Card>
 
@@ -161,7 +175,7 @@ export function DashboardReportGrid({
             Operasional Presensi & Sertifikat
           </h3>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 @xl/main:grid-cols-3 gap-3">
           <StatCard
             icon={CalendarCheck}
             label="Total Log Presensi"

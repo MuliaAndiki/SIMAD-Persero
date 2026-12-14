@@ -11,6 +11,7 @@ import type {
   UpdateSupervisorBody,
 } from '@/types/supervisor.types';
 import authService from '@/services/auth.service';
+import evaluationService from '@/services/evaluation.service';
 import { createAuditLog } from '@/utils/audit.util';
 import { validatePasswordPolicy } from '@/utils/auth.util';
 import { getLogger } from '@/utils/logger';
@@ -515,6 +516,7 @@ class SupervisorService {
     const requestedStatus = query?.status?.trim();
     const where: Record<string, unknown> = {
       supervisorId,
+      isActive: true,
       ...(requestedStatus?.toUpperCase() === 'ALL'
         ? {}
         : {
@@ -524,7 +526,7 @@ class SupervisorService {
           }),
     };
 
-    const [total, intern] = await prisma.$transaction([
+    const [total, rawIntern] = await prisma.$transaction([
       prisma.supervisorAssignment.count({ where }),
       prisma.supervisorAssignment.findMany({
         where,
@@ -542,8 +544,15 @@ class SupervisorService {
                   name: true,
                 },
               },
+              officeLocation: {
+                select: {
+                  id: true,
+                  name: true,
+                },
+              },
               internProfile: {
                 select: {
+                  studentNumber: true,
                   institution: {
                     select: {
                       id: true,
@@ -571,6 +580,7 @@ class SupervisorService {
                   grade: true,
                   comments: true,
                   status: true,
+                  submittedAt: true,
                 },
               },
             },
@@ -580,6 +590,38 @@ class SupervisorService {
         take: limit,
       }),
     ]);
+
+    const internshipRefs = rawIntern
+      .map((row) => row.internship)
+      .filter((item): item is NonNullable<typeof item> => Boolean(item?.id))
+      .map((item) => ({ id: item.id, status: item.status }));
+
+    const breakdownMap = await evaluationService.getAttendanceBreakdownsByInternshipIds(
+      internshipRefs,
+    );
+
+    const intern = rawIntern.map((row) => {
+      if (!row.internship) return row;
+      const attendanceSummary =
+        breakdownMap.get(row.internship.id) ??
+        evaluationService.computeDisciplineScoreFromAttendances([], { cutoffDate: null });
+      const evaluation = row.internship.evaluation
+        ? evaluationService.serializeEvaluation(
+            row.internship.evaluation,
+            attendanceSummary,
+            row.internship.evaluation.status !== 'FINAL',
+          )
+        : null;
+
+      return {
+        ...row,
+        internship: {
+          ...row.internship,
+          attendanceSummary,
+          evaluation,
+        },
+      };
+    });
 
     return { total, intern };
   }

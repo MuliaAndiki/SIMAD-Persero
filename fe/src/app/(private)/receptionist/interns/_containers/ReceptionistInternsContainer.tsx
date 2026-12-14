@@ -27,7 +27,7 @@ export function ReceptionistInternsContainer() {
   );
   const [customDate, setCustomDate] = useState('');
 
-  const debouncedSearch = useDebounce(search, 2000);
+  const debouncedSearch = useDebounce(search, 150);
 
   const { data, isPending, isFetching, isError, error, refetch } = api.internship.query.list({
     limit: 100,

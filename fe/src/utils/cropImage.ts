@@ -2,6 +2,8 @@
  * Utilities for cropping images using canvas
  */
 
+import { compressCanvasToWebp } from './image-compress';
+
 export const createImage = (url: string): Promise<HTMLImageElement> =>
   new Promise((resolve, reject) => {
     const image = new Image();
@@ -27,15 +29,28 @@ export function rotateSize(width: number, height: number, rotation: number) {
   };
 }
 
+const DEFAULT_AVATAR_MAX_DIMENSION = 512;
+const DEFAULT_AVATAR_TARGET_BYTES = 50 * 1024; // ~50 KB untuk foto profil seringkas mungkin
+const QUALITY_CANDIDATES = [0.72, 0.56, 0.42, 0.3, 0.22] as const;
+
+export interface CropImageOptions {
+  maxDimension?: number;
+  targetMaxBytes?: number;
+}
+
 /**
- * Crop the image using a canvas and return a Blob.
+ * Crop image using a canvas, resize to compact bounds, and compress to smallest `.webp` Blob.
  */
 export default async function getCroppedImg(
   imageSrc: string,
   pixelCrop: { x: number; y: number; width: number; height: number },
   rotation = 0,
   flip = { horizontal: false, vertical: false },
+  options: CropImageOptions = {},
 ): Promise<Blob | null> {
+  const maxDimension = options.maxDimension ?? DEFAULT_AVATAR_MAX_DIMENSION;
+  const targetMaxBytes = options.targetMaxBytes ?? DEFAULT_AVATAR_TARGET_BYTES;
+
   const image = await createImage(imageSrc);
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
@@ -69,13 +84,14 @@ export default async function getCroppedImg(
   canvas.width = pixelCrop.width;
   canvas.height = pixelCrop.height;
 
-  // paste generated rotate image at the top left corner
+  // paste generated crop image
   ctx.putImageData(data, 0, 0);
 
-  // As a blob
-  return new Promise((resolve) => {
-    canvas.toBlob((file) => {
-      resolve(file);
-    }, 'image/jpeg');
+  // Resize & kompres iteratif ke WebP sekecil mungkin memakai utilitas bersama
+  return compressCanvasToWebp(canvas, {
+    maxDimension,
+    targetMaxBytes,
+    dimensionSteps: [maxDimension, 384, 256],
+    qualitySteps: QUALITY_CANDIDATES,
   });
 }

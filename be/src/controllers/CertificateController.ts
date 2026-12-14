@@ -5,6 +5,7 @@ import type {
   CertificateQuery,
   GenerateCertificateBody,
   RejectCertificateBody,
+  UpdateCertificateSettingsBody,
   UpsertCertificateSettingBody,
 } from '@/types/certificate.types';
 
@@ -28,7 +29,11 @@ class CertificateController {
     try {
       const query = c.query as unknown as CertificateQuery;
       const result = await certificateService.getPendingApprovals(query);
-      return HttpResponse(c).ok(result.data, result.meta, 'Daftar sertifikat menunggu persetujuan berhasil dimuat');
+      return HttpResponse(c).ok(
+        result.data,
+        result.meta,
+        'Daftar sertifikat menunggu persetujuan berhasil dimuat',
+      );
     } catch (error) {
       return this.handleError(c, error);
     }
@@ -84,39 +89,60 @@ class CertificateController {
     }
   }
 
-  // GET /certificates/:certificateId/download — stream PDF binary directly.
+  // GET /certificates/:certificateId/download — stream PDF binary directly from R2 (with 15-day retention check).
   public async download(c: AppContext) {
     try {
-      const { pdfBuffer, certificateNumber } = await certificateService.getCertificatePdf(
-        c.params.certificateId || c.params.id,
-        c.user!,
-      );
-      return new Response(pdfBuffer, {
+      const { stream, contentType, contentLength, certificateNumber } =
+        await certificateService.getCertificatePdf(c.params.certificateId || c.params.id, c.user!);
+      const headers: Record<string, string> = {
+        'Content-Type': contentType || 'application/pdf',
+        'Content-Disposition': `attachment; filename="${certificateNumber}.pdf"`,
+        'Cache-Control': 'no-store',
+      };
+      if (typeof contentLength === 'number' && contentLength > 0) {
+        headers['Content-Length'] = String(contentLength);
+      }
+      return new Response(stream, {
         status: 200,
-        headers: {
-          'Content-Type': 'application/pdf',
-          'Content-Disposition': `attachment; filename="${certificateNumber}.pdf"`,
-        },
+        headers,
       });
     } catch (error) {
       return this.handleError(c, error);
     }
   }
 
-  // GET /certificates/me/download — intern streams their certificate directly
+  // GET /certificates/me/download — intern streams their certificate directly from R2
   public async downloadMine(c: AppContext) {
     try {
-      const { pdfBuffer, certificateNumber } = await certificateService.downloadMyCertificate(
-        c.user!.id,
-        c.user!,
-      );
-      return new Response(pdfBuffer, {
+      const { stream, contentType, contentLength, certificateNumber } =
+        await certificateService.downloadMyCertificate(c.user!.id, c.user!);
+      const headers: Record<string, string> = {
+        'Content-Type': contentType || 'application/pdf',
+        'Content-Disposition': `attachment; filename="${certificateNumber}.pdf"`,
+        'Cache-Control': 'no-store',
+      };
+      if (typeof contentLength === 'number' && contentLength > 0) {
+        headers['Content-Length'] = String(contentLength);
+      }
+      return new Response(stream, {
         status: 200,
-        headers: {
-          'Content-Type': 'application/pdf',
-          'Content-Disposition': `attachment; filename="${certificateNumber}.pdf"`,
-        },
+        headers,
       });
+    } catch (error) {
+      return this.handleError(c, error);
+    }
+  }
+
+  // POST /certificates/:id/regenerate (HR Admin)
+  public async regenerate(c: AppContext) {
+    try {
+      const { id } = c.params;
+      const data = await certificateService.regenerate(id, c.user!.id);
+      return HttpResponse(c).ok(
+        data,
+        undefined,
+        'File PDF sertifikat berhasil diterbitkan ulang dan masa simpan diperpanjang 15 hari',
+      );
     } catch (error) {
       return this.handleError(c, error);
     }
@@ -155,10 +181,35 @@ class CertificateController {
     }
   }
 
+  // GET /certificate-settings/general
+  public async getGeneralSettings(c: AppContext) {
+    try {
+      const data = certificateService.getSettings();
+      return HttpResponse(c).ok(data, undefined, 'Pengaturan umum sertifikat berhasil dimuat');
+    } catch (error) {
+      return this.handleError(c, error);
+    }
+  }
+
+  // PATCH /certificate-settings/general
+  public async saveGeneralSettings(c: AppContext) {
+    try {
+      const body = c.body as UpdateCertificateSettingsBody;
+      const data = certificateService.saveGeneralSettings(body);
+      return HttpResponse(c).ok(data, undefined, 'Pengaturan umum sertifikat berhasil disimpan');
+    } catch (error) {
+      return this.handleError(c, error);
+    }
+  }
+
   // GET /certificate-settings/layout
   public async getLayout(c: AppContext) {
     try {
-      return HttpResponse(c).ok(certificateService.getLayout(), undefined, 'Layout sertifikat berhasil dimuat');
+      return HttpResponse(c).ok(
+        certificateService.getLayout(),
+        undefined,
+        'Layout sertifikat berhasil dimuat',
+      );
     } catch (error) {
       return this.handleError(c, error);
     }

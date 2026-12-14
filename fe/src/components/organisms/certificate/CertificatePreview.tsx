@@ -17,28 +17,30 @@ export function CertificatePreview({ certificate }: CertificatePreviewProps) {
   return (
     <Card className="overflow-hidden border-2 border-primary/20">
       {/* Header with gradient */}
-      <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-primary/10 p-6 border-b">
-        <div className="flex items-start gap-4">
-          <div className="rounded-full bg-primary/10 p-3">
-            <Award className="size-8 text-primary" />
+      <div className="border-b bg-gradient-to-r from-primary/10 via-primary/5 to-primary/10 p-4 @xl/main:p-6">
+        <div className="flex items-start gap-3 @xl/main:gap-4">
+          <div className="shrink-0 rounded-full bg-primary/10 p-3">
+            <Award className="size-7 text-primary @xl/main:size-8" />
           </div>
-          <div className="flex-1">
-            <h3 className="text-xl font-bold mb-1">Sertifikat Magang</h3>
+          <div className="min-w-0 flex-1">
+            <h3 className="mb-1 text-lg font-bold @xl/main:text-xl">Sertifikat Magang</h3>
             <p className="text-sm text-muted-foreground">PT PLN (Persero)</p>
           </div>
         </div>
       </div>
 
       {/* Certificate Information */}
-      <CardContent className="p-6 space-y-6">
+      <CardContent className="space-y-6 p-4 @xl/main:p-6">
         {/* Certificate Number */}
-        <div className="flex items-center gap-3 pb-4 border-b">
-          <div className="rounded-lg bg-primary/5 p-2">
+        <div className="flex items-start gap-3 border-b pb-4">
+          <div className="shrink-0 rounded-lg bg-primary/5 p-2">
             <Award className="size-4 text-primary" />
           </div>
-          <div className="flex-1">
-            <p className="text-xs text-muted-foreground mb-0.5">Nomor Sertifikat</p>
-            <p className="font-mono font-semibold text-sm">{certificate.certificateNumber}</p>
+          <div className="min-w-0 flex-1">
+            <p className="mb-0.5 text-xs text-muted-foreground">Nomor Sertifikat</p>
+            <p className="font-mono text-sm font-semibold break-all">
+              {certificate.certificateNumber}
+            </p>
           </div>
         </div>
 
@@ -86,7 +88,7 @@ export function CertificatePreview({ certificate }: CertificatePreviewProps) {
                       year: 'numeric',
                     })}
                   </span>
-                  <span className="text-muted-foreground">—</span>
+                  <span className="text-muted-foreground">s.d.</span>
                   <span className="font-medium">
                     {new Date(certificate.internship.actualEndDate).toLocaleDateString('id-ID', {
                       day: 'numeric',
@@ -105,11 +107,13 @@ export function CertificatePreview({ certificate }: CertificatePreviewProps) {
           <div className="flex justify-between items-center text-xs">
             <span className="text-muted-foreground">Tanggal Terbit</span>
             <span className="font-medium">
-              {new Date(certificate.generatedAt).toLocaleDateString('id-ID', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              })}
+              {certificate.generatedAt
+                ? new Date(certificate.generatedAt).toLocaleDateString('id-ID', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  })
+                : '-'}
             </span>
           </div>
         </div>

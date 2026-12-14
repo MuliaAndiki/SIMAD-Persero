@@ -44,8 +44,8 @@ export function DataTableCard({
   return (
     <Card>
       <CardHeader className="border-b">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex flex-col gap-1">
+        <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
             <CardTitle>{title}</CardTitle>
             {description ? <CardDescription>{description}</CardDescription> : null}
           </div>
@@ -70,7 +70,7 @@ export function DataTableCard({
                       key={
                         column.key ?? (typeof column.label === 'string' ? column.label : undefined)
                       }
-                      className={column.className ?? 'px-6 py-3 font-medium'}
+                      className={column.className ?? 'px-4 py-3 font-medium'}
                     >
                       {column.label}
                     </th>

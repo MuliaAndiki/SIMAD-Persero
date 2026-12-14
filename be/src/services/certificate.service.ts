@@ -1,7 +1,13 @@
-import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  type CertificateLayoutField,
+  DEFAULT_CERTIFICATE_LAYOUT,
+  sanitizeLayout,
+} from '@/config/certificate.layout';
 import { AppError, BadRequestError, NotFoundError } from '@/http/error';
+import { buildFrontendUrl, emailService, formatDateId } from '@/services/email.service';
+import evaluationService from '@/services/evaluation.service';
 import FileService from '@/services/file.service';
 import notificationService from '@/services/notification.service';
 import type { AuthUser } from '@/types/auth.types';
@@ -11,20 +17,27 @@ import {
   type CertificateQuery,
   type CertificateResponse,
   type GenerateCertificateBody,
+  type UpdateCertificateSettingsBody,
   type UpsertCertificateSettingBody,
 } from '@/types/certificate.types';
 import { InternshipStatus } from '@/types/internship.types';
 import { createAuditLog } from '@/utils/audit.util';
-import { DEFAULT_CERTIFICATE_LAYOUT, sanitizeLayout, type CertificateLayoutField } from '@/config/certificate.layout';
+import { generateEmailHtml } from '@/utils/email-template.util';
+import { getLogger } from '@/utils/logger';
 import { generateCertificatePdf } from '@/utils/pdf.util';
+import { generatePersonalVerificationCode } from '@/utils/qr.util';
 import { deleteFromR2 } from '@/utils/r2-utils';
 import prisma from '../../prisma/client';
+
+export const CERTIFICATE_RETENTION_DAYS = 15;
+const CERTIFICATE_REMINDER_WINDOW_DAYS = 3;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface CertificateSettings {
   signerName: string;
   signerRole: string;
-  signatureUrl?: string;
   templateUrl?: string;
+  certificateNumberFormat?: string;
   layout?: CertificateLayoutField[];
 }
 
@@ -98,13 +111,19 @@ class CertificateService {
 
   private serialize(certificate: any): CertificateResponse {
     const intern = certificate.internship?.internProfile?.user ?? null;
+    const expiresAt = certificate.fileExpiresAt ? new Date(certificate.fileExpiresAt) : null;
+    const hasActiveFile = Boolean(
+      certificate.fileId &&
+        !certificate.fileDeletedAt &&
+        (!expiresAt || expiresAt.getTime() > Date.now()),
+    );
     return {
       id: certificate.id,
       internshipId: certificate.internshipId,
       certificateNumber: certificate.certificateNumber,
       templateId: certificate.templateId,
       fileId: certificate.fileId,
-      fileUrl: certificate.file?.url ?? null,
+      fileUrl: hasActiveFile ? (certificate.file?.url ?? null) : null,
       approvalStatus: certificate.approvalStatus ?? CertificateApprovalStatus.GENERATED,
       approvedById: certificate.approvedById,
       approvedAt: certificate.approvedAt,
@@ -114,6 +133,9 @@ class CertificateService {
       generatedBy: certificate.generatedBy?.fullName ?? null,
       generatedAt: certificate.generatedAt,
       verificationToken: certificate.verificationToken,
+      fileExpiresAt: certificate.fileExpiresAt ?? null,
+      fileDeletedAt: certificate.fileDeletedAt ?? null,
+      hasActiveFile,
       createdAt: certificate.createdAt,
       internship: certificate.internship
         ? {
@@ -219,7 +241,11 @@ class CertificateService {
           tx.certificateSetting.findUnique({ where: { officeLocationId } }),
         ]);
         if (office?.name) {
-          officeCode = office.name.replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || 'PST';
+          officeCode =
+            office.name
+              .replace(/[^a-zA-Z]/g, '')
+              .slice(0, 3)
+              .toUpperCase() || 'PST';
         }
         if (setting?.certificateNumberFormat) format = setting.certificateNumberFormat;
       }
@@ -276,12 +302,11 @@ class CertificateService {
     });
   }
 
-  // ─── Multi-Office Certificate Settings ─────────────────────────────
+  // ─── Multi-Office Certificate Settings (QR-only) ──────────────────
 
   public async getSettingForOffice(officeLocationId?: string | null): Promise<{
     signerName: string;
     signerRole: string;
-    signatureFile?: { url: string | null } | null;
     stampFile?: { url: string | null } | null;
     templateFile?: { url: string | null } | null;
     certificateNumberFormat: string;
@@ -290,7 +315,6 @@ class CertificateService {
       const setting = (await prisma.certificateSetting.findUnique({
         where: { officeLocationId },
         include: {
-          signatureFile: { select: { id: true, url: true, originalName: true } },
           stampFile: { select: { id: true, url: true, originalName: true } },
           templateFile: { select: { id: true, url: true, originalName: true } },
           officeLocation: { select: { id: true, name: true, address: true } },
@@ -300,10 +324,10 @@ class CertificateService {
         return {
           signerName: setting.signerName,
           signerRole: setting.signerRole,
-          signatureFile: setting.signatureFile,
           stampFile: setting.stampFile,
           templateFile: setting.templateFile,
-          certificateNumberFormat: setting.certificateNumberFormat || 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}',
+          certificateNumberFormat:
+            setting.certificateNumberFormat || 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}',
         };
       }
     }
@@ -312,10 +336,10 @@ class CertificateService {
     return {
       signerName: fileSettings.signerName,
       signerRole: fileSettings.signerRole,
-      signatureFile: fileSettings.signatureUrl ? { url: fileSettings.signatureUrl } : null,
       stampFile: null,
-      templateFile: null,
-      certificateNumberFormat: 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}',
+      templateFile: fileSettings.templateUrl ? { url: fileSettings.templateUrl } : null,
+      certificateNumberFormat:
+        fileSettings.certificateNumberFormat || 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}',
     };
   }
 
@@ -355,11 +379,7 @@ class CertificateService {
     const layout = sanitizeLayout(input);
     if (!layout) throw new BadRequestError('Format layout sertifikat tidak valid');
     const current = this.getSettings();
-    fs.writeFileSync(
-      SETTINGS_FILE_PATH,
-      JSON.stringify({ ...current, layout }, null, 2),
-      'utf-8',
-    );
+    fs.writeFileSync(SETTINGS_FILE_PATH, JSON.stringify({ ...current, layout }, null, 2), 'utf-8');
     return layout;
   }
 
@@ -367,7 +387,15 @@ class CertificateService {
     try {
       if (fs.existsSync(SETTINGS_FILE_PATH)) {
         const raw = fs.readFileSync(SETTINGS_FILE_PATH, 'utf-8');
-        return JSON.parse(raw);
+        const parsed = JSON.parse(raw) as CertificateSettings & { signatureUrl?: unknown };
+        return {
+          signerName: parsed.signerName || 'NURLANA',
+          signerRole: parsed.signerRole || 'Senior Manager Keuangan, Komunikasi & Umum',
+          templateUrl: parsed.templateUrl || '',
+          certificateNumberFormat:
+            parsed.certificateNumberFormat || 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}',
+          layout: parsed.layout,
+        };
       }
     } catch (err) {
       console.error('Failed to read certificate settings file:', err);
@@ -375,16 +403,31 @@ class CertificateService {
     return {
       signerName: 'NURLANA',
       signerRole: 'Senior Manager Keuangan, Komunikasi & Umum',
-      signatureUrl: '',
       templateUrl: '',
+      certificateNumberFormat: 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}',
     };
+  }
+
+  public saveGeneralSettings(body: UpdateCertificateSettingsBody): CertificateSettings {
+    const current = this.getSettings();
+    const next: CertificateSettings = {
+      ...current,
+      signerName: body.signerName !== undefined ? body.signerName.trim() : current.signerName,
+      signerRole: body.signerRole !== undefined ? body.signerRole.trim() : current.signerRole,
+      templateUrl: body.templateUrl !== undefined ? body.templateUrl : current.templateUrl,
+      certificateNumberFormat:
+        body.certificateNumberFormat !== undefined
+          ? body.certificateNumberFormat.trim() || 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}'
+          : current.certificateNumberFormat,
+    };
+    fs.writeFileSync(SETTINGS_FILE_PATH, JSON.stringify(next, null, 2), 'utf-8');
+    return next;
   }
 
   public async listOfficeSettings() {
     return prisma.certificateSetting.findMany({
       include: {
         officeLocation: { select: { id: true, name: true, address: true } },
-        signatureFile: { select: { id: true, url: true, originalName: true } },
         stampFile: { select: { id: true, url: true, originalName: true } },
         templateFile: { select: { id: true, url: true, originalName: true } },
       },
@@ -397,7 +440,6 @@ class CertificateService {
       officeLocationId,
       signerName,
       signerRole,
-      signatureFileId,
       stampFileId,
       templateFileId,
       certificateNumberFormat,
@@ -409,7 +451,7 @@ class CertificateService {
       update: {
         signerName: signerName.trim(),
         signerRole: signerRole.trim(),
-        signatureFileId: signatureFileId || null,
+        signatureFileId: null,
         stampFileId: stampFileId || null,
         templateFileId: templateFileId || null,
         certificateNumberFormat: certificateNumberFormat || 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}',
@@ -419,7 +461,7 @@ class CertificateService {
         officeLocationId,
         signerName: signerName.trim(),
         signerRole: signerRole.trim(),
-        signatureFileId: signatureFileId || null,
+        signatureFileId: null,
         stampFileId: stampFileId || null,
         templateFileId: templateFileId || null,
         certificateNumberFormat: certificateNumberFormat || 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}',
@@ -427,8 +469,8 @@ class CertificateService {
       },
       include: {
         officeLocation: true,
-        signatureFile: true,
         stampFile: true,
+        templateFile: true,
       },
     });
   }
@@ -510,8 +552,26 @@ class CertificateService {
       }),
     ]);
 
+    const breakdownMap = await evaluationService.getAttendanceBreakdownsByInternshipIds(
+      internships.map((item) => ({ id: item.id, status: item.status })),
+    );
+
+    const enriched = internships.map((item) => {
+      const attendanceSummary =
+        breakdownMap.get(item.id) ??
+        evaluationService.computeDisciplineScoreFromAttendances([], { cutoffDate: null });
+      const evaluation = item.evaluation
+        ? evaluationService.serializeEvaluation(item.evaluation, attendanceSummary, false)
+        : null;
+      return {
+        ...item,
+        attendanceSummary,
+        evaluation,
+      };
+    });
+
     return {
-      data: internships,
+      data: enriched,
       meta: {
         page,
         limit,
@@ -545,26 +605,47 @@ class CertificateService {
     if (!internship) throw new NotFoundError('Data magang tidak ditemukan');
 
     if (internship.status !== InternshipStatus.COMPLETED) {
-      throw new BadRequestError('Sertifikat hanya dapat disetujui untuk magang yang telah berstatus COMPLETED');
+      throw new BadRequestError(
+        'Sertifikat hanya dapat disetujui untuk magang yang telah berstatus COMPLETED',
+      );
     }
 
     if (!internship.evaluation || internship.evaluation.status !== 'FINAL') {
-      throw new BadRequestError('Sertifikat memerlukan evaluasi supervisor yang bernilai FINAL sebelum disetujui');
+      throw new BadRequestError(
+        'Sertifikat memerlukan evaluasi supervisor yang bernilai FINAL sebelum disetujui',
+      );
     }
 
     // Generate certificate & set approval status APPROVED -> GENERATED
     const generated = await this.generate(hrAdminUserId, { internshipId }, true);
 
     if (internship.internProfile?.userId) {
-      await notificationService.send(hrAdminUserId, {
-        userIds: [internship.internProfile.userId],
-        typeCode: 'CERTIFICATE_APPROVED',
-        title: 'Sertifikat Disetujui & Diterbitkan',
-        message: 'Sertifikat magang Anda telah disetujui oleh HR Admin dan siap diunduh.',
-      }).catch(() => null);
+      await notificationService
+        .send(hrAdminUserId, {
+          userIds: [internship.internProfile.userId],
+          typeCode: 'CERTIFICATE_APPROVED',
+          title: 'Sertifikat Disetujui & Diterbitkan',
+          message: `Sertifikat magang Anda telah diterbitkan dengan kode verifikasi ${generated.verificationToken}. Unduh PDF sebelum masa simpan 15 hari berakhir.`,
+        })
+        .catch(() => null);
     }
 
     return generated;
+  }
+
+  /**
+   * Alokasikan kode verifikasi pribadi unik ringkas (`SIMAD-XXXX-XXXX`).
+   */
+  private async allocateUniqueVerificationCode(): Promise<string> {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const code = generatePersonalVerificationCode();
+      const existing = await prisma.certificate.findUnique({
+        where: { verificationToken: code },
+        select: { id: true },
+      });
+      if (!existing) return code;
+    }
+    throw new AppError(500, 'Gagal membuat kode verifikasi sertifikat unik');
   }
 
   /**
@@ -608,23 +689,58 @@ class CertificateService {
     userId: string,
     body: GenerateCertificateBody,
     isDirectApproval = false,
+    isRegenerate = false,
   ): Promise<CertificateResponse> {
     const existingInFlight = this.inFlightGenerate.get(body.internshipId);
     if (existingInFlight) {
       return existingInFlight;
     }
 
-    const promise = this.executeGenerate(userId, body, isDirectApproval).finally(() => {
-      this.inFlightGenerate.delete(body.internshipId);
-    });
+    const promise = this.executeGenerate(userId, body, isDirectApproval, isRegenerate).finally(
+      () => {
+        this.inFlightGenerate.delete(body.internshipId);
+      },
+    );
     this.inFlightGenerate.set(body.internshipId, promise);
     return promise;
+  }
+
+  public async regenerate(
+    certificateId: string,
+    hrAdminUserId: string,
+  ): Promise<CertificateResponse> {
+    const cert = await this.findById(certificateId);
+    if (!cert.internshipId) {
+      throw new BadRequestError('Sertifikat tidak tertaut dengan data magang yang valid');
+    }
+
+    const regenerated = await this.generate(
+      hrAdminUserId,
+      { internshipId: cert.internshipId },
+      true,
+      true,
+    );
+
+    const internUserId = cert.internship?.internProfile?.user?.id;
+    if (internUserId) {
+      await notificationService
+        .send(hrAdminUserId, {
+          userIds: [internUserId],
+          typeCode: 'CERTIFICATE_REGENERATED',
+          title: 'File PDF Sertifikat Diterbitkan Ulang',
+          message: `File PDF sertifikat (${regenerated.certificateNumber}) tersedia kembali selama 15 hari ke depan (Kode QR: ${regenerated.verificationToken}).`,
+        })
+        .catch(() => null);
+    }
+
+    return regenerated;
   }
 
   private async executeGenerate(
     userId: string,
     body: GenerateCertificateBody,
     isDirectApproval = false,
+    isRegenerate = false,
   ): Promise<CertificateResponse> {
     const internship = (await prisma.internship.findUnique({
       where: { id: body.internshipId },
@@ -656,9 +772,7 @@ class CertificateService {
     }
 
     if (!internship.evaluation || internship.evaluation.status !== 'FINAL') {
-      throw new BadRequestError(
-        'Sertifikat memerlukan evaluasi supervisor yang bernilai FINAL.',
-      );
+      throw new BadRequestError('Sertifikat memerlukan evaluasi supervisor yang bernilai FINAL.');
     }
 
     // Ambil setting sertifikat khusus kantor magang ini
@@ -669,7 +783,10 @@ class CertificateService {
       internship.officeLocationId,
       internship.evaluation?.id,
     );
-    const verificationToken = randomBytes(32).toString('hex');
+    const existingToken = internship.certificate?.verificationToken;
+    const verificationToken =
+      isRegenerate && existingToken ? existingToken : await this.allocateUniqueVerificationCode();
+    const verificationUrl = buildFrontendUrl(`/verify/${verificationToken}`);
     const template = await this.getActiveTemplate();
 
     const internName = internship.internProfile?.user?.fullName ?? '-';
@@ -678,7 +795,10 @@ class CertificateService {
     const departmentName = internship.department?.name ?? '-';
     const { cityName, unitName } = this.resolveOfficeLabels(internship.officeLocation);
 
-    // Generate PDF menggunakan setting kantor terkait (di luar DB transaksi untuk menjaga connection pool)
+    const predicate = evaluationService.getGradePredicate(internship.evaluation?.grade);
+    const gradeLabel = predicate !== '-' ? predicate : undefined;
+
+    // Generate PDF QR-only menggunakan setting kantor terkait (di luar transaksi DB)
     const pdfBuffer = await generateCertificatePdf({
       certificateNumber,
       internName,
@@ -688,18 +808,21 @@ class CertificateService {
       startDate: this.formatDate(internship.actualStartDate ?? null),
       endDate: this.formatDate(internship.actualEndDate ?? null),
       verificationToken,
+      verificationUrl,
       cityName,
       unitName,
       signerName: officeSetting.signerName,
       signerRole: officeSetting.signerRole,
-      signatureUrl: officeSetting.signatureFile?.url ?? undefined,
       templateUrl: officeSetting.templateFile?.url ?? undefined,
       layout: this.getLayout(),
+      gradeLabel,
     });
 
     const previousFileId = internship.certificate?.fileId ?? null;
     const fileName = `certificate-${certificateNumber.replace(/[\/\\]/g, '-')}.pdf`;
     const file = await this.createPdfFile(userId, fileName, pdfBuffer);
+    const now = new Date();
+    const fileExpiresAt = new Date(now.getTime() + CERTIFICATE_RETENTION_DAYS * DAY_MS);
 
     // Simpan data sertifikat dengan failure compensation (OPT-007)
     try {
@@ -711,12 +834,15 @@ class CertificateService {
             templateId: template?.id ?? null,
             fileId: file.id,
             generatedById: userId,
-            generatedAt: new Date(),
+            generatedAt: now,
             verificationToken,
+            fileExpiresAt,
+            fileDeletedAt: null,
+            expiryReminderSentAt: null,
             approvalStatus: CertificateApprovalStatus.GENERATED,
             evaluationId: internship.evaluation!.id,
             approvedById: isDirectApproval ? userId : undefined,
-            approvedAt: isDirectApproval ? new Date() : undefined,
+            approvedAt: isDirectApproval ? now : undefined,
             rejectionReason: null,
           },
           create: {
@@ -725,15 +851,33 @@ class CertificateService {
             templateId: template?.id ?? null,
             fileId: file.id,
             generatedById: userId,
-            generatedAt: new Date(),
+            generatedAt: now,
             verificationToken,
+            fileExpiresAt,
+            fileDeletedAt: null,
+            expiryReminderSentAt: null,
             approvalStatus: CertificateApprovalStatus.GENERATED,
             evaluationId: internship.evaluation!.id,
             approvedById: isDirectApproval ? userId : undefined,
-            approvedAt: isDirectApproval ? new Date() : undefined,
+            approvedAt: isDirectApproval ? now : undefined,
           },
           include: this.certificateInclude,
         });
+
+        if ((tx as { auditLog?: { create?: unknown } }).auditLog?.create) {
+          await createAuditLog(tx, {
+            userId,
+            module: 'CERTIFICATE',
+            action: isRegenerate ? 'REGENERATE' : 'GENERATE',
+            tableName: 'certificates',
+            recordId: created.id,
+            newData: {
+              certificateNumber,
+              verificationToken,
+              fileExpiresAt: fileExpiresAt.toISOString(),
+            },
+          });
+        }
 
         return created;
       });
@@ -756,11 +900,7 @@ class CertificateService {
   /**
    * Menyesuaikan sertifikat jika terjadi perpanjangan magang.
    */
-  public async syncCertificateEndDate(
-    internshipId: string,
-    _newEndDate: Date,
-    userId: string,
-  ) {
+  public async syncCertificateEndDate(internshipId: string, _newEndDate: Date, userId: string) {
     const cert = await prisma.certificate.findUnique({
       where: { internshipId },
     });
@@ -802,12 +942,17 @@ class CertificateService {
     return this.serializeDetail(internship.certificate);
   }
 
-  // ─── Direct PDF Download (Buffer) ─────────────────────────────────
+  // ─── Direct PDF Download (Stream R2 dengan Cek Retensi 15 Hari) ────
 
   public async getCertificatePdf(
     certificateId: string,
     user: AuthUser,
-  ): Promise<{ pdfBuffer: Buffer; certificateNumber: string }> {
+  ): Promise<{
+    stream: ReadableStream;
+    contentType: string;
+    contentLength?: number;
+    certificateNumber: string;
+  }> {
     const certificate = await this.findById(certificateId);
 
     if (user.roles.some((r) => r.toLowerCase() === 'intern')) {
@@ -817,41 +962,36 @@ class CertificateService {
       }
     }
 
-    const officeSetting = await this.getSettingForOffice(certificate.internship?.officeLocation?.id);
-    const internName = certificate.internship?.internProfile?.user?.fullName ?? '-';
-    const studentNumber = certificate.internship?.internProfile?.studentNumber ?? '-';
-    const institutionName = certificate.internship?.internProfile?.institution?.name ?? '-';
-    const departmentName = certificate.internship?.department?.name ?? '-';
-    const { cityName, unitName } = this.resolveOfficeLabels(certificate.internship?.officeLocation);
+    const isExpired = Boolean(
+      certificate.fileExpiresAt && new Date(certificate.fileExpiresAt).getTime() <= Date.now(),
+    );
+    if (certificate.fileDeletedAt || !certificate.fileId || isExpired) {
+      throw new AppError(
+        410,
+        'Masa simpan file PDF sertifikat (15 hari) di penyimpanan R2 telah berakhir. Verifikasi keaslian via QR Code tetap aktif; hubungi Admin HR jika membutuhkan penerbitan ulang.',
+      );
+    }
 
-    const pdfBuffer = await generateCertificatePdf({
-      certificateNumber: certificate.certificateNumber ?? 'certificate',
-      internName,
-      studentNumber,
-      institutionName,
-      departmentName,
-      startDate: this.formatDate(certificate.internship?.actualStartDate ?? null),
-      endDate: this.formatDate(certificate.internship?.actualEndDate ?? null),
-      verificationToken: certificate.verificationToken ?? '-',
-      cityName,
-      unitName,
-      signerName: officeSetting.signerName,
-      signerRole: officeSetting.signerRole,
-      signatureUrl: officeSetting.signatureFile?.url ?? undefined,
-      templateUrl: officeSetting.templateFile?.url ?? undefined,
-      layout: this.getLayout(),
-    });
-
-    return {
-      pdfBuffer,
-      certificateNumber: certificate.certificateNumber ?? 'certificate',
-    };
+    try {
+      const fileStream = await FileService.getFileStream(certificate.fileId);
+      return {
+        stream: fileStream.stream,
+        contentType: fileStream.contentType,
+        contentLength: fileStream.contentLength,
+        certificateNumber: certificate.certificateNumber ?? 'certificate',
+      };
+    } catch (error) {
+      if (error instanceof AppError && error.status === 404) {
+        throw new AppError(
+          410,
+          'Berkas PDF sertifikat tidak lagi tersedia di penyimpanan R2. Hubungi Admin HR untuk penerbitan ulang.',
+        );
+      }
+      throw error;
+    }
   }
 
-  public async downloadMyCertificate(
-    userId: string,
-    user: AuthUser,
-  ): Promise<{ pdfBuffer: Buffer; certificateNumber: string }> {
+  public async downloadMyCertificate(userId: string, user: AuthUser) {
     const cert = await this.getMyCertificate(userId);
     if (!cert) {
       throw new NotFoundError('Certificate not found or internship is not yet completed');
@@ -917,6 +1057,7 @@ class CertificateService {
       const kw = query.keyword.trim();
       where.OR = [
         { certificateNumber: { contains: kw, mode: 'insensitive' } },
+        { verificationToken: { contains: kw, mode: 'insensitive' } },
         {
           internship: {
             internProfile: {
@@ -949,41 +1090,63 @@ class CertificateService {
     };
   }
 
-  // ─── 17.5 Verify Certificate ──────────────────────────────────────
+  // ─── 17.5 Verify Certificate (Permanen via QR & Kode Pribadi) ─────
 
   public async verify(verificationCode: string) {
+    const normalized = verificationCode.trim();
+    if (!normalized) {
+      return {
+        valid: false,
+        message: 'Kode verifikasi tidak valid',
+        certificate: null,
+      };
+    }
+
     const certificate = await prisma.certificate.findFirst({
       where: {
         OR: [
-          { verificationToken: verificationCode },
-          { certificateNumber: verificationCode },
+          { verificationToken: { equals: normalized, mode: 'insensitive' } },
+          { certificateNumber: normalized },
         ],
       },
       include: this.certificateInclude,
     });
 
-    if (!certificate) {
+    if (!certificate || certificate.approvalStatus !== CertificateApprovalStatus.GENERATED) {
       return {
         valid: false,
-        message: 'Certificate not found or invalid verification token',
+        message: 'Sertifikat tidak ditemukan atau belum berstatus resmi terbit',
         certificate: null,
       };
     }
 
+    const officeSetting = await this.getSettingForOffice(
+      certificate.internship?.officeLocation?.id,
+    );
+    const { unitName } = this.resolveOfficeLabels(certificate.internship?.officeLocation);
     const intern = certificate.internship?.internProfile?.user ?? null;
     const internProfile = certificate.internship?.internProfile ?? null;
+    const pdfAvailable = Boolean(
+      certificate.fileId &&
+        !certificate.fileDeletedAt &&
+        (!certificate.fileExpiresAt || new Date(certificate.fileExpiresAt).getTime() > Date.now()),
+    );
 
     return {
       valid: true,
-      message: 'Certificate is valid',
+      message: 'Sertifikat sah dan terverifikasi oleh sistem SIMAD PT PLN (Persero)',
       certificate: {
         certificateNumber: certificate.certificateNumber,
+        verificationCode: certificate.verificationToken,
         recipientName: intern?.fullName ?? '-',
         studentNumber: internProfile?.studentNumber ?? '-',
         institutionName: internProfile?.institution?.name ?? '-',
         majorName: internProfile?.major?.name ?? '-',
         department: certificate.internship?.department?.name ?? '-',
         officeLocation: certificate.internship?.officeLocation?.name ?? '-',
+        unitName,
+        signerName: officeSetting.signerName,
+        signerRole: officeSetting.signerRole,
         period: {
           startDate: certificate.internship?.actualStartDate,
           endDate: certificate.internship?.actualEndDate,
@@ -995,8 +1158,231 @@ class CertificateService {
             }
           : null,
         issuedAt: certificate.generatedAt,
+        pdfAvailable,
+        fileExpiresAt: certificate.fileExpiresAt ?? null,
+        fileDeletedAt: certificate.fileDeletedAt ?? null,
       },
     };
+  }
+
+  // ─── 17.6 Retensi 15 Hari Cloudflare R2 & Pengingat H-3 ────────────
+
+  public async previewCertificateR2Retention(referenceDate = new Date()) {
+    const reminderCutoff = new Date(
+      referenceDate.getTime() + CERTIFICATE_REMINDER_WINDOW_DAYS * DAY_MS,
+    );
+    const legacyCutoff = new Date(referenceDate.getTime() - CERTIFICATE_RETENTION_DAYS * DAY_MS);
+
+    const [expiringSoonCount, expiredCount] = await Promise.all([
+      prisma.certificate.count({
+        where: {
+          fileDeletedAt: null,
+          fileId: { not: null },
+          expiryReminderSentAt: null,
+          fileExpiresAt: { gt: referenceDate, lte: reminderCutoff },
+        },
+      }),
+      prisma.certificate.count({
+        where: {
+          fileDeletedAt: null,
+          fileId: { not: null },
+          OR: [
+            { fileExpiresAt: { lte: referenceDate } },
+            { fileExpiresAt: null, generatedAt: { lte: legacyCutoff } },
+          ],
+        },
+      }),
+    ]);
+
+    return {
+      retentionDays: CERTIFICATE_RETENTION_DAYS,
+      reminderWindowDays: CERTIFICATE_REMINDER_WINDOW_DAYS,
+      expiringSoonCount,
+      expiredCount,
+      checkedAt: referenceDate.toISOString(),
+    };
+  }
+
+  public async runCertificateR2RetentionJob(referenceDate = new Date()): Promise<{
+    remindedCount: number;
+    deletedCount: number;
+    failedCount: number;
+  }> {
+    const reminderCutoff = new Date(
+      referenceDate.getTime() + CERTIFICATE_REMINDER_WINDOW_DAYS * DAY_MS,
+    );
+    const legacyCutoff = new Date(referenceDate.getTime() - CERTIFICATE_RETENTION_DAYS * DAY_MS);
+
+    let remindedCount = 0;
+    let deletedCount = 0;
+    let failedCount = 0;
+
+    // 1. Kirim pengingat H-3 (1x per siklus terbit) sebelum file PDF dihapus dari R2
+    const expiringCertificates = await prisma.certificate.findMany({
+      where: {
+        fileDeletedAt: null,
+        fileId: { not: null },
+        expiryReminderSentAt: null,
+        fileExpiresAt: { gt: referenceDate, lte: reminderCutoff },
+      },
+      include: {
+        internship: {
+          select: {
+            internProfile: {
+              select: {
+                user: { select: { id: true, fullName: true, email: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    for (const cert of expiringCertificates) {
+      const internUser = cert.internship?.internProfile?.user;
+      const expiresAt = cert.fileExpiresAt ?? reminderCutoff;
+      const daysLeft = Math.max(
+        1,
+        Math.ceil((expiresAt.getTime() - referenceDate.getTime()) / DAY_MS),
+      );
+      try {
+        if (internUser?.id) {
+          await notificationService
+            .send(null, {
+              userIds: [internUser.id],
+              typeCode: 'CERTIFICATE_EXPIRING_SOON',
+              title: 'Pengingat: Unduh PDF Sertifikat Sebelum Terhapus',
+              message: `File PDF sertifikat Anda (${cert.certificateNumber ?? '-'}) akan dihapus otomatis dari penyimpanan dalam ${daysLeft} hari (${formatDateId(expiresAt)}). Segera unduh; kode verifikasi QR (${cert.verificationToken ?? '-'}) tetap aktif permanen.`,
+            })
+            .catch(() => null);
+        }
+
+        if (internUser?.email) {
+          const html = generateEmailHtml({
+            recipientName: internUser.fullName || 'Peserta Magang',
+            title: 'Pengingat Unduh Sertifikat Magang (R2 15 Hari)',
+            bodyText: `File PDF sertifikat magang Anda akan dihapus otomatis dari penyimpanan Cloudflare R2 dalam ${daysLeft} hari untuk efisiensi kapasitas sistem.`,
+            badge: { text: `Sisa ${daysLeft} Hari`, tone: 'warning' },
+            details: [
+              { label: 'Nomor Sertifikat', value: cert.certificateNumber ?? '-', highlight: true },
+              { label: 'Kode Verifikasi QR', value: cert.verificationToken ?? '-' },
+              { label: 'Batas Waktu Unduh', value: formatDateId(expiresAt) },
+            ],
+            buttonText: 'Unduh Sertifikat Sekarang',
+            buttonUrl: buildFrontendUrl('/intern/certificate'),
+            expiryText: `File PDF tersedia hingga ${formatDateId(expiresAt)} (maksimal 15 hari sejak diterbitkan).`,
+            note: 'Setelah batas waktu berakhir, file PDF tidak dapat diunduh langsung, namun verifikasi QR Code tetap valid selamanya.',
+          });
+          await emailService
+            .sendEmail({
+              to: internUser.email,
+              subject: `[SIMAD PLN] Pengingat Unduh Sertifikat (Sisa ${daysLeft} Hari)`,
+              html,
+            })
+            .catch(() => null);
+        }
+
+        await prisma.certificate.update({
+          where: { id: cert.id },
+          data: { expiryReminderSentAt: referenceDate },
+        });
+        remindedCount += 1;
+      } catch (err) {
+        failedCount += 1;
+        getLogger().warn(
+          { err, certificateId: cert.id },
+          '[certificate-retention] Failed sending H-3 reminder',
+        );
+      }
+    }
+
+    // 2. Hapus permanen PDF dari R2 setelah melewati 15 hari, simpan metadata & verifikasi QR
+    const expiredCertificates = await prisma.certificate.findMany({
+      where: {
+        fileDeletedAt: null,
+        fileId: { not: null },
+        OR: [
+          { fileExpiresAt: { lte: referenceDate } },
+          { fileExpiresAt: null, generatedAt: { lte: legacyCutoff } },
+        ],
+      },
+      include: {
+        file: { select: { id: true, url: true, storageProvider: true } },
+        internship: {
+          select: {
+            internProfile: {
+              select: {
+                user: { select: { id: true, fullName: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    for (const cert of expiredCertificates) {
+      const oldFileId = cert.fileId;
+      try {
+        // Hapus objek fisik di R2 lebih dahulu (DeleteObjectCommand idempoten)
+        if (cert.file?.url && cert.file.storageProvider === 'r2') {
+          await deleteFromR2(cert.file.url);
+        }
+
+        await prisma.$transaction(async (tx) => {
+          await tx.certificate.update({
+            where: { id: cert.id },
+            data: {
+              fileId: null,
+              fileDeletedAt: referenceDate,
+            },
+          });
+
+          if (oldFileId) {
+            await tx.file.update({
+              where: { id: oldFileId },
+              data: { deletedAt: referenceDate },
+            });
+          }
+
+          if ((tx as { auditLog?: { create?: unknown } }).auditLog?.create) {
+            await createAuditLog(tx, {
+              userId: null,
+              module: 'CERTIFICATE',
+              action: 'CERTIFICATE_R2_CLEANUP',
+              tableName: 'certificates',
+              recordId: cert.id,
+              oldData: {
+                fileId: oldFileId,
+                fileExpiresAt: cert.fileExpiresAt?.toISOString() ?? null,
+              },
+              newData: { fileId: null, fileDeletedAt: referenceDate.toISOString() },
+            });
+          }
+        });
+
+        const internUserId = cert.internship?.internProfile?.user?.id;
+        if (internUserId) {
+          await notificationService
+            .send(null, {
+              userIds: [internUserId],
+              typeCode: 'CERTIFICATE_FILE_EXPIRED',
+              title: 'File PDF Sertifikat Dihapus (Retensi 15 Hari)',
+              message: `File PDF sertifikat (${cert.certificateNumber ?? '-'}) telah dihapus otomatis dari penyimpanan R2 setelah melewati masa simpan 15 hari. Verifikasi QR (${cert.verificationToken ?? '-'}) tetap aktif permanen.`,
+            })
+            .catch(() => null);
+        }
+
+        deletedCount += 1;
+      } catch (err) {
+        failedCount += 1;
+        getLogger().error(
+          { err, certificateId: cert.id, fileId: oldFileId },
+          '[certificate-retention] Failed purging expired certificate R2 object',
+        );
+      }
+    }
+
+    return { remindedCount, deletedCount, failedCount };
   }
 }
 

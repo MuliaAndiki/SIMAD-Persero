@@ -27,7 +27,7 @@ export default function SupervisorAttendanceContainer() {
   const [dateFilterMode, setDateFilterMode] = useState<DateFilterMode>('today');
   const [customDate, setCustomDate] = useState('');
 
-  const debouncedSearch = useDebounce(search, 2000);
+  const debouncedSearch = useDebounce(search, 350);
 
   // Resolusi string tanggal aktif (YYYY-MM-DD)
   const activeDate = useMemo(() => {

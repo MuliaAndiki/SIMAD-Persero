@@ -34,7 +34,7 @@ export function SidebarLayout({ children }: AppLayoutProps) {
     <SidebarProvider defaultOpen>
       <div className="flex min-h-screen w-full">
         <AppSidebar />
-        <SidebarInset>
+        <SidebarInset className="min-w-0">
           <div className="flex h-full flex-col w-full">
             <div className="flex p-4 items-center gap-2 border-b w-full h-20">
               <div className="flex items-center justify-between max-w-7xl mx-auto w-full">

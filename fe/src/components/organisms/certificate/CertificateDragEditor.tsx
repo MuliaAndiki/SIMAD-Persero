@@ -4,6 +4,13 @@ import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Input } from '@/components/atoms/input';
 import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/atoms/sheet';
+import {
   AlignHorizontalJustifyCenter,
   AlignLeft,
   AlignRight,
@@ -26,12 +33,14 @@ import {
   Plus,
   RefreshCw,
   Save,
+  SlidersHorizontal,
   Trash2,
   Type,
   Undo2,
   X,
 } from 'lucide-react';
 import Link from 'next/link';
+import { QRCodeSVG } from 'qrcode.react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Draggable, { type DraggableData, type DraggableEvent } from 'react-draggable';
 import { toast } from 'sonner';
@@ -41,7 +50,7 @@ import { toast } from 'sonner';
 export interface FieldItem {
   id: string;
   label: string;
-  type: 'system' | 'custom' | 'signature';
+  type: 'system' | 'custom' | 'qr';
   xPct: number;
   yPct: number;
   scale: number;
@@ -65,12 +74,12 @@ export interface SampleData {
   gradeText: string;
   signerName: string;
   signerRole: string;
-  signatureUrl?: string;
+  verificationCode: string;
+  verificationUrl: string;
 }
 
 export interface CertificateDragEditorProps {
   templateUrl?: string;
-  signatureUrl?: string;
   signerName?: string;
   signerRole?: string;
   internName?: string;
@@ -80,6 +89,7 @@ export interface CertificateDragEditorProps {
   cityName?: string;
   periodText?: string;
   gradeText?: string;
+  verificationCode?: string;
   onLayoutSaved?: (fields: FieldItem[]) => void;
 }
 
@@ -194,14 +204,30 @@ export const DEFAULT_FIELDS: FieldItem[] = [
     align: 'center',
   },
   {
-    id: 'signature',
-    label: 'Tanda Tangan / Cap',
-    type: 'signature',
+    id: 'qrCode',
+    label: 'QR Verifikasi Resmi',
+    type: 'qr',
     xPct: 50,
-    yPct: 76,
+    yPct: 76.5,
     scale: 1.0,
     baseEm: 1.0,
     text: '',
+    align: 'center',
+  },
+  {
+    id: 'verificationCode',
+    label: 'Kode Pribadi Sertifikat',
+    type: 'system',
+    xPct: 50,
+    yPct: 83.2,
+    scale: 1.0,
+    baseEm: 0.56,
+    text: '',
+    color: '#0f172a',
+    bold: true,
+    italic: false,
+    uppercase: false,
+    letterSpacing: '0.06em',
     align: 'center',
   },
   {
@@ -209,7 +235,7 @@ export const DEFAULT_FIELDS: FieldItem[] = [
     label: 'Nama Penandatangan',
     type: 'system',
     xPct: 50,
-    yPct: 87,
+    yPct: 88.5,
     scale: 1.0,
     baseEm: 0.72,
     text: '',
@@ -224,7 +250,7 @@ export const DEFAULT_FIELDS: FieldItem[] = [
     label: 'Jabatan Penandatangan',
     type: 'system',
     xPct: 50,
-    yPct: 91,
+    yPct: 92,
     scale: 1.0,
     baseEm: 0.6,
     text: '',
@@ -239,7 +265,7 @@ export const DEFAULT_FIELDS: FieldItem[] = [
     label: 'Unit PLN',
     type: 'system',
     xPct: 50,
-    yPct: 94.5,
+    yPct: 95,
     scale: 1.0,
     baseEm: 0.6,
     text: 'PLN UID Aceh',
@@ -262,16 +288,75 @@ const COLOR_PRESETS = [
   { label: 'Putih', value: '#ffffff' },
 ];
 
-const LAYOUT_STORAGE_KEY = 'simad_cert_layout_v4';
+const LAYOUT_STORAGE_KEY = 'simad_cert_layout_v5';
+const LEGACY_LAYOUT_STORAGE_KEY = 'simad_cert_layout_v4';
+
+function normalizeFieldsToQrOnly(items: unknown[]): FieldItem[] {
+  const mapped: FieldItem[] = [];
+  let hasQr = false;
+  let hasVerificationCode = false;
+
+  for (const raw of items) {
+    if (!raw || typeof raw !== 'object') continue;
+    const item = raw as Record<string, unknown>;
+    const rawId = typeof item.id === 'string' ? item.id : '';
+    const rawType = typeof item.type === 'string' ? item.type : 'custom';
+
+    if (
+      rawId === 'signature' ||
+      rawType === 'signature' ||
+      rawId === 'qrCode' ||
+      rawType === 'qr'
+    ) {
+      if (hasQr) continue;
+      hasQr = true;
+      mapped.push({
+        id: 'qrCode',
+        label:
+          rawId === 'signature'
+            ? 'QR Verifikasi Resmi'
+            : String(item.label || 'QR Verifikasi Resmi'),
+        type: 'qr',
+        xPct: typeof item.xPct === 'number' ? item.xPct : 50,
+        yPct: typeof item.yPct === 'number' ? item.yPct : 76.5,
+        scale: typeof item.scale === 'number' ? item.scale : 1.0,
+        baseEm: typeof item.baseEm === 'number' ? item.baseEm : 1.0,
+        text: '',
+        align: 'center',
+      });
+      continue;
+    }
+
+    if (rawId === 'verificationCode') {
+      hasVerificationCode = true;
+    }
+
+    mapped.push({
+      ...(item as unknown as FieldItem),
+      type: rawType === 'system' ? 'system' : 'custom',
+    });
+  }
+
+  if (!hasQr) {
+    const defaultQr = DEFAULT_FIELDS.find((f) => f.id === 'qrCode');
+    if (defaultQr) mapped.push(defaultQr);
+  }
+  if (!hasVerificationCode) {
+    const defaultCode = DEFAULT_FIELDS.find((f) => f.id === 'verificationCode');
+    if (defaultCode) mapped.push(defaultCode);
+  }
+  return mapped;
+}
 
 function loadStoredFields(): FieldItem[] {
   if (typeof window === 'undefined') return DEFAULT_FIELDS;
   try {
-    const raw = localStorage.getItem(LAYOUT_STORAGE_KEY);
+    const raw =
+      localStorage.getItem(LAYOUT_STORAGE_KEY) || localStorage.getItem(LEGACY_LAYOUT_STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as FieldItem[];
+      const parsed = JSON.parse(raw) as unknown[];
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
+        return normalizeFieldsToQrOnly(parsed);
       }
     }
   } catch {
@@ -307,6 +392,8 @@ function getFieldDisplayText(field: FieldItem, sample: SampleData): string {
       return sample.gradeText;
     case 'cityDate':
       return `${sample.cityName}, 31 Agustus 2026`;
+    case 'verificationCode':
+      return `Kode Verifikasi: ${sample.verificationCode}`;
     case 'signerName':
       return sample.signerName;
     case 'signerRole':
@@ -414,18 +501,19 @@ function DraggableField({
           </div>
 
           {/* Content Render — Identical styling to Preview */}
-          {field.type === 'signature' ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={sampleData.signatureUrl || '/images/sample-signature.png'}
-              alt="Tanda Tangan"
-              style={{
-                height: `${5 * field.scale}em`,
-                objectFit: 'contain',
-                pointerEvents: 'none',
-              }}
-              draggable={false}
-            />
+          {field.type === 'qr' ? (
+            <div
+              className="rounded border border-slate-200 bg-white p-1 shadow-2xs"
+              style={{ pointerEvents: 'none' }}
+            >
+              <QRCodeSVG
+                value={sampleData.verificationUrl}
+                size={Math.max(40, Math.round(62 * field.scale))}
+                level="M"
+                fgColor="#0f172a"
+                bgColor="#ffffff"
+              />
+            </div>
           ) : (
             <span
               style={{
@@ -481,7 +569,12 @@ function FieldSidebar({
           <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Daftar Elemen ({fields.length})
           </span>
-          <Button type="button" size="sm" onClick={onAddField} className="h-7 text-xs gap-1 px-2.5">
+          <Button
+            type="button"
+            size="sm"
+            onClick={onAddField}
+            className="h-8 pointer-coarse:h-11 text-xs gap-1 px-2.5"
+          >
             <Plus className="size-3.5" />
             Tambah Teks
           </Button>
@@ -492,7 +585,7 @@ function FieldSidebar({
               key={f.id}
               type="button"
               onClick={() => onSelectField(f.id)}
-              className="w-full flex items-center justify-between p-2 rounded-lg text-left hover:bg-muted text-xs transition-colors group"
+              className="w-full min-h-9 pointer-coarse:min-h-11 flex items-center justify-between p-2 rounded-lg text-left hover:bg-muted text-xs transition-colors group"
             >
               <div className="flex items-center gap-2 truncate">
                 <div
@@ -522,21 +615,22 @@ function FieldSidebar({
   return (
     <div className="flex flex-col h-full overflow-y-auto p-4 space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between pb-2 border-b">
-        <div className="flex items-center gap-2">
-          <div className="size-3 rounded-full" style={{ background: field.color || '#0ba1b9' }} />
-          <span className="text-sm font-bold text-foreground truncate max-w-[140px]">
-            {field.label}
-          </span>
+      <div className="flex items-center justify-between gap-2 pb-2 border-b">
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <div
+            className="size-3 rounded-full shrink-0"
+            style={{ background: field.color || '#0ba1b9' }}
+          />
+          <span className="text-sm font-bold text-foreground truncate min-w-0">{field.label}</span>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 shrink-0">
           {isCustom && (
             <Button
               type="button"
               variant="ghost"
               size="sm"
               onClick={() => onDeleteField(field.id)}
-              className="size-7 p-0 text-destructive hover:bg-destructive/10"
+              className="size-8 pointer-coarse:size-11 p-0 text-destructive hover:bg-destructive/10"
               title="Hapus Elemen"
             >
               <Trash2 className="size-3.5" />
@@ -547,7 +641,7 @@ function FieldSidebar({
             variant="ghost"
             size="sm"
             onClick={onClose}
-            className="size-7 p-0 text-muted-foreground"
+            className="size-8 pointer-coarse:size-11 p-0 text-muted-foreground"
             title="Tutup"
           >
             <X className="size-4" />
@@ -562,15 +656,15 @@ function FieldSidebar({
         </label>
         <Input
           id="edit-field-label"
-          className="h-8 text-xs"
+          className="h-9 pointer-coarse:h-11 text-base md:text-xs"
           value={field.label}
           onChange={(e) => onUpdateField({ ...field, label: e.target.value })}
           placeholder="Nama label"
         />
       </div>
 
-      {/* Edit Text Content (if not signature) */}
-      {field.type !== 'signature' && (
+      {/* Edit Text Content (if not QR) */}
+      {field.type !== 'qr' && (
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
             <label htmlFor="edit-field-text" className="text-xs font-semibold text-foreground">
@@ -589,7 +683,7 @@ function FieldSidebar({
           {field.id === 'body' ? (
             <textarea
               id="edit-field-text"
-              className="w-full rounded-md border border-input bg-background p-2 text-xs min-h-[70px] resize-none focus:outline-none focus:ring-1 focus:ring-ring"
+              className="w-full rounded-md border border-input bg-background p-2 text-base md:text-xs min-h-[70px] resize-none focus:outline-none focus:ring-1 focus:ring-ring"
               value={field.text}
               onChange={(e) => onUpdateField({ ...field, text: e.target.value })}
               placeholder={defaultText}
@@ -597,7 +691,7 @@ function FieldSidebar({
           ) : (
             <Input
               id="edit-field-text"
-              className="h-8 text-xs"
+              className="h-9 pointer-coarse:h-11 text-base md:text-xs"
               value={field.text}
               onChange={(e) => onUpdateField({ ...field, text: e.target.value })}
               placeholder={defaultText}
@@ -611,8 +705,8 @@ function FieldSidebar({
         </div>
       )}
 
-      {/* Color Picker & Presets (if not signature) */}
-      {field.type !== 'signature' && (
+      {/* Color Picker & Presets (if not QR) */}
+      {field.type !== 'qr' && (
         <div className="space-y-2">
           <div className="flex items-center justify-between">
             <label
@@ -684,7 +778,7 @@ function FieldSidebar({
                 scale: Math.max(0.4, Number((field.scale - 0.05).toFixed(2))),
               })
             }
-            className="size-7 p-0"
+            className="size-8 pointer-coarse:size-11 p-0"
             title="Perkecil Huruf"
           >
             <ChevronDown className="size-3.5" />
@@ -709,7 +803,7 @@ function FieldSidebar({
                 scale: Math.min(2.5, Number((field.scale + 0.05).toFixed(2))),
               })
             }
-            className="size-7 p-0"
+            className="size-8 pointer-coarse:size-11 p-0"
             title="Perbesar Huruf"
           >
             <ChevronUp className="size-3.5" />
@@ -717,8 +811,8 @@ function FieldSidebar({
         </div>
       </div>
 
-      {/* Font Style: Bold, Italic, Uppercase, Align (if not signature) */}
-      {field.type !== 'signature' && (
+      {/* Font Style: Bold, Italic, Uppercase, Align (if not QR) */}
+      {field.type !== 'qr' && (
         <div className="space-y-1.5">
           <span className="text-xs font-semibold text-foreground">Gaya &amp; Format Teks</span>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -728,7 +822,7 @@ function FieldSidebar({
               variant={field.bold ? 'default' : 'outline'}
               size="sm"
               onClick={() => onUpdateField({ ...field, bold: !field.bold })}
-              className="h-8 px-2.5 text-xs gap-1"
+              className="h-8 pointer-coarse:h-11 px-2.5 text-xs gap-1"
               title="Tebal"
             >
               <Bold className="size-3.5" />
@@ -741,7 +835,7 @@ function FieldSidebar({
               variant={field.italic ? 'default' : 'outline'}
               size="sm"
               onClick={() => onUpdateField({ ...field, italic: !field.italic })}
-              className="h-8 px-2.5 text-xs gap-1"
+              className="h-8 pointer-coarse:h-11 px-2.5 text-xs gap-1"
               title="Miring"
             >
               <Italic className="size-3.5" />
@@ -754,7 +848,7 @@ function FieldSidebar({
               variant={field.uppercase ? 'default' : 'outline'}
               size="sm"
               onClick={() => onUpdateField({ ...field, uppercase: !field.uppercase })}
-              className="h-8 px-2.5 text-xs gap-1 font-mono font-bold"
+              className="h-8 pointer-coarse:h-11 px-2.5 text-xs gap-1 font-mono font-bold"
               title="Huruf Besar (UPPERCASE)"
             >
               TT
@@ -765,7 +859,7 @@ function FieldSidebar({
               <button
                 type="button"
                 onClick={() => onUpdateField({ ...field, align: 'left' })}
-                className={`p-1 rounded ${
+                className={`p-1.5 pointer-coarse:p-2.5 rounded ${
                   field.align === 'left'
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
@@ -777,7 +871,7 @@ function FieldSidebar({
               <button
                 type="button"
                 onClick={() => onUpdateField({ ...field, align: 'center' })}
-                className={`p-1 rounded ${
+                className={`p-1.5 pointer-coarse:p-2.5 rounded ${
                   !field.align || field.align === 'center'
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
@@ -789,7 +883,7 @@ function FieldSidebar({
               <button
                 type="button"
                 onClick={() => onUpdateField({ ...field, align: 'right' })}
-                className={`p-1 rounded ${
+                className={`p-1.5 pointer-coarse:p-2.5 rounded ${
                   field.align === 'right'
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
@@ -820,7 +914,7 @@ function FieldSidebar({
             variant="outline"
             size="sm"
             onClick={() => onUpdateField({ ...field, xPct: Math.max(0, field.xPct - 0.5) })}
-            className="size-7 p-0"
+            className="size-8 pointer-coarse:size-11 p-0"
             title="Geser Kiri (0.5%)"
           >
             <ArrowLeft className="size-3.5" />
@@ -831,7 +925,7 @@ function FieldSidebar({
               variant="outline"
               size="sm"
               onClick={() => onUpdateField({ ...field, yPct: Math.max(0, field.yPct - 0.5) })}
-              className="size-7 p-0"
+              className="size-8 pointer-coarse:size-11 p-0"
               title="Geser Atas (0.5%)"
             >
               <ArrowUp className="size-3.5" />
@@ -841,7 +935,7 @@ function FieldSidebar({
               variant="outline"
               size="sm"
               onClick={() => onUpdateField({ ...field, yPct: Math.min(100, field.yPct + 0.5) })}
-              className="size-7 p-0"
+              className="size-8 pointer-coarse:size-11 p-0"
               title="Geser Bawah (0.5%)"
             >
               <ArrowDown className="size-3.5" />
@@ -852,7 +946,7 @@ function FieldSidebar({
             variant="outline"
             size="sm"
             onClick={() => onUpdateField({ ...field, xPct: Math.min(100, field.xPct + 0.5) })}
-            className="size-7 p-0"
+            className="size-8 pointer-coarse:size-11 p-0"
             title="Geser Kanan (0.5%)"
           >
             <ArrowRight className="size-3.5" />
@@ -929,7 +1023,7 @@ function PreviewSidebar({
           </label>
           <Input
             id="preview-intern-name"
-            className="h-8 text-xs font-medium"
+            className="h-9 pointer-coarse:h-11 text-base md:text-xs font-medium"
             value={sampleData.internName}
             onChange={(e) => onUpdateSampleData({ ...sampleData, internName: e.target.value })}
             placeholder="Nama Mahasiswa"
@@ -945,7 +1039,7 @@ function PreviewSidebar({
           </label>
           <Input
             id="preview-intern-nim"
-            className="h-8 text-xs font-medium"
+            className="h-9 pointer-coarse:h-11 text-base md:text-xs font-medium"
             value={sampleData.internNim}
             onChange={(e) => onUpdateSampleData({ ...sampleData, internNim: e.target.value })}
             placeholder="NIM Mahasiswa"
@@ -961,7 +1055,7 @@ function PreviewSidebar({
           </label>
           <Input
             id="preview-intern-grade"
-            className="h-8 text-xs font-medium text-[#0ba1b9]"
+            className="h-9 pointer-coarse:h-11 text-base md:text-xs font-medium text-[#0ba1b9]"
             value={sampleData.gradeText}
             onChange={(e) => onUpdateSampleData({ ...sampleData, gradeText: e.target.value })}
             placeholder="Predikat Nilai"
@@ -977,7 +1071,7 @@ function PreviewSidebar({
           </label>
           <Input
             id="preview-intern-dept"
-            className="h-8 text-xs font-medium"
+            className="h-9 pointer-coarse:h-11 text-base md:text-xs font-medium"
             value={sampleData.departmentName}
             onChange={(e) => onUpdateSampleData({ ...sampleData, departmentName: e.target.value })}
             placeholder="Bidang Penempatan"
@@ -992,7 +1086,7 @@ function PreviewSidebar({
           variant="outline"
           size="sm"
           onClick={onBackToEditor}
-          className="w-full text-xs gap-1.5"
+          className="w-full min-h-9 pointer-coarse:min-h-11 text-xs gap-1.5"
         >
           <Pencil className="size-3.5 text-violet-500" />
           <span>Kembali ke Mode Sunting</span>
@@ -1001,12 +1095,12 @@ function PreviewSidebar({
           type="button"
           size="sm"
           onClick={onSave}
-          className={`w-full text-xs gap-1.5 transition-all ${
+          className={`w-full min-h-9 pointer-coarse:min-h-11 text-xs gap-1.5 transition-all ${
             isSaved ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : ''
           }`}
         >
           {isSaved ? <Check className="size-3.5" /> : <Save className="size-3.5" />}
-          <span>{isSaved ? 'Tersimpan ✓' : 'Simpan Layout'}</span>
+          <span>{isSaved ? 'Tersimpan' : 'Simpan Layout'}</span>
         </Button>
       </div>
     </div>
@@ -1017,7 +1111,6 @@ function PreviewSidebar({
 
 export function CertificateDragEditor({
   templateUrl,
-  signatureUrl,
   signerName = 'NURLANA',
   signerRole = 'Senior Manager Keuangan, Komunikasi & Umum',
   internName = 'ALYA ISRAJ FATIN',
@@ -1027,6 +1120,7 @@ export function CertificateDragEditor({
   cityName = 'Banda Aceh',
   periodText = '1 Juli hingga 31 Agustus 2026',
   gradeText = 'SANGAT KOMPETEN',
+  verificationCode = 'SIMAD-AB23-CD45',
   onLayoutSaved,
 }: CertificateDragEditorProps) {
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -1035,6 +1129,7 @@ export function CertificateDragEditor({
   const [savedFields, setSavedFields] = useState<FieldItem[]>(() => loadStoredFields());
   const [selectedFieldId, setSelectedFieldId] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [canvasWidth, setCanvasWidth] = useState<number>(850);
 
@@ -1050,7 +1145,8 @@ export function CertificateDragEditor({
     gradeText,
     signerName,
     signerRole,
-    signatureUrl,
+    verificationCode,
+    verificationUrl: `https://simad.pln.co.id/verify/${verificationCode}`,
   });
 
   // Keep signer props in sync if changed from parent
@@ -1059,9 +1155,10 @@ export function CertificateDragEditor({
       ...prev,
       signerName: signerName || prev.signerName,
       signerRole: signerRole || prev.signerRole,
-      signatureUrl: signatureUrl || prev.signatureUrl,
+      verificationCode: verificationCode || prev.verificationCode,
+      verificationUrl: `https://simad.pln.co.id/verify/${verificationCode || prev.verificationCode}`,
     }));
-  }, [signerName, signerRole, signatureUrl]);
+  }, [signerName, signerRole, verificationCode]);
 
   // Measure canvas size for 100% proportional font scaling
   useEffect(() => {
@@ -1144,29 +1241,32 @@ export function CertificateDragEditor({
 
   return (
     <div
-      className={`flex flex-col h-full bg-background ${
-        isFullscreen ? 'fixed inset-0 z-[100]' : ''
-      }`}
+      className={`flex flex-col h-full bg-background ${isFullscreen ? 'fixed inset-0 z-[49]' : ''}`}
     >
       {/* ── Top Toolbar ── */}
-      <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 border-b bg-card shrink-0">
+      <header className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b bg-card shrink-0">
         {/* Left: Kembali & Tab Mode Switcher */}
-        <div className="flex items-center gap-3">
-          <Button asChild variant="ghost" size="sm" className="h-8 px-2.5 text-xs gap-1.5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="h-8 pointer-coarse:h-11 px-2.5 text-xs gap-1.5"
+          >
             <Link href="/hr_admin/certificate-setting">
               <ArrowLeft className="size-3.5" />
               <span>Kembali</span>
             </Link>
           </Button>
 
-          <div className="h-4 w-px bg-border" />
+          <div className="hidden sm:block h-4 w-px bg-border" />
 
           {/* Mode Switcher Tabs */}
           <div className="flex items-center rounded-lg bg-muted p-1">
             <button
               type="button"
               onClick={() => setActiveTab('editor')}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-all ${
+              className={`min-h-7 pointer-coarse:min-h-10 flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium transition-all ${
                 activeTab === 'editor'
                   ? 'bg-background text-foreground shadow-xs font-semibold'
                   : 'text-muted-foreground hover:text-foreground'
@@ -1181,7 +1281,7 @@ export function CertificateDragEditor({
                 setActiveTab('preview');
                 setSelectedFieldId(null);
               }}
-              className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium transition-all ${
+              className={`min-h-7 pointer-coarse:min-h-10 flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium transition-all ${
                 activeTab === 'preview'
                   ? 'bg-background text-foreground shadow-xs font-semibold'
                   : 'text-muted-foreground hover:text-foreground'
@@ -1194,14 +1294,31 @@ export function CertificateDragEditor({
         </div>
 
         {/* Right: Actions */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setMobileInspectorOpen(true)}
+            className="h-8 pointer-coarse:h-11 gap-1.5 text-xs xl:hidden"
+          >
+            <SlidersHorizontal className="size-3.5 text-primary" />
+            <span>
+              {activeTab === 'preview'
+                ? 'Data Uji'
+                : selectedField
+                  ? `Properti: ${selectedField.label}`
+                  : 'Daftar Elemen'}
+            </span>
+          </Button>
+
           {activeTab === 'editor' && (
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={handleAddField}
-              className="h-8 gap-1.5 text-xs border-dashed"
+              className="h-8 pointer-coarse:h-11 gap-1.5 text-xs border-dashed"
             >
               <Plus className="size-3.5 text-primary" />
               <span>Tambah Teks</span>
@@ -1213,7 +1330,7 @@ export function CertificateDragEditor({
             variant="ghost"
             size="sm"
             onClick={() => setIsFullscreen((f) => !f)}
-            className="h-8 gap-1 text-xs"
+            className="h-8 pointer-coarse:h-11 gap-1 text-xs"
           >
             {isFullscreen ? <Minimize2 className="size-3.5" /> : <Maximize2 className="size-3.5" />}
             <span className="hidden sm:inline">
@@ -1229,7 +1346,7 @@ export function CertificateDragEditor({
                 size="sm"
                 disabled={!hasChanges}
                 onClick={handleUndo}
-                className="h-8 gap-1 text-xs"
+                className="h-8 pointer-coarse:h-11 gap-1 text-xs"
               >
                 <Undo2 className="size-3.5" />
                 <span className="hidden sm:inline">Batalkan</span>
@@ -1239,7 +1356,7 @@ export function CertificateDragEditor({
                 variant="outline"
                 size="sm"
                 onClick={handleReset}
-                className="h-8 gap-1 text-xs"
+                className="h-8 pointer-coarse:h-11 gap-1 text-xs"
               >
                 <RefreshCw className="size-3.5" />
                 <span className="hidden sm:inline">Atur Ulang Bawaan</span>
@@ -1251,39 +1368,41 @@ export function CertificateDragEditor({
             type="button"
             size="sm"
             onClick={handleSave}
-            className={`h-8 gap-1.5 text-xs transition-all ${
+            className={`h-8 pointer-coarse:h-11 gap-1.5 text-xs transition-all ${
               isSaved ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : ''
             }`}
           >
             {isSaved ? <Check className="size-3.5" /> : <Save className="size-3.5" />}
-<span>{isSaved ? 'Tersimpan ✓' : 'Simpan Tata Letak'}</span>
+            <span>{isSaved ? 'Tersimpan' : 'Simpan Tata Letak'}</span>
           </Button>
         </div>
       </header>
 
       {/* ── Main Workspace ── */}
-      <div className="flex flex-1 overflow-hidden min-h-0">
+      <div className="flex flex-1 flex-col xl:flex-row xl:overflow-hidden min-h-0">
         {/* Canvas Area (Width stays 100% constant in both Editor and Preview) */}
-        <div className="flex-1 overflow-auto p-4 sm:p-6 bg-slate-100 dark:bg-slate-900/60 flex flex-col items-center">
+        <div className="flex-1 overflow-auto p-3 sm:p-6 bg-slate-100 dark:bg-slate-900/60 flex flex-col items-center">
           {/* Top Info Banner */}
           {activeTab === 'editor' ? (
-            <div className="w-full max-w-4xl mb-3 flex items-center justify-between px-3 py-1.5 rounded-lg bg-muted/80 border text-xs text-muted-foreground">
-              <div className="flex items-center gap-1.5">
-                <GripVertical className="size-3.5 text-violet-500" />
-                <span>
-                   Seret label pada elemen untuk mengubah posisi • Klik elemen untuk mengatur teks,
-                   ukuran, warna, tebal, &amp; miring di panel samping.
+            <div className="w-full max-w-4xl mb-3 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-muted/80 border text-xs text-muted-foreground">
+              <div className="flex items-start sm:items-center gap-1.5 min-w-0 flex-1">
+                <GripVertical className="size-3.5 shrink-0 mt-0.5 sm:mt-0 text-violet-500" />
+                <span className="break-words">
+                  Seret label elemen untuk ubah posisi • Ketuk elemen atau pilih dari daftar untuk
+                  atur ukuran, warna, dan gaya teks.
                 </span>
               </div>
-              <span className="font-mono text-[10px] hidden sm:inline">A4 (29,7 cm × 21 cm)</span>
+              <span className="font-mono text-[11px] hidden sm:inline shrink-0">
+                A4 (29,7 cm × 21 cm)
+              </span>
             </div>
           ) : (
-            <div className="w-full max-w-4xl mb-3 flex items-center justify-between px-3 py-1.5 rounded-lg bg-primary/10 border border-primary/20 text-xs text-primary">
-              <div className="flex items-center gap-1.5 font-medium">
-                <Eye className="size-3.5" />
-                <span>
-                  Mode Pratinjau Bersih — Menampilkan hasil sertifikat cetak final sesuai dengan
-                  posisi dan ukuran di editor.
+            <div className="w-full max-w-4xl mb-3 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-primary/10 border border-primary/20 text-xs text-primary">
+              <div className="flex items-start sm:items-center gap-1.5 font-medium min-w-0 flex-1">
+                <Eye className="size-3.5 shrink-0 mt-0.5 sm:mt-0" />
+                <span className="break-words">
+                  Mode Pratinjau Bersih: menampilkan hasil cetak final sesuai posisi dan ukuran di
+                  editor.
                 </span>
               </div>
               <Button
@@ -1291,7 +1410,7 @@ export function CertificateDragEditor({
                 variant="ghost"
                 size="sm"
                 onClick={() => setActiveTab('editor')}
-                className="h-6 text-[11px] text-primary hover:text-primary px-2"
+                className="h-7 pointer-coarse:h-10 text-xs text-primary hover:text-primary px-2 shrink-0"
               >
                 <Pencil className="size-3 mr-1" />
                 Kembali ke Editor
@@ -1299,14 +1418,14 @@ export function CertificateDragEditor({
             </div>
           )}
 
-          {/* A4 Landscape Canvas — Fixed Aspect Ratio 297/210 & Responsive Font Size */}
-          <div className="w-full max-w-4xl">
+          {/* A4 Landscape Canvas — Horizontal scroll on narrow viewports prevents font crowding */}
+          <div className="w-full max-w-4xl overflow-x-auto pb-2">
             <div
               ref={canvasRef}
-              className="relative w-full overflow-hidden rounded-xl border border-slate-300 dark:border-slate-700 shadow-2xl bg-white select-none"
+              className="relative min-w-[560px] sm:min-w-0 w-full overflow-hidden rounded-xl border border-slate-300 dark:border-slate-700 shadow-2xl bg-white select-none"
               style={{
                 aspectRatio: '297 / 210',
-                fontSize: `${Math.max(10, canvasWidth * 0.0175)}px`,
+                fontSize: `${Math.max(6, canvasWidth * 0.0175)}px`,
               }}
               onClick={() => activeTab === 'editor' && setSelectedFieldId(null)}
               onKeyDown={(e) => e.key === 'Escape' && setSelectedFieldId(null)}
@@ -1352,18 +1471,19 @@ export function CertificateDragEditor({
                         textAlign: f.align || 'center',
                       }}
                     >
-                      {f.type === 'signature' ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={sampleData.signatureUrl || '/images/sample-signature.png'}
-                          alt="Tanda Tangan"
-                          style={{
-                            height: `${5 * f.scale}em`,
-                            objectFit: 'contain',
-                            pointerEvents: 'none',
-                          }}
-                          draggable={false}
-                        />
+                      {f.type === 'qr' ? (
+                        <div
+                          className="rounded border border-slate-200 bg-white p-1 shadow-2xs"
+                          style={{ pointerEvents: 'none' }}
+                        >
+                          <QRCodeSVG
+                            value={sampleData.verificationUrl}
+                            size={Math.max(40, Math.round(62 * f.scale))}
+                            level="M"
+                            fgColor="#0f172a"
+                            bgColor="#ffffff"
+                          />
+                        </div>
                       ) : (
                         <span
                           style={{
@@ -1410,14 +1530,74 @@ export function CertificateDragEditor({
               </div>
             </div>
 
-            <p className="text-center text-[11px] text-muted-foreground mt-2.5">
+            <p className="text-center text-xs text-muted-foreground mt-2.5">
               Standar Dimensi Resmi A4 Landscape: 29,7 cm × 21,0 cm • Rasio 297:210
             </p>
+            <p className="text-center text-xs text-muted-foreground mt-1 sm:hidden">
+              Geser kanvas secara horizontal bila perlu, lalu pilih elemen di bawah untuk disunting.
+            </p>
+          </div>
+
+          {/* Mobile & Tablet (<xl) Quick Element Switcher + Inspector Trigger */}
+          <div className="w-full max-w-4xl mt-3 xl:hidden rounded-lg border bg-card p-3 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-foreground">
+                {activeTab === 'editor'
+                  ? `Elemen Kanvas (${fields.length})`
+                  : 'Pengaturan Data Simulasi Pratinjau'}
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setMobileInspectorOpen(true)}
+                className="min-h-9 pointer-coarse:min-h-11 gap-1.5 text-xs"
+              >
+                <SlidersHorizontal className="size-3.5" />
+                <span>
+                  {activeTab === 'preview'
+                    ? 'Ubah Data Uji'
+                    : selectedField
+                      ? `Atur: ${selectedField.label}`
+                      : 'Buka Panel Properti'}
+                </span>
+              </Button>
+            </div>
+
+            {activeTab === 'editor' && (
+              <div className="flex flex-wrap gap-1.5">
+                {fields.map((f) => {
+                  const isActive = selectedFieldId === f.id;
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedFieldId(f.id);
+                        if (isActive) {
+                          setMobileInspectorOpen(true);
+                        }
+                      }}
+                      className={`min-h-8 pointer-coarse:min-h-11 flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs transition-colors ${
+                        isActive
+                          ? 'border-primary bg-primary/10 text-primary font-semibold'
+                          : 'border-border bg-background hover:bg-muted text-foreground'
+                      }`}
+                    >
+                      <span
+                        className="size-2 rounded-full shrink-0"
+                        style={{ background: f.color || '#0ba1b9' }}
+                      />
+                      <span>{f.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
 
-        {/* ── Right Sidebar: Constant Width (w-80) in both Editor & Preview to ensure 100% stable canvas size ── */}
-        <aside className="w-80 shrink-0 border-l bg-card flex flex-col overflow-hidden">
+        {/* ── Right Sidebar (Desktop xl+): Constant Width (w-80) to keep A4 canvas proportions stable ── */}
+        <aside className="hidden xl:flex xl:w-80 shrink-0 border-l bg-card flex-col overflow-hidden">
           {activeTab === 'editor' ? (
             <FieldSidebar
               field={selectedField}
@@ -1440,6 +1620,54 @@ export function CertificateDragEditor({
           )}
         </aside>
       </div>
+
+      {/* ── Bottom Sheet Inspector for Mobile & Tablet (<xl) ── */}
+      <Sheet open={mobileInspectorOpen} onOpenChange={setMobileInspectorOpen}>
+        <SheetContent
+          side="bottom"
+          className="h-[82dvh] max-h-[85dvh] rounded-t-2xl p-0 flex flex-col xl:hidden"
+        >
+          <SheetHeader className="border-b px-4 py-3 text-left shrink-0">
+            <SheetTitle className="text-sm">
+              {activeTab === 'preview'
+                ? 'Uji Coba Data Penerima'
+                : selectedField
+                  ? `Properti Elemen: ${selectedField.label}`
+                  : `Daftar Elemen Kanvas (${fields.length})`}
+            </SheetTitle>
+            <SheetDescription className="text-xs">
+              {activeTab === 'preview'
+                ? 'Ubah data simulasi untuk melihat tampilan sertifikat final.'
+                : 'Atur isi teks, warna, skala huruf, dan koordinat posisi secara presisi.'}
+            </SheetDescription>
+          </SheetHeader>
+          <div className="flex-1 min-h-0 overflow-hidden">
+            {activeTab === 'editor' ? (
+              <FieldSidebar
+                field={selectedField}
+                fields={fields}
+                sampleData={sampleData}
+                onUpdateField={handleUpdateField}
+                onAddField={handleAddField}
+                onDeleteField={handleDeleteField}
+                onSelectField={setSelectedFieldId}
+                onClose={() => setSelectedFieldId(null)}
+              />
+            ) : (
+              <PreviewSidebar
+                sampleData={sampleData}
+                onUpdateSampleData={setSampleData}
+                onBackToEditor={() => {
+                  setActiveTab('editor');
+                  setMobileInspectorOpen(false);
+                }}
+                onSave={handleSave}
+                isSaved={isSaved}
+              />
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

@@ -17,6 +17,7 @@ export const ALLOWED_R2_FOLDERS = [
   'cv',
   'surat-pengantar',
   'univImage',
+  'skillImage',
   'certificate-templates',
   'signatures',
   'sertifikat',

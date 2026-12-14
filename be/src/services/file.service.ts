@@ -10,8 +10,19 @@ import {
 } from '@/utils/r2-utils';
 import {
   ALLOWED_UPLOAD_MIME_TYPES,
+  AVATAR_TARGET_MAX_BYTES,
+  AVATAR_WEBP_MAX_DIMENSION,
+  AVATAR_WEBP_QUALITY,
   MAX_FILE_SIZE,
+  MAX_FILE_SIZE_LABEL,
+  type OptimizeUploadedMediaOptions,
+  SIGNATURE_WEBP_MAX_DIMENSION,
+  SIGNATURE_WEBP_QUALITY,
+  SKILL_ICON_TARGET_MAX_BYTES,
+  SKILL_ICON_WEBP_MAX_DIMENSION,
+  SKILL_ICON_WEBP_QUALITY,
   TEMPLATE_WEBP_MAX_DIMENSION,
+  TEMPLATE_WEBP_QUALITY,
   buildPublicId,
   getExtensionFromMime,
   inferMimeFromFilename,
@@ -54,6 +65,42 @@ class FileService {
     };
   }
 
+  private resolveOptimizationOptions(folder?: string): OptimizeUploadedMediaOptions | undefined {
+    switch (folder) {
+      case 'avatars':
+        return {
+          maxDimension: AVATAR_WEBP_MAX_DIMENSION,
+          quality: AVATAR_WEBP_QUALITY,
+          targetMaxBytes: AVATAR_TARGET_MAX_BYTES,
+          preset: 'photo',
+        };
+      case 'skillImage':
+        return {
+          maxDimension: SKILL_ICON_WEBP_MAX_DIMENSION,
+          quality: SKILL_ICON_WEBP_QUALITY,
+          alphaQuality: 85,
+          targetMaxBytes: SKILL_ICON_TARGET_MAX_BYTES,
+          preset: 'icon',
+        };
+      case 'signatures':
+        return {
+          maxDimension: SIGNATURE_WEBP_MAX_DIMENSION,
+          quality: SIGNATURE_WEBP_QUALITY,
+          alphaQuality: 80,
+          preset: 'drawing',
+        };
+      case 'certificate-templates':
+        return {
+          maxDimension: TEMPLATE_WEBP_MAX_DIMENSION,
+          quality: TEMPLATE_WEBP_QUALITY,
+          alphaQuality: 80,
+          preset: 'picture',
+        };
+      default:
+        return undefined;
+    }
+  }
+
   // POST /files/upload
   public async upload(uploadedById: string, input: UploadFileInput) {
     if (
@@ -61,23 +108,29 @@ class FileService {
         input.mimeType as (typeof ALLOWED_UPLOAD_MIME_TYPES)[number],
       )
     ) {
-      throw new AppError(422, 'Invalid file type. Allowed: PDF, JPG, JPEG, PNG, WebP');
+      throw new AppError(422, 'Format file tidak valid. Gunakan PDF, JPG, JPEG, PNG, atau WebP');
+    }
+
+    if (input.size <= 0 || input.buffer.length === 0) {
+      throw new AppError(422, 'File tidak boleh kosong (0 byte)');
     }
 
     if (input.size > MAX_FILE_SIZE) {
-      throw new AppError(422, 'File size exceeds the 5 MB limit');
+      throw new AppError(422, `Ukuran file melebihi batas maksimal ${MAX_FILE_SIZE_LABEL}`);
     }
 
-    const maxDimension =
-      input.folder === 'certificate-templates' ? TEMPLATE_WEBP_MAX_DIMENSION : undefined;
+    const optimizeOptions = this.resolveOptimizationOptions(input.folder);
     const { buffer: finalBuffer, mimeType: finalMimeType } = await optimizeUploadedMedia(
       input.buffer,
       input.mimeType,
-      maxDimension,
+      optimizeOptions,
     );
 
     if (finalBuffer.length > MAX_FILE_SIZE) {
-      throw new AppError(422, 'File size exceeds the 5 MB limit');
+      throw new AppError(
+        422,
+        `Ukuran file setelah optimasi masih melebihi batas maksimal ${MAX_FILE_SIZE_LABEL}`,
+      );
     }
 
     const extension = getExtensionFromMime(finalMimeType);
@@ -113,6 +166,9 @@ class FileService {
       size?: number;
     },
   ) {
+    if (input.size && input.size > MAX_FILE_SIZE) {
+      throw new AppError(422, `Ukuran file melebihi batas maksimal ${MAX_FILE_SIZE_LABEL}`);
+    }
     const extension = getExtensionFromMime(input.mimeType);
     const publicId = buildPublicId(input.originalName, input.mimeType);
 

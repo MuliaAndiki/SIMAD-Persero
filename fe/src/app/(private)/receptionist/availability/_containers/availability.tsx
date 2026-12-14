@@ -11,6 +11,7 @@ export default function ReceptionistAvailabilityContainer() {
   const [availabilityResult, setAvailabilityResult] = useState<QuotaAvailabilityResult | null>(
     null,
   );
+  const [availabilityError, setAvailabilityError] = useState<string | null>(null);
   const [isChecking, setIsChecking] = useState(false);
 
   const me = api.auth.query.me();
@@ -43,13 +44,18 @@ export default function ReceptionistAvailabilityContainer() {
 
   const handleCheckAvailability = useCallback(async (query: QuotaAvailabilityQuery) => {
     setIsChecking(true);
+    setAvailabilityError(null);
     try {
       const res = await (await import('@/services/props.service')).default.Quota.CheckAvailability(
         query,
       );
       setAvailabilityResult(res.data);
     } catch (err) {
-      console.error('Failed to check quota availability:', err);
+      setAvailabilityError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal memeriksa ketersediaan kuota kantor. Silakan coba lagi.',
+      );
     } finally {
       setIsChecking(false);
     }
@@ -71,7 +77,10 @@ export default function ReceptionistAvailabilityContainer() {
       officeQuota={officeQuota}
       internships={internships.data?.data ?? []}
       isInternshipsPending={internships.isPending}
+      isInternshipsError={internships.isError}
+      internshipsErrorMessage={internships.error?.message}
       availabilityResult={availabilityResult}
+      availabilityError={availabilityError}
       isChecking={isChecking}
       onCheckAvailability={handleCheckAvailability}
       onRefreshInternships={() => {

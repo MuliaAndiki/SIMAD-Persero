@@ -27,6 +27,7 @@ class CleanupService {
 
     const eligibleUsers = await prisma.user.findMany({
       where: {
+        archivedAt: null,
         AND: [
           {
             OR: [{ isActive: false }, { deletedAt: { not: null } }],
@@ -39,6 +40,10 @@ class CleanupService {
               },
             ],
           },
+        ],
+        OR: [
+          { internProfile: { is: null } },
+          { internProfile: { is: { internships: { none: { status: 'ARCHIVED' } } } } },
         ],
       },
       select: {
@@ -330,6 +335,7 @@ class CleanupService {
 
     const users = await prisma.user.findMany({
       where: {
+        archivedAt: null,
         AND: [
           {
             OR: [{ isActive: false }, { deletedAt: { not: null } }],
@@ -342,6 +348,10 @@ class CleanupService {
               },
             ],
           },
+        ],
+        OR: [
+          { internProfile: { is: null } },
+          { internProfile: { is: { internships: { none: { status: 'ARCHIVED' } } } } },
         ],
       },
       select: {

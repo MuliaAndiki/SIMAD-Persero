@@ -1,5 +1,6 @@
 'use client';
 
+import { ArchivedAlumniNoticeCard } from '@/components/organisms/dashboard/ArchivedAlumniNoticeCard';
 import { ApplicationSection } from '@/components/page/application/ApplicationSection';
 import { useAppNameSpace } from '@/hooks/useAppNameSpace';
 import { useInternAccess } from '@/hooks/useInternAccess';
@@ -15,15 +16,18 @@ export default function ApplicationContainer() {
   const api = useApi();
   const ns = useAppNameSpace();
   const {
+    internship,
+    isArchived,
     hasInternProfile,
     hasSkills,
     skillsCount,
     canApply,
+    isChecking,
     isProfileChecking,
   } = useInternAccess();
 
-  // Queries — hanya muat daftar pengajuan setelah profil intern eksis
-  const myApps = api.application.query.my({ enabled: hasInternProfile });
+  // Queries — hanya muat daftar pengajuan setelah profil intern eksis dan akun tidak diarsipkan
+  const myApps = api.application.query.my({ enabled: hasInternProfile && !isArchived });
   const officesQuery = api.office.query.list({ limit: 100 });
 
   // Mutations
@@ -152,6 +156,10 @@ export default function ApplicationContainer() {
     }
   };
 
+  if (!isChecking && isArchived) {
+    return <ArchivedAlumniNoticeCard section="application" archivedAt={internship?.archivedAt} />;
+  }
+
   return (
     <ApplicationSection
       state={{
@@ -183,6 +191,10 @@ export default function ApplicationContainer() {
         onCancel: handleCancel,
         onUploadFile: handleUploadFile,
         onPreviewFile: handlePreviewFile,
+        onRetry: () => {
+          void myApps.refetch();
+          void officesQuery.refetch();
+        },
       }}
     />
   );
