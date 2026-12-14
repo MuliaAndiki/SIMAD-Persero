@@ -1,17 +1,20 @@
 /**
  * Pembuat PDF sertifikat — merender layout Layout Builder (posisi % kanvas)
- * lengkap dengan gambar latar template & tanda tangan, sehingga hasil export
- * identik dengan preview. Tanpa library PDF eksternal; gambar diproses `sharp`.
+ * lengkap dengan gambar latar template & QR Code verifikasi vektor (tanpa gambar
+ * tanda tangan), sehingga hasil export identik dengan preview.
  *
  * Font: Helvetica standar PDF (tidak di-embed), WinAnsi/Latin1.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { deflateSync } from 'node:zlib';
-import sharp from 'sharp';
+import {
+  type CertificateLayoutField,
+  DEFAULT_CERTIFICATE_LAYOUT,
+} from '@/config/certificate.layout';
 import { CERTIFICATE_CONFIG } from '@/config/certificate.template.config';
-import { DEFAULT_CERTIFICATE_LAYOUT, type CertificateLayoutField } from '@/config/certificate.layout';
+import { encodeQrMatrix } from '@/utils/qr.util';
+import sharp from 'sharp';
 
 const PAGE_W = CERTIFICATE_CONFIG.page.width;
 const PAGE_H = CERTIFICATE_CONFIG.page.height;
@@ -65,7 +68,7 @@ function escapePdfText(text: string): string {
 function hexToRgb(hex: string | undefined): string {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex ?? '');
   if (!m) return '0 0 0';
-  const n = parseInt(m[1] as string, 16);
+  const n = Number.parseInt(m[1] as string, 16);
   const f = (v: number) => (v / 255).toFixed(3);
   return `${f((n >> 16) & 255)} ${f((n >> 8) & 255)} ${f(n & 255)}`;
 }
@@ -97,7 +100,10 @@ function wrapWords(text: string, maxW: number, size: number, bold: boolean, sp: 
 
 // ─── Gambar ───────────────────────────────────────────────────────────────
 
-async function loadImageBytes(source: string | undefined, fallbackFile?: string): Promise<Buffer | null> {
+async function loadImageBytes(
+  source: string | undefined,
+  fallbackFile?: string,
+): Promise<Buffer | null> {
   try {
     if (source && /^https?:\/\//i.test(source)) {
       const res = await fetch(source);
@@ -149,33 +155,6 @@ async function prepareJpeg(bytes: Buffer): Promise<PdfImage> {
   };
 }
 
-async function prepareRgba(bytes: Buffer): Promise<PdfImage> {
-  const { data, info } = await sharp(bytes)
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const px = info.width * info.height;
-  const rgb = Buffer.alloc(px * 3);
-  const alpha = Buffer.alloc(px);
-  for (let i = 0; i < px; i++) {
-    rgb[i * 3] = data[i * 4] as number;
-    rgb[i * 3 + 1] = data[i * 4 + 1] as number;
-    rgb[i * 3 + 2] = data[i * 4 + 2] as number;
-    alpha[i] = data[i * 4 + 3] as number;
-  }
-  const base = `/Type /XObject /Subtype /Image /Width ${info.width} /Height ${info.height} /BitsPerComponent 8 /Filter /FlateDecode`;
-  return {
-    w: info.width,
-    h: info.height,
-    hasMask: true,
-    // objek warna = n, SMask = n + 1
-    build: (n) => [
-      streamObj(n, `${base} /ColorSpace /DeviceRGB /SMask ${n + 1} 0 R`, deflateSync(rgb)),
-      streamObj(n + 1, `${base} /ColorSpace /DeviceGray`, deflateSync(alpha)),
-    ],
-  };
-}
-
 // ─── Data & API ───────────────────────────────────────────────────────────
 
 export interface CertificatePdfData {
@@ -187,6 +166,8 @@ export interface CertificatePdfData {
   startDate: string;
   endDate: string;
   verificationToken: string;
+  /** URL lengkap halaman verifikasi publik yang di-encode ke QR Code. */
+  verificationUrl?: string;
   /** Kota untuk baris "Kota, tanggal" */
   cityName?: string;
   /** Teks unit pada paragraf, mis. "Unit Induk Distribusi Aceh" */
@@ -194,7 +175,6 @@ export interface CertificatePdfData {
   issueDate?: string;
   signerName?: string;
   signerRole?: string;
-  signatureUrl?: string;
   templateUrl?: string;
   layout?: CertificateLayoutField[];
   /** Predikat nilai dari evaluasi mentor (mis. SANGAT KOMPETEN, KOMPETEN, CUKUP KOMPETEN). */
@@ -202,7 +182,7 @@ export interface CertificatePdfData {
 }
 
 function resolveText(f: CertificateLayoutField, d: CertificatePdfData): string {
-  if (f.text && f.text.trim()) return f.text;
+  if (f.text?.trim()) return f.text;
   const cfg = CERTIFICATE_CONFIG;
   const city = d.cityName ?? cfg.official.city;
   const unit = d.unitName ?? 'Unit Induk Distribusi Aceh';
@@ -221,6 +201,8 @@ function resolveText(f: CertificateLayoutField, d: CertificatePdfData): string {
       return d.gradeLabel || cfg.text.grade;
     case 'cityDate':
       return `${city}, ${d.issueDate ?? d.endDate}`;
+    case 'verificationCode':
+      return `Kode Verifikasi: ${d.verificationToken}`;
     case 'signerName':
       return d.signerName || cfg.official.name;
     case 'signerRole':
@@ -235,24 +217,27 @@ function resolveText(f: CertificateLayoutField, d: CertificatePdfData): string {
 /**
  * Render sertifikat A4 landscape. Posisi elemen = pusat elemen pada (xPct, yPct)
  * kanvas, ukuran font = baseEm × scale × 1.75% lebar kanvas — sama dengan editor.
+ * Pengesahan menggunakan QR Code vektor tanpa gambar tanda tangan.
  */
 export async function generateCertificatePdf(data: CertificatePdfData): Promise<Buffer> {
   const layout = data.layout?.length ? data.layout : DEFAULT_CERTIFICATE_LAYOUT;
 
-  // Latar & tanda tangan
+  // Latar template
   const bgBytes = await loadImageBytes(data.templateUrl, 'FORMAT.png');
-  const sigBytes = await loadImageBytes(data.signatureUrl, 'sample-signature.png');
   const bg = bgBytes ? await prepareJpeg(bgBytes).catch(() => null) : null;
-  const sig = sigBytes ? await prepareRgba(sigBytes).catch(() => null) : null;
 
-  // Nomor objek: 1 catalog, 2 pages, 3 page, 4 content, 5-8 font, lalu gambar
+  const qrContent = (
+    data.verificationUrl ||
+    data.verificationToken ||
+    data.certificateNumber
+  ).trim();
+  const qr = encodeQrMatrix(qrContent);
+
+  // Nomor objek: 1 catalog, 2 pages, 3 page, 4 content, 5-8 font, lalu background
   const fontKey = (bold: boolean, italic: boolean) =>
     bold ? (italic ? 'F4' : 'F2') : italic ? 'F3' : 'F1';
 
-  let nextObj = 9;
-  const bgObj = bg ? nextObj : 0;
-  if (bg) nextObj += 1;
-  const sigObj = sig ? nextObj : 0;
+  const bgObj = bg ? 9 : 0;
 
   const cmds: string[] = [];
 
@@ -271,13 +256,31 @@ export async function generateCertificatePdf(data: CertificatePdfData): Promise<
     const cy = PAGE_H - (f.yPct / 100) * PAGE_H; // PDF: origin kiri-bawah
     const size = (f.baseEm ?? 0.85) * f.scale * EM_PT;
 
-    if (f.type === 'signature') {
-      if (!sig) continue;
-      const h = 5 * f.scale * EM_PT;
-      const w = (sig.w / sig.h) * h;
+    if (f.type === 'qr' || f.type === 'signature') {
+      const qrSide = 5 * f.scale * EM_PT;
+      const x0 = cx - qrSide / 2;
+      const y0 = cy - qrSide / 2;
+      const quietModules = 2;
+      const cell = qrSide / (qr.size + quietModules * 2);
+
+      // Latar putih bersih + garis tipis pengaman untuk QR vector
       cmds.push(
-        `q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${(cx - w / 2).toFixed(2)} ${(cy - h / 2).toFixed(2)} cm /ImSig Do Q`,
+        `q 1 1 1 rg ${x0.toFixed(2)} ${y0.toFixed(2)} ${qrSide.toFixed(2)} ${qrSide.toFixed(2)} re f Q`,
       );
+      const rects: string[] = ['q 0 0 0 rg'];
+      for (let r = 0; r < qr.size; r += 1) {
+        for (let c = 0; c < qr.size; c += 1) {
+          if (!qr.modules[r]?.[c]) continue;
+          const rx = x0 + (quietModules + c) * cell;
+          // Koordinat PDF Y ke atas sehingga baris QR ke-0 digambar dari sisi atas kotak
+          const ry = y0 + qrSide - (quietModules + r + 1) * cell;
+          rects.push(
+            `${rx.toFixed(2)} ${ry.toFixed(2)} ${cell.toFixed(2)} ${cell.toFixed(2)} re f`,
+          );
+        }
+      }
+      rects.push('Q');
+      cmds.push(rects.join('\n'));
       continue;
     }
 
@@ -287,9 +290,7 @@ export async function generateCertificatePdf(data: CertificatePdfData): Promise<
     const sp = parseSpacing(f.letterSpacing, size);
     // Paragraf deskripsi dibatasi 54ch (lebar '0' = 0.556em), seperti di editor
     const lines =
-      f.id === 'body'
-        ? wrapWords(text, 54 * 0.556 * size, size, bold, sp)
-        : text.split('\n');
+      f.id === 'body' ? wrapWords(text, 54 * 0.556 * size, size, bold, sp) : text.split('\n');
 
     const lh = LINE_HEIGHT * size;
     const widths = lines.map((l) => textWidth(l, size, bold, sp));
@@ -336,7 +337,15 @@ export async function generateCertificatePdf(data: CertificatePdfData): Promise<
     const sCore = 0.45 * EM_PT;
     const rowH = Math.max(lineH(sAk), lineH(sSub));
     const yRow = padB + baseOff(sAk);
-    put('F2', sCore, '0.118 0.161 0.231', 0.05 * sCore, padX, padB + rowH + baseOff(sCore), 'CORE VALUES PLN');
+    put(
+      'F2',
+      sCore,
+      '0.118 0.161 0.231',
+      0.05 * sCore,
+      padX,
+      padB + rowH + baseOff(sCore),
+      'CORE VALUES PLN',
+    );
     put('F2', sAk, '0.043 0.631 0.725', -0.025 * sAk, padX, yRow, 'AKHLAK');
     const akW = textWidth('AKHLAK', sAk, true, -0.025 * sAk);
     put(
@@ -362,9 +371,7 @@ export async function generateCertificatePdf(data: CertificatePdfData): Promise<
   }
 
   const content = Buffer.from(cmds.join('\n'), 'latin1');
-  const xobjects = [bg ? `/ImBg ${bgObj} 0 R` : '', sig ? `/ImSig ${sigObj} 0 R` : '']
-    .filter(Boolean)
-    .join(' ');
+  const xobjects = bg ? `/ImBg ${bgObj} 0 R` : '';
 
   const objects: Buffer[] = [
     Buffer.from('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj', 'latin1'),
@@ -382,7 +389,6 @@ export async function generateCertificatePdf(data: CertificatePdfData): Promise<
     ),
   ];
   if (bg) objects.push(...bg.build(bgObj));
-  if (sig) objects.push(...sig.build(sigObj));
 
   // Rakit file + xref
   const header = Buffer.from('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n', 'latin1');

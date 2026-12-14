@@ -1,4 +1,5 @@
 import { useApplication } from './application/useApplication';
+import { useArchive } from './archive/useArchive';
 import { useAttendance } from './attendance/useAttendance';
 import { useAuditLog } from './auditLog/useAuditLog';
 import { useAuth } from './auth/useAuth';
@@ -46,6 +47,7 @@ export function useApi() {
     guide: useGuide(),
     health: useHealth(),
     application: useApplication(),
+    archive: useArchive(),
     department: useDepartment(),
     office: useOffice(),
     supervisor: useSupervisor(),
@@ -60,4 +62,3 @@ export function useApi() {
     notification: useNotification(),
   };
 }
-

@@ -15,6 +15,7 @@ export type UploadR2Folder =
   | 'cv'
   | 'surat-pengantar'
   | 'univImage'
+  | 'skillImage'
   | 'certificate-templates'
   | 'signatures'
   | 'corrections'

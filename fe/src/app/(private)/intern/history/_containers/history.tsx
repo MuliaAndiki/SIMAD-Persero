@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react';
 
 import { PendingAttendanceNoticeCard } from '@/components/organisms/attendance/PendingAttendanceNoticeCard';
+import { ArchivedAlumniNoticeCard } from '@/components/organisms/dashboard/ArchivedAlumniNoticeCard';
 import { HistorySection } from '@/components/page/intern/HistorySection';
 import { useAppNameSpace } from '@/hooks/useAppNameSpace';
 import { useInternAccess } from '@/hooks/useInternAccess';
@@ -29,6 +30,7 @@ export default function InternHistoryContainer() {
 
   const {
     internship: dashboardInternship,
+    isArchived,
     isInternshipPending,
     isChecking: isAccessChecking,
   } = useInternAccess();
@@ -39,8 +41,11 @@ export default function InternHistoryContainer() {
     ? ((internship.data as InternshipResponse[])[0] ?? null)
     : (internship.data ?? null);
 
-  const isStatusPending = isInternshipPending || internshipData?.status === 'PENDING';
-  const canQueryHistory = !isAccessChecking && !internship.isPending && !isStatusPending;
+  const isStatusArchived = isArchived || internshipData?.status === 'ARCHIVED';
+  const isStatusPending =
+    !isStatusArchived && (isInternshipPending || internshipData?.status === 'PENDING');
+  const canQueryHistory =
+    !isAccessChecking && !isStatusArchived && !internship.isPending && !isStatusPending;
 
   const my = api.attendance.query.my(
     { page: 1, limit: 62, month, year },
@@ -103,6 +108,15 @@ export default function InternHistoryContainer() {
     const date = new Date();
     setPeriod({ month: date.getMonth() + 1, year: date.getFullYear() });
   }, []);
+
+  if (isStatusArchived) {
+    return (
+      <ArchivedAlumniNoticeCard
+        section="history"
+        archivedAt={internshipData?.archivedAt ?? dashboardInternship?.archivedAt}
+      />
+    );
+  }
 
   if (isStatusPending) {
     return (

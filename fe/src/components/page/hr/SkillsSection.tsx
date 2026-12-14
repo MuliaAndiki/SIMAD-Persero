@@ -1,13 +1,17 @@
 'use client';
 
+import { SkillIcon } from '@/components/atoms/SkillIcon';
 import { Button } from '@/components/atoms/button';
 import { Card } from '@/components/atoms/card';
 import { Input } from '@/components/atoms/input';
-import { Label } from '@/components/atoms/label';
 import { TableLoader } from '@/components/atoms/loading';
+import {
+  SkillFormDialog,
+  type SkillFormState,
+  type UploadedSkillIconResult,
+} from '@/components/organisms/skill/SkillFormDialog';
 import { TableEmptyState } from '@/components/organisms/table/TableEmptyState';
 import { TablePagination } from '@/components/organisms/table/TablePagination';
-import { FormDialogShell } from '@/components/wrapper/FormDialogShell';
 import type { SkillResponse } from '@/types/api/internship.types';
 import type { AlertContexType } from '@/types/ui';
 import {
@@ -41,11 +45,14 @@ export interface SkillsSectionActions {
   onAddSkill: (data: {
     name: string;
     category: string;
+    icon?: string | null;
   }) => void | Promise<void>;
   onUpdateSkill: (
     skill: SkillResponse,
-    data: { name: string; category: string },
+    data: { name: string; category: string; icon?: string | null },
   ) => void | Promise<void>;
+  onUploadIcon: (file: File) => Promise<UploadedSkillIconResult>;
+  onDiscardUploadedIcon?: (fileId: string) => void | Promise<void>;
   onDeleteSkill: (skill: SkillResponse) => void | Promise<void>;
   onRetry?: () => void;
   onResetFilter?: () => void;
@@ -56,12 +63,7 @@ export interface SkillsSectionProps {
   actions: SkillsSectionActions;
 }
 
-interface SkillFormState {
-  name: string;
-  category: string;
-}
-
-const EMPTY_FORM: SkillFormState = { name: '', category: '' };
+const EMPTY_FORM: SkillFormState = { name: '', category: '', icon: '' };
 const PAGE_SIZE = 18;
 
 export function SkillsSection({ state, actions }: SkillsSectionProps) {
@@ -79,6 +81,7 @@ export function SkillsSection({ state, actions }: SkillsSectionProps) {
     setForm({
       name: skill.name ?? '',
       category: skill.category ?? '',
+      icon: skill.icon ?? '',
     });
     setEditing(skill);
   };
@@ -89,17 +92,24 @@ export function SkillsSection({ state, actions }: SkillsSectionProps) {
     setForm(EMPTY_FORM);
   };
 
+  const handleFieldChange = (field: keyof SkillFormState, value: string) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
   const handleSubmitForm = async () => {
     if (!form.name.trim() || !form.category.trim()) return;
+    const iconValue = form.icon.trim() || null;
     if (editing === 'new') {
       await actions.onAddSkill({
         name: form.name.trim(),
         category: form.category.trim(),
+        icon: iconValue,
       });
     } else if (editing) {
       await actions.onUpdateSkill(editing, {
         name: form.name.trim(),
         category: form.category.trim(),
+        icon: iconValue,
       });
     }
     setEditing(null);
@@ -251,13 +261,16 @@ export function SkillsSection({ state, actions }: SkillsSectionProps) {
                 className="flex flex-col gap-2 p-4 transition-colors hover:bg-muted/30 @xl/main:p-5"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex min-w-0 flex-col gap-1.5">
-                    <span className="font-semibold text-foreground break-words">
-                      {skill.name ?? 'Tidak ada nama'}
-                    </span>
-                    <span className="w-fit rounded-md bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary break-words">
-                      {skill.category ?? 'Tidak dikategorikan'}
-                    </span>
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <SkillIcon icon={skill.icon} name={skill.name} size="md" decorative />
+                    <div className="flex min-w-0 flex-col gap-1.5">
+                      <span className="font-semibold text-foreground break-words">
+                        {skill.name ?? 'Tidak ada nama'}
+                      </span>
+                      <span className="w-fit rounded-md bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary break-words">
+                        {skill.category ?? 'Tidak dikategorikan'}
+                      </span>
+                    </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <Button
@@ -305,39 +318,17 @@ export function SkillsSection({ state, actions }: SkillsSectionProps) {
         </div>
       )}
 
-      <FormDialogShell
+      <SkillFormDialog
         open={Boolean(editing)}
-        title={editing === 'new' ? 'Tambah Keterampilan' : 'Ubah Keterampilan'}
-        description="Masukkan nama keterampilan beserta kategorinya."
-        isEdit={editing !== 'new' && editing !== null}
+        editing={editing}
+        form={form}
         isSaving={state.isSaving}
-        canSubmit={Boolean(form.name.trim() && form.category.trim())}
+        onFieldChange={handleFieldChange}
+        onUploadIcon={actions.onUploadIcon}
+        onDiscardUploadedIcon={actions.onDiscardUploadedIcon}
         onClose={closeModal}
         onSubmit={handleSubmitForm}
-      >
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="skill-name">Nama *</Label>
-          <Input
-            id="skill-name"
-            value={form.name}
-            onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-            placeholder="Contoh: JavaScript"
-            className="h-9 text-base pointer-coarse:h-11 md:text-sm"
-            required
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="skill-category">Kategori *</Label>
-          <Input
-            id="skill-category"
-            value={form.category}
-            onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
-            placeholder="Contoh: Programming"
-            className="h-9 text-base pointer-coarse:h-11 md:text-sm"
-            required
-          />
-        </div>
-      </FormDialogShell>
+      />
     </section>
   );
 }

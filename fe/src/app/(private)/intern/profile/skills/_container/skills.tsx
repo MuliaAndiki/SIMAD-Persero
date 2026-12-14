@@ -1,5 +1,6 @@
 'use client';
 
+import { ArchivedAlumniNoticeCard } from '@/components/organisms/dashboard/ArchivedAlumniNoticeCard';
 import {
   type ProficiencyValue,
   ProfileSkillsSection,
@@ -7,6 +8,7 @@ import {
 } from '@/components/page/profile/ProfileSkillsSection';
 import { useAppNameSpace } from '@/hooks/useAppNameSpace';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useInternAccess } from '@/hooks/useInternAccess';
 import { useApi } from '@/hooks/useService/useApi';
 import { useMemo, useState } from 'react';
 
@@ -23,6 +25,7 @@ import { useMemo, useState } from 'react';
 export default function ProfileSkillsContainer() {
   const api = useApi();
   const ns = useAppNameSpace();
+  const { isArchived, internship, isChecking } = useInternAccess();
   const [search, setSearch] = useState('');
   const [proficiency, setProficiency] = useState<ProficiencyValue>('BEGINNER');
   const [selectedSkills, setSelectedSkills] = useState<SelectedSkill[]>([]);
@@ -79,6 +82,10 @@ export default function ProfileSkillsContainer() {
       { onSuccess: () => setSelectedSkills([]) },
     );
   };
+
+  if (!isChecking && isArchived) {
+    return <ArchivedAlumniNoticeCard section="skills" archivedAt={internship?.archivedAt} />;
+  }
 
   return (
     <ProfileSkillsSection

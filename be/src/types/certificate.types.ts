@@ -35,16 +35,23 @@ export type RejectCertificateBody = {
   reason: string;
 };
 
-/** POST/PATCH /certificate-settings body */
+/** POST/PATCH /certificate-settings body (pengesahan QR-only tanpa upload tanda tangan) */
 export type UpsertCertificateSettingBody = {
   officeLocationId: string;
   signerName: string;
   signerRole: string;
-  signatureFileId?: string;
   stampFileId?: string;
   templateFileId?: string;
   certificateNumberFormat?: string;
   isActive?: boolean;
+};
+
+/** PATCH /certificate-settings/general body */
+export type UpdateCertificateSettingsBody = {
+  signerName?: string;
+  signerRole?: string;
+  templateUrl?: string;
+  certificateNumberFormat?: string;
 };
 
 /** GET /certificates query */
@@ -75,6 +82,9 @@ export type CertificateResponse = {
   generatedBy: string | null;
   generatedAt: ICertificate['generatedAt'];
   verificationToken: ICertificate['verificationToken'];
+  fileExpiresAt: ICertificate['fileExpiresAt'];
+  fileDeletedAt: ICertificate['fileDeletedAt'];
+  hasActiveFile: boolean;
   createdAt: ICertificate['createdAt'];
   internship?: {
     id: IInternship['id'];

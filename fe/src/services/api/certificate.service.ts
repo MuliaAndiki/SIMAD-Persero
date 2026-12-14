@@ -9,6 +9,7 @@ import type {
   CertificateResponse,
   CertificateSettingsResponse,
   CertificateVerifyParams,
+  CertificateVerifyResponse,
   GenerateCertificateBody,
   OfficeCertificateSettingResponse,
   UpdateCertificateSettingsBody,
@@ -25,8 +26,8 @@ class CertificateService {
    */
   public async Verify(
     params: Pick<CertificateVerifyParams, 'verificationCode'>,
-  ): Promise<TResponse<CertificateResponse>> {
-    const res = await client.PublicGetResponse<CertificateResponse>(
+  ): Promise<TResponse<CertificateVerifyResponse>> {
+    const res = await client.PublicGetResponse<CertificateVerifyResponse>(
       CERTIFICATE_ENDPOINTS.VERIFY(params.verificationCode),
     );
     return toServiceResponse(res, {
@@ -62,9 +63,7 @@ class CertificateService {
    */
   public async PendingApprovals(query?: CertificateQuery): Promise<TResponse<any[]>> {
     const qs = buildQueryString(query as Record<string, string | number | boolean>);
-    const res = await client.GetResponse<any[]>(
-      `${CERTIFICATE_ENDPOINTS.PENDING_APPROVAL}${qs}`,
-    );
+    const res = await client.GetResponse<any[]>(`${CERTIFICATE_ENDPOINTS.PENDING_APPROVAL}${qs}`);
     return toServiceResponse(res, {
       message: 'Daftar sertifikat menunggu persetujuan berhasil dimuat',
     });
@@ -87,10 +86,7 @@ class CertificateService {
    * PATCH /certificates/:id/reject (HR_ADMIN)
    */
   public async Reject(id: string, reason: string): Promise<TResponse<any>> {
-    const res = await client.PatchResponse<any>(
-      CERTIFICATE_ENDPOINTS.REJECT(id),
-      { reason },
-    );
+    const res = await client.PatchResponse<any>(CERTIFICATE_ENDPOINTS.REJECT(id), { reason });
     return toServiceResponse(res, {
       message: 'Penerbitan sertifikat telah ditolak',
     });
@@ -134,11 +130,12 @@ class CertificateService {
     params: Pick<CertificateParams, 'certificateId'>,
   ): Promise<TResponse<CertificateResponse>> {
     const res = await client.PostResponse<CertificateResponse>(
-      `/certificates/${params.certificateId}/regenerate`,
+      CERTIFICATE_ENDPOINTS.REGENERATE(params.certificateId),
       {},
+      createIdempotencyHeaders(),
     );
     return toServiceResponse(res, {
-      message: 'Sertifikat berhasil di-generate ulang',
+      message: 'PDF sertifikat berhasil diterbitkan ulang dan masa simpan diperpanjang 15 hari',
     });
   }
 

@@ -162,8 +162,9 @@ export default function HrInternshipsContainer() {
 
   const handleArchive = async (id: string) => {
     const confirmed = await ns.alert.confirm({
-      title: 'Arsipkan Magang?',
-      deskripsi: 'Data magang peserta ini akan diarsipkan.',
+      title: 'Arsipkan Magang & Ringkas Data?',
+      deskripsi:
+        'Magang akan dipindahkan ke Arsip Alumni ringkas. Log absensi harian, orientasi, dan file lampiran lama dihapus permanen, sementara profil, pembimbing, nilai akhir, dan QR sertifikat tetap terjaga.',
       icon: 'warning',
       confirmButtonText: 'Ya, Arsipkan',
     });

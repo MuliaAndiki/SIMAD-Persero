@@ -1,8 +1,8 @@
+import { createHash } from 'node:crypto';
 import { env } from '@/config/env.config';
 import { AppError } from '@/http/error';
 import { invalidateAuthUserCache } from '@/middlewares/auth';
 import { buildFrontendUrl, sendEmail } from '@/services/email.service';
-import { generateEmailHtml } from '@/utils/email-template.util';
 import type { AuthUser, JwtPayload } from '@/types/auth.types';
 import {
   ACCESS_TOKEN_TTL,
@@ -15,7 +15,7 @@ import {
   validatePasswordPolicy,
   verifyJwtToken,
 } from '@/utils/auth.util';
-import { createHash } from 'node:crypto';
+import { generateEmailHtml } from '@/utils/email-template.util';
 import bcryptjs from 'bcryptjs';
 import { OAuth2Client, type TokenPayload } from 'google-auth-library';
 import prisma from '../../prisma/client';
@@ -65,8 +65,7 @@ class AuthService {
       }
     }
 
-    const tokenId =
-      decoded.jti ?? createHash('sha256').update(token).digest('hex');
+    const tokenId = decoded.jti ?? createHash('sha256').update(token).digest('hex');
     const key = `${purpose}:${tokenId}`;
     const existingExp = this.consumedEmailTokens.get(key);
     if (existingExp !== undefined && existingExp > now) {
@@ -107,7 +106,7 @@ class AuthService {
       }),
       prisma.user.update({
         where: { id: userId },
-        data: { lastLoginAt: new Date() },
+        data: { lastLoginAt: new Date(), lastActiveAt: new Date() },
       }),
     ]);
     return { refreshToken };
@@ -206,7 +205,8 @@ class AuthService {
       html: generateEmailHtml({
         recipientName: newUser.fullName,
         title: 'Verifikasi Email SIMAD',
-        bodyText: 'Terima kasih telah mendaftar di Sistem Informasi Manajemen Magang (SIMAD). Silakan klik tombol di bawah ini untuk memverifikasi email dan mengaktifkan akun Anda.',
+        bodyText:
+          'Terima kasih telah mendaftar di Sistem Informasi Manajemen Magang (SIMAD). Silakan klik tombol di bawah ini untuk memverifikasi email dan mengaktifkan akun Anda.',
         buttonText: 'Verifikasi Email Saya',
         buttonUrl: verifyUrl,
         token,
@@ -244,7 +244,8 @@ class AuthService {
       html: generateEmailHtml({
         recipientName: user.fullName,
         title: 'Verifikasi Email SIMAD',
-        bodyText: 'Silakan klik tombol di bawah ini untuk memverifikasi alamat email akun SIMAD Anda.',
+        bodyText:
+          'Silakan klik tombol di bawah ini untuk memverifikasi alamat email akun SIMAD Anda.',
         buttonText: 'Verifikasi Email Saya',
         buttonUrl: verifyUrl,
         token,
@@ -447,7 +448,8 @@ class AuthService {
       html: generateEmailHtml({
         recipientName: user.fullName,
         title: 'Magic Link Login SIMAD',
-        bodyText: 'Anda meminta tautan masuk langsung (Magic Link) untuk akun SIMAD Anda. Klik tombol di bawah untuk langsung masuk.',
+        bodyText:
+          'Anda meminta tautan masuk langsung (Magic Link) untuk akun SIMAD Anda. Klik tombol di bawah untuk langsung masuk.',
         buttonText: 'Login ke SIMAD',
         buttonUrl: magicUrl,
         token,
@@ -519,7 +521,8 @@ class AuthService {
         html: generateEmailHtml({
           recipientName: user.fullName,
           title: 'Reset Password SIMAD',
-          bodyText: 'Kami menerima permintaan untuk mereset kata sandi akun SIMAD Anda. Klik tombol di bawah untuk membuat kata sandi baru.',
+          bodyText:
+            'Kami menerima permintaan untuk mereset kata sandi akun SIMAD Anda. Klik tombol di bawah untuk membuat kata sandi baru.',
           buttonText: 'Reset Password Saya',
           buttonUrl: resetUrl,
           token,
@@ -604,6 +607,15 @@ class AuthService {
       fullName: user.fullName,
     });
 
+    if (typeof prisma.user?.update === 'function') {
+      await prisma.user
+        .update({
+          where: { id: user.id },
+          data: { lastActiveAt: new Date() },
+        })
+        .catch(() => null);
+    }
+
     return { accessToken, expiresIn: ACCESS_TOKEN_TTL };
   }
 
@@ -640,6 +652,7 @@ class AuthService {
       fullName: user.fullName,
       email: user.email,
       role: (user.roles[0] ?? DEFAULT_ROLE_CODE).toLowerCase(),
+      isArchived: Boolean(user.isArchived),
       avatarUrl: user.avatarUrl,
       officeId: user.officeId ?? null,
       departmentId: user.departmentId ?? null,

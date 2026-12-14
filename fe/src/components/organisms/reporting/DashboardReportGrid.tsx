@@ -150,6 +150,20 @@ export function DashboardReportGrid({
             description="Mentor pembimbing"
             tone="muted"
           />
+          <StatCard
+            icon={FileCheck2}
+            label="Arsip Alumni"
+            value={data.archivedInternships ?? 0}
+            description="Resume alumni tersimpan"
+            tone="info"
+          />
+          <StatCard
+            icon={UserCheck}
+            label="Kampus / Sekolah Alumni"
+            value={data.uniqueAlumniInstitutions ?? 0}
+            description="Asal institusi lulusan"
+            tone="muted"
+          />
         </div>
       </Card>
 

@@ -68,6 +68,7 @@ describe('Backend R2 upload & preview consolidation', () => {
     expect(isAllowedR2Key('cv/doc.pdf')).toBe(true);
     expect(isAllowedR2Key('surat-pengantar/letter.pdf')).toBe(true);
     expect(isAllowedR2Key('univImage/logo.webp')).toBe(true);
+    expect(isAllowedR2Key('skillImage/icon.webp')).toBe(true);
     expect(isAllowedR2Key('signatures/ttd.webp')).toBe(true);
     expect(isAllowedR2Key('certificate-templates/bg.webp')).toBe(true);
     expect(isAllowedR2Key('sertifikat/cert.pdf')).toBe(true);

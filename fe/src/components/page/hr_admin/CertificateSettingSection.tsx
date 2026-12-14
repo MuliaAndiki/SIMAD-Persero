@@ -33,15 +33,16 @@ import {
   ExternalLink,
   FileCheck,
   FileText,
-  Image as ImageIcon,
   LayoutTemplate,
   MapPin,
+  QrCode,
   RotateCcw,
   Save,
-  Trash2,
+  ShieldCheck,
   UploadCloud,
 } from 'lucide-react';
 import Link from 'next/link';
+import { QRCodeSVG } from 'qrcode.react';
 import { type FormEvent, useEffect, useState } from 'react';
 
 export interface CertificateSettingSectionState {
@@ -51,8 +52,6 @@ export interface CertificateSettingSectionState {
   signerName: string;
   signerRole: string;
   certificateNumberFormat?: string;
-  signatureUrl?: string;
-  signatureFileName?: string;
   templateUrl?: string;
   templateFileName?: string;
 }
@@ -64,11 +63,9 @@ export interface CertificateSettingSectionService {
     signerName: string;
     signerRole: string;
     certificateNumberFormat?: string;
-    signatureFile?: File;
     templateFile?: File;
   }) => Promise<void>;
   onResetTemplate?: () => void;
-  onResetSignature?: () => void;
 }
 
 export interface CertificateSettingSectionProps {
@@ -82,11 +79,8 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
   const [certificateNumberFormat, setCertificateNumberFormat] = useState(
     state.certificateNumberFormat || 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}',
   );
-  const [signatureFile, setSignatureFile] = useState<File | undefined>();
   const [templateFile, setTemplateFile] = useState<File | undefined>();
-  const [signaturePreviewUrl, setSignaturePreviewUrl] = useState<string | null>(null);
   const [templatePreviewUrl, setTemplatePreviewUrl] = useState<string | null>(null);
-  const [signatureError, setSignatureError] = useState<string | null>(null);
   const [templateError, setTemplateError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -103,33 +97,6 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
       setCertificateNumberFormat(state.certificateNumberFormat);
     }
   }, [state.certificateNumberFormat]);
-
-  // Handle signature file change and create temporary preview
-  const handleSignatureChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const validationError = validateUploadFile(file, {
-      label: 'file tanda tangan',
-      maxSizeBytes: MAX_UPLOAD_FILE_SIZE,
-      allowedMimes: IMAGE_ALLOWED_MIME_TYPES,
-      allowedExts: IMAGE_ALLOWED_EXTENSIONS,
-      invalidTypeMessage: 'Format tanda tangan harus PNG, JPG, JPEG, atau WebP.',
-    });
-    if (validationError) {
-      setSignatureError(validationError);
-      e.target.value = '';
-      return;
-    }
-
-    setSignatureError(null);
-    setSignatureFile(file);
-    if (signaturePreviewUrl) {
-      URL.revokeObjectURL(signaturePreviewUrl);
-    }
-    setSignaturePreviewUrl(URL.createObjectURL(file));
-    e.target.value = '';
-  };
 
   // Handle template file change and create temporary preview
   const handleTemplateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -158,15 +125,6 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
     e.target.value = '';
   };
 
-  const handleClearSignatureFile = () => {
-    setSignatureFile(undefined);
-    setSignatureError(null);
-    if (signaturePreviewUrl) {
-      URL.revokeObjectURL(signaturePreviewUrl);
-      setSignaturePreviewUrl(null);
-    }
-  };
-
   const handleClearTemplateFile = () => {
     setTemplateFile(undefined);
     setTemplateError(null);
@@ -185,18 +143,15 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
         signerName,
         signerRole,
         certificateNumberFormat,
-        signatureFile,
         templateFile,
       });
       // Clear temporary selected files after successful save
-      setSignatureFile(undefined);
       setTemplateFile(undefined);
     } finally {
       setIsSaving(false);
     }
   };
 
-  const effectiveSignatureUrl = signaturePreviewUrl || state.signatureUrl;
   const effectiveTemplateUrl = templatePreviewUrl || state.templateUrl;
   const effectiveTemplateName = templateFile?.name || state.templateFileName;
   const hasCustomTemplate = !!effectiveTemplateUrl;
@@ -207,8 +162,8 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">Pengaturan Sertifikat</h1>
           <p className="text-sm text-muted-foreground">
-            Kelola template sertifikat A4 (29,7 cm × 21 cm) di Cloudflare R2, tanda tangan digital,
-            dan data penandatangan per unit/kantor cabang PLN.
+            Kelola template sertifikat A4 (29,7 cm × 21 cm) di Cloudflare R2, pengesahan QR-only
+            dengan masa simpan PDF 15 hari, serta identitas pejabat penanggung jawab per kantor.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -327,101 +282,47 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
               </CardContent>
             </Card>
 
-            {/* Card 2: Upload Tanda Tangan */}
-            <Card>
+            {/* Card 2: Kebijakan Pengesahan QR-Only & Retensi R2 15 Hari */}
+            <Card className="border-emerald-500/30 bg-emerald-500/5">
               <CardHeader>
-                <CardTitle className="text-lg">File Tanda Tangan</CardTitle>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <QrCode className="size-5 text-emerald-600" />
+                    Pengesahan QR Elektronik &amp; Retensi 15 Hari
+                  </CardTitle>
+                  <Badge className="bg-emerald-600 text-white hover:bg-emerald-600">
+                    QR-Only Aktif
+                  </Badge>
+                </div>
                 <CardDescription>
-                  Tanda tangan digital pejabat berwenang yang akan diunggah ke penyimpanan
+                  Sertifikat tidak lagi memerlukan unggah gambar tanda tangan. Sistem otomatis
+                  menanamkan QR Code vektor dan kode pribadi unik pada setiap sertifikat terbit.
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Active or Preview Signature Display */}
-                {effectiveSignatureUrl && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/30 p-3">
-                    <div className="flex items-center gap-3">
-                      <div className="h-14 w-24 rounded border bg-white flex items-center justify-center overflow-hidden p-1 shadow-xs">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={effectiveSignatureUrl}
-                          alt="Pratinjau Tanda Tangan"
-                          className="max-h-full max-w-full object-contain"
-                        />
-                      </div>
-                      <div className="flex flex-col">
-                        <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
-                          <CheckCircle2 className="size-3.5 text-emerald-500" />
-                          {signatureFile ? 'File Baru Siap Disimpan' : 'Tanda Tangan Aktif'}
-                        </span>
-                        <span className="text-xs text-muted-foreground truncate max-w-[220px]">
-                          {signatureFile?.name || state.signatureFileName || 'signature.png'}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      {signatureFile ? (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={handleClearSignatureFile}
-                          className="text-destructive hover:bg-destructive/10"
-                        >
-                          Batalkan
-                        </Button>
-                      ) : (
-                        service.onResetSignature && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={service.onResetSignature}
-                            className="text-destructive hover:bg-destructive/10 flex items-center gap-1 text-xs"
-                          >
-                            <Trash2 className="size-3.5" />
-                            Hapus
-                          </Button>
-                        )
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Upload Input Dropzone */}
-                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-muted/10 p-6 text-center hover:bg-muted/20 transition-colors">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 mb-3">
-                    {signatureFile ? (
-                      <ImageIcon className="size-5 text-primary" />
-                    ) : (
-                      <UploadCloud className="size-5 text-primary" />
-                    )}
-                  </div>
-                  <label
-                    htmlFor="signature-upload"
-                    className="relative cursor-pointer rounded-md font-semibold text-sm text-primary hover:underline focus-within:outline-none"
-                  >
-                    <span>
-                      {signatureFile || state.signatureUrl
-                        ? 'Ganti file tanda tangan'
-                        : 'Unggah file tanda tangan'}
-                    </span>
-                    <Input
-                      id="signature-upload"
-                      name="signature-upload"
-                      type="file"
-                      accept="image/png, image/jpeg, image/webp"
-                      className="sr-only"
-                      onChange={handleSignatureChange}
-                      disabled={state.isPending || isSaving}
-                    />
-                  </label>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Format PNG, JPG, atau WebP (Maks. 1 MB). Disarankan berlatar belakang
-                    transparan.
+              <CardContent className="space-y-3 text-xs text-muted-foreground">
+                <div className="flex items-start gap-2.5 rounded-lg border bg-background p-3">
+                  <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+                  <p>
+                    <strong className="text-foreground">Verifikasi QR &amp; Kode Pribadi:</strong>{' '}
+                    Setiap peserta mendapatkan kode pribadi berformat{' '}
+                    <span className="font-mono font-semibold text-foreground">SIMAD-XXXX-XXXX</span>{' '}
+                    yang dapat divalidasi secara publik melalui halaman{' '}
+                    <Link href="/verify" className="font-medium text-primary underline">
+                      /verify
+                    </Link>
+                    .
                   </p>
-                  {signatureError && (
-                    <p className="text-xs text-destructive mt-2">{signatureError}</p>
-                  )}
+                </div>
+                <div className="flex items-start gap-2.5 rounded-lg border bg-background p-3">
+                  <Building2 className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                  <p>
+                    <strong className="text-foreground">
+                      Retensi PDF Cloudflare R2 (15 Hari):
+                    </strong>{' '}
+                    File PDF tersimpan di R2 selama 15 hari sejak terbit (dengan notifikasi H-3 ke
+                    peserta) sebelum dibersihkan otomatis untuk menjaga kapasitas storage.
+                    Verifikasi QR tetap sah permanen.
+                  </p>
                 </div>
               </CardContent>
             </Card>
@@ -625,35 +526,30 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
             </CardContent>
           </Card>
 
-          {/* Card Penandatangan Aktif */}
+          {/* Card Pengesahan QR Aktif */}
           <Card>
             <CardHeader className="bg-primary/5 pb-4">
               <CardTitle className="text-base flex items-center gap-2">
-                <FileText className="size-4 text-primary" />
-                Blok Tanda Tangan
+                <QrCode className="size-4 text-primary" />
+                Blok Pengesahan QR
               </CardTitle>
             </CardHeader>
             <CardContent className="p-5">
               <div className="rounded-xl border border-border bg-card p-4 flex flex-col items-center text-center shadow-xs">
                 <span className="text-xs text-muted-foreground">Banda Aceh, 31 Agustus 2026</span>
 
-                <div className="h-16 flex items-center justify-center my-2">
-                  {effectiveSignatureUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={effectiveSignatureUrl}
-                      alt="Tanda Tangan"
-                      className="max-h-14 max-w-[140px] object-contain"
-                    />
-                  ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src="/images/sample-signature.png"
-                      alt="Tanda Tangan & Cap PT PLN (Persero)"
-                      className="max-h-14 max-w-[150px] object-contain"
-                    />
-                  )}
+                <div className="my-3 rounded-lg border border-slate-200 bg-white p-2 shadow-2xs">
+                  <QRCodeSVG
+                    value="https://simad.pln.co.id/verify/SIMAD-AB23-CD45"
+                    size={84}
+                    level="M"
+                    fgColor="#0f172a"
+                    bgColor="#ffffff"
+                  />
                 </div>
+                <span className="font-mono text-[10px] font-semibold text-foreground mb-2">
+                  Kode Verifikasi: SIMAD-AB23-CD45
+                </span>
 
                 <span className="text-xs font-bold text-foreground uppercase tracking-wide">
                   {signerName || 'NURLANA'}

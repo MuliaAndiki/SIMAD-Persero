@@ -107,11 +107,13 @@ export function CertificatePreview({ certificate }: CertificatePreviewProps) {
           <div className="flex justify-between items-center text-xs">
             <span className="text-muted-foreground">Tanggal Terbit</span>
             <span className="font-medium">
-              {new Date(certificate.generatedAt).toLocaleDateString('id-ID', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              })}
+              {certificate.generatedAt
+                ? new Date(certificate.generatedAt).toLocaleDateString('id-ID', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  })
+                : '-'}
             </span>
           </div>
         </div>
