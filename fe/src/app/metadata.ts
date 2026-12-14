@@ -16,19 +16,14 @@ export const metadata: Metadata = {
   description: siteConfig.description,
   keywords: siteConfig.keywords,
   icons: {
-    icon: [{ url: '/images/logo.png', type: 'image/png' }, { url: '/favicon/favicon.ico' }],
-    shortcut: '/images/logo.png',
-    apple: [
-      { url: '/images/logo.png', type: 'image/png' },
-      { url: '/images/logo.png', sizes: '180x180', type: 'image/png' },
+    icon: [
+      { url: '/favicon/favicon.ico', sizes: 'any' },
+      { url: '/favicon/favicon.svg', type: 'image/svg+xml' },
+      { url: '/favicon/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
+      { url: '/favicon/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
     ],
-    other: [
-      {
-        rel: 'mask-icon',
-        url: '/images/logo.png',
-        color: '#000000',
-      },
-    ],
+    shortcut: '/favicon/favicon.ico',
+    apple: [{ url: '/favicon/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
   manifest: '/manifest.webmanifest',
   metadataBase: new URL(siteConfig.url),
@@ -42,9 +37,9 @@ export const metadata: Metadata = {
     siteName: siteConfig.name,
     images: [
       {
-        url: '/images/logo.png',
-        width: 1200,
-        height: 630,
+        url: '/favicon/web-app-manifest-512x512.png',
+        width: 512,
+        height: 512,
         alt: siteConfig.name,
       },
     ],
@@ -53,14 +48,14 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: siteConfig.name,
     description: siteConfig.description,
-    images: ['/images/logo.png'],
+    images: ['/favicon/web-app-manifest-512x512.png'],
   },
   other: {
     'google-site-verification': 'your-verification-code',
     'msvalidate.01': 'your-verification-code',
-    'msapplication-TileColor': '#000000',
+    'msapplication-TileColor': '#0D2E4F',
     'apple-mobile-web-app-capable': 'yes',
-    'apple-mobile-web-app-status-bar-style': 'black',
+    'apple-mobile-web-app-status-bar-style': 'black-translucent',
   },
   robots: {
     index: true,
@@ -72,8 +67,8 @@ export const metadata: Metadata = {
     },
   },
   appleWebApp: {
-    title: siteConfig.name,
-    statusBarStyle: 'black',
+    title: 'SIMAD',
+    statusBarStyle: 'black-translucent',
     capable: true,
   },
 };
