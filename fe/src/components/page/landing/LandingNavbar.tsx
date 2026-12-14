@@ -54,25 +54,35 @@ export function LandingNavbar() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Close mobile menu on Escape key
+  // Lock background scroll (including Lenis) and close mobile menu on Escape or lg+ resize
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMobileMenuOpen(false);
     };
+    const handleResize = () => {
+      if (window.innerWidth >= 1024) setMobileMenuOpen(false);
+    };
     if (mobileMenuOpen) {
       document.body.style.overflow = 'hidden';
+      lenis?.stop();
       window.addEventListener('keydown', handleKeyDown);
+      window.addEventListener('resize', handleResize);
     } else {
       document.body.style.overflow = '';
+      lenis?.start();
     }
     return () => {
       document.body.style.overflow = '';
+      lenis?.start();
       window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleResize);
     };
-  }, [mobileMenuOpen]);
+  }, [mobileMenuOpen, lenis]);
 
   const scrollToHash = (hash: string) => {
     setMobileMenuOpen(false);
+    document.body.style.overflow = '';
+    lenis?.start();
     const target = document.querySelector(hash) as HTMLElement | null;
     if (target) {
       if (lenis) {
@@ -91,148 +101,176 @@ export function LandingNavbar() {
   };
 
   return (
-    <header
-      className={cn(
-        'fixed top-0 left-0 right-0 z-50 transition-all duration-300',
-        isScrolled
-          ? 'bg-background/90 backdrop-blur-md border-b border-border shadow-xs py-3'
-          : 'bg-transparent border-b border-transparent py-4 md:py-5',
-      )}
-    >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between">
-          {/* Logo & PLN Identity */}
-          <Link
-            href="/home"
-            className="flex items-center gap-3 group focus-visible:outline-ring rounded-lg"
-          >
-            <div className="relative w-9 h-9 sm:w-10 sm:h-10 shrink-0">
-              <Image
-                src={appConfig.logo}
-                alt="Logo SIMAD PLN"
-                width={40}
-                height={40}
-                priority
-                className="w-full h-full object-contain"
-              />
-            </div>
-            <div className="flex flex-col leading-none">
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-lg tracking-tight text-foreground group-hover:text-primary transition-colors">
-                  SIMAD
+    <>
+      <header
+        className={cn(
+          'fixed top-0 left-0 right-0 z-50 transition-all duration-300',
+          mobileMenuOpen
+            ? 'bg-background border-b border-border shadow-xs py-3'
+            : isScrolled
+              ? 'bg-background/90 backdrop-blur-md border-b border-border shadow-xs py-3'
+              : 'bg-transparent border-b border-transparent py-4 md:py-5',
+        )}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between">
+            {/* Logo & PLN Identity */}
+            <Link
+              href="/home"
+              className="flex items-center gap-3 group focus-visible:outline-ring rounded-lg"
+            >
+              <div className="relative w-9 h-9 sm:w-10 sm:h-10 shrink-0">
+                <Image
+                  src={appConfig.logo}
+                  alt="Logo SIMAD PLN"
+                  width={40}
+                  height={40}
+                  priority
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div className="flex flex-col leading-none">
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-lg tracking-tight text-foreground group-hover:text-primary transition-colors">
+                    SIMAD
+                  </span>
+                </div>
+                <span className="text-[11px] text-muted-foreground font-medium tracking-tight">
+                  PT PLN (Persero)
                 </span>
               </div>
-              <span className="text-[11px] text-muted-foreground font-medium tracking-tight">
-                PT PLN (Persero)
-              </span>
-            </div>
-          </Link>
-
-          {/* Desktop Nav Items */}
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
-            {NAV_ITEMS.map((item) => {
-              const isActive = activeHash === item.href;
-              return (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={(e) => handleNavClick(e, item.href)}
-                  className={cn(
-                    'px-3 py-1.5 text-xs xl:text-sm font-medium rounded-md transition-colors',
-                    isActive
-                      ? 'text-primary font-semibold bg-primary/10'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-muted/70',
-                  )}
-                >
-                  {item.label}
-                </a>
-              );
-            })}
-          </nav>
-
-          {/* Actions: Verify Sertifikat, Theme, Login, Register */}
-          <div className="hidden lg:flex items-center gap-2.5">
-            <div className="w-px h-5 bg-border mx-0.5" />
-
-            <ThemeToggle />
-
-            <Link href="/login">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-xs font-semibold px-4 h-9 text-foreground hover:text-primary"
-              >
-                Masuk
-              </Button>
             </Link>
 
-            <Link href="/register">
-              <Button size="sm" className="text-xs font-semibold px-4 h-9 shadow-xs">
-                Daftar Magang
-              </Button>
-            </Link>
-          </div>
+            {/* Desktop Nav Items */}
+            <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
+              {NAV_ITEMS.map((item) => {
+                const isActive = activeHash === item.href;
+                return (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={(e) => handleNavClick(e, item.href)}
+                    className={cn(
+                      'px-3 py-1.5 text-xs xl:text-sm font-medium rounded-md transition-colors',
+                      isActive
+                        ? 'text-primary font-semibold bg-primary/10'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-muted/70',
+                    )}
+                  >
+                    {item.label}
+                  </a>
+                );
+              })}
+            </nav>
 
-          {/* Mobile & Tablet Menu Button (<1024px) */}
-          <div className="flex items-center gap-2 lg:hidden">
-            <ThemeToggle />
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="flex size-11 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer"
-              aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
-              aria-expanded={mobileMenuOpen}
-            >
-              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-            </button>
-          </div>
-        </div>
-      </div>
+            {/* Actions: Verify Sertifikat, Theme, Login, Register */}
+            <div className="hidden lg:flex items-center gap-2.5">
+              <div className="w-px h-5 bg-border mx-0.5" />
 
-      {/* Mobile & Tablet Drawer (<1024px) */}
-      {mobileMenuOpen && (
-        <div className="fixed inset-0 top-[65px] z-40 bg-background/95 backdrop-blur-md border-b border-border lg:hidden overflow-y-auto animate-enter">
-          <div className="px-6 py-6 flex flex-col gap-4">
-            <div className="flex flex-col gap-1 border-b border-border pb-4">
-              <span className="text-xs uppercase font-semibold text-muted-foreground tracking-wider mb-2">
-                Navigasi
-              </span>
-              {NAV_ITEMS.map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={(e) => handleNavClick(e, item.href)}
-                  className="flex min-h-11 items-center justify-between py-2 text-sm font-medium text-foreground hover:text-primary transition-colors"
+              <ThemeToggle />
+
+              <Link href="/login">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-xs font-semibold px-4 h-9 text-foreground hover:text-primary"
                 >
-                  <span>{item.label}</span>
-                  <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                </a>
-              ))}
+                  Masuk
+                </Button>
+              </Link>
+
+              <Link href="/register">
+                <Button size="sm" className="text-xs font-semibold px-4 h-9 shadow-xs">
+                  Daftar Magang
+                </Button>
+              </Link>
             </div>
 
-            <div className="flex flex-col gap-2.5 pt-2">
+            {/* Mobile & Tablet Actions & Menu Button (<1024px) */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 lg:hidden">
+              {!mobileMenuOpen && (
+                <Link href="/register" className="inline-flex min-h-11 items-center shrink-0">
+                  <span className="inline-flex h-8 sm:h-9 items-center justify-center rounded-lg bg-primary px-3.5 text-xs sm:text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-colors">
+                    Daftar
+                  </span>
+                </Link>
+              )}
+              <div className={cn(mobileMenuOpen ? 'flex' : 'hidden min-[360px]:flex')}>
+                <ThemeToggle />
+              </div>
               <button
                 type="button"
-                onClick={() => scrollToHash('#verify')}
-                className="flex min-h-11 items-center justify-center gap-2 w-full py-2.5 rounded-md border border-border text-sm font-medium text-foreground hover:bg-muted cursor-pointer"
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                className="flex size-11 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer"
+                aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
+                aria-expanded={mobileMenuOpen}
+                aria-controls="landing-mobile-drawer"
               >
-                <ShieldCheck className="w-4 h-4 text-primary" />
-                Verifikasi Sertifikat
+                {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
               </button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile & Tablet Drawer (<1024px) rendered as sibling so header backdrop-blur never traps fixed positioning */}
+      {mobileMenuOpen && (
+        <aside
+          id="landing-mobile-drawer"
+          aria-label="Menu Navigasi SIMAD"
+          data-lenis-prevent
+          className="fixed inset-0 z-40 bg-background pt-[72px] pb-8 lg:hidden overflow-y-auto overscroll-contain"
+        >
+          <div className="mx-auto max-w-lg px-5 py-4 flex flex-col gap-5">
+            <nav aria-label="Navigasi Bagian Halaman" className="flex flex-col gap-1">
+              {NAV_ITEMS.map((item) => {
+                const isActive = activeHash === item.href;
+                return (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={(e) => handleNavClick(e, item.href)}
+                    className={cn(
+                      'flex min-h-11 items-center justify-between px-3 rounded-lg text-sm font-medium transition-colors',
+                      isActive
+                        ? 'bg-primary/10 text-primary font-semibold'
+                        : 'text-foreground hover:bg-muted/70 hover:text-primary',
+                    )}
+                  >
+                    <span>{item.label}</span>
+                    <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                  </a>
+                );
+              })}
+
+              <Link
+                href="/verify"
+                onClick={() => setMobileMenuOpen(false)}
+                className="mt-1 flex min-h-11 items-center justify-between px-3 rounded-lg text-sm font-medium text-foreground hover:bg-muted/70 hover:text-primary transition-colors"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
+                  <span>Verifikasi Sertifikat</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+              </Link>
+            </nav>
+
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5 pt-4 border-t border-border">
               <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="w-full">
                 <Button variant="outline" className="min-h-11 w-full text-sm font-medium">
-                  Masuk ke SIMAD
+                  Masuk
                 </Button>
               </Link>
               <Link href="/register" onClick={() => setMobileMenuOpen(false)} className="w-full">
-                <Button className="min-h-11 w-full text-sm font-semibold">
-                  Daftar Magang Baru
+                <Button className="min-h-11 w-full text-sm font-semibold shadow-xs">
+                  Daftar Magang
                 </Button>
               </Link>
             </div>
           </div>
-        </div>
+        </aside>
       )}
-    </header>
+    </>
   );
 }

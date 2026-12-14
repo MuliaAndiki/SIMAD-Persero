@@ -1,11 +1,11 @@
-"use client";
+'use client';
 
-import { appConfig } from "@/configs/app.config";
-import { useLenis } from "lenis/react";
-import { Award, Building2, MapPin, ShieldCheck } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
-import React from "react";
+import { appConfig } from '@/configs/app.config';
+import { useLenis } from 'lenis/react';
+import { Award, Building2, MapPin, ShieldCheck } from 'lucide-react';
+import Image from 'next/image';
+import Link from 'next/link';
+import React from 'react';
 
 export function LandingFooter() {
   const lenis = useLenis();
@@ -16,7 +16,7 @@ export function LandingFooter() {
       if (lenis) {
         lenis.scrollTo(target, { offset: -90, duration: 1.2 });
       } else {
-        target.scrollIntoView({ behavior: "smooth" });
+        target.scrollIntoView({ behavior: 'smooth' });
       }
     }
   };
@@ -37,9 +37,7 @@ export function LandingFooter() {
               />
               <div className="flex flex-col leading-none">
                 <div className="flex items-center gap-2">
-                  <span className="font-bold text-xl tracking-tight text-foreground">
-                    SIMAD
-                  </span>
+                  <span className="font-bold text-xl tracking-tight text-foreground">SIMAD</span>
                   <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded-sm bg-primary/10 text-primary border border-primary/20">
                     PERSERO
                   </span>
@@ -51,10 +49,9 @@ export function LandingFooter() {
             </Link>
 
             <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed max-w-sm mb-6">
-              Sistem Informasi Manajemen Magang resmi PT PLN (Persero) yang
-              mendigitalisasi seluruh tahapan pendaftaran, absensi geofence,
-              bimbingan mentor, evaluasi, hingga sertifikat digital
-              terakreditasi.
+              Sistem Informasi Manajemen Magang resmi PT PLN (Persero) yang mendigitalisasi seluruh
+              tahapan pendaftaran, absensi geofence, bimbingan mentor, evaluasi, hingga sertifikat
+              digital terakreditasi.
             </p>
           </div>
 
@@ -63,12 +60,12 @@ export function LandingFooter() {
             <h4 className="text-xs font-bold uppercase tracking-wider text-foreground mb-4">
               Navigasi Halaman
             </h4>
-            <ul className="space-y-2.5 text-xs sm:text-sm text-muted-foreground">
+            <ul className="space-y-0.5 sm:space-y-2.5 text-xs sm:text-sm text-muted-foreground">
               <li>
                 <button
                   type="button"
-                  onClick={() => scrollToHash("#about")}
-                  className="hover:text-primary transition-colors text-left cursor-pointer"
+                  onClick={() => scrollToHash('#about')}
+                  className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors text-left cursor-pointer"
                 >
                   Tentang SIMAD
                 </button>
@@ -76,8 +73,8 @@ export function LandingFooter() {
               <li>
                 <button
                   type="button"
-                  onClick={() => scrollToHash("#lifecycle")}
-                  className="hover:text-primary transition-colors text-left cursor-pointer"
+                  onClick={() => scrollToHash('#lifecycle')}
+                  className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors text-left cursor-pointer"
                 >
                   Alur Magang (9 Langkah)
                 </button>
@@ -85,8 +82,8 @@ export function LandingFooter() {
               <li>
                 <button
                   type="button"
-                  onClick={() => scrollToHash("#guide")}
-                  className="hover:text-primary transition-colors text-left cursor-pointer"
+                  onClick={() => scrollToHash('#guide')}
+                  className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors text-left cursor-pointer"
                 >
                   Panduan Pendaftaran
                 </button>
@@ -94,8 +91,8 @@ export function LandingFooter() {
               <li>
                 <button
                   type="button"
-                  onClick={() => scrollToHash("#requirements")}
-                  className="hover:text-primary transition-colors text-left cursor-pointer"
+                  onClick={() => scrollToHash('#requirements')}
+                  className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors text-left cursor-pointer"
                 >
                   Persyaratan Dokumen
                 </button>
@@ -103,8 +100,8 @@ export function LandingFooter() {
               <li>
                 <button
                   type="button"
-                  onClick={() => scrollToHash("#locations")}
-                  className="hover:text-primary transition-colors text-left cursor-pointer"
+                  onClick={() => scrollToHash('#locations')}
+                  className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors text-left cursor-pointer"
                 >
                   Unit Penempatan Magang
                 </button>
@@ -112,8 +109,8 @@ export function LandingFooter() {
               <li>
                 <button
                   type="button"
-                  onClick={() => scrollToHash("#features")}
-                  className="hover:text-primary transition-colors text-left cursor-pointer"
+                  onClick={() => scrollToHash('#features')}
+                  className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors text-left cursor-pointer"
                 >
                   Fitur Utama Sistem
                 </button>
@@ -121,8 +118,8 @@ export function LandingFooter() {
               <li>
                 <button
                   type="button"
-                  onClick={() => scrollToHash("#faq")}
-                  className="hover:text-primary transition-colors text-left cursor-pointer"
+                  onClick={() => scrollToHash('#faq')}
+                  className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors text-left cursor-pointer"
                 >
                   Pusat Bantuan (FAQ)
                 </button>
@@ -135,11 +132,11 @@ export function LandingFooter() {
             <h4 className="text-xs font-bold uppercase tracking-wider text-foreground mb-4">
               Layanan Peserta
             </h4>
-            <ul className="space-y-2.5 text-xs sm:text-sm text-muted-foreground">
+            <ul className="space-y-0.5 sm:space-y-2.5 text-xs sm:text-sm text-muted-foreground">
               <li>
                 <Link
                   href="/register"
-                  className="hover:text-primary transition-colors"
+                  className="inline-flex min-h-11 sm:min-h-0 items-center font-medium text-foreground hover:text-primary transition-colors"
                 >
                   Daftar Akun Baru
                 </Link>
@@ -147,16 +144,24 @@ export function LandingFooter() {
               <li>
                 <Link
                   href="/login"
-                  className="hover:text-primary transition-colors"
+                  className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors"
                 >
                   Masuk ke Portal Peserta
                 </Link>
               </li>
               <li>
+                <Link
+                  href="/verify"
+                  className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors"
+                >
+                  Verifikasi Sertifikat
+                </Link>
+              </li>
+              <li>
                 <button
                   type="button"
-                  onClick={() => scrollToHash("#tutorial")}
-                  className="hover:text-primary transition-colors text-left cursor-pointer"
+                  onClick={() => scrollToHash('#tutorial')}
+                  className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors text-left cursor-pointer"
                 >
                   Video Tutorial
                 </button>
@@ -185,13 +190,11 @@ export function LandingFooter() {
         {/* Bottom Bar: Copyright & Attribution */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground text-center sm:text-left">
           <p>
-            © {new Date().getFullYear()} PT PLN (Persero). SIMAD — Sistem
-            Informasi Manajemen Magang. Hak Cipta Dilindungi.
+            © {new Date().getFullYear()} PT PLN (Persero). SIMAD — Sistem Informasi Manajemen
+            Magang. Hak Cipta Dilindungi.
           </p>
           <div className="flex items-center gap-4">
-            <span className="font-mono text-[11px] text-primary">
-              Inovasi Digital PLN
-            </span>
+            <span className="font-mono text-[11px] text-primary">Inovasi Digital PLN</span>
             <span>•</span>
             <span>Sistem Resmi Korporat</span>
           </div>

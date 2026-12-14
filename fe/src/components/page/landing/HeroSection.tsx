@@ -29,9 +29,9 @@ export function HeroSection() {
         .fromTo('.hero-desc', { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.7 }, '-=0.5')
         .fromTo(
           '.hero-cta',
-          { opacity: 0, y: 15 },
-          { opacity: 1, y: 0, duration: 0.6, stagger: 0.1 },
-          '-=0.4',
+          { opacity: 1, y: 8 },
+          { opacity: 1, y: 0, duration: 0.45, stagger: 0.08 },
+          '-=0.3',
         )
         .fromTo(
           '.hero-annotation',
@@ -59,7 +59,7 @@ export function HeroSection() {
   return (
     <section
       ref={containerRef}
-      className="relative pt-32 pb-20 md:pt-40 md:pb-28 overflow-hidden px-4 sm:px-6 lg:px-8 border-b border-border/40"
+      className="relative pt-24 pb-12 sm:pt-28 sm:pb-16 md:pt-40 md:pb-28 overflow-hidden px-4 sm:px-6 lg:px-8 border-b border-border/40"
     >
       {/* Background Academic Dot Grid Pattern */}
       <div className="absolute inset-0 pointer-events-none -z-10 select-none opacity-[0.035] dark:opacity-[0.06]">
@@ -92,14 +92,14 @@ export function HeroSection() {
         </h1>
 
         {/* Subheadline: Ajakan dan nilai pengalaman magang */}
-        <p className="hero-desc text-base sm:text-lg md:text-xl text-muted-foreground max-w-2xl mt-7 mb-10 leading-relaxed font-normal">
+        <p className="hero-desc text-sm sm:text-lg md:text-xl text-muted-foreground max-w-2xl mt-4 mb-6 sm:mt-6 sm:mb-8 md:mt-7 md:mb-10 leading-relaxed font-normal">
           Jelajahi dunia industri ketenagalistrikan dan inovasi teknologi nasional. Belajar langsung
           dari para mentor profesional, asah kompetensi terbaikmu, dan jadilah bagian dari
           perjalanan menerangi Indonesia.
         </p>
 
         {/* CTAs with Annotation */}
-        <div className="flex flex-col sm:flex-row items-center gap-4 mb-4 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 mb-3 sm:mb-4 w-full sm:w-auto">
           <Link href="/register" className="w-full sm:w-auto">
             <Button
               size="lg"
