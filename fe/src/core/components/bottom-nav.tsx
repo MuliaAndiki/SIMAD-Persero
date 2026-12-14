@@ -74,6 +74,7 @@ export function BottomNav() {
 
   const {
     isIntern,
+    isArchived,
     hasActiveInternship,
     isInternshipPending,
     internshipStartDate,
@@ -90,7 +91,10 @@ export function BottomNav() {
       ? ROLE_SIDEBAR_MENU[role]
       : null) ?? SIDEBAR_MENU;
 
-  const menus = roleMenus.filter((item) => !item.requiresInternship || hasActiveInternship);
+  const menus = roleMenus.filter(
+    (item) =>
+      (!item.requiresInternship || hasActiveInternship) && (!item.hideWhenArchived || !isArchived),
+  );
   const { primaryItems, overflowItems } = splitBottomNavItems(menus);
   const hasOverflow = overflowItems.length > 0;
   const isOverflowActive = overflowItems.some((item) => isItemActive(item, pathname));

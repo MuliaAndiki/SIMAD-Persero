@@ -1,6 +1,7 @@
 // Types for the Dashboard module.
 // Diturunkan dari base model (models.types.ts) memakai Utility Types.
 // Source: docs/07-api-specification.md §19, docs/04-business-rules.md §27
+import type { ArchivedAttendanceSummary } from './archive.types';
 import type {
   IActivityLog,
   IAttendance,
@@ -26,8 +27,33 @@ export type DashboardInternship = {
   status: IInternship['status'];
   actualStartDate: IInternship['actualStartDate'];
   actualEndDate: IInternship['actualEndDate'];
+  archivedAt: IInternship['archivedAt'];
+  archiveTrigger: IInternship['archiveTrigger'];
+  archivedAttendanceSummary: ArchivedAttendanceSummary | null;
   department: Pick<IDepartment, 'id' | 'name'> | null;
   officeLocation: Pick<IOfficeLocation, 'id' | 'name'> | null;
+};
+
+export type InternAlumniResumeData = {
+  studentNumber: string;
+  institutionName: string;
+  majorName: string;
+  mentorName: string;
+  durationDays: number;
+  durationMonths: number;
+  attendanceSummary: ArchivedAttendanceSummary | null;
+  evaluation: {
+    disciplineScore: number;
+    responsibilityScore: number;
+    teamworkScore: number;
+    communicationScore: number;
+    technicalScore: number;
+    initiativeScore: number;
+    finalScore: number;
+    grade: string | null;
+    gradePredicate: string;
+    comments: string | null;
+  } | null;
 };
 
 export type DashboardAttendanceToday = {
@@ -52,6 +78,10 @@ export type DashboardCertificate = {
   id: ICertificate['id'];
   certificateNumber: ICertificate['certificateNumber'];
   generatedAt: ICertificate['generatedAt'];
+  verificationToken: ICertificate['verificationToken'];
+  fileExpiresAt: ICertificate['fileExpiresAt'];
+  fileDeletedAt: ICertificate['fileDeletedAt'];
+  hasActiveFile: boolean;
 };
 
 export type InternAttendanceChartPoint = {
@@ -65,7 +95,9 @@ export type InternAttendanceChartPoint = {
 };
 
 export type InternDashboardResponse = {
+  isArchived: boolean;
   internship: DashboardInternship | null;
+  alumniResume: InternAlumniResumeData | null;
   todayAttendance: DashboardAttendanceToday | null;
   notifications: DashboardNotification[];
   certificate: DashboardCertificate | null;
@@ -77,6 +109,8 @@ export type InternDashboardResponse = {
 export type HrDashboardResponse = {
   pendingApplications: number;
   activeInternships: number;
+  archivedInternships: number;
+  uniqueAlumniInstitutions: number;
   attendanceToday: number;
   certificatesGenerated: number;
   totalSupervisors: number;

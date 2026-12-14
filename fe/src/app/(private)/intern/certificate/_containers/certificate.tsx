@@ -67,10 +67,22 @@ export default function InternCertificateContainer() {
         duration: 4000,
       });
     } catch (error) {
-      console.error('Failed to download certificate:', error);
-      toast.error('Gagal mengunduh sertifikat. Silakan coba lagi.', {
+      const apiStatus = (error as { status?: number } | null)?.status;
+      if (apiStatus === 410) {
+        await myCertificates.refetch();
+        toast.error(
+          'Masa simpan file PDF sertifikat (15 hari) di R2 telah berakhir. Verifikasi QR tetap valid; hubungi Admin HR jika perlu terbit ulang.',
+          { id: 'download-cert', duration: 6000 },
+        );
+        return;
+      }
+      const errorMessage =
+        error instanceof Error && error.message
+          ? error.message
+          : 'Gagal mengunduh sertifikat. Silakan coba lagi.';
+      toast.error(errorMessage, {
         id: 'download-cert',
-        duration: 4000,
+        duration: 5000,
       });
     }
   };

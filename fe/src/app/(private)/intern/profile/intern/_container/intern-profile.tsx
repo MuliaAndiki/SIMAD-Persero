@@ -1,11 +1,13 @@
 'use client';
 
+import { ArchivedAlumniNoticeCard } from '@/components/organisms/dashboard/ArchivedAlumniNoticeCard';
 import { InternProfileSection } from '@/components/page/profile/InternProfileSection';
 import type {
   ProficiencyValue,
   SelectedSkill,
 } from '@/components/page/profile/ProfileSkillsSection';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useInternAccess } from '@/hooks/useInternAccess';
 import { useApi } from '@/hooks/useService/useApi';
 import type { PickMergeInternship } from '@/types/api/internship.types';
 import { useEffect, useMemo, useState } from 'react';
@@ -17,6 +19,7 @@ import { useEffect, useMemo, useState } from 'react';
  */
 export default function InternProfileContainer() {
   const api = useApi();
+  const { isArchived, internship, isChecking } = useInternAccess();
 
   const me = api.auth.query.me();
   const institutions = api.institution.query.list({ page: 1, limit: 100 });
@@ -152,6 +155,10 @@ export default function InternProfileContainer() {
   };
 
   const isSearching = skills.isFetching || search !== debouncedSearch;
+
+  if (!isChecking && isArchived) {
+    return <ArchivedAlumniNoticeCard section="profile" archivedAt={internship?.archivedAt} />;
+  }
 
   return (
     <InternProfileSection

@@ -1,3 +1,9 @@
+import {
+  ATTENDANCE_EXPORT_BATCH_SIZE,
+  DEFAULT_ATTENDANCE_TIME_DATES,
+  DEFAULT_LATE_AFTER_MINUTES,
+  MAX_ATTENDANCE_EXPORT_ROWS,
+} from '@/constants/attendance.constants';
 import { AppError } from '@/http/error';
 import { ErrorCodes } from '@/http/error-codes';
 import type {
@@ -19,17 +25,11 @@ import {
   ViolationSeverity,
   ViolationType,
 } from '@/types/attendance.types';
-import {
-  ATTENDANCE_EXPORT_BATCH_SIZE,
-  DEFAULT_ATTENDANCE_TIME_DATES,
-  DEFAULT_LATE_AFTER_MINUTES,
-  MAX_ATTENDANCE_EXPORT_ROWS,
-} from '@/constants/attendance.constants';
 import { getWibMonthRange, getWibTodayRange } from '@/utils/date.util';
 import { checkInsideGeofence } from '@/utils/geofence.util';
+import { getLogger } from '@/utils/logger';
 import type { Prisma } from '@prisma/client';
 import ExcelJS from 'exceljs';
-import { getLogger } from '@/utils/logger';
 import prisma from '../../prisma/client';
 import calendarService from './calendar.service';
 import { formatFullDateId } from './email.service';
@@ -222,6 +222,20 @@ class AttendanceService {
       }
     }
 
+    const latestArchived = await prisma.internship.findFirst({
+      where: {
+        internProfile: { userId },
+        status: 'ARCHIVED',
+      },
+      select: { id: true },
+    });
+    if (latestArchived) {
+      throw new AppError(
+        403,
+        'Akun Anda berada dalam Mode Arsip Alumni (hanya-baca) setelah magang selesai. Fitur absensi tidak lagi aktif.',
+      );
+    }
+
     throw new AppError(
       400,
       'Tidak ada internship aktif. Pastikan status ACTIVE dan onboarding selesai.',
@@ -348,11 +362,7 @@ class AttendanceService {
   /**
    * Validate override time (HH:mm) is within the allowed range for its type.
    */
-  private validateOverrideTime(
-    time: string,
-    range: { start: string; end: string },
-    label: string,
-  ) {
+  private validateOverrideTime(time: string, range: { start: string; end: string }, label: string) {
     const match = /^([01]\d|2[0-3]):[0-5]\d$/.exec(time);
     if (!match) {
       throw new AppError(400, 'Format waktu tidak valid. Gunakan HH:mm.');
@@ -482,10 +492,7 @@ class AttendanceService {
 
     // BR-GEO-001/002: geofence validation — bisa absen di kantor mana pun
     // selama berada di dalam radius salah satu kantor.
-    const matched = await this.findNearestOfficeWithinGeofence(
-      body.latitude,
-      body.longitude,
-    );
+    const matched = await this.findNearestOfficeWithinGeofence(body.latitude, body.longitude);
     if (!matched) {
       // Record violation if attendance record exists
       if (existing) {
@@ -498,10 +505,7 @@ class AttendanceService {
           },
         });
       }
-      throw new AppError(
-        400,
-        'Anda berada di luar area geofence seluruh kantor.',
-      );
+      throw new AppError(400, 'Anda berada di luar area geofence seluruh kantor.');
     }
     const geo = { distance: matched.distance, inside: true };
 
@@ -649,10 +653,7 @@ class AttendanceService {
     );
 
     // Geofence check for check-out — bisa absen di kantor mana pun.
-    const matched = await this.findNearestOfficeWithinGeofence(
-      body.latitude,
-      body.longitude,
-    );
+    const matched = await this.findNearestOfficeWithinGeofence(body.latitude, body.longitude);
     if (!matched) {
       await prisma.attendanceViolation.create({
         data: {
@@ -662,10 +663,7 @@ class AttendanceService {
           description: 'Berada di luar radius geofence seluruh kantor.',
         },
       });
-      throw new AppError(
-        400,
-        'Anda berada di luar area geofence seluruh kantor.',
-      );
+      throw new AppError(400, 'Anda berada di luar area geofence seluruh kantor.');
     }
     const geo = { distance: matched.distance, inside: true };
 
@@ -761,6 +759,15 @@ class AttendanceService {
 
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
+    if (internship.status === 'ARCHIVED') {
+      return {
+        data: [],
+        meta: { page, limit, total: 0, totalPages: 1 },
+        isArchived: true,
+        archivedAttendanceSummary: internship.archivedAttendanceSummary ?? null,
+      };
+    }
+
     const skip = (page - 1) * limit;
 
     const where: Record<string, unknown> = {
@@ -948,6 +955,31 @@ class AttendanceService {
     };
 
     const { year, month, start, end } = getWibMonthRange(query.year, query.month);
+    if (internship.status === 'ARCHIVED') {
+      const archivedRaw = internship.archivedAttendanceSummary as Record<string, unknown> | null;
+      const present = Number(archivedRaw?.presentCount ?? 0);
+      const late = Number(archivedRaw?.lateCount ?? 0);
+      const absent = Number(archivedRaw?.absentCount ?? 0);
+      const invalid = Number(archivedRaw?.invalidCount ?? 0);
+      const pendingReview = Number(archivedRaw?.pendingReviewCount ?? 0);
+      const total = Number(archivedRaw?.totalWorkdays ?? 0);
+      return {
+        period: { year, month },
+        isArchived: true,
+        summary: {
+          total,
+          present,
+          late,
+          completed: present + late,
+          absent,
+          invalid,
+          pendingReview,
+          holiday: 0,
+          weekend: 0,
+        },
+      };
+    }
+
     where.attendanceDate = { gte: start, lte: end };
 
     const attendances = await prisma.attendance.findMany({
@@ -1142,9 +1174,7 @@ class AttendanceService {
       );
     }
     const range =
-      type === OverrideType.CHECK_IN
-        ? OVERRIDE_CHECK_IN_TIME_RANGE
-        : OVERRIDE_CHECK_OUT_TIME_RANGE;
+      type === OverrideType.CHECK_IN ? OVERRIDE_CHECK_IN_TIME_RANGE : OVERRIDE_CHECK_OUT_TIME_RANGE;
     const rangeLabel = type === OverrideType.CHECK_IN ? 'Check In' : 'Check Out';
     this.validateOverrideTime(body.time, range, rangeLabel);
 

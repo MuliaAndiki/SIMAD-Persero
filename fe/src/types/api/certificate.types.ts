@@ -38,8 +38,8 @@ export interface CertificateVerifyParams {
 export interface CertificateSettingsResponse {
   signerName: string;
   signerRole: string;
-  signatureUrl?: string;
   templateUrl?: string;
+  certificateNumberFormat?: string;
 }
 
 export interface OfficeCertificateSettingResponse {
@@ -47,7 +47,6 @@ export interface OfficeCertificateSettingResponse {
   officeLocationId: string | null;
   signerName: string;
   signerRole: string;
-  signatureFileId?: string | null;
   stampFileId?: string | null;
   templateFileId?: string | null;
   certificateNumberFormat: string;
@@ -57,12 +56,12 @@ export interface OfficeCertificateSettingResponse {
     name: string | null;
     address: string | null;
   } | null;
-  signatureFile?: {
+  stampFile?: {
     id: string;
     url: string;
     originalName: string;
   } | null;
-  stampFile?: {
+  templateFile?: {
     id: string;
     url: string;
     originalName: string;
@@ -73,7 +72,6 @@ export interface UpsertOfficeCertificateSettingBody {
   officeLocationId: string;
   signerName: string;
   signerRole: string;
-  signatureFileId?: string;
   stampFileId?: string;
   templateFileId?: string;
   certificateNumberFormat?: string;
@@ -83,8 +81,8 @@ export interface UpsertOfficeCertificateSettingBody {
 export interface UpdateCertificateSettingsBody {
   signerName?: string;
   signerRole?: string;
-  signatureUrl?: string;
   templateUrl?: string;
+  certificateNumberFormat?: string;
 }
 
 export interface CertificateQuery {
@@ -121,10 +119,13 @@ export interface CertificateResponse
   approvedAt?: string | null;
   rejectionReason?: string | null;
   evaluationId?: string | null;
-  generatedById: string;
+  generatedById: string | null;
   generatedBy: string | null;
-  generatedAt: string;
-  verificationToken: string;
+  generatedAt: string | null;
+  verificationToken: string | null;
+  fileExpiresAt: string | null;
+  fileDeletedAt: string | null;
+  hasActiveFile: boolean;
   createdAt: string;
   internship?: {
     id: string;
@@ -163,4 +164,38 @@ export interface CertificateDetailResponse extends CertificateResponse {
     name: string;
     isDefault: boolean;
   } | null;
+}
+
+/** Data sertifikat yang ditampilkan pada halaman verifikasi publik QR & kode pribadi */
+export interface CertificateVerifyResultData {
+  certificateNumber: string | null;
+  verificationCode: string | null;
+  recipientName: string;
+  studentNumber: string;
+  institutionName: string;
+  majorName: string;
+  department: string;
+  officeLocation: string;
+  unitName: string;
+  signerName: string;
+  signerRole: string;
+  period: {
+    startDate: string | null;
+    endDate: string | null;
+  };
+  evaluation: {
+    grade: string | null;
+    finalScore: number;
+  } | null;
+  issuedAt: string | null;
+  pdfAvailable: boolean;
+  fileExpiresAt: string | null;
+  fileDeletedAt: string | null;
+}
+
+/** Respons GET /certificates/verify/:verificationCode */
+export interface CertificateVerifyResponse {
+  valid: boolean;
+  message: string;
+  certificate: CertificateVerifyResultData | null;
 }

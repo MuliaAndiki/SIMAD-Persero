@@ -1,29 +1,17 @@
-import {
-  Briefcase,
-  CalendarCheck,
-  CheckCircle2,
-  Lock,
-  MapPin,
-} from "lucide-react";
-import Link from "next/link";
+import { Briefcase, CalendarCheck, CheckCircle2, Lock, MapPin } from 'lucide-react';
+import Link from 'next/link';
 
-import { Badge } from "@/components/atoms/badge";
-import { Button } from "@/components/atoms/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/atoms/card";
-import { CertificateStatusTracker } from "@/components/organisms/certificate/CertificateStatusTracker";
-import { InternAttendanceChart } from "@/components/organisms/dashboard/InternAttendanceChart";
-import type { InternDashboardResponse } from "@/types/api/dashboard.types";
+import { Badge } from '@/components/atoms/badge';
+import { Button } from '@/components/atoms/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
+import { CertificateStatusTracker } from '@/components/organisms/certificate/CertificateStatusTracker';
+import { InternAttendanceChart } from '@/components/organisms/dashboard/InternAttendanceChart';
+import type { InternDashboardResponse } from '@/types/api/dashboard.types';
 import {
   getAttendanceStatusLabel as attendanceStatusLabel,
   getInternshipStatusLabel as internshipStatusLabel,
-} from "@/utils/status-labels";
-import { formatDate, formatTime } from "@/utils/string.format";
+} from '@/utils/status-labels';
+import { formatDate, formatTime } from '@/utils/string.format';
 
 /**
  * InternOverview — ringkasan dashboard peserta magang (GET /dashboard/intern).
@@ -45,8 +33,8 @@ export function InternOverview({
   const hasInternProfile = prerequisites?.hasInternProfile ?? false;
   const hasSkills = prerequisites?.hasSkills ?? false;
   const profileCtaUrl = hasInternProfile
-    ? "/intern/profile/intern#skills"
-    : "/intern/profile/intern";
+    ? '/intern/profile/intern#skills'
+    : '/intern/profile/intern';
   return (
     <div className="flex flex-col gap-6">
       {/* 4-Step Certificate Status Tracker (if internship exists) */}
@@ -54,7 +42,11 @@ export function InternOverview({
         <CertificateStatusTracker
           internshipStatus={data.internship.status}
           certificateNumber={data.certificate?.certificateNumber}
+          verificationToken={data.certificate?.verificationToken}
           generatedAt={data.certificate?.generatedAt}
+          fileExpiresAt={data.certificate?.fileExpiresAt}
+          fileDeletedAt={data.certificate?.fileDeletedAt}
+          hasActiveFile={data.certificate?.hasActiveFile}
           hasCertificate={!!data.certificate}
         />
       )}
@@ -84,27 +76,22 @@ export function InternOverview({
                 <div className="flex flex-col gap-1 text-sm">
                   <span className="flex items-center gap-2 text-muted-foreground">
                     <MapPin className="size-4 shrink-0" />
-                    {data.internship.officeLocation?.name ??
-                      "Belum ada penempatan"}
+                    {data.internship.officeLocation?.name ?? 'Belum ada penempatan'}
                   </span>
                   <span className="text-muted-foreground">
-                    Bidang: {data.internship.department?.name ?? "-"}
+                    Bidang: {data.internship.department?.name ?? '-'}
                   </span>
                   <span className="text-muted-foreground">
-                    Periode: {formatDate(data.internship.actualStartDate)} –{" "}
+                    Periode: {formatDate(data.internship.actualStartDate)} –{' '}
                     {formatDate(data.internship.actualEndDate)}
                   </span>
                 </div>
-                {data.internship.status === "PENDING" && (
+                {data.internship.status === 'PENDING' && (
                   <div className="flex flex-col gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
                     <p className="text-sm text-foreground">
-                      Status magang Anda masih <strong>Menunggu</strong>. Menu
-                      Absensi dan Riwayat akan <strong>otomatis terbuka</strong>{" "}
-                      pada tanggal masuk{" "}
-                      <strong>
-                        {formatDate(data.internship.actualStartDate)}
-                      </strong>
-                      .
+                      Status magang Anda masih <strong>Menunggu</strong>. Menu Absensi dan Riwayat
+                      akan <strong>otomatis terbuka</strong> pada tanggal masuk{' '}
+                      <strong>{formatDate(data.internship.actualStartDate)}</strong>.
                     </p>
                     <Button asChild size="sm" className="w-fit">
                       <Link href="/intern/onboarding">Baca Orientasi</Link>
@@ -116,9 +103,8 @@ export function InternOverview({
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-3">
                   <p className="text-sm text-muted-foreground">
-                    Anda belum memiliki pengajuan magang yang disetujui. Ikuti
-                    tata cara pengajuan magang berikut agar menu Absensi &
-                    Riwayat aktif:
+                    Anda belum memiliki pengajuan magang yang disetujui. Ikuti tata cara pengajuan
+                    magang berikut agar menu Absensi & Riwayat aktif:
                   </p>
                   <ol className="flex flex-col gap-2.5 text-sm">
                     <li className="flex items-start gap-2">
@@ -130,7 +116,7 @@ export function InternOverview({
                         </span>
                       )}
                       <span>
-                        Lengkapi <strong>Profil Magang</strong> melalui menu{" "}
+                        Lengkapi <strong>Profil Magang</strong> melalui menu{' '}
                         <strong>Profil Magang</strong> di sidebar.
                       </span>
                     </li>
@@ -143,27 +129,23 @@ export function InternOverview({
                         </span>
                       )}
                       <span>
-                        Tambahkan minimal{" "}
-                        <strong>1 Keterampilan (Skill)</strong> di halaman{" "}
-                        <strong>Profil Magang</strong> untuk membuka menu{" "}
-                        <strong>Pengajuan</strong>.
+                        Tambahkan minimal <strong>1 Keterampilan (Skill)</strong> di halaman{' '}
+                        <strong>Profil Magang</strong> untuk membuka menu <strong>Pengajuan</strong>
+                        .
                       </span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
                         3
                       </span>
-                      <span>
-                        Isi tanggal mulai & selesai magang serta motivasi Anda.
-                      </span>
+                      <span>Isi tanggal mulai & selesai magang serta motivasi Anda.</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
                         4
                       </span>
                       <span>
-                        Unggah surat pengantar{" "}
-                        <strong>(PDF, maks. 1 MB)</strong>.
+                        Unggah surat pengantar <strong>(PDF, maks. 1 MB)</strong>.
                       </span>
                     </li>
                     <li className="flex items-start gap-2">
@@ -171,8 +153,7 @@ export function InternOverview({
                         5
                       </span>
                       <span>
-                        Klik <strong>Kirim Pengajuan</strong> lalu tunggu
-                        persetujuan HR.
+                        Klik <strong>Kirim Pengajuan</strong> lalu tunggu persetujuan HR.
                       </span>
                     </li>
                     <li className="flex items-start gap-2">
@@ -180,31 +161,28 @@ export function InternOverview({
                         6
                       </span>
                       <span>
-                        Setelah disetujui, <strong>Absensi</strong> &{" "}
-                        <strong>Riwayat</strong> akan aktif otomatis.
+                        Setelah disetujui, <strong>Absensi</strong> & <strong>Riwayat</strong> akan
+                        aktif otomatis.
                       </span>
                     </li>
                   </ol>
                 </div>
                 {canApply ? (
                   <Button asChild size="sm" className="w-fit">
-                    <Link href="/intern/application">
-                      Ajukan Magang Sekarang
-                    </Link>
+                    <Link href="/intern/application">Ajukan Magang Sekarang</Link>
                   </Button>
                 ) : (
                   <div className="flex flex-wrap items-center gap-2">
                     <Button asChild size="sm" className="w-fit">
                       <Link href={profileCtaUrl}>
                         {hasInternProfile
-                          ? "Tambah Keterampilan Sekarang"
-                          : "Lengkapi Profil Magang & Skill"}
+                          ? 'Tambah Keterampilan Sekarang'
+                          : 'Lengkapi Profil Magang & Skill'}
                       </Link>
                     </Button>
                     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                       <Lock className="size-3.5 text-amber-500" />
-                      Pengajuan terkunci (
-                      {(hasInternProfile ? 1 : 0) + (hasSkills ? 1 : 0)}/2)
+                      Pengajuan terkunci ({(hasInternProfile ? 1 : 0) + (hasSkills ? 1 : 0)}/2)
                     </span>
                   </div>
                 )}
@@ -232,9 +210,7 @@ export function InternOverview({
                   <span className="flex items-center gap-2 font-medium text-foreground">
                     {formatTime(data.todayAttendance.checkInAt)}
                     <Badge variant="secondary">
-                      {attendanceStatusLabel(
-                        data.todayAttendance.checkInStatus,
-                      )}
+                      {attendanceStatusLabel(data.todayAttendance.checkInStatus)}
                     </Badge>
                   </span>
                 </div>
@@ -243,36 +219,26 @@ export function InternOverview({
                   <span className="flex items-center gap-2 font-medium text-foreground">
                     {formatTime(data.todayAttendance.checkOutAt)}
                     <Badge variant="secondary">
-                      {attendanceStatusLabel(
-                        data.todayAttendance.checkOutStatus,
-                      )}
+                      {attendanceStatusLabel(data.todayAttendance.checkOutStatus)}
                     </Badge>
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
                   <span className="text-muted-foreground">Status</span>
-                  <Badge>
-                    {attendanceStatusLabel(
-                      data.todayAttendance.attendanceStatus,
-                    )}
-                  </Badge>
+                  <Badge>{attendanceStatusLabel(data.todayAttendance.attendanceStatus)}</Badge>
                 </div>
               </div>
-            ) : data.internship?.status === "PENDING" ? (
+            ) : data.internship?.status === 'PENDING' ? (
               <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
                 <Lock className="mt-0.5 size-4 shrink-0" />
                 <p className="leading-relaxed">
-                  Absensi dan riwayat belum dapat diakses selama status magang
-                  masih <strong>PENDING</strong>. Anda akan otomatis bisa absen
-                  mulai tanggal masuk{" "}
-                  <strong>{formatDate(data.internship.actualStartDate)}</strong>
-                  .
+                  Absensi dan riwayat belum dapat diakses selama status magang masih{' '}
+                  <strong>PENDING</strong>. Anda akan otomatis bisa absen mulai tanggal masuk{' '}
+                  <strong>{formatDate(data.internship.actualStartDate)}</strong>.
                 </p>
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">
-                Belum ada absensi hari ini.
-              </p>
+              <p className="text-sm text-muted-foreground">Belum ada absensi hari ini.</p>
             )}
           </CardContent>
         </Card>

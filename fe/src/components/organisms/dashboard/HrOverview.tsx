@@ -1,7 +1,8 @@
 import { Badge } from '@/components/atoms/badge';
 import { StatCard } from '@/components/organisms/dashboard/StatCard';
 import type { HrDashboardResponse } from '@/types/api/dashboard.types';
-import { Award, Briefcase, CalendarCheck, FileClock, Users } from 'lucide-react';
+import { Archive, Award, Briefcase, CalendarCheck, FileClock, Users } from 'lucide-react';
+import Link from 'next/link';
 
 /**
  * HrOverview — ringkasan dashboard HR (GET /dashboard/hr).
@@ -9,7 +10,7 @@ import { Award, Briefcase, CalendarCheck, FileClock, Users } from 'lucide-react'
  */
 export function HrOverview({ data }: { data: HrDashboardResponse }) {
   return (
-    <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @3xl/main:grid-cols-3 @wide/main:grid-cols-5">
+    <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @3xl/main:grid-cols-3 @wide/main:grid-cols-6">
       <StatCard
         icon={FileClock}
         label="Pengajuan Menunggu"
@@ -56,6 +57,18 @@ export function HrOverview({ data }: { data: HrDashboardResponse }) {
         description="Pembimbing terdaftar"
         tone="muted"
       />
+      <Link
+        href="/hr_admin/archives"
+        className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <StatCard
+          icon={Archive}
+          label="Arsip Alumni"
+          value={data.archivedInternships ?? 0}
+          description={`${data.uniqueAlumniInstitutions ?? 0} kampus/sekolah`}
+          tone="info"
+        />
+      </Link>
     </div>
   );
 }

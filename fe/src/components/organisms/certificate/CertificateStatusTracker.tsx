@@ -3,14 +3,18 @@
 import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Card } from '@/components/atoms/card';
+import { CertificateRetentionCountdown } from '@/components/organisms/certificate/CertificateRetentionCountdown';
+import { buildPublicVerifyPath, getCertificateRetentionState } from '@/utils/certificate-retention';
 import {
   Award,
   CheckCircle2,
   ChevronRight,
   Clock,
   Download,
+  ExternalLink,
   FileCheck,
   GraduationCap,
+  Lock,
   ShieldCheck,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -18,7 +22,11 @@ import Link from 'next/link';
 export interface CertificateStatusTrackerProps {
   internshipStatus?: string | null;
   certificateNumber?: string | null;
+  verificationToken?: string | null;
   generatedAt?: string | null;
+  fileExpiresAt?: string | null;
+  fileDeletedAt?: string | null;
+  hasActiveFile?: boolean;
   hasEvaluation?: boolean;
   hasCertificate?: boolean;
   certificateId?: string | null;
@@ -29,7 +37,11 @@ export interface CertificateStatusTrackerProps {
 export function CertificateStatusTracker({
   internshipStatus,
   certificateNumber,
+  verificationToken,
   generatedAt,
+  fileExpiresAt,
+  fileDeletedAt,
+  hasActiveFile,
   hasEvaluation,
   hasCertificate,
   onDownload,
@@ -170,48 +182,90 @@ export function CertificateStatusTracker({
         </div>
 
         {/* Certificate Ready Action Callout */}
-        {currentStep === 3 && (
-          <div className="flex flex-col items-start justify-between gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3.5 @2xl/main:flex-row @2xl/main:items-center">
-            <div className="flex min-w-0 items-start gap-2.5">
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-emerald-700 text-white">
-                <Award className="size-4" />
-              </div>
-              <div className="flex min-w-0 flex-col">
-                <span className="font-mono text-xs font-semibold break-all text-emerald-950 dark:text-emerald-100">
-                  Nomor Sertifikat: {certificateNumber}
-                </span>
-                <span className="text-xs text-emerald-800 dark:text-emerald-300">
-                  Diterbitkan resmi oleh PT PLN (Persero)
-                  {generatedAt ? ` pada ${new Date(generatedAt).toLocaleDateString('id-ID')}` : ''}
-                </span>
-              </div>
-            </div>
+        {currentStep === 3 &&
+          (() => {
+            const retention = getCertificateRetentionState({
+              hasActiveFile,
+              fileExpiresAt,
+              fileDeletedAt,
+              generatedAt,
+            });
+            return (
+              <div className="flex flex-col items-start justify-between gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3.5 @2xl/main:flex-row @2xl/main:items-center">
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-emerald-700 text-white">
+                    <Award className="size-4" />
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-semibold break-all text-emerald-950 dark:text-emerald-100">
+                        Nomor Sertifikat: {certificateNumber}
+                      </span>
+                      <CertificateRetentionCountdown
+                        variant="compact"
+                        hasActiveFile={hasActiveFile}
+                        fileExpiresAt={fileExpiresAt}
+                        fileDeletedAt={fileDeletedAt}
+                        generatedAt={generatedAt}
+                      />
+                    </div>
+                    <span className="text-xs text-emerald-800 dark:text-emerald-300">
+                      Disahkan via QR Elektronik SIMAD
+                      {verificationToken ? ` · Kode: ${verificationToken}` : ''}
+                      {generatedAt
+                        ? ` · Terbit ${new Date(generatedAt).toLocaleDateString('id-ID')}`
+                        : ''}
+                    </span>
+                  </div>
+                </div>
 
-            <div className="flex w-full shrink-0 flex-col gap-2 @xl/main:flex-row @2xl/main:w-auto">
-              <Button
-                asChild
-                size="sm"
-                variant="outline"
-                className="min-h-9 w-full text-xs @2xl/main:w-auto pointer-coarse:min-h-11"
-              >
-                <Link href="/intern/certificate">
-                  Lihat Pratinjau <ChevronRight className="ml-1 size-3.5" />
-                </Link>
-              </Button>
-              {onDownload && (
-                <Button
-                  size="sm"
-                  onClick={onDownload}
-                  disabled={isDownloading}
-                  className="min-h-9 w-full gap-1.5 bg-emerald-700 text-xs text-white hover:bg-emerald-800 @2xl/main:w-auto pointer-coarse:min-h-11"
-                >
-                  <Download className="size-3.5" />
-                  {isDownloading ? 'Mengunduh...' : 'Unduh PDF'}
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
+                <div className="flex w-full shrink-0 flex-col gap-2 @xl/main:flex-row @2xl/main:w-auto">
+                  {verificationToken && (
+                    <Button
+                      asChild
+                      size="sm"
+                      variant="outline"
+                      className="min-h-9 w-full text-xs @2xl/main:w-auto pointer-coarse:min-h-11"
+                    >
+                      <Link href={buildPublicVerifyPath(verificationToken)}>
+                        Verifikasi QR <ExternalLink className="ml-1 size-3.5" />
+                      </Link>
+                    </Button>
+                  )}
+                  <Button
+                    asChild
+                    size="sm"
+                    variant="outline"
+                    className="min-h-9 w-full text-xs @2xl/main:w-auto pointer-coarse:min-h-11"
+                  >
+                    <Link href="/intern/certificate">
+                      Lihat Pratinjau <ChevronRight className="ml-1 size-3.5" />
+                    </Link>
+                  </Button>
+                  {onDownload &&
+                    (retention.isLocked ? (
+                      <Badge
+                        variant="outline"
+                        className="inline-flex min-h-9 items-center justify-center gap-1.5 border-rose-300 bg-rose-50 px-3 text-xs font-semibold text-rose-700"
+                      >
+                        <Lock className="size-3.5 shrink-0" />
+                        Unduh Terkunci (&gt;15 Hari)
+                      </Badge>
+                    ) : (
+                      <Button
+                        size="sm"
+                        onClick={onDownload}
+                        disabled={isDownloading}
+                        className="min-h-9 w-full gap-1.5 bg-emerald-700 text-xs text-white hover:bg-emerald-800 @2xl/main:w-auto pointer-coarse:min-h-11"
+                      >
+                        <Download className="size-3.5" />
+                        {isDownloading ? 'Mengunduh...' : 'Unduh PDF'}
+                      </Button>
+                    ))}
+                </div>
+              </div>
+            );
+          })()}
       </div>
     </Card>
   );

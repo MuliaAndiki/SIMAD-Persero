@@ -114,6 +114,7 @@ export interface RefreshTokenResponse {
 /** Data profil pengguna saat ini (GET /auth/me). */
 export interface SafeAuthUser extends Pick<IUser, 'id' | 'fullName' | 'email'> {
   role: string;
+  isArchived?: boolean;
   avatarUrl?: string | null;
   officeId?: string | null;
   departmentId?: string | null;

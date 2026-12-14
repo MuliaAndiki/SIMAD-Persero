@@ -10,6 +10,7 @@ import {
   OfficeLocationIdParam,
   RejectCertificateDto,
   SaveCertificateLayoutDto,
+  UpdateCertificateSettingsDto,
   UpsertCertificateSettingDto,
 } from '@/dtos/certificate.dto';
 import { requireRole, verifyToken } from '@/middlewares/auth';
@@ -77,6 +78,16 @@ class CertificateRouter {
           params: CertificateParamId,
           body: RejectCertificateDto,
         })
+        // POST /certificates/:id/regenerate (HR_ADMIN)
+        .post('/:id/regenerate', (c: AppContext) => certificateController.regenerate(c), {
+          beforeHandle: [
+            verifyToken().beforeHandle,
+            requireRole(['hr_admin']).beforeHandle,
+            idempotencyMiddleware.beforeHandle,
+          ],
+          afterHandle: [idempotencyMiddleware.afterHandle],
+          params: CertificateParamId,
+        })
         // GET /certificates/:certificateId/download (INTERN owner, HR_ADMIN, SUPERVISOR)
         .get('/:certificateId/download', (c: AppContext) => certificateController.download(c), {
           beforeHandle: [
@@ -110,6 +121,15 @@ class CertificateRouter {
         .patch('/layout', (c: AppContext) => certificateController.saveLayout(c), {
           beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
           body: SaveCertificateLayoutDto,
+        })
+        // GET /certificate-settings/general (HR_ADMIN)
+        .get('/general', (c: AppContext) => certificateController.getGeneralSettings(c), {
+          beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
+        })
+        // PATCH /certificate-settings/general (HR_ADMIN)
+        .patch('/general', (c: AppContext) => certificateController.saveGeneralSettings(c), {
+          beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
+          body: UpdateCertificateSettingsDto,
         })
         // GET /certificate-settings/:officeLocationId (HR_ADMIN)
         .get('/:officeLocationId', (c: AppContext) => certificateController.getOfficeSetting(c), {

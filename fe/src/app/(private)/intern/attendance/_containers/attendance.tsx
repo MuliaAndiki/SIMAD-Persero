@@ -2,6 +2,7 @@
 
 import { AttendanceLocationDialog } from '@/components/organisms/attendance/AttendanceLocationDialog';
 import { PendingAttendanceNoticeCard } from '@/components/organisms/attendance/PendingAttendanceNoticeCard';
+import { ArchivedAlumniNoticeCard } from '@/components/organisms/dashboard/ArchivedAlumniNoticeCard';
 import { AttendanceSection } from '@/components/page/attendance/AttendanceSection';
 import { useInternAccess } from '@/hooks/useInternAccess';
 import { useApi } from '@/hooks/useService/useApi';
@@ -40,6 +41,7 @@ export default function AttendanceContainer() {
   const me = api.auth.query.me();
   const {
     internship: dashboardInternship,
+    isArchived,
     isInternshipPending,
     isChecking: isAccessChecking,
   } = useInternAccess();
@@ -52,8 +54,11 @@ export default function AttendanceContainer() {
       : (internship.data as InternshipResponse);
   }, [internship.data]);
 
-  const isStatusPending = isInternshipPending || internshipData?.status === 'PENDING';
-  const canQueryAttendance = !isAccessChecking && !internship.isPending && !isStatusPending;
+  const isStatusArchived = isArchived || internshipData?.status === 'ARCHIVED';
+  const isStatusPending =
+    !isStatusArchived && (isInternshipPending || internshipData?.status === 'PENDING');
+  const canQueryAttendance =
+    !isAccessChecking && !isStatusArchived && !internship.isPending && !isStatusPending;
 
   const today = api.attendance.query.today({ enabled: canQueryAttendance });
   const summary = api.attendance.query.summary(
@@ -157,6 +162,15 @@ export default function AttendanceContainer() {
       );
     }
   };
+
+  if (isStatusArchived) {
+    return (
+      <ArchivedAlumniNoticeCard
+        section="attendance"
+        archivedAt={internshipData?.archivedAt ?? dashboardInternship?.archivedAt}
+      />
+    );
+  }
 
   if (isStatusPending) {
     return (

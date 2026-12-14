@@ -1,4 +1,5 @@
 import applicationService from '@/services/api/application.service';
+import archiveService from '@/services/api/archive.service';
 import attendanceService from '@/services/api/attendance.service';
 import auditLogService from '@/services/api/auditLog.service';
 import authService from '@/services/api/auth.service';
@@ -31,6 +32,7 @@ class Api {
   static User = WrapApi(userService);
   static File = WrapApi(fileService);
   static Application = WrapApi(applicationService);
+  static Archive = WrapApi(archiveService);
   static Internship = WrapApi(internshipService);
   static Attendance = WrapApi(attendanceService);
   static Correction = WrapApi(correctionService);
@@ -48,4 +50,3 @@ class Api {
 }
 
 export default Api;
-

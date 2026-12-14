@@ -168,11 +168,15 @@ class ReportingService {
     });
 
     return data.map((c: (typeof data)[number]) => ({
+      id: c.id,
       certificateNumber: c.certificateNumber ?? '-',
+      verificationToken: c.verificationToken ?? null,
       intern: c.internship?.internProfile?.user?.fullName ?? '-',
       email: c.internship?.internProfile?.user?.email ?? '-',
       department: c.internship?.department?.name ?? '-',
       generatedAt: c.generatedAt,
+      fileExpiresAt: c.fileExpiresAt,
+      fileDeletedAt: c.fileDeletedAt,
       generatedBy: c.generatedBy?.fullName ?? '-',
     }));
   }
@@ -193,6 +197,8 @@ class ReportingService {
       approvedApplications,
       activeInternships,
       completedInternships,
+      archivedInternships,
+      finishedInstitutions,
       totalSupervisors,
       totalAttendance,
       attendanceToday,
@@ -208,6 +214,16 @@ class ReportingService {
       prisma.internshipApplication.count({ where: { status: 'APPROVED' } }),
       prisma.internship.count({ where: { status: 'ACTIVE' } }),
       prisma.internship.count({ where: { status: 'COMPLETED' } }),
+      prisma.internship.count({ where: { status: 'ARCHIVED' } }),
+      prisma.internProfile.findMany({
+        where: {
+          internships: {
+            some: { status: { in: ['COMPLETED', 'CERTIFICATE_GENERATED', 'ARCHIVED'] } },
+          },
+        },
+        distinct: ['institutionId'],
+        select: { institutionId: true },
+      }),
       prisma.user.count({
         where: {
           deletedAt: null,
@@ -230,6 +246,8 @@ class ReportingService {
       approvedApplications,
       activeInternships,
       completedInternships,
+      archivedInternships,
+      uniqueAlumniInstitutions: finishedInstitutions.length,
       totalSupervisors,
       totalAttendance,
       attendanceToday,

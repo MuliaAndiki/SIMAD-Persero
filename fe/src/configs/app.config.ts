@@ -1,4 +1,5 @@
 import {
+  Archive,
   Award,
   BarChart3,
   BookOpen,
@@ -161,6 +162,10 @@ export interface SidebarMenuItem {
    * Menampilkan badge progres prasyarat (0/2 atau 1/2) saat belum lengkap.
    */
   showOnboardingProgress?: boolean;
+  /**
+   * Sembunyikan menu ketika akun alumni sudah memasuki mode Archive (Baca-Saja).
+   */
+  hideWhenArchived?: boolean;
 }
 
 export const SIDEBAR_MENU: SidebarMenuItem[] = [
@@ -170,18 +175,21 @@ export const SIDEBAR_MENU: SidebarMenuItem[] = [
     url: '/intern/profile/intern',
     icon: GraduationCap,
     showOnboardingProgress: true,
+    hideWhenArchived: true,
   },
   {
     name: 'Pengajuan',
     url: '/intern/application',
     icon: FileText,
     requiresProfileComplete: true,
+    hideWhenArchived: true,
   },
   {
     name: 'Orientasi',
     url: '/intern/onboarding',
     icon: ClipboardCheck,
     requiresInternship: true,
+    hideWhenArchived: true,
   },
   {
     name: 'Absensi',
@@ -189,6 +197,7 @@ export const SIDEBAR_MENU: SidebarMenuItem[] = [
     icon: Clock,
     requiresInternship: true,
     requiresStartedInternship: true,
+    hideWhenArchived: true,
   },
   {
     name: 'Riwayat',
@@ -196,6 +205,7 @@ export const SIDEBAR_MENU: SidebarMenuItem[] = [
     icon: History,
     requiresInternship: true,
     requiresStartedInternship: true,
+    hideWhenArchived: true,
   },
   {
     name: 'Sertifikat',
@@ -276,6 +286,11 @@ export const SIDEBAR_MENU_HR_ADMIN: SidebarMenuItem[] = [
         name: 'Laporan',
         url: '/hr_admin/reports',
         icon: BarChart3,
+      },
+      {
+        name: 'Arsip Alumni',
+        url: '/hr_admin/archives',
+        icon: Archive,
       },
       {
         name: 'Penilaian Magang',

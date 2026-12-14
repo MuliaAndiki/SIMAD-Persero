@@ -207,17 +207,20 @@ export interface SkillQuery {
 export interface SkillResponse extends Pick<ISkill, 'id'> {
   name: string | null;
   category: string | null;
+  icon?: string | null;
   createdAt: string | null;
 }
 
 export interface CreateSkillBody {
   name: string;
   category: string;
+  icon?: string | null;
 }
 
 export interface UpdateSkillBody {
   name?: string;
   category?: string;
+  icon?: string | null;
 }
 
 /** Satu item skill di dalam body POST /internships/add-skills. */

@@ -2,105 +2,219 @@
 
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent } from '@/components/atoms/card';
-import { Check, Download, ExternalLink, Shield } from 'lucide-react';
-import { useState } from 'react';
+import { CertificateRetentionCountdown } from '@/components/organisms/certificate/CertificateRetentionCountdown';
+import {
+  buildPublicVerifyPath,
+  buildPublicVerifyUrl,
+  getCertificateRetentionState,
+} from '@/utils/certificate-retention';
+import { Check, Copy, Download, ExternalLink, Lock, QrCode, Shield } from 'lucide-react';
+import Link from 'next/link';
+import { QRCodeSVG } from 'qrcode.react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 export interface CertificateActionsProps {
   certificateId: string;
   certificateNumber: string;
-  verificationToken: string;
+  verificationToken: string | null;
+  generatedAt?: string | null;
+  fileExpiresAt?: string | null;
+  fileDeletedAt?: string | null;
+  hasActiveFile?: boolean;
   isDownloading?: boolean;
   onDownload: (certificateId: string, certificateNumber: string) => void;
 }
 
 /**
- * Action buttons for certificate (download, verify, etc.)
+ * Action buttons, QR Code pengesahan, kode pribadi, dan status retensi 15 hari PDF R2.
  */
 export function CertificateActions({
   certificateId,
   certificateNumber,
   verificationToken,
+  generatedAt,
+  fileExpiresAt,
+  fileDeletedAt,
+  hasActiveFile,
   isDownloading,
   onDownload,
 }: CertificateActionsProps) {
-  const [copied, setCopied] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [origin, setOrigin] = useState('');
 
-  const handleCopyVerifyLink = async () => {
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const verifyUrl = `${origin}/verify/${verificationToken}`;
+  useEffect(() => {
+    setOrigin(window.location.origin);
+  }, []);
+
+  const retention = getCertificateRetentionState({
+    hasActiveFile,
+    fileExpiresAt,
+    fileDeletedAt,
+    generatedAt,
+  });
+
+  const verifyPath = buildPublicVerifyPath(verificationToken);
+  const verifyUrl = buildPublicVerifyUrl(verificationToken, origin);
+
+  const handleCopy = async (value: string, type: 'link' | 'code') => {
     try {
-      await navigator.clipboard.writeText(verifyUrl);
-      setCopied(true);
-      toast.success('Tautan verifikasi berhasil disalin ke clipboard');
-      setTimeout(() => setCopied(false), 2000);
+      await navigator.clipboard.writeText(value);
+      if (type === 'link') {
+        setCopiedLink(true);
+        toast.success('Tautan verifikasi berhasil disalin');
+        window.setTimeout(() => setCopiedLink(false), 2000);
+      } else {
+        setCopiedCode(true);
+        toast.success('Kode pribadi sertifikat berhasil disalin');
+        window.setTimeout(() => setCopiedCode(false), 2000);
+      }
     } catch {
-      toast.error('Gagal menyalin tautan verifikasi');
+      toast.error('Gagal menyalin ke clipboard');
     }
   };
 
   return (
     <Card>
-      <CardContent className="space-y-4 p-4 @xl/main:p-6">
-        {/* Primary Download Button */}
-        <Button
-          onClick={() => onDownload(certificateId, certificateNumber)}
-          disabled={isDownloading}
-          size="lg"
-          className="min-h-11 w-full"
-        >
-          {isDownloading ? (
-            <>
-              <div className="mr-2 size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-              Mengunduh...
-            </>
-          ) : (
-            <>
-              <Download className="mr-2 size-4" />
-              Unduh Sertifikat PDF
-            </>
-          )}
-        </Button>
+      <CardContent className="space-y-5 p-4 @xl/main:p-6">
+        <CertificateRetentionCountdown
+          variant="banner"
+          hasActiveFile={hasActiveFile}
+          fileExpiresAt={fileExpiresAt}
+          fileDeletedAt={fileDeletedAt}
+          generatedAt={generatedAt}
+        />
 
-        {/* Verification Section */}
-        <div className="space-y-3 border-t pt-4">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Shield className="size-4 shrink-0" />
-            <span className="font-medium">Verifikasi Keaslian</span>
-          </div>
-
-          <div className="space-y-2 rounded-lg bg-muted/50 p-3">
-            <p className="text-xs text-muted-foreground">Kode Verifikasi:</p>
-            <code className="block rounded border bg-background px-3 py-2 font-mono text-xs break-all">
-              {verificationToken}
-            </code>
-          </div>
-
+        {/* Primary Download Button (terkunci setelah 15 hari R2 retention) */}
+        {retention.isLocked ? (
           <Button
             type="button"
-            variant="outline"
-            size="sm"
-            className="min-h-10 w-full pointer-coarse:min-h-11"
-            onClick={() => {
-              void handleCopyVerifyLink();
-            }}
+            disabled
+            size="lg"
+            variant="secondary"
+            className="min-h-11 w-full cursor-not-allowed gap-2 opacity-85"
           >
-            {copied ? (
+            <Lock className="size-4 shrink-0" />
+            Unduh PDF Terkunci (Retensi 15 Hari Berakhir)
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            onClick={() => onDownload(certificateId, certificateNumber)}
+            disabled={isDownloading}
+            size="lg"
+            className="min-h-11 w-full"
+          >
+            {isDownloading ? (
               <>
-                <Check className="mr-2 size-3.5 text-emerald-600" />
-                Tautan Disalin
+                <div className="mr-2 size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                Mengunduh...
               </>
             ) : (
               <>
-                <ExternalLink className="mr-2 size-3.5" />
-                Salin Tautan Verifikasi
+                <Download className="mr-2 size-4" />
+                Unduh Sertifikat PDF
               </>
             )}
           </Button>
+        )}
 
-          <p className="text-center text-xs text-muted-foreground">
-            Gunakan kode di atas untuk memverifikasi keaslian sertifikat
-          </p>
+        {/* QR Pengesahan & Kode Pribadi Permanen */}
+        <div className="space-y-4 border-t pt-4">
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Shield className="size-4 shrink-0 text-emerald-600" />
+            <span className="font-semibold text-foreground">
+              QR Code Pengesahan & Kode Pribadi (Aktif Permanen)
+            </span>
+          </div>
+
+          {verificationToken ? (
+            <div className="flex flex-col items-center gap-4 rounded-xl border bg-muted/30 p-4 sm:flex-row sm:items-start">
+              <div className="shrink-0 rounded-xl border bg-white p-2.5 shadow-2xs">
+                <QRCodeSVG
+                  value={verifyUrl}
+                  size={108}
+                  level="M"
+                  includeMargin={false}
+                  fgColor="#0f172a"
+                  bgColor="#ffffff"
+                />
+              </div>
+              <div className="w-full min-w-0 flex-1 space-y-2.5 text-center sm:text-left">
+                <div>
+                  <p className="text-xs text-muted-foreground">Kode Pribadi Sertifikat:</p>
+                  <div className="mt-1 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                    <code className="rounded-md border bg-background px-2.5 py-1.5 font-mono text-sm font-bold break-all text-primary">
+                      {verificationToken}
+                    </code>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="min-h-9 px-2.5 text-xs pointer-coarse:min-h-11"
+                      onClick={() => void handleCopy(verificationToken, 'code')}
+                    >
+                      {copiedCode ? (
+                        <>
+                          <Check className="mr-1 size-3.5 text-emerald-600" />
+                          Disalin
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="mr-1 size-3.5" />
+                          Salin Kode
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </div>
+
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Pindai QR pada sertifikat PDF atau bagikan tautan di bawah untuk memverifikasi
+                  keaslian tanpa memerlukan file PDF.
+                </p>
+
+                <div className="flex flex-col gap-2 pt-1 @md/main:flex-row">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="min-h-9 flex-1 pointer-coarse:min-h-11"
+                    onClick={() => void handleCopy(verifyUrl, 'link')}
+                  >
+                    {copiedLink ? (
+                      <>
+                        <Check className="mr-1.5 size-3.5 text-emerald-600" />
+                        Tautan Disalin
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="mr-1.5 size-3.5" />
+                        Salin Tautan Verifikasi
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="min-h-9 flex-1 pointer-coarse:min-h-11"
+                  >
+                    <Link href={verifyPath} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink className="mr-1.5 size-3.5" />
+                      Buka Halaman Verifikasi
+                    </Link>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 rounded-lg border border-dashed p-3 text-xs text-muted-foreground">
+              <QrCode className="size-4 shrink-0" />
+              Kode verifikasi QR sedang disiapkan.
+            </div>
+          )}
         </div>
       </CardContent>
     </Card>

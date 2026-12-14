@@ -2,6 +2,7 @@ import { stringifyJson } from '@/http';
 import { InternalApiKey } from '@/middlewares/api-key';
 import Elysia from 'elysia';
 import applicationRoutes from './applicationRoutes';
+import archiveRoutes from './archiveRoutes';
 import attendanceRoutes from './attendanceRoutes';
 import auditLogRoutes from './auditLogRoutes';
 import authRoutes from './authRoutes';
@@ -51,6 +52,7 @@ class ApiRouter {
       .use(institutionRoutes)
       .use(applicationRoutes)
       .use(internshipRoutes)
+      .use(archiveRoutes)
       .use(quotaRoutes)
       .use(attendanceRoutes)
       .use(correctionRoutes)

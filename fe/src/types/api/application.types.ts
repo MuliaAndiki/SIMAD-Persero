@@ -105,7 +105,7 @@ export interface ApplicationInternProfile {
   institution: { id: string; name: string } | null;
   major: { id: string; name: string } | null;
   phone?: string | null;
-  profileSkills?: { skill: { id: string; name: string; category: string } }[];
+  profileSkills?: { skill: { id: string; name: string; category: string; icon?: string | null } }[];
 }
 
 export interface ApplicationResponse extends Omit<IInternshipApplication, 'status'> {
@@ -125,4 +125,3 @@ export interface ApplicationResponse extends Omit<IInternshipApplication, 'statu
 }
 
 export type ApproveApplicationResponse = ApplicationResponse;
-
