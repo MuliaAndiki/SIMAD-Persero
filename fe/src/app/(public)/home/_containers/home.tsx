@@ -1,20 +1,19 @@
-"use client";
+'use client';
 
-import { AboutSection } from "@/components/page/landing/AboutSection";
-import { FAQSection } from "@/components/page/landing/FAQSection";
-import { FeaturesSection } from "@/components/page/landing/FeaturesSection";
-import { FinalCTASection } from "@/components/page/landing/FinalCTASection";
-import { GuideSection } from "@/components/page/landing/GuideSection";
-import { HeroSection } from "@/components/page/landing/HeroSection";
-import { LandingFooter } from "@/components/page/landing/LandingFooter";
-import { LandingNavbar } from "@/components/page/landing/LandingNavbar";
-import { LifecycleSection } from "@/components/page/landing/LifecycleSection";
-import { LocationsSection } from "@/components/page/landing/LocationsSection";
-import { RequirementsSection } from "@/components/page/landing/RequirementsSection";
-import { VideoSection } from "@/components/page/landing/VideoSection";
-import { PublicPageLoader } from "@/components/atoms/public.loader";
-import { PWAInstallDialog } from "@/components/pwa/PWAInstallDialog";
-import { useApi } from "@/hooks/useService/useApi";
+import { AboutSection } from '@/components/page/landing/AboutSection';
+import { FAQSection } from '@/components/page/landing/FAQSection';
+import { FeaturesSection } from '@/components/page/landing/FeaturesSection';
+import { FinalCTASection } from '@/components/page/landing/FinalCTASection';
+import { GuideSection } from '@/components/page/landing/GuideSection';
+import { HeroSection } from '@/components/page/landing/HeroSection';
+import { LandingFooter } from '@/components/page/landing/LandingFooter';
+import { LandingNavbar } from '@/components/page/landing/LandingNavbar';
+import { LifecycleSection } from '@/components/page/landing/LifecycleSection';
+import { LocationsSection } from '@/components/page/landing/LocationsSection';
+import { RequirementsSection } from '@/components/page/landing/RequirementsSection';
+import { VideoSection } from '@/components/page/landing/VideoSection';
+import { PWAInstallDialog } from '@/components/pwa/PWAInstallDialog';
+import { useApi } from '@/hooks/useService/useApi';
 
 /**
  * Main SIMAD Landing Page Container.
@@ -24,20 +23,8 @@ import { useApi } from "@/hooks/useService/useApi";
  */
 export default function ContainerHome() {
   const api = useApi();
-  const { isLoading: isLoadingOffices, data: office } =
-    api.office.query.publicList();
-  const { isLoading: isLoadingGuides, data: guide } = api.guide.query.list();
-  const isLoading = isLoadingOffices || isLoadingGuides;
-
-  if (isLoading) {
-    return (
-      <PublicPageLoader
-        fullScreen
-        label="Memuat Halaman..."
-        sublabel="Menyiapkan modul dan data magang SIMAD..."
-      />
-    );
-  }
+  const { isLoading: isLoadingOffices, data: office } = api.office.query.publicList();
+  const { data: guide } = api.guide.query.list();
 
   return (
     <div className="min-h-screen w-full bg-background text-foreground relative selection:bg-primary/20 selection:text-foreground">
@@ -62,7 +49,7 @@ export default function ContainerHome() {
         <RequirementsSection />
 
         {/* 7. PLN Placement Locations & Units */}
-        <LocationsSection isLoading={isLoading} office={office ?? []} />
+        <LocationsSection isLoading={isLoadingOffices} office={office ?? []} />
 
         {/* 8. Core Features */}
         <FeaturesSection />
