@@ -10,7 +10,7 @@ import Link from 'next/link';
  */
 export function HrOverview({ data }: { data: HrDashboardResponse }) {
   return (
-    <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @3xl/main:grid-cols-3 @wide/main:grid-cols-6">
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-3 @3xl/main:grid-cols-3 @wide/main:grid-cols-6">
       <StatCard
         icon={FileClock}
         label="Pengajuan Menunggu"
@@ -21,13 +21,13 @@ export function HrOverview({ data }: { data: HrDashboardResponse }) {
           data.pendingApplications > 0 ? (
             <Badge
               variant="outline"
-              className="border-amber-600/30 bg-amber-500/15 px-2 py-0.5 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+              className="border-amber-600/30 bg-amber-500/15 px-1.5 py-0 text-[11px] sm:text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
             >
-              Perlu Review
+              <span className="sm:hidden">Tinjau</span>
+              <span className="hidden sm:inline">Perlu Review</span>
             </Badge>
           ) : undefined
         }
-        className="@xl/main:col-span-2 @3xl/main:col-span-1"
       />
       <StatCard
         icon={Briefcase}

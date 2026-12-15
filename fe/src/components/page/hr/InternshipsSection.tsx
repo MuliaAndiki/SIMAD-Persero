@@ -22,7 +22,7 @@ import type { DepartmentResponse } from '@/types/api/department.types';
 import type { InternshipResponse } from '@/types/api/internship.types';
 import type { OfficeResponse } from '@/types/api/office.types';
 import type { SupervisorResponse } from '@/types/api/supervisor.types';
-import { AlertCircle, Loader2, RotateCcw, Search } from 'lucide-react';
+import { AlertCircle, Loader2, RotateCcw, Search, SlidersHorizontal, X } from 'lucide-react';
 import { useState } from 'react';
 
 export interface InternshipsSectionState {
@@ -111,6 +111,14 @@ export function InternshipsSection({ state, actions }: InternshipsSectionProps) 
     setGenerateCertOpen(true);
   };
 
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
+
+  const activeDropdownCount = [
+    Boolean(state.officeFilter),
+    Boolean(state.departmentFilter),
+    Boolean(state.statusFilter),
+  ].filter(Boolean).length;
+
   const hasActiveFilter = Boolean(
     state.statusFilter || state.officeFilter || state.departmentFilter || state.keyword,
   );
@@ -118,101 +126,137 @@ export function InternshipsSection({ state, actions }: InternshipsSectionProps) 
   const isInitialLoading = state.isPending && state.internships.length === 0;
 
   return (
-    <section className="flex flex-col gap-5 sm:gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-bold text-foreground sm:text-2xl">Magang (Pusat Kontrol)</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs sm:text-sm text-muted-foreground">
           Kelola siklus hidup magang peserta: mulai, selesaikan, perpanjang, ubah departemen,
           tugaskan supervisor, hingga terbitkan sertifikat.
         </p>
       </header>
 
-      <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @wide/main:flex @wide/main:flex-row @wide/main:items-center">
-        {/* Search Input */}
-        <div className="relative min-w-0 @xl/main:col-span-2 @wide/main:flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={state.keyword}
-            onChange={(e) => actions.onKeywordChange(e.target.value)}
-            placeholder="Cari nama, NIM, email, kantor, departemen, dsb…"
-            aria-label="Cari peserta magang"
-            className="pl-9 pr-9"
-          />
-          {state.isFetching && (
-            <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-primary" />
-          )}
-        </div>
+      <div className="flex flex-col gap-2.5 @wide/main:flex-row @wide/main:items-center">
+        {/* Search Input + Mobile Filter Toggle */}
+        <div className="flex items-center gap-2 @wide/main:flex-1">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={state.keyword}
+              onChange={(e) => actions.onKeywordChange(e.target.value)}
+              placeholder="Cari nama, NIM, email, kantor, departemen…"
+              aria-label="Cari peserta magang"
+              className="h-9 pointer-coarse:h-11 pl-9 pr-10 text-base md:text-sm"
+            />
+            {state.isFetching ? (
+              <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-primary" />
+            ) : state.keyword ? (
+              <button
+                type="button"
+                aria-label="Hapus pencarian"
+                onClick={() => actions.onKeywordChange('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 flex size-7 pointer-coarse:size-9 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+              >
+                <X className="size-3.5" />
+              </button>
+            ) : null}
+          </div>
 
-        {/* Filter Kantor */}
-        <Select
-          value={state.officeFilter || 'all'}
-          onValueChange={(value) => actions.onOfficeChange?.(value === 'all' ? '' : value)}
-        >
-          <SelectTrigger aria-label="Filter kantor" className="w-full @wide/main:w-44">
-            <SelectValue placeholder="Semua Kantor" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Semua Kantor</SelectItem>
-            {state.offices?.map((office) => (
-              <SelectItem key={office.id} value={office.id}>
-                {office.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {/* Filter Departemen */}
-        <Select
-          value={state.departmentFilter || 'all'}
-          onValueChange={(value) => actions.onDepartmentChange?.(value === 'all' ? '' : value)}
-        >
-          <SelectTrigger aria-label="Filter departemen" className="w-full @wide/main:w-44">
-            <SelectValue placeholder="Semua Departemen" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Semua Departemen</SelectItem>
-            {state.departments?.map((dept) => (
-              <SelectItem key={dept.id} value={dept.id}>
-                {dept.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {/* Filter Status */}
-        <Select
-          value={state.statusFilter || 'all'}
-          onValueChange={(value) => actions.onStatusChange(value === 'all' ? '' : value)}
-        >
-          <SelectTrigger aria-label="Filter status magang" className="w-full @wide/main:w-40">
-            <SelectValue placeholder="Semua Status" />
-          </SelectTrigger>
-          <SelectContent>
-            {STATUS_OPTIONS.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value}>
-                {opt.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        {/* Reset Filter Button */}
-        {hasActiveFilter && (
           <Button
             type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => actions.onResetFilters?.()}
-            className="w-full justify-center gap-1.5 text-xs @xl/main:justify-self-start @wide/main:w-auto @wide/main:shrink-0"
+            variant={showMobileFilters || activeDropdownCount > 0 ? 'secondary' : 'outline'}
+            onClick={() => setShowMobileFilters((prev) => !prev)}
+            aria-expanded={showMobileFilters}
+            className="min-h-9 shrink-0 gap-1.5 px-3 text-xs pointer-coarse:min-h-11 @xl/main:hidden"
           >
-            <RotateCcw className="size-3.5" />
-            Reset Filter
+            <SlidersHorizontal className="size-3.5" />
+            <span>Filter{activeDropdownCount > 0 ? ` (${activeDropdownCount})` : ''}</span>
           </Button>
-        )}
+        </div>
+
+        {/* Dropdown Filters (collapsible di mobile <@xl/main) */}
+        <div
+          className={`${showMobileFilters ? 'grid' : 'hidden'} grid-cols-1 gap-2.5 @xl/main:grid @xl/main:grid-cols-3 @wide/main:flex @wide/main:items-center`}
+        >
+          {/* Filter Kantor */}
+          <Select
+            value={state.officeFilter || 'all'}
+            onValueChange={(value) => actions.onOfficeChange?.(value === 'all' ? '' : value)}
+          >
+            <SelectTrigger
+              aria-label="Filter kantor"
+              className="h-9 pointer-coarse:h-11 w-full @wide/main:w-44"
+            >
+              <SelectValue placeholder="Semua Kantor" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Semua Kantor</SelectItem>
+              {state.offices?.map((office) => (
+                <SelectItem key={office.id} value={office.id}>
+                  {office.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Filter Departemen */}
+          <Select
+            value={state.departmentFilter || 'all'}
+            onValueChange={(value) => actions.onDepartmentChange?.(value === 'all' ? '' : value)}
+          >
+            <SelectTrigger
+              aria-label="Filter departemen"
+              className="h-9 pointer-coarse:h-11 w-full @wide/main:w-44"
+            >
+              <SelectValue placeholder="Semua Departemen" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Semua Departemen</SelectItem>
+              {state.departments?.map((dept) => (
+                <SelectItem key={dept.id} value={dept.id}>
+                  {dept.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Filter Status */}
+          <Select
+            value={state.statusFilter || 'all'}
+            onValueChange={(value) => actions.onStatusChange(value === 'all' ? '' : value)}
+          >
+            <SelectTrigger
+              aria-label="Filter status magang"
+              className="h-9 pointer-coarse:h-11 w-full @wide/main:w-40"
+            >
+              <SelectValue placeholder="Semua Status" />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_OPTIONS.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          {/* Reset Filter Button */}
+          {hasActiveFilter && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => actions.onResetFilters?.()}
+              className="min-h-9 pointer-coarse:min-h-11 w-full justify-center gap-1.5 text-xs @xl/main:col-span-3 @xl/main:w-fit @wide/main:w-auto @wide/main:shrink-0"
+            >
+              <RotateCcw className="size-3.5" />
+              Reset Filter
+            </Button>
+          )}
+        </div>
       </div>
 
       {isInitialLoading ? (
-        <Card>
+        <Card className="p-0">
           <TableLoader label="Memuat data peserta magang..." />
         </Card>
       ) : state.isError ? (

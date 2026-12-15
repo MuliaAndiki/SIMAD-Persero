@@ -153,10 +153,11 @@ export function BottomNav() {
     const hasSubMenu = Boolean(item.subMenu && item.subMenu.length > 0);
     const isActive = isItemActive(item, pathname);
     const Icon = item.icon;
+    const displayLabel = item.mobileLabel ?? item.name;
     const { isProfileLocked, isPendingStartLocked, showProgressBadge } = getLockState(item);
 
     const slotClass = cn(
-      'flex min-h-12 w-full flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium transition-colors cursor-pointer outline-none',
+      'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] sm:text-[11px] font-medium transition-colors cursor-pointer outline-none',
       isProfileLocked || isPendingStartLocked
         ? 'text-muted-foreground/70 hover:text-muted-foreground'
         : isActive
@@ -171,11 +172,14 @@ export function BottomNav() {
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
+                aria-label={item.name}
                 aria-current={isActive ? 'page' : undefined}
                 className={slotClass}
               >
                 <Icon className="size-5 shrink-0" strokeWidth={isActive ? 2.2 : 1.8} />
-                <span className="truncate max-w-[68px] text-center">{item.name}</span>
+                <span className="w-full truncate px-0.5 text-center leading-tight">
+                  {displayLabel}
+                </span>
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -196,7 +200,7 @@ export function BottomNav() {
                     <Link
                       href={subItem.url}
                       className={cn(
-                        'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors cursor-pointer',
+                        'flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors cursor-pointer',
                         isSubActive
                           ? 'bg-primary/10 text-primary font-semibold'
                           : 'text-foreground/85 hover:bg-accent hover:text-foreground',
@@ -219,6 +223,7 @@ export function BottomNav() {
         <li key={item.name} className="flex-1 min-w-0">
           <button
             type="button"
+            aria-label={item.name}
             onClick={() => handleLockedClick(item, isProfileLocked)}
             className={slotClass}
           >
@@ -226,7 +231,7 @@ export function BottomNav() {
               <Icon className="size-5" strokeWidth={1.8} />
               <Lock className="absolute -right-1.5 -top-1 size-3 text-amber-600 dark:text-amber-400" />
             </span>
-            <span className="truncate max-w-[68px] text-center">{item.name}</span>
+            <span className="w-full truncate px-0.5 text-center leading-tight">{displayLabel}</span>
           </button>
         </li>
       );
@@ -234,16 +239,21 @@ export function BottomNav() {
 
     return (
       <li key={item.name} className="flex-1 min-w-0">
-        <Link href={item.url} aria-current={isActive ? 'page' : undefined} className={slotClass}>
+        <Link
+          href={item.url}
+          aria-label={item.name}
+          aria-current={isActive ? 'page' : undefined}
+          className={slotClass}
+        >
           <span className="relative">
             <Icon className="size-5" strokeWidth={isActive ? 2.2 : 1.8} />
             {showProgressBadge && (
-              <span className="absolute -right-2.5 -top-1.5 rounded-full bg-amber-700 px-1 text-[9px] font-bold leading-tight text-white">
+              <span className="absolute -right-2.5 -top-1.5 rounded-full bg-amber-700 px-1 text-[10px] font-bold leading-tight text-white">
                 {completedPrerequisites}/2
               </span>
             )}
           </span>
-          <span className="truncate max-w-[68px] text-center">{item.name}</span>
+          <span className="w-full truncate px-0.5 text-center leading-tight">{displayLabel}</span>
         </Link>
       </li>
     );
@@ -265,7 +275,7 @@ export function BottomNav() {
                   type="button"
                   aria-current={isOverflowActive ? 'page' : undefined}
                   className={cn(
-                    'flex min-h-12 w-full flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium transition-colors cursor-pointer outline-none',
+                    'flex min-h-12 w-full flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] sm:text-[11px] font-medium transition-colors cursor-pointer outline-none',
                     isOverflowActive
                       ? 'text-primary'
                       : 'text-muted-foreground hover:text-foreground',
@@ -275,7 +285,7 @@ export function BottomNav() {
                     className="size-5 shrink-0"
                     strokeWidth={isOverflowActive ? 2.2 : 1.8}
                   />
-                  <span className="truncate max-w-[68px] text-center">Lainnya</span>
+                  <span className="w-full truncate px-0.5 text-center leading-tight">Lainnya</span>
                 </button>
               </SheetTrigger>
               <SheetContent
@@ -332,11 +342,12 @@ export function BottomNav() {
                     );
                   })}
 
+                  <div className="my-1 border-t border-border" />
                   <Link
                     href={profileBasePath(role)}
                     onClick={() => setMoreOpen(false)}
                     className={cn(
-                      'mt-1 flex min-h-12 w-full items-center gap-3 rounded-xl border-t pt-3 px-3 text-sm font-medium transition-colors',
+                      'flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors',
                       isMenuActive(profileBasePath(role), pathname)
                         ? 'text-primary font-semibold'
                         : 'text-foreground hover:bg-muted/60',

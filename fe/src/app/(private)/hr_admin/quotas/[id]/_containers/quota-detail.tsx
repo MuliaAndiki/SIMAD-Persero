@@ -123,36 +123,38 @@ export default function QuotaDetailContainer() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 sm:gap-6">
       {/* Top HR Actions Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b">
-        <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b">
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs sm:text-sm text-muted-foreground">
           <Link
             href="/hr_admin/quotas"
-            className="hover:underline flex items-center gap-1 font-medium shrink-0"
+            className="inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1 font-medium shrink-0 hover:underline"
           >
             <ArrowLeft className="size-3.5" />
-            Daftar Kuota Kantor
+            <span>Kuota</span>
           </Link>
           <span aria-hidden="true">/</span>
-          <span className="min-w-0 break-words text-foreground font-semibold">{officeName}</span>
+          <span className="min-w-0 truncate text-foreground font-semibold">{officeName}</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <Button
             variant="outline"
             size="sm"
             onClick={handleDelete}
             disabled={deleteMutation.isPending}
-            className="text-destructive hover:bg-destructive/10 border-destructive/30"
+            aria-label="Hapus Kuota"
+            className="min-h-9 pointer-coarse:min-h-11 text-destructive hover:bg-destructive/10 border-destructive/30"
           >
-            <Trash2 className="size-3.5 mr-1" />
-            Hapus Kuota
+            <Trash2 className="size-3.5 sm:mr-1" />
+            <span className="hidden sm:inline">Hapus Kuota</span>
           </Button>
-          <Button size="sm" asChild className="gap-1.5">
+          <Button size="sm" asChild className="min-h-9 pointer-coarse:min-h-11 gap-1.5">
             <Link href={`/hr_admin/quotas/${quota.id}/edit`}>
-              <Edit className="size-3.5 mr-1" />
-              Ubah Alokasi Kuota
+              <Edit className="size-3.5" />
+              <span className="sm:hidden">Ubah Kuota</span>
+              <span className="hidden sm:inline">Ubah Alokasi Kuota</span>
             </Link>
           </Button>
         </div>

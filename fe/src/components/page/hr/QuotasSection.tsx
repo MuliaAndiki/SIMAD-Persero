@@ -60,14 +60,14 @@ export function QuotasSection({ state, actions }: QuotasSectionProps) {
   const totalActiveQuotas = state.quotas.filter((q) => q.isActive).length;
 
   return (
-    <section className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4 @2xl/main:flex-row @2xl/main:items-center @2xl/main:justify-between">
+    <section className="flex flex-col gap-4 sm:gap-6">
+      <div className="flex flex-col gap-3 @2xl/main:flex-row @2xl/main:items-center @2xl/main:justify-between">
         <div className="min-w-0">
           <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-foreground @xl/main:text-2xl">
-            <Users className="size-6 shrink-0 text-primary" />
+            <Users className="size-5 sm:size-6 shrink-0 text-primary" />
             <span>Manajemen Kuota Magang Kantor</span>
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
             Tentukan kuota master per kantor cabang PLN dan kelola alokasi slot setiap
             bidang/divisi.
           </p>
@@ -83,62 +83,79 @@ export function QuotasSection({ state, actions }: QuotasSectionProps) {
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @3xl/main:grid-cols-3">
-        <Card className="flex flex-col justify-between border-border/70 p-4 shadow-2xs transition-colors hover:border-border">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Total Kuota Master</span>
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <Card className="flex flex-col justify-between gap-1 sm:gap-1.5 border-border/70 p-2.5 sm:p-3.5 shadow-2xs transition-colors hover:border-border">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate text-[11px] sm:text-xs font-medium text-muted-foreground">
+              <span className="sm:hidden">Kuota</span>
+              <span className="hidden sm:inline">Total Kuota Master</span>
+            </span>
+            <div className="hidden sm:flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
               <Users className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-1">
             <div className="flex items-baseline gap-1">
-              <span className="font-mono text-2xl font-bold tracking-tight text-foreground tabular-nums">
+              <span className="font-mono text-lg sm:text-2xl font-bold tracking-tight text-foreground tabular-nums leading-tight">
                 {totalCapacity}
               </span>
-              <span className="text-xs text-muted-foreground">Slot Kuota</span>
+              <span className="hidden sm:inline text-xs text-muted-foreground">Slot Kuota</span>
             </div>
-            <span className="text-xs text-muted-foreground">Seluruh Unit PLN</span>
+            <span className="truncate text-[10px] sm:text-xs text-muted-foreground">
+              <span className="sm:hidden">Slot</span>
+              <span className="hidden sm:inline">Seluruh Unit PLN</span>
+            </span>
           </div>
         </Card>
 
-        <Card className="flex flex-col justify-between border-border/70 p-4 shadow-2xs transition-colors hover:border-border">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Periode Kuota Aktif</span>
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+        <Card className="flex flex-col justify-between gap-1 sm:gap-1.5 border-border/70 p-2.5 sm:p-3.5 shadow-2xs transition-colors hover:border-border">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate text-[11px] sm:text-xs font-medium text-muted-foreground">
+              <span className="sm:hidden">Aktif</span>
+              <span className="hidden sm:inline">Periode Kuota Aktif</span>
+            </span>
+            <div className="hidden sm:flex size-7 shrink-0 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
               <Building2 className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-1">
             <div className="flex items-baseline gap-1">
-              <span className="font-mono text-2xl font-bold tracking-tight text-emerald-700 tabular-nums dark:text-emerald-300">
+              <span className="font-mono text-lg sm:text-2xl font-bold tracking-tight text-emerald-700 tabular-nums dark:text-emerald-300 leading-tight">
                 {totalActiveQuotas}
               </span>
-              <span className="text-xs text-muted-foreground">/ {state.quotas.length} Periode</span>
+              <span className="text-[10px] sm:text-xs text-muted-foreground">
+                / {state.quotas.length}
+              </span>
             </div>
-            <span className="text-xs text-muted-foreground">Status Aktif</span>
+            <span className="hidden sm:inline text-xs text-muted-foreground">Status Aktif</span>
           </div>
         </Card>
 
-        <Card className="flex flex-col justify-between border-border/70 p-4 shadow-2xs transition-colors hover:border-border @xl/main:col-span-2 @3xl/main:col-span-1">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Unit Kantor Terdaftar</span>
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-sky-500/15 text-sky-700 dark:text-sky-300">
+        <Card className="flex flex-col justify-between gap-1 sm:gap-1.5 border-border/70 p-2.5 sm:p-3.5 shadow-2xs transition-colors hover:border-border">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate text-[11px] sm:text-xs font-medium text-muted-foreground">
+              <span className="sm:hidden">Kantor</span>
+              <span className="hidden sm:inline">Unit Kantor Terdaftar</span>
+            </span>
+            <div className="hidden sm:flex size-7 shrink-0 items-center justify-center rounded-md bg-sky-500/15 text-sky-700 dark:text-sky-300">
               <MapPin className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
-            <span className="font-mono text-2xl font-bold tracking-tight text-foreground tabular-nums">
+          <div className="flex flex-wrap items-baseline justify-between gap-1">
+            <span className="font-mono text-lg sm:text-2xl font-bold tracking-tight text-foreground tabular-nums leading-tight">
               {state.offices.length}
             </span>
-            <span className="text-xs text-muted-foreground">Lokasi Kantor Cabang</span>
+            <span className="truncate text-[10px] sm:text-xs text-muted-foreground">
+              <span className="sm:hidden">Unit</span>
+              <span className="hidden sm:inline">Lokasi Kantor Cabang</span>
+            </span>
           </div>
         </Card>
       </div>
 
-      <Card className="p-4">
-        <div className="grid grid-cols-1 gap-3 @2xl/main:flex @2xl/main:flex-wrap @2xl/main:items-center">
-          <div className="flex shrink-0 items-center gap-2 text-sm font-medium text-muted-foreground">
+      <Card className="gap-2.5 p-3 sm:p-4">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 @2xl/main:flex @2xl/main:flex-wrap @2xl/main:items-center">
+          <div className="hidden shrink-0 items-center gap-2 text-sm font-medium text-muted-foreground @2xl/main:flex">
             <Filter className="size-4" />
             <span>Filter:</span>
           </div>
@@ -184,7 +201,7 @@ export function QuotasSection({ state, actions }: QuotasSectionProps) {
               variant="outline"
               size="sm"
               onClick={actions.onResetFilter}
-              className="min-h-9 w-full @2xl/main:w-auto pointer-coarse:min-h-11"
+              className="col-span-2 min-h-9 w-full @2xl/main:col-span-1 @2xl/main:w-auto pointer-coarse:min-h-11"
             >
               <RotateCcw className="mr-1.5 size-3.5" />
               Reset Filter
@@ -192,7 +209,7 @@ export function QuotasSection({ state, actions }: QuotasSectionProps) {
           )}
 
           {state.isFetching && (
-            <div className="flex items-center gap-2 text-xs text-muted-foreground @2xl/main:ml-auto">
+            <div className="col-span-2 flex items-center gap-2 text-xs text-muted-foreground @2xl/main:ml-auto">
               <Loader2 className="size-3.5 animate-spin" />
               <span>Memuat data...</span>
             </div>
@@ -201,7 +218,7 @@ export function QuotasSection({ state, actions }: QuotasSectionProps) {
       </Card>
 
       {isInitialLoading ? (
-        <Card>
+        <Card className="p-0">
           <TableLoader label="Memuat data kuota kantor..." />
         </Card>
       ) : state.isError ? (

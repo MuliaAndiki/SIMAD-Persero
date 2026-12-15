@@ -19,8 +19,8 @@ export interface KeyValueListProps {
 
 /**
  * KeyValueList — daftar pasangan label-nilai responsif dengan anti-overflow.
- * Menggunakan container query (@sm/kv) agar otomatis 1 kolom di kartu sempit
- * (<384px) dan 2 kolom ketika ruang tersedia memadai.
+ * Menggunakan container query (@[280px]/kv) agar otomatis 1 kolom di kartu sangat sempit
+ * (<280px) dan 2 kolom pada mobile modern (360-430px) maupun tablet/desktop.
  */
 export function KeyValueList({ items, columns = 2, className }: KeyValueListProps) {
   if (items.length === 0) return null;
@@ -28,7 +28,10 @@ export function KeyValueList({ items, columns = 2, className }: KeyValueListProp
   return (
     <div className={cn('@container/kv min-w-0', className)}>
       <dl
-        className={cn('grid grid-cols-1 gap-x-4 gap-y-2.5', columns === 2 && '@sm/kv:grid-cols-2')}
+        className={cn(
+          'grid grid-cols-1 gap-x-4 gap-y-2.5',
+          columns === 2 && '@[280px]/kv:grid-cols-2',
+        )}
       >
         {items.map((item, idx) => {
           const hasValue = item.value !== undefined && item.value !== null && item.value !== '';
@@ -40,7 +43,7 @@ export function KeyValueList({ items, columns = 2, className }: KeyValueListProp
               key={itemKey}
               className={cn(
                 'flex min-w-0 flex-col gap-0.5',
-                item.spanFull && columns === 2 && '@sm/kv:col-span-2',
+                item.spanFull && columns === 2 && '@[280px]/kv:col-span-2',
                 item.className,
               )}
             >

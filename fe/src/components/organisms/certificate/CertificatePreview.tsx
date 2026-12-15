@@ -15,7 +15,7 @@ export function CertificatePreview({ certificate }: CertificatePreviewProps) {
   const institution = certificate.internship?.department;
 
   return (
-    <Card className="overflow-hidden border-2 border-primary/20">
+    <Card className="gap-0 overflow-hidden border-2 border-primary/20 py-0">
       {/* Header with gradient */}
       <div className="border-b bg-gradient-to-r from-primary/10 via-primary/5 to-primary/10 p-4 @xl/main:p-6">
         <div className="flex items-start gap-3 @xl/main:gap-4">
@@ -30,7 +30,7 @@ export function CertificatePreview({ certificate }: CertificatePreviewProps) {
       </div>
 
       {/* Certificate Information */}
-      <CardContent className="space-y-6 p-4 @xl/main:p-6">
+      <CardContent className="space-y-4 p-4 sm:space-y-6 @xl/main:p-6">
         {/* Certificate Number */}
         <div className="flex items-start gap-3 border-b pb-4">
           <div className="shrink-0 rounded-lg bg-primary/5 p-2">

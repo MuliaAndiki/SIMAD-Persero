@@ -53,10 +53,10 @@ export function CertificateRetentionCountdown({
     if (variant === 'compact') {
       return (
         <span
-          className={`inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600 ${className}`}
+          className={`inline-flex max-w-full items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-left text-xs font-medium whitespace-normal text-slate-600 ${className}`}
         >
           <Clock className="h-3 w-3 shrink-0" />
-          Memuat retensi...
+          <span className="min-w-0 break-words">Memuat retensi...</span>
         </span>
       );
     }
@@ -88,7 +88,7 @@ export function CertificateRetentionCountdown({
 
     return (
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${badgeStyles} ${className}`}
+        className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-left text-xs font-semibold whitespace-normal ${badgeStyles} ${className}`}
         title={
           retention.expiresAt
             ? `Batas simpan PDF R2: ${retention.expiryDateText} WIB`
@@ -100,7 +100,7 @@ export function CertificateRetentionCountdown({
         ) : (
           <Clock className="h-3 w-3 shrink-0" />
         )}
-        <span>{retention.statusBadgeLabel}</span>
+        <span className="min-w-0 break-words">{retention.statusBadgeLabel}</span>
       </span>
     );
   }
@@ -127,30 +127,30 @@ export function CertificateRetentionCountdown({
         : 'bg-sky-100 text-[#0ba1b9]';
 
   return (
-    <div className={`rounded-xl border p-4 ${containerStyle} ${className}`}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3">
+    <div className={`min-w-0 rounded-xl border p-4 ${containerStyle} ${className}`}>
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 flex-1 items-start gap-3">
           <div
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${iconStyle}`}
           >
             {retention.isLocked ? <Lock className="h-4 w-4" /> : <Clock className="h-4 w-4" />}
           </div>
-          <div className="space-y-0.5">
+          <div className="min-w-0 flex-1 space-y-0.5">
             <p className="text-xs font-semibold uppercase tracking-wide opacity-80">
               {retention.isLocked
                 ? 'File PDF Dihapus dari Penyimpanan R2'
                 : 'Countdown Retensi Penyimpanan R2 (15 Hari)'}
             </p>
-            <p className="text-sm font-bold">{retention.countdownText}</p>
+            <p className="text-sm font-bold break-words">{retention.countdownText}</p>
             {retention.expiresAt && (
-              <p className="text-xs opacity-80">
+              <p className="text-xs break-words opacity-80">
                 {retention.isLocked ? 'Batas simpan berakhir pada: ' : 'Batas unduh hingga: '}
                 <span className="font-medium">{retention.expiryDateText} WIB</span>
               </p>
             )}
           </div>
         </div>
-        <div className="inline-flex items-center gap-1.5 self-start rounded-lg bg-white/80 px-2.5 py-1.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200 sm:self-center">
+        <div className="inline-flex max-w-full items-center gap-1.5 self-start rounded-lg bg-white/80 px-2.5 py-1.5 text-xs font-medium whitespace-normal text-emerald-700 ring-1 ring-emerald-200 sm:shrink-0 sm:self-center">
           <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
           <span>Verifikasi QR Aktif Permanen</span>
         </div>

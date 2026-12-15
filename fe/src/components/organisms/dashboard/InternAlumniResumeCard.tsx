@@ -58,7 +58,7 @@ export function InternAlumniResumeCard({ data, userName }: InternAlumniResumeCar
   return (
     <div className="flex flex-col gap-5">
       {/* Banner Status Arsip Alumni */}
-      <Card className="border-primary/20 bg-primary/5 shadow-xs">
+      <Card className="gap-0 border-primary/20 bg-primary/5 py-0 shadow-xs">
         <CardContent className="flex flex-col gap-4 p-4 sm:p-5 @3xl/main:flex-row @3xl/main:items-center @3xl/main:justify-between">
           <div className="flex items-start gap-3">
             <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
@@ -198,7 +198,7 @@ export function InternAlumniResumeCard({ data, userName }: InternAlumniResumeCar
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5 text-xs @sm/main:grid-cols-3">
+                <div className="grid grid-cols-2 gap-2.5 text-xs @lg/main:grid-cols-3">
                   {SCORE_ITEMS.map((item) => (
                     <div
                       key={item.key}
@@ -240,7 +240,7 @@ export function InternAlumniResumeCard({ data, userName }: InternAlumniResumeCar
           </CardHeader>
           <CardContent>
             {attendance ? (
-              <div className="grid grid-cols-2 gap-3 text-sm @sm/main:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2.5 text-sm @lg/main:grid-cols-3">
                 <div className="rounded-lg border border-border p-3">
                   <p className="text-xs text-muted-foreground">Tingkat Kehadiran</p>
                   <p className="text-lg font-bold tabular-nums text-primary">
@@ -298,24 +298,27 @@ export function InternAlumniResumeCard({ data, userName }: InternAlumniResumeCar
           <CardContent className="flex flex-col gap-3 text-sm">
             {certificate ? (
               <>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-muted-foreground">Nomor Sertifikat</span>
-                  <span className="font-mono text-xs font-semibold text-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-muted-foreground shrink-0">Nomor Sertifikat</span>
+                  <span className="font-mono text-xs font-semibold break-all text-right text-foreground">
                     {certificate.certificateNumber}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-muted-foreground">Tanggal Terbit</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-muted-foreground shrink-0">Tanggal Terbit</span>
                   <span className="font-medium text-foreground">
                     {formatShortDateId(certificate.generatedAt)}
                   </span>
                 </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-muted-foreground">Status PDF R2</span>
-                  <Badge variant={certificate.hasActiveFile ? 'default' : 'outline'}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-muted-foreground shrink-0">Status PDF R2</span>
+                  <Badge
+                    variant={certificate.hasActiveFile ? 'default' : 'outline'}
+                    className="whitespace-normal text-left"
+                  >
                     {certificate.hasActiveFile
                       ? 'File PDF Masih Tersedia'
-                      : 'Masa Simpan 15 Hari Berakhir (QR Tetap Valid)'}
+                      : 'PDF Kedaluwarsa · QR Tetap Valid'}
                   </Badge>
                 </div>
                 <div className="mt-1 flex flex-wrap gap-2">

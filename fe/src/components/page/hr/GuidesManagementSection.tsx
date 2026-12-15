@@ -221,28 +221,29 @@ export function GuidesManagementSection({
   ) : undefined;
 
   return (
-    <section className="flex flex-col gap-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <section className="flex flex-col gap-4 sm:gap-6">
+      <div className="flex items-start justify-between gap-2 sm:items-center sm:gap-4">
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-bold tracking-tight">
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
             Manajemen Panduan &amp; Video Tutorial
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs sm:text-sm text-muted-foreground">
             Kelola konten petunjuk operasional, orientasi, dan video tutorial untuk peserta magang.
           </p>
         </div>
         <Button
           onClick={onOpenCreate}
-          className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11 flex items-center gap-1.5"
+          className="shrink-0 min-h-9 pointer-coarse:min-h-11 flex items-center gap-1.5"
         >
           <Plus className="size-4" />
-          Tambah Panduan
+          <span className="sm:hidden">Tambah</span>
+          <span className="hidden sm:inline">Tambah Panduan</span>
         </Button>
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="flex flex-col gap-2.5 @3xl/main:flex-row @3xl/main:items-center">
-        <div className="relative flex-1">
+      <div className="flex flex-row flex-wrap items-center gap-2 sm:gap-2.5">
+        <div className="relative min-w-0 flex-1">
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={searchQuery}
@@ -268,7 +269,7 @@ export function GuidesManagementSection({
           )}
         </div>
 
-        <div className="w-full @3xl/main:w-[220px]">
+        <div className="w-36 shrink-0 sm:w-[220px]">
           <Select
             value={selectedCategory}
             onValueChange={(val) => {
@@ -295,7 +296,7 @@ export function GuidesManagementSection({
             variant="ghost"
             size="sm"
             onClick={handleResetFilter}
-            className="h-9 pointer-coarse:h-11 px-2.5 text-xs text-muted-foreground hover:text-foreground justify-start @3xl/main:justify-center"
+            className="h-9 shrink-0 pointer-coarse:h-11 px-2.5 text-xs text-muted-foreground hover:text-foreground"
           >
             <RotateCcw className="mr-1.5 size-3.5" />
             Reset
@@ -304,7 +305,7 @@ export function GuidesManagementSection({
       </div>
 
       {isLoading ? (
-        <Card>
+        <Card className="p-0">
           <TableLoader label="Memuat data panduan..." />
         </Card>
       ) : isError ? (

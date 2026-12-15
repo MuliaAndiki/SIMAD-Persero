@@ -59,7 +59,7 @@ const PLACEHOLDER_STATS = Array.from({ length: 6 }, (_, i) => ({
 function AttendanceLoading() {
   return (
     <PhantomSkeleton loading>
-      <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @3xl/main:grid-cols-3 @wide/main:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 @3xl/main:grid-cols-3 @wide/main:grid-cols-6">
         {PLACEHOLDER_STATS.map((card) => (
           <StatCard key={card.id} icon={Clock} label="Memuat data…" value="0" tone="muted" />
         ))}
@@ -101,11 +101,11 @@ function AttendanceError({ message, onRetry }: { message?: string; onRetry?: () 
 function AttendanceHeader({ userName }: { userName?: string }) {
   return (
     <header className="flex flex-col gap-1">
-      <h1 className="text-2xl font-bold text-foreground">
+      <h1 className="text-xl font-bold text-foreground sm:text-2xl">
         {userName ? `Halo, ${userName}` : 'Absensi'}
       </h1>
       <p className="text-sm text-muted-foreground">
-        Kelola kehadiran harian Anda — check-in & check-out berbasis lokasi kantor.
+        Kelola kehadiran harian Anda dengan check-in dan check-out berbasis lokasi kantor.
       </p>
     </header>
   );
@@ -181,8 +181,44 @@ function TodayCard({
           </p>
         )}
 
+        {/* Aksi utama Check-in / Check-out diprioritaskan di atas agar langsung terjangkau di mobile */}
+        <div className="mt-4 flex flex-col gap-2.5 border-t border-border pt-3.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {canCheckIn ? (
+              <Button
+                onClick={onCheckIn}
+                disabled={isCheckInPending}
+                className="min-h-11 w-full @xl/main:w-auto font-semibold"
+              >
+                <LogIn />
+                {isCheckInPending ? 'Memproses…' : 'Check-in Sekarang'}
+              </Button>
+            ) : null}
+            {canCheckOut ? (
+              <Button
+                variant="secondary"
+                onClick={onCheckOut}
+                disabled={isCheckOutPending}
+                className="min-h-11 w-full @xl/main:w-auto font-semibold"
+              >
+                <LogOut />
+                {isCheckOutPending ? 'Memproses…' : 'Check-out Sekarang'}
+              </Button>
+            ) : null}
+            {!canCheckIn && !canCheckOut ? (
+              <p className="text-sm text-muted-foreground">
+                Absensi hari ini telah selesai. Terima kasih!
+              </p>
+            ) : null}
+          </div>
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            <MapPin className="size-3.5 shrink-0 text-primary" />
+            Pastikan GPS aktif dan Anda berada di area kantor penempatan.
+          </p>
+        </div>
+
         {/* Informasi Jadwal & Lokasi Kantor */}
-        <div className="mt-4 flex flex-col gap-1.5 rounded-lg border border-border bg-muted/20 p-3 text-xs text-muted-foreground">
+        <div className="mt-3.5 flex flex-col gap-1.5 rounded-lg border border-border bg-muted/20 p-3 text-xs text-muted-foreground">
           <div className="flex items-center gap-1.5 font-medium text-foreground">
             <Clock className="size-3.5 text-primary" />
             <span>Ketentuan Jam & Lokasi Absensi SIMAD:</span>
@@ -210,41 +246,6 @@ function TodayCard({
             </div>
           ) : null}
         </div>
-
-        <div className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
-          <p className="flex items-center gap-2 text-xs text-muted-foreground">
-            <MapPin className="size-4 shrink-0 text-primary" />
-            Pastikan GPS aktif dan Anda berada di area kantor penempatan.
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            {canCheckIn ? (
-              <Button
-                onClick={onCheckIn}
-                disabled={isCheckInPending}
-                className="min-h-10 w-full @xl/main:w-auto pointer-coarse:min-h-11"
-              >
-                <LogIn />
-                {isCheckInPending ? 'Memproses…' : 'Check-in'}
-              </Button>
-            ) : null}
-            {canCheckOut ? (
-              <Button
-                variant="secondary"
-                onClick={onCheckOut}
-                disabled={isCheckOutPending}
-                className="min-h-10 w-full @xl/main:w-auto pointer-coarse:min-h-11"
-              >
-                <LogOut />
-                {isCheckOutPending ? 'Memproses…' : 'Check-out'}
-              </Button>
-            ) : null}
-            {!canCheckIn && !canCheckOut ? (
-              <p className="text-sm text-muted-foreground">
-                Absensi hari ini telah selesai. Terima kasih!
-              </p>
-            ) : null}
-          </div>
-        </div>
       </CardContent>
     </Card>
   );
@@ -259,7 +260,7 @@ function SummaryGrid({
   if (!summary) return null;
 
   return (
-    <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @3xl/main:grid-cols-3 @wide/main:grid-cols-6">
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-3 @3xl/main:grid-cols-3 @wide/main:grid-cols-6">
       <StatCard
         icon={CalendarCheck}
         label="Total Hari"
@@ -370,7 +371,7 @@ export function AttendanceSection({
   const hasData = state.today !== null || state.summary !== null || state.history.length > 0;
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       <AttendanceHeader userName={state.userName} />
 
       {state.isPending ? <AttendanceLoading /> : null}
@@ -378,9 +379,11 @@ export function AttendanceSection({
         <AttendanceError message={state.errorMessage} onRetry={service.onRetry} />
       ) : null}
       {!state.isPending && !state.isError && hasData ? (
-        <>
-          <SummaryGrid summary={state.summary} />
-          <div className="grid grid-cols-1 gap-6 @4xl/main:grid-cols-2">
+        <div className="flex flex-col gap-4 sm:gap-6">
+          <div className="order-2 @4xl/main:order-1">
+            <SummaryGrid summary={state.summary} />
+          </div>
+          <div className="order-1 grid grid-cols-1 gap-4 sm:gap-6 @4xl/main:order-2 @4xl/main:grid-cols-2">
             <TodayCard
               today={state.today}
               office={state.office}
@@ -392,7 +395,7 @@ export function AttendanceSection({
             />
             <HistoryCard history={state.history} />
           </div>
-        </>
+        </div>
       ) : null}
       {!state.isPending && !state.isError && !hasData ? (
         <p className="text-sm text-muted-foreground">Belum ada data untuk ditampilkan.</p>

@@ -124,52 +124,50 @@ export function AttendanceCorrectionSection({
   const pendingCount = corrections.filter((c) => c.status === 'PENDING').length;
 
   return (
-    <section className="flex flex-col gap-5 sm:gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="flex items-center gap-2 text-xl font-bold text-foreground sm:text-2xl">
           <Clock className="size-5 shrink-0 text-primary sm:size-6" />
           Review Pengajuan Koreksi Absensi
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs sm:text-sm text-muted-foreground">
           Periksa permohonan koreksi jam masuk atau keluar yang diajukan oleh peserta magang
           bimbingan Anda.
         </p>
       </header>
 
-      {/* Summary info card */}
-      <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @wide/main:grid-cols-3">
-        <Card className="flex flex-col justify-between border-border/70 p-4 shadow-2xs hover:border-border">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Menunggu Review</span>
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-400">
-              <Clock className="size-3.5" />
-            </div>
+      {/* Summary info strip */}
+      <Card className="flex flex-row items-center justify-between gap-3 border-border/70 p-3 sm:p-4 shadow-2xs hover:border-border @wide/main:max-w-sm">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-400">
+            <Clock className="size-4" />
           </div>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+          <div className="min-w-0">
+            <span className="block text-xs font-medium text-muted-foreground">Menunggu Review</span>
             <div className="flex items-baseline gap-1.5">
-              <span className="font-mono text-2xl font-bold tracking-tight text-foreground">
+              <span className="font-mono text-xl font-bold tracking-tight text-foreground leading-tight">
                 {pendingCount}
               </span>
               <span className="text-xs text-muted-foreground">Pengajuan</span>
             </div>
-            {pendingCount > 0 ? (
-              <Badge
-                variant="outline"
-                className="border-amber-500/40 bg-amber-100 text-[11px] font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200"
-              >
-                Perlu Ditinjau
-              </Badge>
-            ) : (
-              <Badge variant="outline" className="text-[11px] text-muted-foreground">
-                Tidak Ada Antrean
-              </Badge>
-            )}
           </div>
-        </Card>
-      </div>
+        </div>
+        {pendingCount > 0 ? (
+          <Badge
+            variant="outline"
+            className="shrink-0 border-amber-500/40 bg-amber-100 text-[11px] font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+          >
+            Perlu Ditinjau
+          </Badge>
+        ) : (
+          <Badge variant="outline" className="shrink-0 text-[11px] text-muted-foreground">
+            Tidak Ada Antrean
+          </Badge>
+        )}
+      </Card>
 
       {isPending ? (
-        <Card>
+        <Card className="p-0">
           <TableLoader label="Memuat daftar pengajuan koreksi..." />
         </Card>
       ) : isError ? (
@@ -191,7 +189,7 @@ export function AttendanceCorrectionSection({
           ) : null}
         </div>
       ) : corrections.length === 0 ? (
-        <Card>
+        <Card className="p-0">
           <TableEmptyState
             icon={AlertCircle}
             message="Tidak ada pengajuan koreksi absensi yang masuk."

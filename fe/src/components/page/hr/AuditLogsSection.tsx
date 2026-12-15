@@ -59,15 +59,15 @@ export function AuditLogsSection({ state, actions }: AuditLogsSectionProps) {
   const hasFilter = Boolean(state.moduleFilter || state.actionFilter);
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-bold text-foreground @xl/main:text-2xl">Audit Log</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs sm:text-sm text-muted-foreground">
           Jejak aktivitas pengguna di seluruh modul sistem.
         </p>
       </header>
 
-      <div className="flex flex-col gap-3 @2xl/main:flex-row @2xl/main:items-center">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 @2xl/main:flex @2xl/main:items-center">
         <Select
           value={state.moduleFilter || 'all'}
           onValueChange={(value) => actions.onModuleChange(value === 'all' ? '' : value)}
@@ -106,7 +106,7 @@ export function AuditLogsSection({ state, actions }: AuditLogsSectionProps) {
             variant="outline"
             size="sm"
             onClick={actions.onResetFilter}
-            className="min-h-9 w-full @2xl/main:w-auto pointer-coarse:min-h-11"
+            className="col-span-2 min-h-9 w-full @2xl/main:col-span-1 @2xl/main:w-auto pointer-coarse:min-h-11"
           >
             <RotateCcw className="mr-1.5 size-3.5" />
             Reset Filter
@@ -115,7 +115,7 @@ export function AuditLogsSection({ state, actions }: AuditLogsSectionProps) {
       </div>
 
       {state.isPending ? (
-        <Card>
+        <Card className="p-0">
           <TableLoader label="Memuat data audit log..." />
         </Card>
       ) : state.isError ? (

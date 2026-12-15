@@ -11,6 +11,7 @@ import { useEvaluation } from './evaluation/useEvaluation';
 import { useFile } from './file/useFile';
 import { useGuide } from './guide/useGuide';
 import { useHealth } from './health/useHealth';
+import { useIdCard } from './id-card/useIdCard';
 import { useInstitution } from './institution/useInstitution';
 import { useInternship } from './internship/useInternship';
 import { useNotification } from './notification/useNotification';
@@ -59,6 +60,7 @@ export function useApi() {
     internship: useInternship(),
     user: useUser(),
     certificate: useCertificate(),
+    idCard: useIdCard(),
     notification: useNotification(),
   };
 }

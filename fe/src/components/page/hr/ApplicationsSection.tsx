@@ -59,21 +59,21 @@ export function ApplicationsSection({ state, actions }: ApplicationsSectionProps
   const hasFilter = Boolean(state.keyword || state.statusFilter);
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-bold text-foreground @xl/main:text-2xl">Pengajuan Magang</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs sm:text-sm text-muted-foreground">
           Review dan kelola pengajuan magang dari calon peserta.
         </p>
       </header>
 
-      <div className="flex flex-col gap-3 @2xl/main:flex-row @2xl/main:items-center">
+      <div className="flex flex-row flex-wrap items-center gap-2 sm:gap-3">
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={state.keyword}
             onChange={(e) => actions.onKeywordChange(e.target.value)}
-            placeholder="Cari nama, email, atau nomor pengajuan…"
+            placeholder="Cari nama, email, atau nomor…"
             aria-label="Cari pengajuan magang"
             className="h-9 pl-9 pr-10 text-base pointer-coarse:h-11 md:text-sm"
           />
@@ -91,40 +91,38 @@ export function ApplicationsSection({ state, actions }: ApplicationsSectionProps
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Select
-            value={state.statusFilter || 'all'}
-            onValueChange={(value) => actions.onStatusChange(value === 'all' ? '' : value)}
-          >
-            <SelectTrigger className="h-9 w-full pointer-coarse:h-11 @2xl/main:w-48">
-              <SelectValue placeholder="Semua Status" />
-            </SelectTrigger>
-            <SelectContent>
-              {STATUS_OPTIONS.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <Select
+          value={state.statusFilter || 'all'}
+          onValueChange={(value) => actions.onStatusChange(value === 'all' ? '' : value)}
+        >
+          <SelectTrigger className="h-9 w-36 shrink-0 pointer-coarse:h-11 sm:w-48">
+            <SelectValue placeholder="Semua Status" />
+          </SelectTrigger>
+          <SelectContent>
+            {STATUS_OPTIONS.map((opt) => (
+              <SelectItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-          {hasFilter && actions.onResetFilter && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={actions.onResetFilter}
-              className="min-h-9 w-full @xl/main:w-auto pointer-coarse:min-h-11"
-            >
-              <RotateCcw className="mr-1.5 size-3.5" />
-              Reset Filter
-            </Button>
-          )}
-        </div>
+        {hasFilter && actions.onResetFilter && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={actions.onResetFilter}
+            className="min-h-9 shrink-0 pointer-coarse:min-h-11"
+          >
+            <RotateCcw className="mr-1.5 size-3.5" />
+            Reset
+          </Button>
+        )}
       </div>
 
       {isInitialLoading ? (
-        <Card>
+        <Card className="p-0">
           <TableLoader label="Memuat data pengajuan..." />
         </Card>
       ) : state.isError ? (

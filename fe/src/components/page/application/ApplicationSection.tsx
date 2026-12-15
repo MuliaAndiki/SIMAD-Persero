@@ -247,12 +247,15 @@ function ApplicationLockedCard({
           </div>
         </div>
 
-        <Button asChild className="w-full">
+        <Button
+          asChild
+          className="h-auto min-h-11 w-full py-2.5 whitespace-normal text-center text-xs sm:text-sm"
+        >
           <Link href={targetUrl}>
             {prerequisites.hasInternProfile
               ? 'Tambah Keterampilan Sekarang'
-              : 'Lengkapi Profil Magang & Keterampilan'}
-            <ArrowRight className="ml-1.5 size-4" />
+              : 'Lengkapi Profil & Keterampilan'}
+            <ArrowRight className="ml-1.5 size-4 shrink-0" />
           </Link>
         </Button>
       </CardContent>
@@ -510,22 +513,24 @@ function NewApplicationForm({
           </div>
 
           {/* Upload CV & Surat Fakultas Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="flex flex-col gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            <div className="flex flex-col gap-1.5">
               <span className="text-sm font-medium">1. Curriculum Vitae (CV) *</span>
               <label
                 htmlFor="cvUpload"
-                className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-6 text-center transition-colors hover:border-primary/50 hover:bg-muted/40"
+                className="flex cursor-pointer flex-row items-center gap-3 rounded-lg border-2 border-dashed p-3.5 text-left transition-colors hover:border-primary/50 hover:bg-muted/40 sm:flex-col sm:justify-center sm:gap-2 sm:p-6 sm:text-center"
               >
-                <UploadCloud className="size-6 text-primary" />
-                <span className="text-xs font-semibold">
-                  {cvFile ? cvFile.name : 'Pilih File CV (PDF)'}
-                </span>
-                <span className="text-[11px] text-muted-foreground">
-                  {cvFile
-                    ? `CV siap diunggah (${formatFileSize(cvFile.size)})`
-                    : 'Format PDF, maks. 1 MB'}
-                </span>
+                <UploadCloud className="size-6 shrink-0 text-primary" />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:items-center">
+                  <span className="truncate text-xs font-semibold">
+                    {cvFile ? cvFile.name : 'Pilih File CV (PDF)'}
+                  </span>
+                  <span className="text-[11px] text-muted-foreground">
+                    {cvFile
+                      ? `CV siap diunggah (${formatFileSize(cvFile.size)})`
+                      : 'Format PDF, maks. 1 MB'}
+                  </span>
+                </div>
                 <input
                   id="cvUpload"
                   type="file"
@@ -536,21 +541,23 @@ function NewApplicationForm({
               </label>
             </div>
 
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-1.5">
               <span className="text-sm font-medium">2. Surat Permohonan Fakultas *</span>
               <label
                 htmlFor="facultyUpload"
-                className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-6 text-center transition-colors hover:border-primary/50 hover:bg-muted/40"
+                className="flex cursor-pointer flex-row items-center gap-3 rounded-lg border-2 border-dashed p-3.5 text-left transition-colors hover:border-primary/50 hover:bg-muted/40 sm:flex-col sm:justify-center sm:gap-2 sm:p-6 sm:text-center"
               >
-                <UploadCloud className="size-6 text-primary" />
-                <span className="text-xs font-semibold">
-                  {facultyFile ? facultyFile.name : 'Pilih Surat Fakultas (PDF)'}
-                </span>
-                <span className="text-[11px] text-muted-foreground">
-                  {facultyFile
-                    ? `Surat siap diunggah (${formatFileSize(facultyFile.size)})`
-                    : 'Format PDF, maks. 1 MB'}
-                </span>
+                <UploadCloud className="size-6 shrink-0 text-primary" />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:items-center">
+                  <span className="truncate text-xs font-semibold">
+                    {facultyFile ? facultyFile.name : 'Pilih Surat Fakultas (PDF)'}
+                  </span>
+                  <span className="text-[11px] text-muted-foreground">
+                    {facultyFile
+                      ? `Surat siap diunggah (${formatFileSize(facultyFile.size)})`
+                      : 'Format PDF, maks. 1 MB'}
+                  </span>
+                </div>
                 <input
                   id="facultyUpload"
                   type="file"

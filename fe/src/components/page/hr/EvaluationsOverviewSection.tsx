@@ -96,71 +96,80 @@ export function EvaluationsOverviewSection({
   const pagedEvaluations = filteredEvaluations.slice(startIdx, startIdx + PAGE_SIZE);
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="flex items-center gap-2 text-xl font-bold text-foreground @xl/main:text-2xl">
-          <ClipboardCheck className="size-6 shrink-0 text-primary" aria-hidden="true" />
+          <ClipboardCheck className="size-5 sm:size-6 shrink-0 text-primary" aria-hidden="true" />
           <span>Rekapitulasi Penilaian Peserta Magang</span>
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs sm:text-sm text-muted-foreground">
           Pantau seluruh hasil penilaian 6 aspek peserta magang dari mentor beserta skor
           kedisiplinan otomatis berbasis absensi.
         </p>
       </header>
 
-      <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @3xl/main:grid-cols-3">
-        <Card className="flex flex-col justify-between border-border/70 p-4 shadow-2xs transition-colors hover:border-border">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Total Evaluasi Masuk</span>
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <Card className="flex flex-col justify-between gap-1 sm:gap-1.5 border-border/70 p-2.5 sm:p-3.5 shadow-2xs transition-colors hover:border-border">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate text-[11px] sm:text-xs font-medium text-muted-foreground">
+              <span className="sm:hidden">Evaluasi</span>
+              <span className="hidden sm:inline">Total Evaluasi Masuk</span>
+            </span>
+            <div className="hidden sm:flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
               <ClipboardCheck className="size-3.5" aria-hidden="true" />
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
-            <span className="font-mono text-2xl font-bold tracking-tight text-foreground tabular-nums">
+          <div className="flex flex-wrap items-baseline justify-between gap-1">
+            <span className="font-mono text-lg sm:text-2xl font-bold tracking-tight text-foreground tabular-nums leading-tight">
               {evaluations.length}
             </span>
-            <span className="text-xs text-muted-foreground">Peserta Terdata</span>
+            <span className="truncate text-[10px] sm:text-xs text-muted-foreground">Peserta</span>
           </div>
         </Card>
 
-        <Card className="flex flex-col justify-between border-border/70 p-4 shadow-2xs transition-colors hover:border-border">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Rata-Rata Nilai Akhir</span>
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+        <Card className="flex flex-col justify-between gap-1 sm:gap-1.5 border-border/70 p-2.5 sm:p-3.5 shadow-2xs transition-colors hover:border-border">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate text-[11px] sm:text-xs font-medium text-muted-foreground">
+              <span className="sm:hidden">Rata-Rata</span>
+              <span className="hidden sm:inline">Rata-Rata Nilai Akhir</span>
+            </span>
+            <div className="hidden sm:flex size-7 shrink-0 items-center justify-center rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
               <Award className="size-3.5" aria-hidden="true" />
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-1">
             <div className="flex items-baseline gap-1">
-              <span className="font-mono text-2xl font-bold tracking-tight text-emerald-700 tabular-nums dark:text-emerald-300">
+              <span className="font-mono text-lg sm:text-2xl font-bold tracking-tight text-emerald-700 tabular-nums dark:text-emerald-300 leading-tight">
                 {avgFinalScore}
               </span>
-              <span className="text-xs text-muted-foreground">/ 100</span>
+              <span className="text-[10px] sm:text-xs text-muted-foreground">/100</span>
             </div>
             <Badge
               variant="outline"
-              className="border-emerald-600/30 bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+              className="hidden sm:inline-flex border-emerald-600/30 bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
             >
               Skor Rata-Rata
             </Badge>
           </div>
         </Card>
 
-        <Card className="flex flex-col justify-between border-border/70 p-4 shadow-2xs transition-colors hover:border-border @xl/main:col-span-2 @3xl/main:col-span-1">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Predikat Grade A</span>
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-sky-500/15 text-sky-700 dark:text-sky-300">
+        <Card className="flex flex-col justify-between gap-1 sm:gap-1.5 border-border/70 p-2.5 sm:p-3.5 shadow-2xs transition-colors hover:border-border">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate text-[11px] sm:text-xs font-medium text-muted-foreground">
+              <span className="sm:hidden">Grade A</span>
+              <span className="hidden sm:inline">Predikat Grade A</span>
+            </span>
+            <div className="hidden sm:flex size-7 shrink-0 items-center justify-center rounded-md bg-sky-500/15 text-sky-700 dark:text-sky-300">
               <CheckCircle2 className="size-3.5" aria-hidden="true" />
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
-            <span className="font-mono text-2xl font-bold tracking-tight text-foreground tabular-nums">
+          <div className="flex flex-wrap items-baseline justify-between gap-1">
+            <span className="font-mono text-lg sm:text-2xl font-bold tracking-tight text-foreground tabular-nums leading-tight">
               {gradeCountA}
             </span>
-            <span className="text-xs text-muted-foreground">
+            <span className="truncate text-[10px] sm:text-xs text-muted-foreground">
               {evaluations.length > 0
-                ? `${Math.round((gradeCountA / evaluations.length) * 100)}% dari total`
+                ? `${Math.round((gradeCountA / evaluations.length) * 100)}%`
                 : '0%'}
             </span>
           </div>
@@ -168,7 +177,7 @@ export function EvaluationsOverviewSection({
       </div>
 
       {!isPending && !isError && evaluations.length > 0 && (
-        <div className="flex flex-col gap-3 @2xl/main:flex-row @2xl/main:items-center">
+        <div className="flex flex-row flex-wrap items-center gap-2 sm:gap-3">
           <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -177,7 +186,7 @@ export function EvaluationsOverviewSection({
                 setKeyword(e.target.value);
                 setPage(1);
               }}
-              placeholder="Cari nama peserta, instansi, mentor, atau bidang…"
+              placeholder="Cari peserta, instansi, mentor…"
               aria-label="Cari evaluasi"
               className="h-9 pl-9 pr-10 text-base pointer-coarse:h-11 md:text-sm"
             />
@@ -196,45 +205,43 @@ export function EvaluationsOverviewSection({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Select
-              value={gradeFilter}
-              onValueChange={(value) => {
-                setGradeFilter(value);
-                setPage(1);
-              }}
-            >
-              <SelectTrigger className="h-9 w-full pointer-coarse:h-11 @2xl/main:w-44">
-                <SelectValue placeholder="Semua Grade" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">Semua Huruf Mutu</SelectItem>
-                <SelectItem value="A">Grade A</SelectItem>
-                <SelectItem value="B">Grade B</SelectItem>
-                <SelectItem value="C">Grade C</SelectItem>
-                <SelectItem value="D">Grade D</SelectItem>
-                <SelectItem value="E">Grade E</SelectItem>
-              </SelectContent>
-            </Select>
+          <Select
+            value={gradeFilter}
+            onValueChange={(value) => {
+              setGradeFilter(value);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger className="h-9 w-32 shrink-0 pointer-coarse:h-11 sm:w-44">
+              <SelectValue placeholder="Semua Grade" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">Semua Huruf Mutu</SelectItem>
+              <SelectItem value="A">Grade A</SelectItem>
+              <SelectItem value="B">Grade B</SelectItem>
+              <SelectItem value="C">Grade C</SelectItem>
+              <SelectItem value="D">Grade D</SelectItem>
+              <SelectItem value="E">Grade E</SelectItem>
+            </SelectContent>
+          </Select>
 
-            {hasFilter && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleResetFilter}
-                className="min-h-9 w-full @xl/main:w-auto pointer-coarse:min-h-11"
-              >
-                <RotateCcw className="mr-1.5 size-3.5" />
-                Reset Filter
-              </Button>
-            )}
-          </div>
+          {hasFilter && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleResetFilter}
+              className="min-h-9 shrink-0 pointer-coarse:min-h-11"
+            >
+              <RotateCcw className="mr-1.5 size-3.5" />
+              Reset
+            </Button>
+          )}
         </div>
       )}
 
       {isPending ? (
-        <Card>
+        <Card className="p-0">
           <TableLoader label="Memuat data rekap penilaian..." />
         </Card>
       ) : isError ? (

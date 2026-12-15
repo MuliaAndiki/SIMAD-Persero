@@ -77,20 +77,24 @@ const ApplicationStatusCard: React.FC<ApplicationStatusCardProps> = ({
           <ApplicationStatusBadge status={app.status} />
         </div>
       </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2">
-          <div className="flex items-start gap-3 rounded-lg border bg-muted/40 p-4">
+      <CardContent className="flex flex-col gap-4 sm:gap-6">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+          <div className="flex items-start gap-2.5 rounded-lg border bg-muted/40 p-3 sm:p-4">
             <CalendarCheck className="mt-0.5 size-4 shrink-0 text-primary" />
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="text-xs text-muted-foreground">Tanggal Mulai</span>
-              <span className="text-sm font-medium">{formatDate(app.requestedStartDate)}</span>
+              <span className="text-xs sm:text-sm font-medium">
+                {formatDate(app.requestedStartDate)}
+              </span>
             </div>
           </div>
-          <div className="flex items-start gap-3 rounded-lg border bg-muted/40 p-4">
+          <div className="flex items-start gap-2.5 rounded-lg border bg-muted/40 p-3 sm:p-4">
             <CalendarClock className="mt-0.5 size-4 shrink-0 text-primary" />
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="text-xs text-muted-foreground">Tanggal Selesai</span>
-              <span className="text-sm font-medium">{formatDate(app.requestedEndDate)}</span>
+              <span className="text-xs sm:text-sm font-medium">
+                {formatDate(app.requestedEndDate)}
+              </span>
             </div>
           </div>
         </div>
@@ -151,41 +155,43 @@ const ApplicationStatusCard: React.FC<ApplicationStatusCardProps> = ({
         )}
       </CardContent>
       {hasFooterActions ? (
-        <CardFooter className="flex flex-col-reverse gap-2 border-t pt-4 sm:flex-row sm:flex-wrap sm:justify-end">
+        <CardFooter className="flex flex-col gap-2 border-t pt-4 sm:flex-row sm:flex-wrap sm:justify-end">
           {isDraft ? (
             <>
               <Button
-                variant="destructive"
-                onClick={() => service.onDeleteDraft(app.id)}
-                disabled={isSubmitting}
-                className="w-full sm:w-auto"
-              >
-                {!isSubmitting ? (
-                  <>
-                    <Trash2 className="size-4" />
-                    Hapus Draf
-                  </>
-                ) : (
-                  <span>Memuat...</span>
-                )}
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => setIsEditing(true)}
-                disabled={isSubmitting}
-                className="w-full sm:w-auto"
-              >
-                <Edit className="size-4" />
-                Ubah Draf
-              </Button>
-              <Button
                 onClick={() => service.onSubmitDraft(app.id)}
                 disabled={isSubmitting}
-                className="w-full sm:w-auto"
+                className="w-full min-h-10 pointer-coarse:min-h-11 sm:order-3 sm:w-auto"
               >
                 <Send className="size-4" />
                 {isSubmitting ? 'Mengirim…' : 'Submit Pengajuan'}
               </Button>
+              <div className="grid w-full grid-cols-2 gap-2 sm:contents">
+                <Button
+                  variant="outline"
+                  onClick={() => setIsEditing(true)}
+                  disabled={isSubmitting}
+                  className="min-h-10 pointer-coarse:min-h-11 sm:order-2 sm:w-auto"
+                >
+                  <Edit className="size-4" />
+                  Ubah Draf
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={() => service.onDeleteDraft(app.id)}
+                  disabled={isSubmitting}
+                  className="min-h-10 pointer-coarse:min-h-11 sm:order-1 sm:w-auto"
+                >
+                  {!isSubmitting ? (
+                    <>
+                      <Trash2 className="size-4" />
+                      Hapus Draf
+                    </>
+                  ) : (
+                    <span>Memuat...</span>
+                  )}
+                </Button>
+              </div>
             </>
           ) : (
             <Button

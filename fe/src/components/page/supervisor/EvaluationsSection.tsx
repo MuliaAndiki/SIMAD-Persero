@@ -36,24 +36,27 @@ export function EvaluationsSection({
   onRetry,
 }: EvaluationsSectionProps) {
   return (
-    <section className="flex flex-col gap-6 pb-20 md:pb-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-xl sm:text-2xl font-bold text-foreground flex items-center gap-2">
-          <ClipboardCheck className="h-6 w-6 text-primary shrink-0" aria-hidden="true" />
+          <ClipboardCheck
+            className="h-5 w-5 sm:h-6 sm:w-6 text-primary shrink-0"
+            aria-hidden="true"
+          />
           <span>Penilaian & Evaluasi Peserta Magang</span>
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs sm:text-sm text-muted-foreground">
           Pilih peserta bimbingan Anda untuk membuka halaman penilaian 6 aspek. Aspek Kedisiplinan &
           Kehadiran dihitung otomatis dari rekap absensi dan terkunci oleh sistem.
         </p>
       </header>
 
       {isPending ? (
-        <Card>
+        <Card className="p-0">
           <TableLoader label="Memuat data peserta magang..." />
         </Card>
       ) : isError ? (
-        <Card className="p-6 border-destructive/30 bg-destructive/5 text-destructive flex items-start gap-3">
+        <Card className="flex-row p-4 border-destructive/30 bg-destructive/5 text-destructive items-start gap-3">
           <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
           <div className="flex flex-col gap-1.5">
             <h2 className="font-semibold text-sm">Gagal memuat daftar penilaian peserta</h2>
@@ -74,7 +77,7 @@ export function EvaluationsSection({
           </div>
         </Card>
       ) : internships.length === 0 ? (
-        <Card>
+        <Card className="p-0">
           <TableEmptyState
             icon={Users}
             title="Belum Ada Peserta Bimbingan"
@@ -116,7 +119,7 @@ export function EvaluationsSection({
               const ctaVariant = isFinal ? 'outline' : evalData ? 'secondary' : 'default';
 
               return (
-                <Card key={internId} className="p-4 space-y-3">
+                <Card key={internId} className="gap-3 p-3.5 sm:p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xs shrink-0">
@@ -141,13 +144,15 @@ export function EvaluationsSection({
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 text-xs border-y border-border/60 py-2.5">
-                    <div>
+                    <div className="min-w-0">
                       <span className="block text-muted-foreground">Departemen</span>
-                      <span className="font-medium text-foreground">{departmentName}</span>
+                      <span className="font-medium text-foreground break-words">
+                        {departmentName}
+                      </span>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <span className="block text-muted-foreground">Periode</span>
-                      <span className="text-foreground">
+                      <span className="text-foreground break-words">
                         {startDate ? formatDate(startDate) : '-'} s/d{' '}
                         {endDate ? formatDate(endDate) : '-'}
                       </span>

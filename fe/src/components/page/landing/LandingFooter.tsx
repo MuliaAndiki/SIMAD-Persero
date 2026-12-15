@@ -2,13 +2,27 @@
 
 import { appConfig } from '@/configs/app.config';
 import { useLenis } from 'lenis/react';
-import { Award, Building2, MapPin, ShieldCheck } from 'lucide-react';
+import { Building2, MapPin } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import React from 'react';
+
+const FOOTER_SECTION_LINKS = [
+  { label: 'Tentang SIMAD', hash: '#about' },
+  { label: 'Alur Magang (9 Langkah)', hash: '#lifecycle' },
+  { label: 'Panduan Pendaftaran', hash: '#guide' },
+  { label: 'Persyaratan Dokumen', hash: '#requirements' },
+  { label: 'Unit Penempatan Magang', hash: '#locations' },
+  { label: 'Fitur Utama Sistem', hash: '#features' },
+  { label: 'Pusat Bantuan (FAQ)', hash: '#faq' },
+];
 
 export function LandingFooter() {
   const lenis = useLenis();
+  const pathname = usePathname();
+  const isHomeRoute =
+    pathname === '/' || pathname === '/home' || Boolean(pathname?.startsWith('/home/'));
 
   const scrollToHash = (hash: string) => {
     const target = document.querySelector(hash) as HTMLElement | null;
@@ -22,7 +36,7 @@ export function LandingFooter() {
   };
 
   return (
-    <footer className="border-t border-border bg-card text-card-foreground pt-16 pb-12 px-4 sm:px-6 lg:px-8">
+    <footer className="print:hidden border-t border-border bg-card text-card-foreground pt-16 pb-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-8 pb-14 border-b border-border">
           {/* Col 1: Brand & Description (Span 2) */}
@@ -61,69 +75,26 @@ export function LandingFooter() {
               Navigasi Halaman
             </h4>
             <ul className="space-y-0.5 sm:space-y-2.5 text-xs sm:text-sm text-muted-foreground">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => scrollToHash('#about')}
-                  className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors text-left cursor-pointer"
-                >
-                  Tentang SIMAD
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => scrollToHash('#lifecycle')}
-                  className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors text-left cursor-pointer"
-                >
-                  Alur Magang (9 Langkah)
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => scrollToHash('#guide')}
-                  className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors text-left cursor-pointer"
-                >
-                  Panduan Pendaftaran
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => scrollToHash('#requirements')}
-                  className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors text-left cursor-pointer"
-                >
-                  Persyaratan Dokumen
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => scrollToHash('#locations')}
-                  className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors text-left cursor-pointer"
-                >
-                  Unit Penempatan Magang
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => scrollToHash('#features')}
-                  className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors text-left cursor-pointer"
-                >
-                  Fitur Utama Sistem
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => scrollToHash('#faq')}
-                  className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors text-left cursor-pointer"
-                >
-                  Pusat Bantuan (FAQ)
-                </button>
-              </li>
+              {FOOTER_SECTION_LINKS.map((item) => (
+                <li key={item.hash}>
+                  {isHomeRoute ? (
+                    <button
+                      type="button"
+                      onClick={() => scrollToHash(item.hash)}
+                      className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors text-left cursor-pointer"
+                    >
+                      {item.label}
+                    </button>
+                  ) : (
+                    <Link
+                      href={`/home${item.hash}`}
+                      className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors"
+                    >
+                      {item.label}
+                    </Link>
+                  )}
+                </li>
+              ))}
             </ul>
           </div>
 
@@ -158,13 +129,22 @@ export function LandingFooter() {
                 </Link>
               </li>
               <li>
-                <button
-                  type="button"
-                  onClick={() => scrollToHash('#tutorial')}
-                  className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors text-left cursor-pointer"
-                >
-                  Video Tutorial
-                </button>
+                {isHomeRoute ? (
+                  <button
+                    type="button"
+                    onClick={() => scrollToHash('#tutorial')}
+                    className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors text-left cursor-pointer"
+                  >
+                    Video Tutorial
+                  </button>
+                ) : (
+                  <Link
+                    href="/home#tutorial"
+                    className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors"
+                  >
+                    Video Tutorial
+                  </Link>
+                )}
               </li>
             </ul>
           </div>
@@ -190,8 +170,8 @@ export function LandingFooter() {
         {/* Bottom Bar: Copyright & Attribution */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground text-center sm:text-left">
           <p>
-            © {new Date().getFullYear()} PT PLN (Persero). SIMAD — Sistem Informasi Manajemen
-            Magang. Hak Cipta Dilindungi.
+            © {new Date().getFullYear()} PT PLN (Persero). SIMAD, Sistem Informasi Manajemen Magang.
+            Hak Cipta Dilindungi.
           </p>
           <div className="flex items-center gap-4">
             <span className="font-mono text-[11px] text-primary">Inovasi Digital PLN</span>
