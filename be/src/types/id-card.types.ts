@@ -23,8 +23,11 @@ export interface IdCardSettingResponse {
   backTemplateUrl: string | null;
   frontTemplateFile: IdCardTemplateFileSummary | null;
   backTemplateFile: IdCardTemplateFileSummary | null;
+  isFrontTemplateInherited?: boolean;
+  isBackTemplateInherited?: boolean;
   frontLayout: IdCardLayoutField[];
   backLayout: IdCardLayoutField[];
+  isLayoutInherited?: boolean;
   isActive: boolean;
   updatedAt: Date | null;
 }

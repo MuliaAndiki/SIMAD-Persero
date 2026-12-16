@@ -40,6 +40,7 @@ export interface AppMutationConfig<TData, TVariables = void, TContext = unknown>
     ns: AppNameSpace,
   ) => Promise<unknown> | unknown;
   showSuccessToast?: boolean;
+  showErrorToast?: boolean;
   errorTitle?: string;
   options?: Omit<
     UseMutationOptions<TResponse<TData>, Error, TVariables, TContext>,
@@ -56,6 +57,7 @@ export function useAppMutation<TData, TVariables = void, TContext = unknown>(
 ): UseMutationResult<TResponse<TData>, Error, TVariables, TContext> {
   const ns = useAppNameSpace();
   const showSuccessToast = config.showSuccessToast ?? true;
+  const showErrorToast = config.showErrorToast ?? true;
 
   return useMutation<TResponse<TData>, Error, TVariables, TContext>({
     ...config.options,
@@ -87,7 +89,7 @@ export function useAppMutation<TData, TVariables = void, TContext = unknown>(
     onError: async (error, variables, context) => {
       if (config.onError) {
         await config.onError(error, variables, context, ns);
-      } else {
+      } else if (showErrorToast) {
         ns.alert.toast({
           title: config.errorTitle ?? ResponseTitles.error,
           message: error.message,

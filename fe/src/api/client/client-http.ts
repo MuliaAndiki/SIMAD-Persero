@@ -432,7 +432,30 @@ export async function ClientDownloadResponse(path: string): Promise<Response> {
       }
     }
 
-    throw new ApiErrorClass(`Download failed with status ${res.status}`, res.status);
+    let errorMessage = `Download failed with status ${res.status}`;
+    try {
+      const contentType = res.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const parsed = (await res.clone().json()) as {
+          message?: unknown;
+          error?: unknown;
+        };
+        if (typeof parsed?.message === 'string' && parsed.message.trim()) {
+          errorMessage = parsed.message.trim();
+        } else if (typeof parsed?.error === 'string' && parsed.error.trim()) {
+          errorMessage = parsed.error.trim();
+        }
+      } else {
+        const rawText = (await res.clone().text()).trim();
+        if (rawText && rawText.length <= 300 && !rawText.startsWith('<')) {
+          errorMessage = rawText;
+        }
+      }
+    } catch {
+      // Fallback ke pesan status default
+    }
+
+    throw new ApiErrorClass(errorMessage, res.status);
   }
 
   return res;

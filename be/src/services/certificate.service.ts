@@ -26,19 +26,50 @@ import { generateEmailHtml } from '@/utils/email-template.util';
 import { getLogger } from '@/utils/logger';
 import { generateCertificatePdf } from '@/utils/pdf.util';
 import { generatePersonalVerificationCode } from '@/utils/qr.util';
-import { deleteFromR2 } from '@/utils/r2-utils';
+import { deleteFromR2, isAllowedR2Key } from '@/utils/r2-utils';
+import { Prisma } from '@prisma/client';
 import prisma from '../../prisma/client';
 
 export const CERTIFICATE_RETENTION_DAYS = 15;
 const CERTIFICATE_REMINDER_WINDOW_DAYS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const DEFAULT_CERT_FORMAT = 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}';
+const DEFAULT_SIGNER_NAME = 'NURLANA';
+const DEFAULT_SIGNER_ROLE = 'Senior Manager Keuangan, Komunikasi & Umum';
+
+const CERTIFICATE_SETTING_INCLUDE = {
+  officeLocation: { select: { id: true, name: true, address: true } },
+  stampFile: { select: { id: true, url: true, originalName: true } },
+  templateFile: { select: { id: true, url: true, originalName: true } },
+} as const;
 
 export interface CertificateSettings {
+  id?: string | null;
   signerName: string;
   signerRole: string;
+  templateFileId?: string | null;
   templateUrl?: string;
+  templateFile?: { id: string; url: string | null; originalName: string | null } | null;
   certificateNumberFormat?: string;
   layout?: CertificateLayoutField[];
+}
+
+export interface EffectiveCertificateSetting {
+  id: string | null;
+  officeLocationId: string | null;
+  officeLocation?: { id: string; name: string | null; address: string | null } | null;
+  signerName: string;
+  signerRole: string;
+  stampFileId: string | null;
+  stampFile?: { id: string; url: string | null; originalName: string | null } | null;
+  templateFileId: string | null;
+  templateFile?: { id?: string; url: string | null; originalName?: string | null } | null;
+  templateUrl?: string | null;
+  isTemplateInherited?: boolean;
+  layout: CertificateLayoutField[];
+  isLayoutInherited?: boolean;
+  certificateNumberFormat: string;
+  isActive: boolean;
 }
 
 const SETTINGS_FILE_PATH = path.resolve(__dirname, '../config/certificate-settings.json');
@@ -231,47 +262,87 @@ class CertificateService {
         return existing.certificateNumber;
       }
 
-      const year = new Date().getFullYear();
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
       let officeCode = 'PST';
-      let format = 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}';
+      let format = DEFAULT_CERT_FORMAT;
 
-      if (officeLocationId) {
-        const [office, setting] = await Promise.all([
-          tx.officeLocation.findUnique({ where: { id: officeLocationId } }),
-          tx.certificateSetting.findUnique({ where: { officeLocationId } }),
-        ]);
-        if (office?.name) {
-          officeCode =
-            office.name
-              .replace(/[^a-zA-Z]/g, '')
-              .slice(0, 3)
-              .toUpperCase() || 'PST';
-        }
-        if (setting?.certificateNumberFormat) format = setting.certificateNumberFormat;
+      const [office, officeSetting, globalSetting] = await Promise.all([
+        officeLocationId
+          ? tx.officeLocation.findUnique({ where: { id: officeLocationId } })
+          : Promise.resolve(null),
+        officeLocationId
+          ? tx.certificateSetting.findUnique({ where: { officeLocationId } })
+          : Promise.resolve(null),
+        tx.certificateSetting.findFirst({
+          where: { officeLocationId: null },
+          orderBy: { updatedAt: 'desc' },
+        }),
+      ]);
+
+      if (office?.name) {
+        officeCode =
+          office.name
+            .replace(/[^a-zA-Z]/g, '')
+            .slice(0, 3)
+            .toUpperCase() || 'PST';
+      }
+
+      if (
+        officeSetting &&
+        officeSetting.isActive !== false &&
+        officeSetting.certificateNumberFormat
+      ) {
+        format = officeSetting.certificateNumberFormat;
+      } else if (globalSetting?.certificateNumberFormat) {
+        format = globalSetting.certificateNumberFormat;
       }
 
       // 2. Advisory lock per unit kantor dan tahun untuk serialisasi penomoran tanpa collision
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`cert_number_${officeCode}_${year}`}))`;
 
-      const prefix = format
-        .replace('{OFFICE_CODE}', officeCode)
-        .replace('{YEAR}', String(year))
-        .replace('{NUM}', '');
+      const staticFormatted = format
+        .replaceAll('{OFFICE_CODE}', officeCode)
+        .replaceAll('{YEAR}', String(year))
+        .replaceAll('{MONTH}', month);
 
-      const count = await tx.certificate.count({
+      const hasNumPlaceholder = staticFormatted.includes('{NUM}');
+      const numIndex = staticFormatted.indexOf('{NUM}');
+      const beforeNum = hasNumPlaceholder ? staticFormatted.slice(0, numIndex) : staticFormatted;
+      const afterNum = hasNumPlaceholder ? staticFormatted.slice(numIndex + '{NUM}'.length) : '';
+
+      const existingNumbers = await tx.certificate.findMany({
         where: {
           certificateNumber: {
-            startsWith: prefix,
+            ...(beforeNum ? { startsWith: beforeNum } : {}),
+            ...(afterNum ? { endsWith: afterNum } : {}),
           },
         },
+        select: { certificateNumber: true },
       });
 
-      const nextNum = count + 1;
+      let maxSeq = 0;
+      for (const row of existingNumbers) {
+        const val = row.certificateNumber;
+        if (!val) continue;
+        if (beforeNum && !val.startsWith(beforeNum)) continue;
+        if (afterNum && !val.endsWith(afterNum)) continue;
+        const middle = val.slice(
+          beforeNum.length,
+          afterNum ? val.length - afterNum.length : undefined,
+        );
+        const parsed = Number.parseInt(middle.replace(/[^0-9]/g, ''), 10);
+        if (Number.isFinite(parsed) && parsed > maxSeq) {
+          maxSeq = parsed;
+        }
+      }
+
+      const nextNum = Math.max(maxSeq, existingNumbers.length) + 1;
       const numStr = String(nextNum).padStart(4, '0');
-      const newCertNumber = format
-        .replace('{OFFICE_CODE}', officeCode)
-        .replace('{YEAR}', String(year))
-        .replace('{NUM}', numStr);
+      const newCertNumber = hasNumPlaceholder
+        ? staticFormatted.replaceAll('{NUM}', numStr)
+        : `${staticFormatted}-${numStr}`;
 
       // 3. Pesan/reserve record sertifikat dengan nomor ini agar transaksi berikutnya langsung menghitungnya
       await tx.certificate.upsert({
@@ -302,44 +373,136 @@ class CertificateService {
     });
   }
 
-  // ─── Multi-Office Certificate Settings (QR-only) ──────────────────
+  // ─── Multi-Office Certificate Settings & Layout (PostgreSQL DB) ───
 
-  public async getSettingForOffice(officeLocationId?: string | null): Promise<{
-    signerName: string;
-    signerRole: string;
-    stampFile?: { url: string | null } | null;
-    templateFile?: { url: string | null } | null;
-    certificateNumberFormat: string;
-  }> {
-    if (officeLocationId) {
-      const setting = (await prisma.certificateSetting.findUnique({
-        where: { officeLocationId },
-        include: {
-          stampFile: { select: { id: true, url: true, originalName: true } },
-          templateFile: { select: { id: true, url: true, originalName: true } },
-          officeLocation: { select: { id: true, name: true, address: true } },
-        },
-      })) as any;
-      if (setting) {
+  /** Membaca fallback baca-saja dari file legacy JSON bila belum ada baris global di DB. */
+  private readLegacyJsonDefaults(): CertificateSettings {
+    try {
+      if (fs.existsSync(SETTINGS_FILE_PATH)) {
+        const raw = fs.readFileSync(SETTINGS_FILE_PATH, 'utf-8');
+        const parsed = JSON.parse(raw) as CertificateSettings;
         return {
-          signerName: setting.signerName,
-          signerRole: setting.signerRole,
-          stampFile: setting.stampFile,
-          templateFile: setting.templateFile,
-          certificateNumberFormat:
-            setting.certificateNumberFormat || 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}',
+          signerName: parsed.signerName?.trim() || DEFAULT_SIGNER_NAME,
+          signerRole: parsed.signerRole?.trim() || DEFAULT_SIGNER_ROLE,
+          templateUrl: parsed.templateUrl || '',
+          certificateNumberFormat: parsed.certificateNumberFormat || DEFAULT_CERT_FORMAT,
+          layout: sanitizeLayout(parsed.layout) ?? undefined,
         };
       }
+    } catch {
+      // fallback default
+    }
+    return {
+      signerName: DEFAULT_SIGNER_NAME,
+      signerRole: DEFAULT_SIGNER_ROLE,
+      templateUrl: '',
+      certificateNumberFormat: DEFAULT_CERT_FORMAT,
+    };
+  }
+
+  private async validateActiveFileId(fileId: string | null | undefined, label: string) {
+    if (!fileId) return;
+    const file = await prisma.file.findUnique({
+      where: { id: fileId },
+      select: { id: true, deletedAt: true },
+    });
+    if (!file || file.deletedAt) {
+      throw new BadRequestError(`${label} tidak ditemukan atau sudah dihapus`);
+    }
+  }
+
+  private async findGlobalSettingRecord() {
+    return prisma.certificateSetting.findFirst({
+      where: { officeLocationId: null },
+      include: CERTIFICATE_SETTING_INCLUDE,
+      orderBy: { updatedAt: 'desc' },
+    });
+  }
+
+  public async getSettingForOffice(
+    officeLocationId?: string | null,
+  ): Promise<EffectiveCertificateSetting> {
+    const normalizedOfficeId = officeLocationId?.trim() || null;
+
+    const [officeRecord, globalRecord, officeMeta] = await Promise.all([
+      normalizedOfficeId
+        ? prisma.certificateSetting.findUnique({
+            where: { officeLocationId: normalizedOfficeId },
+            include: CERTIFICATE_SETTING_INCLUDE,
+          })
+        : Promise.resolve(null),
+      this.findGlobalSettingRecord(),
+      normalizedOfficeId
+        ? prisma.officeLocation.findUnique({
+            where: { id: normalizedOfficeId },
+            select: { id: true, name: true, address: true },
+          })
+        : Promise.resolve(null),
+    ]);
+
+    const legacy = globalRecord ? null : this.readLegacyJsonDefaults();
+    const globalSignerName = globalRecord?.signerName || legacy?.signerName || DEFAULT_SIGNER_NAME;
+    const globalSignerRole = globalRecord?.signerRole || legacy?.signerRole || DEFAULT_SIGNER_ROLE;
+    const globalFormat =
+      globalRecord?.certificateNumberFormat ||
+      legacy?.certificateNumberFormat ||
+      DEFAULT_CERT_FORMAT;
+    const globalTemplateUrl =
+      globalRecord?.templateFile?.url ?? globalRecord?.templateUrl ?? (legacy?.templateUrl || null);
+    const globalTemplateFile = globalRecord?.templateFile
+      ? globalRecord.templateFile
+      : globalTemplateUrl
+        ? {
+            id: globalRecord?.templateFileId ?? undefined,
+            url: globalTemplateUrl,
+            originalName: null,
+          }
+        : null;
+    const globalLayout =
+      sanitizeLayout(globalRecord?.layout) ?? legacy?.layout ?? DEFAULT_CERTIFICATE_LAYOUT;
+
+    if (!normalizedOfficeId) {
+      return {
+        id: globalRecord?.id ?? null,
+        officeLocationId: null,
+        officeLocation: null,
+        signerName: globalSignerName,
+        signerRole: globalSignerRole,
+        stampFileId: globalRecord?.stampFileId ?? null,
+        stampFile: globalRecord?.stampFile ?? null,
+        templateFileId: globalRecord?.templateFileId ?? null,
+        templateFile: globalTemplateFile,
+        templateUrl: globalTemplateUrl,
+        isTemplateInherited: false,
+        layout: globalLayout,
+        isLayoutInherited: false,
+        certificateNumberFormat: globalFormat,
+        isActive: globalRecord?.isActive ?? true,
+      };
     }
 
-    const fileSettings = this.getSettings();
+    const activeOffice = officeRecord && officeRecord.isActive !== false ? officeRecord : null;
+    const ownTemplateFile = activeOffice?.templateFile ?? null;
+    const ownLayout = sanitizeLayout(activeOffice?.layout);
+    const effectiveTemplateFile = ownTemplateFile ?? globalTemplateFile;
+    const effectiveTemplateUrl = effectiveTemplateFile?.url ?? null;
+
     return {
-      signerName: fileSettings.signerName,
-      signerRole: fileSettings.signerRole,
-      stampFile: null,
-      templateFile: fileSettings.templateUrl ? { url: fileSettings.templateUrl } : null,
-      certificateNumberFormat:
-        fileSettings.certificateNumberFormat || 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}',
+      id: activeOffice?.id ?? null,
+      officeLocationId: normalizedOfficeId,
+      officeLocation: activeOffice?.officeLocation ?? officeMeta ?? null,
+      signerName: activeOffice?.signerName || globalSignerName,
+      signerRole: activeOffice?.signerRole || globalSignerRole,
+      stampFileId: activeOffice?.stampFileId ?? null,
+      stampFile: activeOffice?.stampFile ?? null,
+      templateFileId: activeOffice?.templateFileId ?? null,
+      templateFile: effectiveTemplateFile,
+      templateUrl: effectiveTemplateUrl,
+      isTemplateInherited: Boolean(!ownTemplateFile && effectiveTemplateUrl),
+      layout: ownLayout ?? globalLayout,
+      isLayoutInherited: !ownLayout,
+      certificateNumberFormat: activeOffice?.certificateNumberFormat || globalFormat,
+      isActive: officeRecord?.isActive ?? true,
     };
   }
 
@@ -370,67 +533,203 @@ class CertificateService {
     return { cityName: title(city), unitName };
   }
 
-  /** Layout Builder tersimpan (fallback ke layout default). */
-  public getLayout(): CertificateLayoutField[] {
-    return sanitizeLayout(this.getSettings().layout) ?? DEFAULT_CERTIFICATE_LAYOUT;
+  /** Layout Builder tersimpan di PostgreSQL (override kantor -> global -> default). */
+  public async getLayout(officeLocationId?: string | null): Promise<CertificateLayoutField[]> {
+    const effective = await this.getSettingForOffice(officeLocationId);
+    return effective.layout;
   }
 
-  public saveLayout(input: unknown): CertificateLayoutField[] {
+  public async saveLayout(
+    input: unknown,
+    officeLocationId?: string | null,
+  ): Promise<CertificateLayoutField[]> {
     const layout = sanitizeLayout(input);
     if (!layout) throw new BadRequestError('Format layout sertifikat tidak valid');
-    const current = this.getSettings();
-    fs.writeFileSync(SETTINGS_FILE_PATH, JSON.stringify({ ...current, layout }, null, 2), 'utf-8');
+
+    const normalizedOfficeId = officeLocationId?.trim() || null;
+    if (normalizedOfficeId) {
+      const office = await prisma.officeLocation.findUnique({
+        where: { id: normalizedOfficeId },
+        select: { id: true },
+      });
+      if (!office) {
+        throw new NotFoundError('Lokasi kantor tidak ditemukan');
+      }
+    }
+
+    const globalDefaults = await this.getSettings();
+    const layoutJson = layout as unknown as Prisma.InputJsonValue;
+
+    await prisma.$transaction(async (tx) => {
+      const existing = normalizedOfficeId
+        ? await tx.certificateSetting.findUnique({
+            where: { officeLocationId: normalizedOfficeId },
+          })
+        : await tx.certificateSetting.findFirst({
+            where: { officeLocationId: null },
+            orderBy: { updatedAt: 'desc' },
+          });
+
+      if (existing) {
+        await tx.certificateSetting.update({
+          where: { id: existing.id },
+          data: { layout: layoutJson },
+        });
+      } else {
+        await tx.certificateSetting.create({
+          data: {
+            officeLocationId: normalizedOfficeId,
+            signerName: globalDefaults.signerName,
+            signerRole: globalDefaults.signerRole,
+            certificateNumberFormat: globalDefaults.certificateNumberFormat || DEFAULT_CERT_FORMAT,
+            layout: layoutJson,
+            isActive: true,
+          },
+        });
+      }
+    });
+
     return layout;
   }
 
-  public getSettings(): CertificateSettings {
-    try {
-      if (fs.existsSync(SETTINGS_FILE_PATH)) {
-        const raw = fs.readFileSync(SETTINGS_FILE_PATH, 'utf-8');
-        const parsed = JSON.parse(raw) as CertificateSettings & { signatureUrl?: unknown };
-        return {
-          signerName: parsed.signerName || 'NURLANA',
-          signerRole: parsed.signerRole || 'Senior Manager Keuangan, Komunikasi & Umum',
-          templateUrl: parsed.templateUrl || '',
-          certificateNumberFormat:
-            parsed.certificateNumberFormat || 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}',
-          layout: parsed.layout,
-        };
-      }
-    } catch (err) {
-      console.error('Failed to read certificate settings file:', err);
+  public async getSettings(): Promise<CertificateSettings> {
+    const globalRecord = await this.findGlobalSettingRecord();
+    if (globalRecord) {
+      return {
+        id: globalRecord.id,
+        signerName: globalRecord.signerName || DEFAULT_SIGNER_NAME,
+        signerRole: globalRecord.signerRole || DEFAULT_SIGNER_ROLE,
+        templateFileId: globalRecord.templateFileId ?? null,
+        templateUrl: globalRecord.templateFile?.url ?? globalRecord.templateUrl ?? '',
+        templateFile: globalRecord.templateFile ?? null,
+        certificateNumberFormat: globalRecord.certificateNumberFormat || DEFAULT_CERT_FORMAT,
+        layout: sanitizeLayout(globalRecord.layout) ?? undefined,
+      };
     }
+
+    const legacy = this.readLegacyJsonDefaults();
     return {
-      signerName: 'NURLANA',
-      signerRole: 'Senior Manager Keuangan, Komunikasi & Umum',
-      templateUrl: '',
-      certificateNumberFormat: 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}',
+      id: null,
+      signerName: legacy.signerName,
+      signerRole: legacy.signerRole,
+      templateFileId: null,
+      templateUrl: legacy.templateUrl || '',
+      templateFile: null,
+      certificateNumberFormat: legacy.certificateNumberFormat || DEFAULT_CERT_FORMAT,
+      layout: legacy.layout,
     };
   }
 
-  public saveGeneralSettings(body: UpdateCertificateSettingsBody): CertificateSettings {
-    const current = this.getSettings();
-    const next: CertificateSettings = {
-      ...current,
-      signerName: body.signerName !== undefined ? body.signerName.trim() : current.signerName,
-      signerRole: body.signerRole !== undefined ? body.signerRole.trim() : current.signerRole,
-      templateUrl: body.templateUrl !== undefined ? body.templateUrl : current.templateUrl,
-      certificateNumberFormat:
-        body.certificateNumberFormat !== undefined
-          ? body.certificateNumberFormat.trim() || 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}'
-          : current.certificateNumberFormat,
+  public async saveGeneralSettings(
+    body: UpdateCertificateSettingsBody,
+  ): Promise<CertificateSettings> {
+    const trimmedSignerName = body.signerName !== undefined ? body.signerName.trim() : undefined;
+    const trimmedSignerRole = body.signerRole !== undefined ? body.signerRole.trim() : undefined;
+
+    if (trimmedSignerName !== undefined && trimmedSignerName.length < 2) {
+      throw new BadRequestError('Nama pejabat penanggung jawab minimal 2 karakter');
+    }
+    if (trimmedSignerRole !== undefined && trimmedSignerRole.length < 2) {
+      throw new BadRequestError('Jabatan pejabat minimal 2 karakter');
+    }
+
+    let nextTemplateUrl: string | null | undefined;
+    let nextTemplateFileId: string | null | undefined = body.templateFileId;
+
+    if (body.templateUrl !== undefined) {
+      const cleanedUrl = body.templateUrl.trim();
+      if (!cleanedUrl) {
+        nextTemplateUrl = null;
+        nextTemplateFileId = null;
+      } else {
+        if (!isAllowedR2Key(cleanedUrl)) {
+          throw new BadRequestError(
+            'URL template sertifikat harus berasal dari penyimpanan R2 SIMAD',
+          );
+        }
+        nextTemplateUrl = cleanedUrl;
+        if (nextTemplateFileId === undefined) {
+          const matchedFile = await prisma.file.findFirst({
+            where: { url: cleanedUrl, deletedAt: null },
+            select: { id: true },
+          });
+          if (matchedFile) {
+            nextTemplateFileId = matchedFile.id;
+          }
+        }
+      }
+    }
+
+    if (nextTemplateFileId) {
+      await this.validateActiveFileId(nextTemplateFileId, 'File template sertifikat');
+    }
+
+    const legacy = this.readLegacyJsonDefaults();
+    let previousTemplateFileId: string | null = null;
+
+    const saved = await prisma.$transaction(async (tx) => {
+      const existing = await tx.certificateSetting.findFirst({
+        where: { officeLocationId: null },
+        orderBy: { updatedAt: 'desc' },
+      });
+      previousTemplateFileId = existing?.templateFileId ?? null;
+
+      if (existing) {
+        return tx.certificateSetting.update({
+          where: { id: existing.id },
+          data: {
+            ...(trimmedSignerName !== undefined && { signerName: trimmedSignerName }),
+            ...(trimmedSignerRole !== undefined && { signerRole: trimmedSignerRole }),
+            ...(nextTemplateFileId !== undefined && { templateFileId: nextTemplateFileId || null }),
+            ...(nextTemplateUrl !== undefined && { templateUrl: nextTemplateUrl }),
+            ...(body.certificateNumberFormat !== undefined && {
+              certificateNumberFormat: body.certificateNumberFormat.trim() || DEFAULT_CERT_FORMAT,
+            }),
+          },
+          include: CERTIFICATE_SETTING_INCLUDE,
+        });
+      }
+
+      return tx.certificateSetting.create({
+        data: {
+          officeLocationId: null,
+          signerName: trimmedSignerName ?? legacy.signerName,
+          signerRole: trimmedSignerRole ?? legacy.signerRole,
+          templateFileId: nextTemplateFileId || null,
+          templateUrl: nextTemplateUrl ?? (legacy.templateUrl || null),
+          layout: legacy.layout
+            ? (legacy.layout as unknown as Prisma.InputJsonValue)
+            : Prisma.DbNull,
+          certificateNumberFormat:
+            body.certificateNumberFormat?.trim() ||
+            legacy.certificateNumberFormat ||
+            DEFAULT_CERT_FORMAT,
+          isActive: true,
+        },
+        include: CERTIFICATE_SETTING_INCLUDE,
+      });
+    });
+
+    if (previousTemplateFileId && previousTemplateFileId !== saved.templateFileId) {
+      await FileService.removeIfUnreferenced(previousTemplateFileId).catch(() => null);
+    }
+
+    return {
+      id: saved.id,
+      signerName: saved.signerName,
+      signerRole: saved.signerRole,
+      templateFileId: saved.templateFileId ?? null,
+      templateUrl: saved.templateFile?.url ?? saved.templateUrl ?? '',
+      templateFile: saved.templateFile ?? null,
+      certificateNumberFormat: saved.certificateNumberFormat || DEFAULT_CERT_FORMAT,
+      layout: sanitizeLayout(saved.layout) ?? undefined,
     };
-    fs.writeFileSync(SETTINGS_FILE_PATH, JSON.stringify(next, null, 2), 'utf-8');
-    return next;
   }
 
   public async listOfficeSettings() {
     return prisma.certificateSetting.findMany({
-      include: {
-        officeLocation: { select: { id: true, name: true, address: true } },
-        stampFile: { select: { id: true, url: true, originalName: true } },
-        templateFile: { select: { id: true, url: true, originalName: true } },
-      },
+      where: { officeLocationId: { not: null } },
+      include: CERTIFICATE_SETTING_INCLUDE,
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -442,37 +741,89 @@ class CertificateService {
       signerRole,
       stampFileId,
       templateFileId,
+      layout,
       certificateNumberFormat,
       isActive,
     } = body;
 
-    return prisma.certificateSetting.upsert({
-      where: { officeLocationId },
-      update: {
-        signerName: signerName.trim(),
-        signerRole: signerRole.trim(),
-        signatureFileId: null,
-        stampFileId: stampFileId || null,
-        templateFileId: templateFileId || null,
-        certificateNumberFormat: certificateNumberFormat || 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}',
-        isActive: isActive ?? true,
-      },
-      create: {
-        officeLocationId,
-        signerName: signerName.trim(),
-        signerRole: signerRole.trim(),
-        signatureFileId: null,
-        stampFileId: stampFileId || null,
-        templateFileId: templateFileId || null,
-        certificateNumberFormat: certificateNumberFormat || 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}',
-        isActive: isActive ?? true,
-      },
-      include: {
-        officeLocation: true,
-        stampFile: true,
-        templateFile: true,
-      },
+    const trimmedName = signerName.trim();
+    const trimmedRole = signerRole.trim();
+    if (trimmedName.length < 2 || trimmedRole.length < 2) {
+      throw new BadRequestError('Nama dan jabatan pejabat pengesahan minimal 2 karakter');
+    }
+
+    const office = await prisma.officeLocation.findUnique({
+      where: { id: officeLocationId },
+      select: { id: true },
     });
+    if (!office) {
+      throw new NotFoundError('Lokasi kantor tidak ditemukan');
+    }
+
+    await Promise.all([
+      this.validateActiveFileId(templateFileId, 'File template sertifikat'),
+      this.validateActiveFileId(stampFileId, 'File stempel'),
+    ]);
+
+    const sanitizedLayout =
+      layout !== undefined && layout !== null ? sanitizeLayout(layout) : undefined;
+    if (layout !== undefined && layout !== null && !sanitizedLayout) {
+      throw new BadRequestError('Format layout sertifikat tidak valid');
+    }
+
+    let previousTemplateFileId: string | null = null;
+
+    const saved = await prisma.$transaction(async (tx) => {
+      const existing = await tx.certificateSetting.findUnique({
+        where: { officeLocationId },
+      });
+      previousTemplateFileId = existing?.templateFileId ?? null;
+
+      return tx.certificateSetting.upsert({
+        where: { officeLocationId },
+        update: {
+          signerName: trimmedName,
+          signerRole: trimmedRole,
+          signatureFileId: null,
+          ...(stampFileId !== undefined && { stampFileId: stampFileId || null }),
+          ...(templateFileId !== undefined && { templateFileId: templateFileId || null }),
+          ...(layout !== undefined && {
+            layout:
+              layout === null
+                ? Prisma.DbNull
+                : (sanitizedLayout as unknown as Prisma.InputJsonValue),
+          }),
+          ...(certificateNumberFormat !== undefined && {
+            certificateNumberFormat: certificateNumberFormat.trim() || DEFAULT_CERT_FORMAT,
+          }),
+          ...(isActive !== undefined && { isActive }),
+        },
+        create: {
+          officeLocationId,
+          signerName: trimmedName,
+          signerRole: trimmedRole,
+          signatureFileId: null,
+          stampFileId: stampFileId || null,
+          templateFileId: templateFileId || null,
+          layout: sanitizedLayout
+            ? (sanitizedLayout as unknown as Prisma.InputJsonValue)
+            : Prisma.DbNull,
+          certificateNumberFormat: certificateNumberFormat?.trim() || DEFAULT_CERT_FORMAT,
+          isActive: isActive ?? true,
+        },
+        include: CERTIFICATE_SETTING_INCLUDE,
+      });
+    });
+
+    if (previousTemplateFileId && previousTemplateFileId !== saved.templateFileId) {
+      await FileService.removeIfUnreferenced(previousTemplateFileId).catch(() => null);
+    }
+
+    return {
+      ...saved,
+      templateUrl: saved.templateFile?.url ?? null,
+      layout: sanitizeLayout(saved.layout) ?? undefined,
+    };
   }
 
   // ─── Multi-Gate Approval Workflow ──────────────────────────────────
@@ -798,7 +1149,8 @@ class CertificateService {
     const predicate = evaluationService.getGradePredicate(internship.evaluation?.grade);
     const gradeLabel = predicate !== '-' ? predicate : undefined;
 
-    // Generate PDF QR-only menggunakan setting kantor terkait (di luar transaksi DB)
+    const now = new Date();
+    // Generate PDF QR-only menggunakan setting & layout efektif kantor terkait (di luar transaksi DB)
     const pdfBuffer = await generateCertificatePdf({
       certificateNumber,
       internName,
@@ -807,21 +1159,21 @@ class CertificateService {
       departmentName,
       startDate: this.formatDate(internship.actualStartDate ?? null),
       endDate: this.formatDate(internship.actualEndDate ?? null),
+      issueDate: this.formatDate(now),
       verificationToken,
       verificationUrl,
       cityName,
       unitName,
       signerName: officeSetting.signerName,
       signerRole: officeSetting.signerRole,
-      templateUrl: officeSetting.templateFile?.url ?? undefined,
-      layout: this.getLayout(),
+      templateUrl: officeSetting.templateFile?.url ?? officeSetting.templateUrl ?? undefined,
+      layout: officeSetting.layout?.length ? officeSetting.layout : DEFAULT_CERTIFICATE_LAYOUT,
       gradeLabel,
     });
 
     const previousFileId = internship.certificate?.fileId ?? null;
     const fileName = `certificate-${certificateNumber.replace(/[\/\\]/g, '-')}.pdf`;
     const file = await this.createPdfFile(userId, fileName, pdfBuffer);
-    const now = new Date();
     const fileExpiresAt = new Date(now.getTime() + CERTIFICATE_RETENTION_DAYS * DAY_MS);
 
     // Simpan data sertifikat dengan failure compensation (OPT-007)

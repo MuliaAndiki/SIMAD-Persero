@@ -26,7 +26,7 @@ import {
 export function useStartInternship() {
   return useAppMutation<InternshipResponse, Pick<InternshipParams, 'id'>, InternshipCacheContext>({
     mutationFn: (params) => Api.Internship.Start(params),
-    invalidateKeys: [queryKey.internshipRoot()],
+    invalidateKeys: [queryKey.internshipRoot(), queryKey.idCardRoot()],
     optimistic: (ns) => ({ previousData: readInternshipSnapshot(ns) }),
   });
 }
@@ -34,7 +34,7 @@ export function useStartInternship() {
 export function useFinishInternship() {
   return useAppMutation<InternshipResponse, Pick<InternshipParams, 'id'>, InternshipCacheContext>({
     mutationFn: (params) => Api.Internship.Finish(params),
-    invalidateKeys: [queryKey.internshipRoot()],
+    invalidateKeys: [queryKey.internshipRoot(), queryKey.idCardRoot()],
     optimistic: (ns) => ({ previousData: readInternshipSnapshot(ns) }),
   });
 }
@@ -54,6 +54,7 @@ export function useExtendInternship() {
       queryKey.attendanceRoot(),
       queryKey.certificateRoot(),
       queryKey.reportingRoot(),
+      queryKey.idCardRoot(),
     ],
     optimistic: (ns) => ({ previousData: readInternshipSnapshot(ns) }),
   });
@@ -74,6 +75,7 @@ export function useRescheduleStartDateInternship() {
       queryKey.attendanceRoot(),
       queryKey.certificateRoot(),
       queryKey.reportingRoot(),
+      queryKey.idCardRoot(),
     ],
     optimistic: (ns) => ({ previousData: readInternshipSnapshot(ns) }),
   });
@@ -104,7 +106,7 @@ export function useChangeDepartmentInternship() {
     InternshipCacheContext
   >({
     mutationFn: ({ params, body }) => Api.Internship.ChangeDepartment(params, body),
-    invalidateKeys: [queryKey.internshipRoot()],
+    invalidateKeys: [queryKey.internshipRoot(), queryKey.idCardRoot()],
     optimistic: (ns) => ({ previousData: readInternshipSnapshot(ns) }),
   });
 }
@@ -112,7 +114,7 @@ export function useChangeDepartmentInternship() {
 export function useArchiveInternship() {
   return useAppMutation<InternshipResponse, Pick<InternshipParams, 'id'>, InternshipCacheContext>({
     mutationFn: (params) => Api.Internship.Archive(params),
-    invalidateKeys: [queryKey.internshipRoot()],
+    invalidateKeys: [queryKey.internshipRoot(), queryKey.idCardRoot()],
     optimistic: (ns) => ({ previousData: readInternshipSnapshot(ns) }),
   });
 }
@@ -124,6 +126,7 @@ export function useCreateInternProfile() {
       queryKey.internshipRoot(),
       queryKey.internship.profile(),
       queryKey.applicationRoot(),
+      queryKey.idCardRoot(),
     ],
   });
 }

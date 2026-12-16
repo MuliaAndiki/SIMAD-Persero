@@ -18,6 +18,7 @@ function stubPrismaModel(
     | 'certificateSetting'
     | 'certificateTemplate'
     | 'internship'
+    | 'officeLocation'
     | 'file'
     | '$transaction',
   delegate: unknown,
@@ -544,5 +545,199 @@ describe('Certificate QR-only, personal verification code & 15-day R2 retention'
 
     await executeCertificateRetentionCron();
     expect(runSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('retains existing templateFileId when omitted in upsertOfficeSetting and clears + cleans up only on explicit null', async () => {
+    const existingRow = {
+      id: 'cs-office-1',
+      officeLocationId: '11111111-1111-4111-8111-111111111111',
+      signerName: 'NURLANA',
+      signerRole: 'Senior Manager',
+      stampFileId: null,
+      templateFileId: 'file-tpl-keep',
+      templateUrl: null,
+      layout: null,
+      certificateNumberFormat: 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}',
+      isActive: true,
+    };
+
+    const capturedUpdates: Array<Record<string, unknown>> = [];
+    stubPrismaModel(
+      'officeLocation',
+      {
+        findUnique: async () => ({ id: existingRow.officeLocationId, name: 'PLN Banda Aceh' }),
+      },
+      restorers,
+    );
+    const certSettingDelegate = {
+      findFirst: async () => existingRow,
+      findUnique: async () => existingRow,
+      upsert: async (args: { update: Record<string, unknown> }) => {
+        capturedUpdates.push(args.update);
+        return {
+          ...existingRow,
+          ...args.update,
+          officeLocation: {
+            id: existingRow.officeLocationId,
+            name: 'PLN Banda Aceh',
+            address: null,
+          },
+          stampFile: null,
+          templateFile:
+            args.update.templateFileId === null
+              ? null
+              : {
+                  id: 'file-tpl-keep',
+                  url: 'https://r2.test/certificate-templates/a.webp',
+                  originalName: 'a.webp',
+                },
+        };
+      },
+    };
+    stubPrismaModel('certificateSetting', certSettingDelegate, restorers);
+    stubPrismaModel(
+      '$transaction',
+      async (fn: unknown) =>
+        (fn as (tx: { certificateSetting: typeof certSettingDelegate }) => Promise<unknown>)({
+          certificateSetting: certSettingDelegate,
+        }),
+      restorers,
+    );
+
+    const cleanupSpy = spyOn(FileService, 'removeIfUnreferenced').mockResolvedValue();
+    restorers.push(() => cleanupSpy.mockRestore());
+
+    // 1. Omitting templateFileId must NOT wipe it
+    await certificateService.upsertOfficeSetting({
+      officeLocationId: existingRow.officeLocationId,
+      signerName: 'Pejabat Baru',
+      signerRole: 'Manager SDM',
+    });
+    expect(capturedUpdates[0]).toBeDefined();
+    expect('templateFileId' in capturedUpdates[0]!).toBe(false);
+    expect(cleanupSpy).not.toHaveBeenCalled();
+
+    // 2. Explicit templateFileId: null clears DB column and cleans up orphan R2 file
+    await certificateService.upsertOfficeSetting({
+      officeLocationId: existingRow.officeLocationId,
+      signerName: 'Pejabat Baru',
+      signerRole: 'Manager SDM',
+      templateFileId: null,
+    });
+    expect(capturedUpdates[1]?.templateFileId).toBeNull();
+    expect(cleanupSpy).toHaveBeenCalledWith('file-tpl-keep');
+  });
+
+  it('allocates certificate numbers with {MONTH} and non-trailing {NUM} placeholders', async () => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+
+    stubPrismaModel(
+      '$transaction',
+      async (fn: unknown) => {
+        const fakeTx = {
+          $executeRaw: async () => 1,
+          officeLocation: {
+            findUnique: async () => ({ id: 'office-1', name: 'Aceh Besar' }),
+          },
+          certificateSetting: {
+            findUnique: async () => ({
+              isActive: true,
+              certificateNumberFormat: 'SIMAD/{NUM}/{MONTH}/{YEAR}',
+            }),
+            findFirst: async () => null,
+          },
+          certificate: {
+            findUnique: async () => null,
+            findMany: async () => [
+              { certificateNumber: `SIMAD/0003/${month}/${year}` },
+              { certificateNumber: `SIMAD/0007/${month}/${year}` },
+            ],
+            upsert: async () => ({}),
+          },
+        };
+        return (fn as (tx: typeof fakeTx) => Promise<unknown>)(fakeTx);
+      },
+      restorers,
+    );
+
+    const alloc = (
+      certificateService as unknown as {
+        allocateCertificateNumber: (
+          internshipId: string,
+          officeLocationId?: string | null,
+          evaluationId?: string,
+        ) => Promise<string>;
+      }
+    ).allocateCertificateNumber.bind(certificateService);
+
+    const next = await alloc('internship-1', 'office-1', 'eval-1');
+    expect(next).toBe(`SIMAD/0008/${month}/${year}`);
+  });
+
+  it('respects visible:false, interpolates placeholders, normalizes typography, and blocks untrusted HTTP template URLs in PDF', async () => {
+    const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation((async () => {
+      throw new Error('fetch should NOT be called for untrusted templateUrl');
+    }) as unknown as typeof fetch);
+    restorers.push(() => fetchSpy.mockRestore());
+
+    const customLayout = DEFAULT_CERTIFICATE_LAYOUT.map((f) =>
+      f.id === 'grade'
+        ? { ...f, visible: false }
+        : f.id === 'certificateNumber'
+          ? { ...f, visible: true, text: 'No. {certificateNumber} – Resmi' }
+          : f,
+    );
+
+    const pdf = await generateCertificatePdf({
+      certificateNumber: 'SIMAD/ACEH/2026/0042',
+      internName: 'Teuku “Fajar” – Putra',
+      studentNumber: '2208107010077',
+      institutionName: 'Universitas Syiah Kuala',
+      departmentName: 'Teknologi Informasi',
+      startDate: '1 Juli 2026',
+      endDate: '31 Agustus 2026',
+      gradeLabel: 'SANGAT KOMPETEN',
+      verificationToken: 'SIMAD-XY99-PQ12',
+      verificationUrl: 'https://simad.pln.co.id/verify/SIMAD-XY99-PQ12',
+      signerName: 'NURLANA',
+      signerRole: 'Senior Manager Keuangan, Komunikasi & Umum',
+      unitName: 'PLN UP3 Lhokseumawe',
+      templateUrl: 'https://evil.internal.example/ssrf.png',
+      layout: customLayout,
+    });
+
+    const pdfStr = pdf.toString('latin1');
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(pdfStr).toContain('No. SIMAD/ACEH/2026/0042 - Resmi');
+    expect(pdfStr).toContain('TEUKU "FAJAR" - PUTRA');
+    expect(pdfStr).toContain('PLN UP3 Lhokseumawe');
+    // Hidden field (grade) must not be drawn
+    expect(pdfStr).not.toContain('SANGAT KOMPETEN');
+  });
+
+  it('rejects PDF uploads for certificate-templates and id-card-templates folders', async () => {
+    const fakePdfBuffer = Buffer.from('%PDF-1.4');
+
+    await expect(
+      FileService.upload('hr-1', {
+        buffer: fakePdfBuffer,
+        originalName: 'template.pdf',
+        mimeType: 'application/pdf',
+        size: fakePdfBuffer.length,
+        folder: 'certificate-templates',
+      }),
+    ).rejects.toMatchObject({ status: 422 } satisfies Partial<AppError>);
+
+    await expect(
+      FileService.upload('hr-1', {
+        buffer: fakePdfBuffer,
+        originalName: 'template.pdf',
+        mimeType: 'application/pdf',
+        size: fakePdfBuffer.length,
+        folder: 'id-card-templates',
+      }),
+    ).rejects.toMatchObject({ status: 422 } satisfies Partial<AppError>);
   });
 });

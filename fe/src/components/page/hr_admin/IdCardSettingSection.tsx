@@ -1,5 +1,16 @@
 'use client';
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/atoms/alert-dialog';
 import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import {
@@ -17,11 +28,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/atoms/select';
+import {
+  getAspectRatioWarning,
+  readImageDimensions,
+} from '@/components/organisms/builder/canvas-math';
 import { IdCardCanvas } from '@/components/organisms/id-card/IdCardCanvas';
 import { IdCardFlipPreview } from '@/components/organisms/id-card/IdCardFlipPreview';
 import type { IdCardLayoutField, IdCardSide } from '@/types/api/id-card.types';
 import type { OfficeResponse } from '@/types/api/office.types';
-import { SAMPLE_ID_CARD_DATA } from '@/utils/id-card-layout';
+import { ID_CARD_ASPECT_RATIO, SAMPLE_ID_CARD_DATA } from '@/utils/id-card-layout';
 import {
   IMAGE_ALLOWED_EXTENSIONS,
   IMAGE_ALLOWED_MIME_TYPES,
@@ -29,6 +44,7 @@ import {
   validateUploadFile,
 } from '@/utils/upload-error';
 import {
+  AlertTriangle,
   CheckCircle2,
   IdCard,
   LayoutTemplate,
@@ -46,8 +62,12 @@ export interface IdCardSettingSectionState {
   selectedOfficeId: string;
   frontTemplateUrl?: string | null;
   frontTemplateFileName?: string | null;
+  hasOwnFrontTemplate?: boolean;
+  isFrontTemplateInherited?: boolean;
   backTemplateUrl?: string | null;
   backTemplateFileName?: string | null;
+  hasOwnBackTemplate?: boolean;
+  isBackTemplateInherited?: boolean;
   frontLayout: IdCardLayoutField[];
   backLayout: IdCardLayoutField[];
 }
@@ -74,33 +94,39 @@ export function IdCardSettingSection({ state, service }: IdCardSettingSectionPro
   const [backPreviewUrl, setBackPreviewUrl] = useState<string | null>(null);
   const [frontError, setFrontError] = useState<string | null>(null);
   const [backError, setBackError] = useState<string | null>(null);
+  const [frontAspectWarning, setFrontAspectWarning] = useState<string | null>(null);
+  const [backAspectWarning, setBackAspectWarning] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  const handleSelectOffice = (officeId: string) => {
+  // Reset staging lokal saat lokasi kantor berubah (baik dari Select maupun URL)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: intentional draft reset on office switch
+  useEffect(() => {
     setFrontFile(undefined);
     setBackFile(undefined);
+    setFrontPreviewUrl(null);
+    setBackPreviewUrl(null);
     setFrontError(null);
     setBackError(null);
-    setFrontPreviewUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return null;
-    });
-    setBackPreviewUrl((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return null;
-    });
-    service.onSelectOffice(officeId);
-  };
+    setFrontAspectWarning(null);
+    setBackAspectWarning(null);
+  }, [state.selectedOfficeId]);
 
+  // Dua useEffect terpisah agar mengganti satu sisi TIDAK merevoke Blob URL sisi lainnya
   useEffect(() => {
     return () => {
       if (frontPreviewUrl) URL.revokeObjectURL(frontPreviewUrl);
+    };
+  }, [frontPreviewUrl]);
+
+  useEffect(() => {
+    return () => {
       if (backPreviewUrl) URL.revokeObjectURL(backPreviewUrl);
     };
-  }, [frontPreviewUrl, backPreviewUrl]);
+  }, [backPreviewUrl]);
 
-  const handleFileChange = (side: IdCardSide) => (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (side: IdCardSide) => async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     const validationError = validateUploadFile(file, {
@@ -114,23 +140,31 @@ export function IdCardSettingSection({ state, service }: IdCardSettingSectionPro
     if (validationError) {
       if (side === 'front') setFrontError(validationError);
       else setBackError(validationError);
-      e.target.value = '';
       return;
     }
 
     const preview = URL.createObjectURL(file);
+    const dims = await readImageDimensions(file);
+    const warning = dims
+      ? getAspectRatioWarning(
+          dims.width,
+          dims.height,
+          ID_CARD_ASPECT_RATIO,
+          'CR80 Portrait (55 x 85 mm)',
+        )
+      : null;
+
     if (side === 'front') {
       setFrontError(null);
       setFrontFile(file);
-      if (frontPreviewUrl) URL.revokeObjectURL(frontPreviewUrl);
       setFrontPreviewUrl(preview);
+      setFrontAspectWarning(warning);
     } else {
       setBackError(null);
       setBackFile(file);
-      if (backPreviewUrl) URL.revokeObjectURL(backPreviewUrl);
       setBackPreviewUrl(preview);
+      setBackAspectWarning(warning);
     }
-    e.target.value = '';
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -143,27 +177,59 @@ export function IdCardSettingSection({ state, service }: IdCardSettingSectionPro
         frontFile,
         backFile,
       });
+      // Hanya bersihkan staging & preview jika simpan benar-benar sukses
       setFrontFile(undefined);
       setBackFile(undefined);
-      if (frontPreviewUrl) {
-        URL.revokeObjectURL(frontPreviewUrl);
-        setFrontPreviewUrl(null);
-      }
-      if (backPreviewUrl) {
-        URL.revokeObjectURL(backPreviewUrl);
-        setBackPreviewUrl(null);
-      }
+      setFrontPreviewUrl(null);
+      setBackPreviewUrl(null);
+      setFrontAspectWarning(null);
+      setBackAspectWarning(null);
+    } catch {
+      // Pertahankan file terpilih agar admin dapat mencoba ulang tanpa memilih ulang
     } finally {
       setIsSaving(false);
     }
   };
 
+  const isOfficeScope = Boolean(state.selectedOfficeId && state.selectedOfficeId !== 'ALL');
   const effectiveFrontUrl = frontPreviewUrl || state.frontTemplateUrl;
   const effectiveBackUrl = backPreviewUrl || state.backTemplateUrl;
-  const builderHref =
-    state.selectedOfficeId && state.selectedOfficeId !== 'ALL'
-      ? `/hr_admin/id-card-setting/id-card-builder?officeId=${encodeURIComponent(state.selectedOfficeId)}`
-      : '/hr_admin/id-card-setting/id-card-builder';
+  const builderHref = isOfficeScope
+    ? `/hr_admin/id-card-setting/id-card-builder?officeId=${encodeURIComponent(state.selectedOfficeId)}`
+    : '/hr_admin/id-card-setting/id-card-builder';
+
+  const getSideBadge = (
+    stagedFile: File | undefined,
+    hasOwn: boolean | undefined,
+    isInherited: boolean | undefined,
+    effectiveUrl: string | null | undefined,
+  ) => {
+    if (stagedFile) return { label: 'Siap Diunggah', variant: 'default' as const, check: false };
+    if (isOfficeScope) {
+      if (hasOwn) return { label: 'Override Kantor', variant: 'default' as const, check: true };
+      if (isInherited && effectiveUrl) {
+        return { label: 'Warisan Global', variant: 'secondary' as const, check: false };
+      }
+      return { label: 'Default PLN', variant: 'outline' as const, check: false };
+    }
+    if (effectiveUrl) return { label: 'Kustom Global', variant: 'secondary' as const, check: true };
+    return { label: 'Default PLN', variant: 'outline' as const, check: false };
+  };
+
+  const frontBadge = getSideBadge(
+    frontFile,
+    state.hasOwnFrontTemplate,
+    state.isFrontTemplateInherited,
+    state.frontTemplateUrl,
+  );
+  const backBadge = getSideBadge(
+    backFile,
+    state.hasOwnBackTemplate,
+    state.isBackTemplateInherited,
+    state.backTemplateUrl,
+  );
+
+  const isBusy = state.isPending || isSaving;
 
   return (
     <section className="flex flex-col gap-4 sm:gap-6">
@@ -173,7 +239,7 @@ export function IdCardSettingSection({ state, service }: IdCardSettingSectionPro
             Pengaturan ID Card Peserta
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground">
-            Kelola template sisi depan dan belakang (ukuran standar kartu 55 × 85 mm) serta atur
+            Kelola template sisi depan dan belakang (ukuran standar kartu 55 x 85 mm) serta atur
             posisi foto profil, nama, NPM, dan logo kampus melalui ID Card Builder.
           </p>
         </div>
@@ -203,17 +269,17 @@ export function IdCardSettingSection({ state, service }: IdCardSettingSectionPro
                   <div>
                     <h2 className="text-sm font-semibold text-foreground">Lokasi Kantor Target</h2>
                     <p className="text-xs text-muted-foreground">
-                      Atur template umum untuk seluruh unit PLN atau khusus satu kantor.
+                      Atur template global untuk seluruh unit PLN atau khusus satu kantor.
                     </p>
                   </div>
                 </div>
                 <div className="w-full sm:w-64">
-                  <Select value={state.selectedOfficeId} onValueChange={handleSelectOffice}>
+                  <Select value={state.selectedOfficeId} onValueChange={service.onSelectOffice}>
                     <SelectTrigger className="h-9 pointer-coarse:h-11 w-full bg-background">
                       <SelectValue placeholder="Pilih Kantor" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="ALL">Pengaturan Umum (Default PLN)</SelectItem>
+                      <SelectItem value="ALL">Pengaturan Umum (Global)</SelectItem>
                       {state.offices.map((office) => (
                         <SelectItem key={office.id} value={office.id}>
                           {office.name}
@@ -235,7 +301,7 @@ export function IdCardSettingSection({ state, service }: IdCardSettingSectionPro
                     Template Depan &amp; Belakang
                   </CardTitle>
                   <Badge variant="outline" className="text-xs font-mono">
-                    CR80 Portrait (55 × 85 mm)
+                    CR80 Portrait (55 x 85 mm)
                   </Badge>
                 </div>
                 <CardDescription>
@@ -250,15 +316,10 @@ export function IdCardSettingSection({ state, service }: IdCardSettingSectionPro
                 <div className="space-y-3 rounded-xl border p-4 bg-muted/20">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-foreground">Template Depan</span>
-                    {state.frontTemplateUrl ? (
-                      <Badge variant="secondary" className="text-[11px] gap-1">
-                        <CheckCircle2 className="size-3 text-emerald-600" /> Kustom
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline" className="text-[11px]">
-                        Default PLN
-                      </Badge>
-                    )}
+                    <Badge variant={frontBadge.variant} className="text-[11px] gap-1">
+                      {frontBadge.check && <CheckCircle2 className="size-3 text-emerald-500" />}
+                      {frontBadge.label}
+                    </Badge>
                   </div>
 
                   <label
@@ -278,36 +339,71 @@ export function IdCardSettingSection({ state, service }: IdCardSettingSectionPro
                       id="id-card-front-upload"
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
-                      onChange={handleFileChange('front')}
-                      disabled={state.isPending || isSaving}
+                      onChange={(e) => void handleFileChange('front')(e)}
+                      disabled={isBusy}
                       className="sr-only"
                     />
                   </label>
 
                   {frontError && <p className="text-xs text-destructive">{frontError}</p>}
+                  {frontAspectWarning && (
+                    <div className="flex items-start gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-[11px] text-amber-800 dark:text-amber-200">
+                      <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-amber-600" />
+                      <span>{frontAspectWarning}</span>
+                    </div>
+                  )}
 
-                  {(state.frontTemplateUrl || frontFile) && (
+                  {frontFile ? (
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
-                      disabled={state.isPending || isSaving}
+                      disabled={isBusy}
                       onClick={() => {
-                        if (frontFile) {
-                          setFrontFile(undefined);
-                          if (frontPreviewUrl) {
-                            URL.revokeObjectURL(frontPreviewUrl);
-                            setFrontPreviewUrl(null);
-                          }
-                        } else {
-                          void service.onResetTemplate('front');
-                        }
+                        setFrontFile(undefined);
+                        setFrontPreviewUrl(null);
+                        setFrontAspectWarning(null);
                       }}
-                      className="w-full min-h-9 pointer-coarse:min-h-11 text-xs gap-1.5 text-muted-foreground"
+                      className="w-full min-h-9 pointer-coarse:min-h-11 text-xs gap-1.5 text-destructive hover:bg-destructive/10"
                     >
                       <RotateCcw className="size-3.5" />
-                      {frontFile ? 'Batalkan Pilihan' : 'Reset ke Default Depan'}
+                      Batalkan Pilihan
                     </Button>
+                  ) : (
+                    state.hasOwnFrontTemplate && (
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={isBusy}
+                            className="w-full min-h-9 pointer-coarse:min-h-11 text-xs gap-1.5 text-muted-foreground"
+                          >
+                            <RotateCcw className="size-3.5" />
+                            {isOfficeScope ? 'Ikuti Template Global' : 'Reset ke Default Depan'}
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Reset Template Sisi Depan?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              {isOfficeScope
+                                ? 'Override sisi depan untuk kantor ini akan dihapus dan kembali mewarisi template global.'
+                                : 'Template sisi depan global akan dikembalikan ke gambar bawaan PT PLN (Persero).'}
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Batal</AlertDialogCancel>
+                            <AlertDialogAction
+                              onClick={() => void service.onResetTemplate('front')}
+                            >
+                              Ya, Reset
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    )
                   )}
                 </div>
 
@@ -315,15 +411,10 @@ export function IdCardSettingSection({ state, service }: IdCardSettingSectionPro
                 <div className="space-y-3 rounded-xl border p-4 bg-muted/20">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-sm font-semibold text-foreground">Template Belakang</span>
-                    {state.backTemplateUrl ? (
-                      <Badge variant="secondary" className="text-[11px] gap-1">
-                        <CheckCircle2 className="size-3 text-emerald-600" /> Kustom
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline" className="text-[11px]">
-                        Default PLN
-                      </Badge>
-                    )}
+                    <Badge variant={backBadge.variant} className="text-[11px] gap-1">
+                      {backBadge.check && <CheckCircle2 className="size-3 text-emerald-500" />}
+                      {backBadge.label}
+                    </Badge>
                   </div>
 
                   <label
@@ -343,36 +434,69 @@ export function IdCardSettingSection({ state, service }: IdCardSettingSectionPro
                       id="id-card-back-upload"
                       type="file"
                       accept="image/png,image/jpeg,image/webp"
-                      onChange={handleFileChange('back')}
-                      disabled={state.isPending || isSaving}
+                      onChange={(e) => void handleFileChange('back')(e)}
+                      disabled={isBusy}
                       className="sr-only"
                     />
                   </label>
 
                   {backError && <p className="text-xs text-destructive">{backError}</p>}
+                  {backAspectWarning && (
+                    <div className="flex items-start gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-[11px] text-amber-800 dark:text-amber-200">
+                      <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-amber-600" />
+                      <span>{backAspectWarning}</span>
+                    </div>
+                  )}
 
-                  {(state.backTemplateUrl || backFile) && (
+                  {backFile ? (
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
-                      disabled={state.isPending || isSaving}
+                      disabled={isBusy}
                       onClick={() => {
-                        if (backFile) {
-                          setBackFile(undefined);
-                          if (backPreviewUrl) {
-                            URL.revokeObjectURL(backPreviewUrl);
-                            setBackPreviewUrl(null);
-                          }
-                        } else {
-                          void service.onResetTemplate('back');
-                        }
+                        setBackFile(undefined);
+                        setBackPreviewUrl(null);
+                        setBackAspectWarning(null);
                       }}
-                      className="w-full min-h-9 pointer-coarse:min-h-11 text-xs gap-1.5 text-muted-foreground"
+                      className="w-full min-h-9 pointer-coarse:min-h-11 text-xs gap-1.5 text-destructive hover:bg-destructive/10"
                     >
                       <RotateCcw className="size-3.5" />
-                      {backFile ? 'Batalkan Pilihan' : 'Reset ke Default Belakang'}
+                      Batalkan Pilihan
                     </Button>
+                  ) : (
+                    state.hasOwnBackTemplate && (
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={isBusy}
+                            className="w-full min-h-9 pointer-coarse:min-h-11 text-xs gap-1.5 text-muted-foreground"
+                          >
+                            <RotateCcw className="size-3.5" />
+                            {isOfficeScope ? 'Ikuti Template Global' : 'Reset ke Default Belakang'}
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Reset Template Sisi Belakang?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              {isOfficeScope
+                                ? 'Override sisi belakang untuk kantor ini akan dihapus dan kembali mewarisi template global.'
+                                : 'Template sisi belakang global akan dikembalikan ke gambar bawaan PT PLN (Persero).'}
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Batal</AlertDialogCancel>
+                            <AlertDialogAction onClick={() => void service.onResetTemplate('back')}>
+                              Ya, Reset
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    )
                   )}
                 </div>
               </CardContent>
@@ -385,7 +509,7 @@ export function IdCardSettingSection({ state, service }: IdCardSettingSectionPro
                 </p>
                 <Button
                   type="submit"
-                  disabled={(!frontFile && !backFile) || state.isPending || isSaving}
+                  disabled={(!frontFile && !backFile) || isBusy}
                   className="w-full sm:w-auto min-h-10 pointer-coarse:min-h-11 gap-2"
                 >
                   <Save className="size-4" />
@@ -406,7 +530,7 @@ export function IdCardSettingSection({ state, service }: IdCardSettingSectionPro
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {/* Mobile (<sm): 1 kartu terpusat dengan switch Depan <-> Belakang agar teks tidak mengecil ke 6px */}
+              {/* Mobile (<sm): 1 kartu terpusat dengan switch Depan <-> Belakang */}
               <div className="sm:hidden">
                 <IdCardFlipPreview
                   frontTemplateUrl={effectiveFrontUrl}
