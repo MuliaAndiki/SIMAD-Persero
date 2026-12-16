@@ -93,12 +93,12 @@ export function ReceptionistApplicationsSection({
   ) : undefined;
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       {/* Header */}
-      <header className="flex flex-col gap-3 @2xl/main:flex-row @2xl/main:items-center @2xl/main:justify-between">
-        <div className="flex min-w-0 flex-col gap-1">
+      <header className="flex items-start justify-between gap-2 sm:items-center">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h1 className="text-xl font-bold text-foreground @xl/main:text-2xl">Pengajuan Magang</h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs sm:text-sm text-muted-foreground">
             Cari dan lihat detail pengajuan magang peserta.
           </p>
         </div>
@@ -108,22 +108,22 @@ export function ReceptionistApplicationsSection({
             size="sm"
             onClick={onRefresh}
             disabled={isFetching}
-            className="min-h-9 w-full shrink-0 @xl/main:w-auto pointer-coarse:min-h-11"
+            className="min-h-9 shrink-0 pointer-coarse:min-h-11 gap-1.5"
           >
-            <RefreshCw className={`mr-2 size-4 ${isFetching ? 'animate-spin' : ''}`} />
-            Perbarui
+            <RefreshCw className={`size-4 ${isFetching ? 'animate-spin' : ''}`} />
+            <span>Perbarui</span>
           </Button>
         )}
       </header>
 
       {/* Filters */}
-      <div className="flex flex-col gap-3 @2xl/main:flex-row @2xl/main:items-center">
+      <div className="flex flex-row flex-wrap items-center gap-2 sm:gap-3">
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={searchQuery}
             onChange={(e) => onSearch(e.target.value)}
-            placeholder="Cari berdasarkan nama, email, NIM, nomor pengajuan…"
+            placeholder="Cari nama, email, NIM, nomor…"
             aria-label="Cari pengajuan magang"
             className="h-9 pl-9 pr-10 text-base pointer-coarse:h-11 md:text-sm"
           />
@@ -140,43 +140,41 @@ export function ReceptionistApplicationsSection({
             </button>
           ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Select
-            value={statusFilter || 'all'}
-            onValueChange={(value) =>
-              onStatusFilter(value === 'all' ? undefined : (value as ApplicationStatusValue))
-            }
-          >
-            <SelectTrigger className="h-9 w-full @2xl/main:w-48 pointer-coarse:h-11">
-              <SelectValue placeholder="Semua Status" />
-            </SelectTrigger>
-            <SelectContent>
-              {STATUS_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <Select
+          value={statusFilter || 'all'}
+          onValueChange={(value) =>
+            onStatusFilter(value === 'all' ? undefined : (value as ApplicationStatusValue))
+          }
+        >
+          <SelectTrigger className="h-9 w-36 shrink-0 sm:w-48 pointer-coarse:h-11">
+            <SelectValue placeholder="Semua Status" />
+          </SelectTrigger>
+          <SelectContent>
+            {STATUS_OPTIONS.map((option) => (
+              <SelectItem key={option.value} value={option.value}>
+                {option.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-          {hasFilter && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleReset}
-              className="min-h-9 w-full @xl/main:w-auto pointer-coarse:min-h-11"
-            >
-              <RotateCcw className="mr-1.5 size-3.5" />
-              Reset Filter
-            </Button>
-          )}
-        </div>
+        {hasFilter && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleReset}
+            className="min-h-9 shrink-0 pointer-coarse:min-h-11"
+          >
+            <RotateCcw className="mr-1.5 size-3.5" />
+            Reset
+          </Button>
+        )}
       </div>
 
       {/* Content */}
       {isInitialLoading ? (
-        <Card>
+        <Card className="p-0">
           <TableLoader label="Memuat data pengajuan..." />
         </Card>
       ) : isError ? (

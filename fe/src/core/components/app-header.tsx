@@ -37,7 +37,7 @@ export default function AppHeader() {
   return (
     <nav
       className={cn(
-        'fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-sm p-6 border-b transition-all duration-200',
+        'fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-sm px-4 py-3 md:px-6 md:py-4 border-b transition-all duration-200',
         isScrolled ? 'border-b-border shadow-md' : 'border-b-transparent',
       )}
     >
@@ -46,7 +46,7 @@ export default function AppHeader() {
           {/* Company Logo */}
           <Link href="/" className="flex items-center gap-2">
             <Image src={appConfig.logo} alt="Logo" width={40} height={40} />
-            <span className="font-bold text-lg hidden sm:inline-block">{appConfig.name}</span>
+            <span className="font-bold text-base sm:text-lg">{appConfig.name}</span>
           </Link>
         </div>
         <NavigationMenu className="hidden md:flex">

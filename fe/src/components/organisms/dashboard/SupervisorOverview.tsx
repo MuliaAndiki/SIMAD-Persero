@@ -18,7 +18,7 @@ export function SupervisorOverview({
       : '0%';
 
   return (
-    <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @4xl/main:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-3 @4xl/main:grid-cols-4">
       <StatCard
         icon={Users}
         label="Peserta Departemen"
@@ -58,9 +58,10 @@ export function SupervisorOverview({
           data.invalidAttendance > 0 ? (
             <Badge
               variant="outline"
-              className="border-rose-500/30 bg-rose-500/10 text-rose-800 dark:text-rose-300 text-xs px-1.5 py-0"
+              className="border-rose-500/30 bg-rose-500/10 text-rose-800 dark:text-rose-300 text-[11px] sm:text-xs px-1.5 py-0"
             >
-              Perlu Ditinjau
+              <span className="sm:hidden">Tinjau</span>
+              <span className="hidden sm:inline">Perlu Ditinjau</span>
             </Badge>
           ) : undefined
         }

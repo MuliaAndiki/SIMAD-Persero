@@ -76,8 +76,8 @@ export function CertificateActions({
   };
 
   return (
-    <Card>
-      <CardContent className="space-y-5 p-4 @xl/main:p-6">
+    <Card className="min-w-0 gap-0 overflow-hidden py-0">
+      <CardContent className="@container/cert-actions min-w-0 space-y-4 p-4 sm:space-y-5 @xl/main:p-6">
         <CertificateRetentionCountdown
           variant="banner"
           hasActiveFile={hasActiveFile}
@@ -93,7 +93,7 @@ export function CertificateActions({
             disabled
             size="lg"
             variant="secondary"
-            className="min-h-11 w-full cursor-not-allowed gap-2 opacity-85"
+            className="min-h-11 h-auto w-full cursor-not-allowed gap-2 py-2.5 whitespace-normal text-center opacity-85"
           >
             <Lock className="size-4 shrink-0" />
             Unduh PDF Terkunci (Retensi 15 Hari Berakhir)
@@ -130,7 +130,7 @@ export function CertificateActions({
           </div>
 
           {verificationToken ? (
-            <div className="flex flex-col items-center gap-4 rounded-xl border bg-muted/30 p-4 sm:flex-row sm:items-start">
+            <div className="flex min-w-0 flex-col items-center gap-4 overflow-hidden rounded-xl border bg-muted/30 p-4 @[440px]/cert-actions:flex-row @[440px]/cert-actions:items-start">
               <div className="shrink-0 rounded-xl border bg-white p-2.5 shadow-2xs">
                 <QRCodeSVG
                   value={verifyUrl}
@@ -141,18 +141,18 @@ export function CertificateActions({
                   bgColor="#ffffff"
                 />
               </div>
-              <div className="w-full min-w-0 flex-1 space-y-2.5 text-center sm:text-left">
-                <div>
+              <div className="w-full min-w-0 flex-1 space-y-2.5 text-center @[440px]/cert-actions:text-left">
+                <div className="min-w-0">
                   <p className="text-xs text-muted-foreground">Kode Pribadi Sertifikat:</p>
-                  <div className="mt-1 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-                    <code className="rounded-md border bg-background px-2.5 py-1.5 font-mono text-sm font-bold break-all text-primary">
+                  <div className="mt-1 flex min-w-0 flex-wrap items-center justify-center gap-2 @[440px]/cert-actions:justify-start">
+                    <code className="max-w-full rounded-md border bg-background px-2.5 py-1.5 font-mono text-sm font-bold break-all text-primary">
                       {verificationToken}
                     </code>
                     <Button
                       type="button"
                       size="sm"
                       variant="outline"
-                      className="min-h-9 px-2.5 text-xs pointer-coarse:min-h-11"
+                      className="min-h-9 shrink-0 px-2.5 text-xs pointer-coarse:min-h-11"
                       onClick={() => void handleCopy(verificationToken, 'code')}
                     >
                       {copiedCode ? (
@@ -175,22 +175,22 @@ export function CertificateActions({
                   keaslian tanpa memerlukan file PDF.
                 </p>
 
-                <div className="flex flex-col gap-2 pt-1 @md/main:flex-row">
+                <div className="flex min-w-0 flex-wrap gap-2 pt-1">
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="min-h-9 flex-1 pointer-coarse:min-h-11"
+                    className="min-h-9 h-auto flex-1 basis-[170px] py-2 whitespace-normal text-center pointer-coarse:min-h-11"
                     onClick={() => void handleCopy(verifyUrl, 'link')}
                   >
                     {copiedLink ? (
                       <>
-                        <Check className="mr-1.5 size-3.5 text-emerald-600" />
+                        <Check className="mr-1.5 size-3.5 shrink-0 text-emerald-600" />
                         Tautan Disalin
                       </>
                     ) : (
                       <>
-                        <Copy className="mr-1.5 size-3.5" />
+                        <Copy className="mr-1.5 size-3.5 shrink-0" />
                         Salin Tautan Verifikasi
                       </>
                     )}
@@ -199,10 +199,10 @@ export function CertificateActions({
                     asChild
                     variant="outline"
                     size="sm"
-                    className="min-h-9 flex-1 pointer-coarse:min-h-11"
+                    className="min-h-9 h-auto flex-1 basis-[170px] py-2 whitespace-normal text-center pointer-coarse:min-h-11"
                   >
                     <Link href={verifyPath} target="_blank" rel="noopener noreferrer">
-                      <ExternalLink className="mr-1.5 size-3.5" />
+                      <ExternalLink className="mr-1.5 size-3.5 shrink-0" />
                       Buka Halaman Verifikasi
                     </Link>
                   </Button>

@@ -154,8 +154,10 @@ export function InternshipsReportTable({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs font-medium text-muted-foreground mr-1">Status:</span>
+        <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none @3xl/main:flex-wrap">
+          <span className="mr-1 hidden shrink-0 text-xs font-medium text-muted-foreground sm:inline">
+            Status:
+          </span>
           {STATUS_TAGS.map((tag) => {
             const isActive = selectedStatus === tag.value;
             return (
@@ -166,7 +168,7 @@ export function InternshipsReportTable({
                   setSelectedStatus(tag.value);
                   setPage(1);
                 }}
-                className={`min-h-8 pointer-coarse:min-h-11 inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition-all ${
+                className={`min-h-8 shrink-0 pointer-coarse:min-h-11 inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition-all ${
                   isActive
                     ? 'bg-primary text-primary-foreground shadow-xs'
                     : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -182,7 +184,7 @@ export function InternshipsReportTable({
               variant="ghost"
               size="sm"
               onClick={handleReset}
-              className="min-h-8 pointer-coarse:min-h-11 text-xs text-muted-foreground gap-1 px-2.5"
+              className="min-h-8 shrink-0 pointer-coarse:min-h-11 text-xs text-muted-foreground gap-1 px-2.5"
             >
               <RotateCcw className="size-3" />
               Reset

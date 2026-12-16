@@ -59,26 +59,26 @@ export function InternGuideSection({
   const hasFilter = Boolean(searchQuery) || selectedCategory !== 'ALL';
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       {/* Banner / Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border p-4 sm:p-6 md:p-8">
-        <div className="flex flex-col gap-2 max-w-2xl">
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary/10 via-primary/5 to-transparent border p-3.5 sm:p-6 md:p-8">
+        <div className="flex flex-col gap-1.5 sm:gap-2 max-w-2xl">
           <div className="flex items-center gap-2">
             <Badge variant="secondary" className="px-2.5 py-0.5 text-xs font-semibold">
               <BookOpen className="mr-1.5 size-3.5 text-primary" /> Pusat Panduan &amp; Video
             </Badge>
           </div>
-          <h1 className="text-2xl md:text-3xl font-bold tracking-tight">
+          <h1 className="text-lg sm:text-2xl md:text-3xl font-bold tracking-tight">
             Panduan &amp; Tutorial Magang PLN Persero
           </h1>
-          <p className="text-sm text-muted-foreground leading-relaxed">
+          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed line-clamp-2 sm:line-clamp-none">
             Temukan panduan lengkap mulai dari orientasi onboarding, tata cara presensi berbasis
             lokasi, pengisian logbook harian, hingga penerbitan sertifikat akhir magang.
           </p>
         </div>
 
         {/* Search Input inside banner */}
-        <div className="relative mt-4 max-w-md">
+        <div className="relative mt-3 sm:mt-4 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
           <Input
             placeholder="Cari topik atau kata kunci panduan..."

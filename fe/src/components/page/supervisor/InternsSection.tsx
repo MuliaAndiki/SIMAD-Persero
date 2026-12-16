@@ -86,10 +86,10 @@ export function InternsSection({ state, service }: InternsSectionProps) {
   ) : undefined;
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold text-foreground">Peserta Bimbingan</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-xl font-bold text-foreground sm:text-2xl">Peserta Bimbingan</h1>
+        <p className="text-xs sm:text-sm text-muted-foreground">
           Daftar peserta magang yang ditugaskan kepada Anda. Pilih tombol &ldquo;Detail&rdquo; untuk
           melihat profil dan riwayat absensi lengkap.
         </p>
@@ -122,7 +122,7 @@ export function InternsSection({ state, service }: InternsSectionProps) {
       </div>
 
       {state.isPending ? (
-        <Card>
+        <Card className="p-0">
           <TableLoader label="Memuat data peserta bimbingan..." />
         </Card>
       ) : state.isError ? (

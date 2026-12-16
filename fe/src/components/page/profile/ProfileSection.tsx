@@ -126,10 +126,10 @@ export function ProfileSection({ state, service }: ProfileSectionProps) {
   const basePath = profileBasePath(profile.role);
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold text-foreground">Profil</h1>
-        <p className="text-sm text-muted-foreground">
+        <h1 className="text-xl font-bold text-foreground sm:text-2xl">Profil</h1>
+        <p className="text-xs sm:text-sm text-muted-foreground">
           Lihat informasi akun Anda dan kelola data profil.
         </p>
       </header>
@@ -143,33 +143,33 @@ export function ProfileSection({ state, service }: ProfileSectionProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex items-center gap-2 text-base">
             <UserRound className="size-4 text-primary" />
             Detail Profil
           </CardTitle>
           <CardDescription>Informasi akun yang terdaftar pada sistem.</CardDescription>
         </CardHeader>
         <CardContent>
-          <dl className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2">
-            <div className="flex min-w-0 flex-col gap-1 rounded-lg border bg-muted/40 p-4">
+          <dl className="grid grid-cols-1 gap-2.5 sm:gap-3 @xl/main:grid-cols-2">
+            <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border bg-muted/40 p-3 sm:p-3.5">
               <dt className="text-xs text-muted-foreground">Nama Lengkap</dt>
               <dd className="min-w-0 break-words text-sm font-medium">{profile.fullName}</dd>
             </div>
-            <div className="flex min-w-0 flex-col gap-1 rounded-lg border bg-muted/40 p-4">
+            <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border bg-muted/40 p-3 sm:p-3.5">
               <dt className="text-xs text-muted-foreground">Surel</dt>
               <dd className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
                 <Mail className="size-3.5 shrink-0 text-primary" />
                 <span className="min-w-0 break-all">{profile.email}</span>
               </dd>
             </div>
-            <div className="flex min-w-0 flex-col gap-1 rounded-lg border bg-muted/40 p-4">
+            <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border bg-muted/40 p-3 sm:p-3.5">
               <dt className="text-xs text-muted-foreground">Nomor Telepon</dt>
               <dd className="flex min-w-0 items-center gap-1.5 text-sm font-medium">
                 <Phone className="size-3.5 shrink-0 text-primary" />
                 <span className="min-w-0 break-words">{profile.phone || '-'}</span>
               </dd>
             </div>
-            <div className="flex min-w-0 flex-col gap-1 rounded-lg border bg-muted/40 p-4">
+            <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border bg-muted/40 p-3 sm:p-3.5">
               <dt className="text-xs text-muted-foreground">Peran</dt>
               <dd className="min-w-0 break-words text-sm font-medium">
                 {DASHBOARD_ROLE_LABELS[
@@ -185,68 +185,70 @@ export function ProfileSection({ state, service }: ProfileSectionProps) {
 
       <AppSettingsCard />
 
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
         {isIntern && (
           <>
-            <Button asChild className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11">
+            <Button asChild className="min-h-10 pointer-coarse:min-h-11 text-xs sm:text-sm">
               <Link href={`${basePath}/intern`}>
-                <GraduationCap className="size-4" />
-                Profil Magang
+                <GraduationCap className="size-4 shrink-0" />
+                <span className="truncate">Profil Magang</span>
               </Link>
             </Button>
             <Button
               asChild
               variant="outline"
-              className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11"
+              className="min-h-10 pointer-coarse:min-h-11 text-xs sm:text-sm"
             >
-              <Link href={`${basePath}/skills`}>Kelola Keterampilan</Link>
+              <Link href={`${basePath}/skills`}>
+                <span className="truncate">Keterampilan</span>
+              </Link>
             </Button>
           </>
         )}
         <Button
           asChild
           variant="outline"
-          className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11"
+          className="min-h-10 pointer-coarse:min-h-11 text-xs sm:text-sm"
         >
           <Link href={`${basePath}/sessions`}>
-            <ShieldCheck className="size-4 text-primary" />
-            Keamanan &amp; Sesi
+            <ShieldCheck className="size-4 shrink-0 text-primary" />
+            <span className="truncate">Keamanan &amp; Sesi</span>
           </Link>
         </Button>
         <Button
           type="button"
           variant="outline"
           onClick={service.onOpenChangeEmail}
-          className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11"
+          className="min-h-10 pointer-coarse:min-h-11 text-xs sm:text-sm"
         >
-          <Mail className="size-4" />
-          Ubah Surel
+          <Mail className="size-4 shrink-0" />
+          <span className="truncate">Ubah Surel</span>
         </Button>
         {(roleUpper === 'INTERN' || roleUpper === 'HR_ADMIN' || roleUpper === 'SUPERVISOR') && (
           <Button
             asChild
             variant={isIntern ? 'outline' : 'default'}
-            className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11"
+            className="min-h-10 pointer-coarse:min-h-11 text-xs sm:text-sm"
           >
             <Link href={`${basePath}/edit`}>
-              <PenLine className="size-4" />
-              Ubah Profil
+              <PenLine className="size-4 shrink-0" />
+              <span className="truncate">Ubah Profil</span>
             </Link>
           </Button>
         )}
         <Button
           asChild
           variant="outline"
-          className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11"
+          className="min-h-10 pointer-coarse:min-h-11 text-xs sm:text-sm"
         >
           <Link href={`${basePath}/password`}>
-            <KeyRound className="size-4" />
-            Ganti Kata Sandi
+            <KeyRound className="size-4 shrink-0" />
+            <span className="truncate">Ganti Sandi</span>
           </Link>
         </Button>
         <Button
           variant="destructive"
-          className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11 sm:ml-auto"
+          className="col-span-2 min-h-10 pointer-coarse:min-h-11 sm:col-span-1 sm:ml-auto"
           onClick={() =>
             state.alert.confirm({
               title: 'Keluar ?',

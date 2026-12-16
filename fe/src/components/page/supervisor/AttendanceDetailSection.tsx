@@ -53,40 +53,48 @@ export function AttendanceDetailSection({ state, actions }: AttendanceDetailSect
   const detail = state.detail;
 
   return (
-    <section className="flex flex-col gap-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex flex-col gap-1">
-          <Button asChild variant="ghost" size="sm" className="w-fit -ml-2">
+    <section className="flex flex-col gap-4 sm:gap-6">
+      <header className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="w-fit -ml-2 min-h-9 pointer-coarse:min-h-11"
+          >
             <Link href="/supervisor/attendance">
               <ArrowLeft className="size-4" />
-              Kembali ke Daftar Absensi
+              <span className="sm:hidden">Kembali</span>
+              <span className="hidden sm:inline">Kembali ke Daftar Absensi</span>
             </Link>
           </Button>
+          {actions.onExport && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={actions.onExport}
+              disabled={state.isExportPending || state.isPending}
+              className="shrink-0 min-h-9 pointer-coarse:min-h-11"
+            >
+              {state.isExportPending ? (
+                <Loader2 className="mr-1.5 size-4 animate-spin" />
+              ) : (
+                <Download className="mr-1.5 size-4" />
+              )}
+              Ekspor Excel
+            </Button>
+          )}
+        </div>
+        <div className="flex flex-col gap-0.5">
           <h1 className="text-xl font-bold text-foreground sm:text-2xl">Detail Absensi</h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs sm:text-sm text-muted-foreground">
             Review absensi peserta dan lakukan override bila diperlukan.
           </p>
         </div>
-        {actions.onExport && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={actions.onExport}
-            disabled={state.isExportPending || state.isPending}
-            className="shrink-0 self-start"
-          >
-            {state.isExportPending ? (
-              <Loader2 className="mr-1.5 size-4 animate-spin" />
-            ) : (
-              <Download className="mr-1.5 size-4" />
-            )}
-            Ekspor Excel
-          </Button>
-        )}
       </header>
 
       {state.isPending ? (
-        <Card>
+        <Card className="p-0">
           <TableLoader label="Memuat detail absensi..." />
         </Card>
       ) : state.isError || !detail ? (
@@ -119,7 +127,7 @@ export function AttendanceDetailSection({ state, actions }: AttendanceDetailSect
                 <AttendanceStatusBadge status={detail.attendanceStatus} />
               </div>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 gap-4 pt-6 @xl/main:grid-cols-2 @3xl/main:grid-cols-3">
+            <CardContent className="grid grid-cols-2 gap-3.5 sm:gap-4 @3xl/main:grid-cols-3">
               <AttendanceDetailField
                 label="Tanggal Absensi"
                 value={formatDateTime(detail.attendanceDate)}
@@ -156,8 +164,11 @@ export function AttendanceDetailSection({ state, actions }: AttendanceDetailSect
                 <AttendanceDetailField label="Catatan" value={detail.notes} />
               </CardContent>
             ) : null}
-            <CardContent className="border-t pt-6">
-              <Button onClick={actions.onOpenOverride} className="w-full sm:w-auto">
+            <CardContent className="border-t pt-4">
+              <Button
+                onClick={actions.onOpenOverride}
+                className="w-full sm:w-auto min-h-10 pointer-coarse:min-h-11"
+              >
                 <SlidersHorizontal className="size-4" />
                 Override Status
               </Button>

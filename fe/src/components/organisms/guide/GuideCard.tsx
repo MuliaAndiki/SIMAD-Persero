@@ -38,7 +38,7 @@ export function GuideCard({ guide, href, onSelect }: GuideCardProps) {
   };
 
   const cardInner = (
-    <Card className="group h-full flex flex-col justify-between overflow-hidden transition-all duration-200 hover:border-primary/50 hover:shadow-md">
+    <Card className="group h-full flex flex-col justify-between gap-0 py-0 overflow-hidden transition-all duration-200 hover:border-primary/50 hover:shadow-md">
       <CardHeader className="p-4 sm:p-5 pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div className="flex min-w-0 items-center gap-1.5">

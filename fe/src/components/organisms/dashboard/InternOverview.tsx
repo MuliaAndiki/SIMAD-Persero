@@ -35,32 +35,50 @@ export function InternOverview({
   const profileCtaUrl = hasInternProfile
     ? '/intern/profile/intern#skills'
     : '/intern/profile/intern';
-  return (
-    <div className="flex flex-col gap-6">
-      {/* 4-Step Certificate Status Tracker (if internship exists) */}
-      {data.internship && (
-        <CertificateStatusTracker
-          internshipStatus={data.internship.status}
-          certificateNumber={data.certificate?.certificateNumber}
-          verificationToken={data.certificate?.verificationToken}
-          generatedAt={data.certificate?.generatedAt}
-          fileExpiresAt={data.certificate?.fileExpiresAt}
-          fileDeletedAt={data.certificate?.fileDeletedAt}
-          hasActiveFile={data.certificate?.hasActiveFile}
-          hasCertificate={!!data.certificate}
-        />
-      )}
-      {/* Statistik Kehadiran Magang (Area Chart - Gradient 6 Seri) */}
-      <InternAttendanceChart
-        data={data.attendanceChart ?? []}
-        internshipStatus={data.internship?.status}
-        internshipStart={data.internship?.actualStartDate}
-        internshipEnd={data.internship?.actualEndDate}
-      />
+  const isCertificateStage = Boolean(
+    data.certificate ||
+      data.internship?.status === 'COMPLETED' ||
+      data.internship?.status === 'EVALUATED',
+  );
+  const showActiveAttendanceFirst = Boolean(
+    data.internship && data.internship.status !== 'PENDING' && !isCertificateStage,
+  );
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+  return (
+    <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
+      {/* 4-Step Certificate Status Tracker (diprioritaskan di atas saat fase selesai/sertifikat) */}
+      {data.internship && (
+        <div className={`min-w-0 ${isCertificateStage ? 'order-1' : 'order-3 @2xl/main:order-1'}`}>
+          <CertificateStatusTracker
+            internshipStatus={data.internship.status}
+            certificateNumber={data.certificate?.certificateNumber}
+            verificationToken={data.certificate?.verificationToken}
+            generatedAt={data.certificate?.generatedAt}
+            fileExpiresAt={data.certificate?.fileExpiresAt}
+            fileDeletedAt={data.certificate?.fileDeletedAt}
+            hasActiveFile={data.certificate?.hasActiveFile}
+            hasCertificate={!!data.certificate}
+          />
+        </div>
+      )}
+
+      {/* Statistik Kehadiran Magang (Area Chart - Gradient 6 Seri) */}
+      <div className="min-w-0 order-2">
+        <InternAttendanceChart
+          data={data.attendanceChart ?? []}
+          internshipStatus={data.internship?.status}
+          internshipStart={data.internship?.actualStartDate}
+          internshipEnd={data.internship?.actualEndDate}
+        />
+      </div>
+
+      <div
+        className={`grid grid-cols-1 gap-4 @2xl/main:grid-cols-2 ${
+          isCertificateStage ? 'order-3' : 'order-1 @2xl/main:order-3'
+        }`}
+      >
         {/* Magang aktif */}
-        <Card>
+        <Card className={showActiveAttendanceFirst ? 'order-2 @2xl/main:order-1' : undefined}>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Briefcase className="size-4 text-primary" />
@@ -117,7 +135,7 @@ export function InternOverview({
                       )}
                       <span>
                         Lengkapi <strong>Profil Magang</strong> melalui menu{' '}
-                        <strong>Profil Magang</strong> di sidebar.
+                        <strong>Profil Magang</strong>.
                       </span>
                     </li>
                     <li className="flex items-start gap-2">
@@ -192,15 +210,33 @@ export function InternOverview({
         </Card>
 
         {/* Absensi hari ini */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CalendarCheck className="size-4 text-primary" />
-              Absensi Hari Ini
-            </CardTitle>
-            <CardDescription>
-              {formatDate(data.todayAttendance?.attendanceDate ?? null)}
-            </CardDescription>
+        <Card className={showActiveAttendanceFirst ? 'order-1 @2xl/main:order-2' : undefined}>
+          <CardHeader className="flex flex-row items-start justify-between gap-2">
+            <div className="min-w-0">
+              <CardTitle className="flex items-center gap-2">
+                <CalendarCheck className="size-4 text-primary" />
+                Absensi Hari Ini
+              </CardTitle>
+              <CardDescription className="mt-1">
+                {formatDate(data.todayAttendance?.attendanceDate ?? null)}
+              </CardDescription>
+            </div>
+            {data.internship && data.internship.status === 'ACTIVE' && (
+              <Button
+                asChild
+                size="sm"
+                variant={data.todayAttendance?.checkInAt ? 'outline' : 'default'}
+                className="min-h-9 shrink-0 text-xs pointer-coarse:min-h-11"
+              >
+                <Link href="/intern/attendance">
+                  {!data.todayAttendance?.checkInAt
+                    ? 'Check-in'
+                    : !data.todayAttendance?.checkOutAt
+                      ? 'Check-out'
+                      : 'Detail'}
+                </Link>
+              </Button>
+            )}
           </CardHeader>
           <CardContent>
             {data.todayAttendance ? (

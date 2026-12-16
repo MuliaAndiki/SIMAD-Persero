@@ -92,9 +92,9 @@ export function ReceptionistApplicationDetailSection({
   const documents = (application.documents ?? []).filter((d) => d.file?.url);
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       {/* Header */}
-      <header className="flex flex-col gap-3">
+      <header className="flex flex-col gap-2">
         <Button
           asChild
           variant="ghost"
@@ -106,11 +106,13 @@ export function ReceptionistApplicationDetailSection({
             Kembali ke Daftar
           </Link>
         </Button>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-start justify-between gap-2 sm:items-center">
           <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <h1 className="text-2xl font-bold text-foreground">Detail Pengajuan Magang</h1>
+            <h1 className="text-xl font-bold text-foreground sm:text-2xl">
+              Detail Pengajuan Magang
+            </h1>
             {application.applicationNumber && (
-              <p className="break-all text-sm text-muted-foreground">
+              <p className="break-all text-xs sm:text-sm text-muted-foreground">
                 Nomor: {application.applicationNumber}
               </p>
             )}
@@ -122,9 +124,9 @@ export function ReceptionistApplicationDetailSection({
       </header>
 
       {/* Personal Information */}
-      <Card className="flex flex-col gap-4 p-4 sm:p-6">
-        <h2 className="text-lg font-semibold text-foreground">Informasi Peserta</h2>
-        <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2">
+      <Card className="flex flex-col gap-3.5 p-4 sm:gap-4 sm:p-6">
+        <h2 className="text-base sm:text-lg font-semibold text-foreground">Informasi Peserta</h2>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <ApplicationDetailField
             label="Nama Lengkap"
             value={application.internProfile?.user?.fullName}
@@ -156,9 +158,9 @@ export function ReceptionistApplicationDetailSection({
       </Card>
 
       {/* Internship Details */}
-      <Card className="flex flex-col gap-4 p-4 sm:p-6">
-        <h2 className="text-lg font-semibold text-foreground">Detail Magang</h2>
-        <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2">
+      <Card className="flex flex-col gap-3.5 p-4 sm:gap-4 sm:p-6">
+        <h2 className="text-base sm:text-lg font-semibold text-foreground">Detail Magang</h2>
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <ApplicationDetailField
             label="Tanggal Mulai"
             value={

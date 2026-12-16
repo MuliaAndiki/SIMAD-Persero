@@ -91,38 +91,38 @@ export function ReceptionistInternsSection({
   );
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       {/* Header */}
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <header className="flex items-start justify-between gap-2 sm:items-center sm:gap-3">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="text-2xl font-bold text-foreground">Peserta Magang</h1>
-          <p className="text-sm text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-xl font-bold text-foreground sm:text-2xl">Peserta Magang</h1>
+            <Badge variant="outline" className="w-fit text-xs">
+              {interns.length} Peserta
+            </Badge>
+          </div>
+          <p className="text-xs text-muted-foreground sm:text-sm">
             Daftar peserta magang, penempatan departemen, dan rekap kehadiran di lokasi kantor.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Badge variant="outline" className="w-fit">
-            {interns.length} Peserta
-          </Badge>
-          {onRefresh && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onRefresh}
-              disabled={isFetching}
-              className="w-full sm:w-fit min-h-9 pointer-coarse:min-h-11"
-            >
-              <RefreshCw className={`mr-2 size-4 ${isFetching ? 'animate-spin' : ''}`} />
-              Perbarui
-            </Button>
-          )}
-        </div>
+        {onRefresh && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onRefresh}
+            disabled={isFetching}
+            className="shrink-0 min-h-9 pointer-coarse:min-h-11 gap-1.5"
+          >
+            <RefreshCw className={`size-4 ${isFetching ? 'animate-spin' : ''}`} />
+            <span>Perbarui</span>
+          </Button>
+        )}
       </header>
 
       {/* Filter & Search Toolbar */}
-      <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @wide/main:flex @wide/main:items-center">
+      <div className="grid grid-cols-2 gap-2.5 @wide/main:flex @wide/main:items-center">
         {/* Search Input */}
-        <div className="relative @xl/main:col-span-2 @wide/main:flex-1">
+        <div className="relative col-span-2 @wide/main:flex-1">
           <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={searchQuery}
@@ -297,17 +297,17 @@ export function ReceptionistInternsSection({
                 : intern.attendances?.[0];
 
               return (
-                <Card key={intern.id} className="p-4 sm:p-5">
-                  <div className="flex flex-col gap-4 @xl/main:flex-row @xl/main:items-start @xl/main:justify-between">
+                <Card key={intern.id} className="gap-3 p-3.5 sm:p-5">
+                  <div className="flex flex-col gap-3 @xl/main:flex-row @xl/main:items-start @xl/main:justify-between">
                     {/* Left: Personal Info */}
-                    <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                       <div className="flex min-w-0 items-center gap-2">
                         <User className="size-4 shrink-0 text-muted-foreground" />
                         <span className="min-w-0 break-words font-semibold text-foreground">
                           {intern.internProfile?.user?.fullName ?? 'Nama tidak tersedia'}
                         </span>
                       </div>
-                      <div className="flex min-w-0 flex-col gap-1 text-sm text-muted-foreground">
+                      <div className="flex min-w-0 flex-col gap-0.5 text-xs sm:text-sm text-muted-foreground">
                         <span className="min-w-0 break-all">
                           {intern.internProfile?.user?.email ?? '-'}
                         </span>
@@ -324,7 +324,7 @@ export function ReceptionistInternsSection({
                     </div>
 
                     {/* Right: Placement Info */}
-                    <div className="flex min-w-0 flex-col gap-2 text-sm @xl/main:max-w-[240px]">
+                    <div className="grid min-w-0 grid-cols-2 gap-2 text-xs sm:text-sm @xl/main:flex @xl/main:max-w-[240px] @xl/main:flex-col">
                       {intern.department && (
                         <div className="flex min-w-0 items-start gap-2">
                           <Building2 className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
@@ -362,7 +362,7 @@ export function ReceptionistInternsSection({
                   </div>
 
                   {/* Rekap Kehadiran pada Hari yang Dipilih */}
-                  <div className="mt-4 rounded-lg border bg-muted/30 p-3 text-xs">
+                  <div className="rounded-lg border bg-muted/30 p-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <Clock className="size-3.5 shrink-0 text-muted-foreground" />
@@ -415,7 +415,7 @@ export function ReceptionistInternsSection({
 
                   {/* Period Info */}
                   {(intern.actualStartDate || intern.actualEndDate) && (
-                    <div className="mt-3 border-t pt-3">
+                    <div className="border-t pt-2.5">
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                         <Calendar className="size-3.5 shrink-0 text-muted-foreground" />
                         <span className="font-medium text-foreground">Periode Magang:</span>
@@ -433,7 +433,7 @@ export function ReceptionistInternsSection({
           </div>
 
           {totalPages > 1 && (
-            <Card>
+            <div className="overflow-hidden rounded-xl border bg-card text-card-foreground shadow-sm [&>*:first-child]:border-t-0">
               <TablePagination
                 page={safePage}
                 totalPages={totalPages}
@@ -446,7 +446,7 @@ export function ReceptionistInternsSection({
                 }
                 onPageChange={setPage}
               />
-            </Card>
+            </div>
           )}
         </div>
       )}

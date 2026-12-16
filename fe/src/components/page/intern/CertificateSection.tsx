@@ -30,15 +30,15 @@ export interface CertificateSectionProps {
 function CertificateLoading() {
   return (
     <PhantomSkeleton loading>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardContent className="p-6">
-            <div className="h-96 rounded-lg bg-muted" />
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 @3xl/main:grid-cols-2">
+        <Card className="py-0">
+          <CardContent className="p-4 sm:p-6">
+            <div className="h-72 rounded-lg bg-muted sm:h-96" />
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-6">
-            <div className="h-64 rounded-lg bg-muted" />
+        <Card className="py-0">
+          <CardContent className="p-4 sm:p-6">
+            <div className="h-56 rounded-lg bg-muted sm:h-64" />
           </CardContent>
         </Card>
       </div>
@@ -78,9 +78,9 @@ export function CertificateSection({ state, service }: CertificateSectionProps) 
   const certificate = state.certificates[0]; // Get first (should only be one per intern)
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex min-w-0 flex-col gap-4 sm:gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold tracking-tight">Sertifikat Elektronik</h1>
+        <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Sertifikat Elektronik</h1>
         <p className="text-sm text-muted-foreground">
           Unduh dan verifikasi sertifikat kelulusan magang Anda secara digital.
         </p>
@@ -97,6 +97,7 @@ export function CertificateSection({ state, service }: CertificateSectionProps) 
         hasActiveFile={certificate?.hasActiveFile}
         hasCertificate={!!certificate}
         certificateId={certificate?.id}
+        hidePreviewLink
         onDownload={() => {
           if (certificate) {
             service.onDownload(certificate.id, certificate.certificateNumber);
@@ -116,14 +117,9 @@ export function CertificateSection({ state, service }: CertificateSectionProps) 
           isDownloading={state.isDownloading}
         />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Left Column: Certificate Preview */}
-          <div>
-            <CertificatePreview certificate={certificate} />
-          </div>
-
-          {/* Right Column: Actions */}
-          <div>
+        <div className="grid grid-cols-1 gap-4 sm:gap-6 @3xl/main:grid-cols-2">
+          {/* Mobile-first: Aksi Unduh & QR tampil duluan di layar kecil */}
+          <div className="min-w-0 order-1 @3xl/main:order-2">
             <CertificateActions
               certificateId={certificate.id}
               certificateNumber={certificate.certificateNumber}
@@ -135,6 +131,10 @@ export function CertificateSection({ state, service }: CertificateSectionProps) 
               isDownloading={state.isDownloading}
               onDownload={service.onDownload}
             />
+          </div>
+
+          <div className="min-w-0 order-2 @3xl/main:order-1">
+            <CertificatePreview certificate={certificate} />
           </div>
         </div>
       )}

@@ -45,19 +45,23 @@ export function ApplicationReviewDetail({
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2">
-        <div className="flex items-start gap-3 rounded-lg border bg-muted/40 p-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+        <div className="flex items-start gap-2.5 rounded-lg border bg-muted/40 p-3 sm:p-4">
           <CalendarCheck className="mt-0.5 size-4 shrink-0 text-primary" />
-          <div className="flex flex-col gap-0.5">
+          <div className="flex min-w-0 flex-col gap-0.5">
             <span className="text-xs text-muted-foreground">Tanggal Mulai</span>
-            <span className="text-sm font-medium">{formatDate(app.requestedStartDate)}</span>
+            <span className="text-xs sm:text-sm font-medium">
+              {formatDate(app.requestedStartDate)}
+            </span>
           </div>
         </div>
-        <div className="flex items-start gap-3 rounded-lg border bg-muted/40 p-4">
+        <div className="flex items-start gap-2.5 rounded-lg border bg-muted/40 p-3 sm:p-4">
           <CalendarClock className="mt-0.5 size-4 shrink-0 text-primary" />
-          <div className="flex flex-col gap-0.5">
+          <div className="flex min-w-0 flex-col gap-0.5">
             <span className="text-xs text-muted-foreground">Tanggal Selesai</span>
-            <span className="text-sm font-medium">{formatDate(app.requestedEndDate)}</span>
+            <span className="text-xs sm:text-sm font-medium">
+              {formatDate(app.requestedEndDate)}
+            </span>
           </div>
         </div>
       </div>

@@ -109,30 +109,30 @@ export function SupervisorsSection({ state, actions }: SupervisorsSectionProps) 
   }, [state.selectedOfficeId, state.offices, state.departments]);
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="text-2xl font-bold text-foreground">Mentor</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="text-xl font-bold text-foreground sm:text-2xl">Mentor</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
             Kelola mentor pembimbing dan penugasan peserta magang.
           </p>
         </div>
-        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3 w-full sm:w-auto sm:justify-end">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3 w-full sm:w-auto sm:justify-end">
           {actions.onSendNotification && (
             <Button
               variant="outline"
               onClick={() => setSendNotifOpen(true)}
-              className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11"
+              className="min-h-9 pointer-coarse:min-h-11 text-xs sm:text-sm"
             >
-              <Bell className="mr-2 size-4 text-primary" />
-              Kirim Pengumuman
+              <Bell className="mr-1.5 size-4 text-primary shrink-0" />
+              <span className="truncate sm:hidden">Pengumuman</span>
+              <span className="hidden sm:inline">Kirim Pengumuman</span>
             </Button>
           )}
 
           <Button
-            variant={'outline'}
             onClick={() => actions.onOpenCreateForm()}
-            className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11"
+            className={`min-h-9 pointer-coarse:min-h-11 text-xs sm:text-sm ${actions.onSendNotification ? '' : 'col-span-2 sm:col-span-1'}`}
           >
             Buat Mentor
           </Button>
@@ -157,7 +157,7 @@ export function SupervisorsSection({ state, actions }: SupervisorsSectionProps) 
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 @xl/main:grid-cols-2 @3xl/main:flex @3xl/main:items-center">
+        <div className="grid grid-cols-2 gap-2 @3xl/main:flex @3xl/main:items-center">
           {/* Filter Kantor */}
           <div className="w-full @3xl/main:w-[200px]">
             <Select
@@ -207,7 +207,7 @@ export function SupervisorsSection({ state, actions }: SupervisorsSectionProps) 
                 actions.onKeywordChange('');
                 actions.onResetFilter?.();
               }}
-              className="h-9 pointer-coarse:h-11 px-2.5 text-xs text-muted-foreground hover:text-foreground justify-start @3xl/main:justify-center"
+              className="col-span-2 h-9 pointer-coarse:h-11 px-2.5 text-xs text-muted-foreground hover:text-foreground justify-start @3xl/main:col-span-1 @3xl/main:justify-center"
             >
               <RotateCcw className="mr-1.5 size-3.5" />
               Reset
@@ -217,7 +217,7 @@ export function SupervisorsSection({ state, actions }: SupervisorsSectionProps) 
       </div>
 
       {isInitialLoading ? (
-        <Card>
+        <Card className="p-0">
           <TableLoader label="Memuat data mentor..." />
         </Card>
       ) : state.isError ? (

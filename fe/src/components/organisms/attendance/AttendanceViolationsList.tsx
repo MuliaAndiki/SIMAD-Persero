@@ -55,7 +55,7 @@ export function AttendanceViolationsList({ violations }: AttendanceViolationsLis
           Pelanggaran
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3 pt-6">
+      <CardContent className="flex flex-col gap-3">
         {violations.map((violation) => (
           <div key={violation.id} className="flex flex-col gap-1.5 rounded-lg border p-3 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">

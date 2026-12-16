@@ -145,7 +145,7 @@ export default function SupervisorDetailContainer({
     .filter((id): id is string => Boolean(id));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 sm:gap-6">
       <div className="flex items-start gap-3 @xl/main:items-center">
         <Button
           variant="outline"
@@ -158,7 +158,7 @@ export default function SupervisorDetailContainer({
         </Button>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h1 className="text-xl font-bold text-foreground @xl/main:text-2xl">Detail Mentor</h1>
-          <p className="text-sm text-muted-foreground break-words">
+          <p className="text-xs sm:text-sm text-muted-foreground break-words">
             <span className="font-medium text-foreground">{supervisor.fullName}</span>
             {' · '}
             <span className="break-all">{supervisor.email}</span>
@@ -166,58 +166,61 @@ export default function SupervisorDetailContainer({
         </div>
       </div>
 
-      <Card className="p-4 @xl/main:p-6">
-        <div className="flex flex-col gap-6">
-          <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-3">
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-muted-foreground">Status</span>
-              <Badge variant={supervisor.isActive ? 'default' : 'secondary'} className="w-fit">
-                {supervisor.isActive ? 'Aktif' : 'Nonaktif'}
-              </Badge>
-            </div>
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-muted-foreground">Bimbingan Aktif</span>
-              <span className="font-semibold tabular-nums">
-                {supervisor.activeAssignmentsCount}
-              </span>
-            </div>
-            <div className="flex flex-col gap-1">
-              <span className="text-xs text-muted-foreground">Total Penugasan</span>
-              <span className="font-semibold tabular-nums">{supervisor.assignments.length}</span>
-            </div>
+      <Card className="gap-0 p-3.5 sm:p-5">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4">
+          <div className="flex flex-col gap-1">
+            <span className="text-[11px] sm:text-xs text-muted-foreground">Status</span>
+            <Badge
+              variant={supervisor.isActive ? 'default' : 'secondary'}
+              className="w-fit text-xs"
+            >
+              {supervisor.isActive ? 'Aktif' : 'Nonaktif'}
+            </Badge>
           </div>
-
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold">Intern Bimbingan</h3>
-              <Button
-                type="button"
-                size="sm"
-                onClick={handleOpenAssign}
-                className="min-h-9 w-full @xl/main:w-auto pointer-coarse:min-h-11"
-              >
-                <UserPlus className="size-4" />
-                Assign Intern
-              </Button>
-            </div>
-
-            {supervisor.assignments.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed px-6 py-8 text-center">
-                <Users className="size-6 text-muted-foreground/50" />
-                <p className="text-sm text-muted-foreground">
-                  Belum ada intern yang dibimbing supervisor ini.
-                </p>
-              </div>
-            ) : (
-              <SupervisorAssignmentsTable
-                assignments={supervisor.assignments}
-                isRemoving={isRemoving}
-                onRemoveAssignment={handleRemoveAssignment}
-              />
-            )}
+          <div className="flex flex-col gap-1">
+            <span className="text-[11px] sm:text-xs text-muted-foreground">Aktif</span>
+            <span className="font-mono text-lg sm:text-xl font-semibold tabular-nums">
+              {supervisor.activeAssignmentsCount}
+            </span>
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-[11px] sm:text-xs text-muted-foreground">Penugasan</span>
+            <span className="font-mono text-lg sm:text-xl font-semibold tabular-nums">
+              {supervisor.assignments.length}
+            </span>
           </div>
         </div>
       </Card>
+
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold">Intern Bimbingan</h3>
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleOpenAssign}
+            className="min-h-9 shrink-0 pointer-coarse:min-h-11"
+          >
+            <UserPlus className="size-4" />
+            Assign Intern
+          </Button>
+        </div>
+
+        {supervisor.assignments.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed px-6 py-8 text-center">
+            <Users className="size-6 text-muted-foreground/50" />
+            <p className="text-sm text-muted-foreground">
+              Belum ada intern yang dibimbing supervisor ini.
+            </p>
+          </div>
+        ) : (
+          <SupervisorAssignmentsTable
+            assignments={supervisor.assignments}
+            isRemoving={isRemoving}
+            onRemoveAssignment={handleRemoveAssignment}
+          />
+        )}
+      </div>
 
       <SupervisorAssignInternDialog
         open={assignOpen}

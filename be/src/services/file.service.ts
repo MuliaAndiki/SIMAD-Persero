@@ -96,6 +96,13 @@ class FileService {
           alphaQuality: 80,
           preset: 'picture',
         };
+      case 'id-card-templates':
+        return {
+          maxDimension: TEMPLATE_WEBP_MAX_DIMENSION,
+          quality: TEMPLATE_WEBP_QUALITY,
+          alphaQuality: 85,
+          preset: 'picture',
+        };
       default:
         return undefined;
     }

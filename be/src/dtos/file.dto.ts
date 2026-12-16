@@ -15,6 +15,7 @@ export const UploadFolderEnum = t.UnionEnum([
   'univImage',
   'skillImage',
   'certificate-templates',
+  'id-card-templates',
   'signatures',
   'corrections',
   'fileuniv',

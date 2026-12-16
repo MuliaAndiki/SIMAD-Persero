@@ -55,10 +55,10 @@ export function SessionsSection({ state, service }: SessionsSectionProps) {
       <PhantomSkeleton loading>
         <div className="flex flex-col gap-6">
           <div className="h-8 w-40 rounded-md bg-muted" />
-          <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @3xl/main:grid-cols-3">
-            <Card className="h-24" />
-            <Card className="h-24" />
-            <Card className="h-24 @xl/main:col-span-2 @3xl/main:col-span-1" />
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 @3xl/main:grid-cols-3">
+            <Card className="h-20" />
+            <Card className="h-20" />
+            <Card className="col-span-2 h-20 @3xl/main:col-span-1" />
           </div>
           <Card className="h-64" />
         </div>
@@ -106,9 +106,9 @@ export function SessionsSection({ state, service }: SessionsSectionProps) {
   const otherSessionsCount = state.sessions.filter((s) => !s.isCurrent).length;
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       {/* Top Nav & Header */}
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
         <div>
           <Button
             asChild
@@ -123,61 +123,63 @@ export function SessionsSection({ state, service }: SessionsSectionProps) {
           </Button>
         </div>
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
             Perangkat & Sesi Aktif
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs sm:text-sm text-muted-foreground">
             Pantau dan kelola sesi masuk akun Anda di berbagai perangkat dan browser.
           </p>
         </div>
       </div>
 
       {/* High-Density Metrics Summary Grid */}
-      <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @3xl/main:grid-cols-3">
-        <Card className="flex min-w-0 flex-col justify-between p-3.5 border-border/70 hover:border-border shadow-2xs">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 @3xl/main:grid-cols-3">
+        <Card className="flex min-w-0 flex-col justify-between gap-1 sm:gap-1.5 p-2.5 sm:p-3.5 border-border/70 hover:border-border shadow-2xs">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Total Sesi Aktif</span>
+            <span className="truncate text-xs font-medium text-muted-foreground">Sesi Aktif</span>
             <div className="flex size-6.5 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
               <Laptop className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-1.5">
             <div className="flex items-baseline gap-1">
-              <span className="text-2xl font-bold font-mono tracking-tight text-foreground">
+              <span className="text-lg sm:text-2xl font-bold font-mono tracking-tight text-foreground leading-tight">
                 {state.sessions.length}
               </span>
               <span className="text-xs text-muted-foreground">Perangkat</span>
             </div>
-            <span className="text-xs text-muted-foreground">Akses Terhubung</span>
+            <span className="hidden sm:inline text-xs text-muted-foreground">Akses Terhubung</span>
           </div>
         </Card>
 
-        <Card className="flex min-w-0 flex-col justify-between p-3.5 border-border/70 hover:border-border shadow-2xs">
+        <Card className="flex min-w-0 flex-col justify-between gap-1 sm:gap-1.5 p-2.5 sm:p-3.5 border-border/70 hover:border-border shadow-2xs">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Keamanan Sesi</span>
+            <span className="truncate text-xs font-medium text-muted-foreground">Keamanan</span>
             <div className="flex size-6.5 shrink-0 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
               <ShieldCheck className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
-            <span className="text-sm font-semibold text-foreground">Terlindungi</span>
+          <div className="flex flex-wrap items-baseline justify-between gap-1.5">
+            <span className="text-xs sm:text-sm font-semibold text-foreground">Terlindungi</span>
             <Badge
               variant="outline"
-              className="border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-xs px-2 py-0.5"
+              className="border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-[10px] sm:text-xs px-1.5 py-0"
             >
-              JWT Enkripsi
+              JWT
             </Badge>
           </div>
         </Card>
 
-        <Card className="flex min-w-0 flex-col justify-between p-3.5 border-border/70 hover:border-border shadow-2xs @xl/main:col-span-2 @3xl/main:col-span-1">
+        <Card className="col-span-2 flex min-w-0 flex-col justify-between gap-1 sm:gap-1.5 p-2.5 sm:p-3.5 border-border/70 hover:border-border shadow-2xs @3xl/main:col-span-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Sesi Masuk Aktif</span>
+            <span className="truncate text-xs font-medium text-muted-foreground">
+              Sesi Masuk Aktif
+            </span>
             <div className="flex size-6.5 shrink-0 items-center justify-center rounded-md bg-sky-500/10 text-sky-700 dark:text-sky-400">
               <Clock className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-xs font-semibold text-foreground break-words">
               {currentSession ? formatDate(currentSession.createdAt) : '-'}
             </span>
@@ -188,9 +190,9 @@ export function SessionsSection({ state, service }: SessionsSectionProps) {
 
       {/* Active Sessions List */}
       <Card>
-        <CardHeader className="flex flex-col gap-3 @2xl/main:flex-row @2xl/main:items-center @2xl/main:justify-between border-b pb-4">
+        <CardHeader className="flex flex-col gap-3 @2xl/main:flex-row @2xl/main:items-center @2xl/main:justify-between border-b">
           <div className="flex min-w-0 flex-col gap-1">
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
               <Monitor className="size-5 shrink-0 text-primary" />
               Daftar Perangkat Terhubung
             </CardTitle>
@@ -215,7 +217,7 @@ export function SessionsSection({ state, service }: SessionsSectionProps) {
             </Button>
           )}
         </CardHeader>
-        <CardContent className="pt-6">
+        <CardContent>
           {state.sessions.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 text-center">
               <ShieldCheck className="size-12 text-muted-foreground/50 mb-2" />
@@ -346,7 +348,7 @@ export function SessionsSection({ state, service }: SessionsSectionProps) {
               onClick={() =>
                 state.ns.confirm({
                   title: 'Apakah Anda Ingin Menghapus Akun Anda?',
-                  deskripsi: 'Anda Tidak Akan Bisa Memulihkan Account Anda',
+                  deskripsi: 'Anda tidak dapat memulihkan akun setelah dihapus.',
                   icon: 'warning',
                   onConfirm: () => {
                     service.onDeleteAccount();

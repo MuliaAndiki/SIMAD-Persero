@@ -53,16 +53,16 @@ export function DashboardReportGrid({
   if (!data) return null;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3.5 sm:gap-5">
       {/* 1. Organisasi & Entitas */}
-      <Card className="p-4">
-        <div className="flex items-center gap-2 mb-3">
+      <Card className="gap-2.5 p-3 sm:gap-3 sm:p-4">
+        <div className="flex items-center gap-2">
           <Building2 className="size-4 text-primary" />
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Struktur Organisasi & Entitas
           </h3>
         </div>
-        <div className="grid grid-cols-1 @xl/main:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 @xl/main:grid-cols-3">
           <StatCard
             icon={Building2}
             label="Bidang / Departemen"
@@ -83,19 +83,20 @@ export function DashboardReportGrid({
             value={data.totalInterns}
             description="Akun magang"
             tone="primary"
+            className="col-span-2 @xl/main:col-span-1"
           />
         </div>
       </Card>
 
       {/* 2. Pengajuan & Seleksi Berkas */}
-      <Card className="p-4">
-        <div className="flex items-center gap-2 mb-3">
+      <Card className="gap-2.5 p-3 sm:gap-3 sm:p-4">
+        <div className="flex items-center gap-2">
           <FileClock className="size-4 text-primary" />
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Alur Pengajuan & Seleksi
           </h3>
         </div>
-        <div className="grid grid-cols-1 @xl/main:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 @xl/main:grid-cols-3">
           <StatCard
             icon={FileClock}
             label="Total Pengajuan"
@@ -116,19 +117,20 @@ export function DashboardReportGrid({
             value={data.approvedApplications}
             description="Lolos seleksi berkas"
             tone="success"
+            className="col-span-2 @xl/main:col-span-1"
           />
         </div>
       </Card>
 
       {/* 3. Program Magang & Mentor */}
-      <Card className="p-4">
-        <div className="flex items-center gap-2 mb-3">
+      <Card className="gap-2.5 p-3 sm:gap-3 sm:p-4">
+        <div className="flex items-center gap-2">
           <GraduationCap className="size-4 text-primary" />
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Pelaksanaan Magang & Pembimbing
           </h3>
         </div>
-        <div className="grid grid-cols-1 @xl/main:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 @xl/main:grid-cols-3">
           <StatCard
             icon={Timer}
             label="Magang Aktif"
@@ -163,19 +165,20 @@ export function DashboardReportGrid({
             value={data.uniqueAlumniInstitutions ?? 0}
             description="Asal institusi lulusan"
             tone="muted"
+            className="col-span-2 @xl/main:col-span-1"
           />
         </div>
       </Card>
 
       {/* 4. Operasional Presensi & Sertifikasi */}
-      <Card className="p-4">
-        <div className="flex items-center gap-2 mb-3">
+      <Card className="gap-2.5 p-3 sm:gap-3 sm:p-4">
+        <div className="flex items-center gap-2">
           <ShieldCheck className="size-4 text-primary" />
           <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Operasional Presensi & Sertifikat
           </h3>
         </div>
-        <div className="grid grid-cols-1 @xl/main:grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 @xl/main:grid-cols-3">
           <StatCard
             icon={CalendarCheck}
             label="Total Log Presensi"
@@ -196,6 +199,7 @@ export function DashboardReportGrid({
             value={data.certificatesGenerated}
             description="Resmi bertanda digital"
             tone="info"
+            className="col-span-2 @xl/main:col-span-1"
           />
         </div>
       </Card>

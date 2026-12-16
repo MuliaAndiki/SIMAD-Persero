@@ -13,6 +13,7 @@ const KNOWN_R2_PREFIXES = [
   'univImage/',
   'skillImage/',
   'certificate-templates/',
+  'id-card-templates/',
   'signatures/',
   'sertifikat/',
   'fileuniv/',

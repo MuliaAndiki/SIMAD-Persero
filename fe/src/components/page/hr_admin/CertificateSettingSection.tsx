@@ -157,17 +157,22 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
   const hasCustomTemplate = !!effectiveTemplateUrl;
 
   return (
-    <section className="flex flex-col gap-6">
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <section className="flex flex-col gap-4 sm:gap-6">
+      <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Pengaturan Sertifikat</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">
+            Pengaturan Sertifikat
+          </h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
             Kelola template sertifikat A4 (29,7 cm × 21 cm) di Cloudflare R2, pengesahan QR-only
             dengan masa simpan PDF 15 hari, serta identitas pejabat penanggung jawab per kantor.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button asChild className="flex items-center gap-2 shadow-sm">
+          <Button
+            asChild
+            className="w-full sm:w-auto min-h-10 pointer-coarse:min-h-11 flex items-center gap-2 shadow-sm"
+          >
             <Link href="/hr_admin/certificate-setting/certificate-builder">
               <LayoutTemplate className="size-4" />
               Buka Layout Builder
@@ -176,13 +181,13 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 xl:grid-cols-3">
         {/* Kolom Kiri: Form Pengaturan */}
-        <div className="xl:col-span-2 space-y-6">
+        <div className="xl:col-span-2 space-y-4 sm:space-y-6">
           {/* Card Kantor Penempatan */}
           {state.offices && state.offices.length > 0 && service.onSelectOffice && (
-            <Card className="border-primary/20 bg-primary/5">
-              <CardContent className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <Card className="gap-0 border-primary/20 bg-primary/5 py-0">
+              <CardContent className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
                 <div className="flex items-center gap-3">
                   <div className="p-2 rounded-lg bg-primary/10 text-primary">
                     <MapPin className="h-5 w-5" />
@@ -199,7 +204,7 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
                     value={state.selectedOfficeId || 'ALL'}
                     onValueChange={service.onSelectOffice}
                   >
-                    <SelectTrigger className="w-full">
+                    <SelectTrigger className="h-9 pointer-coarse:h-11 w-full bg-background">
                       <SelectValue placeholder="Pilih Kantor" />
                     </SelectTrigger>
                     <SelectContent>
@@ -240,6 +245,7 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
                     onChange={(e) => setSignerName(e.target.value)}
                     placeholder="Contoh: NURLANA"
                     disabled={state.isPending || isSaving}
+                    className="h-9 pointer-coarse:h-11 text-base md:text-sm"
                   />
                 </div>
 
@@ -256,6 +262,7 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
                     onChange={(e) => setSignerRole(e.target.value)}
                     placeholder="Contoh: Senior Manager Keuangan, Komunikasi & Umum"
                     disabled={state.isPending || isSaving}
+                    className="h-9 pointer-coarse:h-11 text-base md:text-sm"
                   />
                 </div>
 
@@ -272,6 +279,7 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
                     onChange={(e) => setCertificateNumberFormat(e.target.value)}
                     placeholder="Contoh: SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}"
                     disabled={state.isPending || isSaving}
+                    className="h-9 pointer-coarse:h-11 text-base md:text-sm"
                   />
                   <p className="text-[11px] text-muted-foreground">
                     Variabel dinamis yang didukung: <code>{'{YEAR}'}</code>,{' '}
@@ -328,7 +336,7 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
             </Card>
 
             {/* Card 3: Upload Template Sertifikat */}
-            <Card>
+            <Card className="overflow-hidden pb-0">
               <CardHeader>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <CardTitle className="text-lg">Template Sertifikat</CardTitle>
@@ -457,14 +465,14 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
         {/* Kolom Kanan: Status & Live Summary */}
         <div className="space-y-6">
           {/* Card Status Template */}
-          <Card>
-            <CardHeader className="bg-primary/5 pb-4">
+          <Card className="gap-0 overflow-hidden py-0">
+            <CardHeader className="border-b bg-primary/5 px-4 py-3.5 sm:px-6">
               <CardTitle className="text-base flex items-center gap-2">
                 <Award className="size-4 text-primary" />
                 Status Template Sertifikat
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-5 space-y-4">
+            <CardContent className="p-4 sm:p-5 space-y-4">
               <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-muted/20 p-5 text-center">
                 <div className="flex flex-wrap items-center justify-center gap-1.5 mb-3">
                   <Badge variant={hasCustomTemplate ? 'default' : 'secondary'} className="text-xs">
@@ -527,14 +535,14 @@ export function CertificateSettingSection({ state, service }: CertificateSetting
           </Card>
 
           {/* Card Pengesahan QR Aktif */}
-          <Card>
-            <CardHeader className="bg-primary/5 pb-4">
+          <Card className="gap-0 overflow-hidden py-0">
+            <CardHeader className="border-b bg-primary/5 px-4 py-3.5 sm:px-6">
               <CardTitle className="text-base flex items-center gap-2">
                 <QrCode className="size-4 text-primary" />
                 Blok Pengesahan QR
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-5">
+            <CardContent className="p-4 sm:p-5">
               <div className="rounded-xl border border-border bg-card p-4 flex flex-col items-center text-center shadow-xs">
                 <span className="text-xs text-muted-foreground">Banda Aceh, 31 Agustus 2026</span>
 

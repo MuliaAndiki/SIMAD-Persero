@@ -109,36 +109,39 @@ export function UniversityDetailSection({ state, actions }: UniversityDetailSect
   }
 
   return (
-    <section className="flex flex-col gap-6">
-      {/* Navigation & Header Actions */}
-      <div className="flex flex-col gap-3 @2xl/main:flex-row @2xl/main:items-center @2xl/main:justify-between">
+    <section className="flex flex-col gap-4 sm:gap-6">
+      {/* Navigation & Header Actions — 1 baris ringkas di mobile */}
+      <div className="flex items-center justify-between gap-2">
         <Button
           variant="outline"
           size="sm"
           asChild
-          className="min-h-9 w-full @2xl/main:w-fit pointer-coarse:min-h-11"
+          className="min-h-9 shrink-0 pointer-coarse:min-h-11"
         >
           <Link href="/hr_admin/universities">
             <ArrowLeft className="size-4" />
-            Kembali ke Daftar Universitas
+            <span className="sm:hidden">Kembali</span>
+            <span className="hidden sm:inline">Kembali ke Daftar Universitas</span>
           </Link>
         </Button>
 
-        <div className="flex flex-col gap-2 @xl/main:flex-row @xl/main:items-center">
+        <div className="flex items-center gap-2 shrink-0">
           <Button
             variant="outline"
             size="sm"
             onClick={actions.onOpenEdit}
-            className="min-h-9 w-full @xl/main:w-auto pointer-coarse:min-h-11"
+            className="min-h-9 pointer-coarse:min-h-11"
           >
             <Pencil className="size-4" />
-            Edit Universitas
+            <span className="sm:hidden">Edit</span>
+            <span className="hidden sm:inline">Edit Universitas</span>
           </Button>
           <Button
             variant="destructive"
             size="sm"
             disabled={isDeleting}
-            className="min-h-9 w-full @xl/main:w-auto pointer-coarse:min-h-11"
+            aria-label="Hapus Universitas"
+            className="min-h-9 pointer-coarse:min-h-11"
             onClick={() =>
               alert.confirm({
                 title: 'Hapus Universitas?',
@@ -152,13 +155,13 @@ export function UniversityDetailSection({ state, actions }: UniversityDetailSect
             }
           >
             <Trash2 className="size-4" />
-            Hapus Universitas
+            <span className="hidden sm:inline">Hapus Universitas</span>
           </Button>
         </div>
       </div>
 
       {/* Main Header Banner Card */}
-      <Card>
+      <Card className="gap-0 py-0">
         <CardContent className="p-4 @xl/main:p-6">
           <div className="flex flex-col gap-5 @2xl/main:flex-row @2xl/main:items-center">
             {university.logo ? (
@@ -263,7 +266,7 @@ export function UniversityDetailSection({ state, actions }: UniversityDetailSect
             </CardTitle>
             <CardDescription>Preview logo dan link asset institusi</CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-4 pt-4 text-sm">
+          <CardContent className="flex flex-col gap-4 text-sm">
             {university.logo ? (
               <div className="flex flex-col gap-3">
                 <div className="flex max-h-48 w-full items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/10 p-4">
