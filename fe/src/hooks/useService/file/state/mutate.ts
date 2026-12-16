@@ -8,7 +8,7 @@ import { useMutation } from '@tanstack/react-query';
 
 import type { FileParams, FileResponse } from '@/types/api/file.types';
 
-export function useUploadFile() {
+export function useUploadFile(options?: { silentToast?: boolean }) {
   return useAppMutation<
     FileResponse,
     FormData | { url: string; originalName?: string; mimeType?: string; size?: number },
@@ -17,6 +17,8 @@ export function useUploadFile() {
     mutationFn: (payload) => Api.File.Upload(payload),
     invalidateKeys: [queryKey.fileRoot()],
     optimistic: (ns) => ({ previousData: readFileSnapshot(ns) }),
+    showSuccessToast: !options?.silentToast,
+    showErrorToast: !options?.silentToast,
   });
 }
 

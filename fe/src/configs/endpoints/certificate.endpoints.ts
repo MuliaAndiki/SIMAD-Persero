@@ -33,5 +33,9 @@ export const CERTIFICATE_ENDPOINTS = {
   OFFICE_SETTING_CREATE: '/certificate-settings',
   /** GET/PATCH /certificate-settings/layout — layout Layout Builder (HR_ADMIN) */
   LAYOUT: '/certificate-settings/layout',
+  LAYOUT_GET: (officeLocationId?: string | null) =>
+    officeLocationId && officeLocationId !== 'ALL'
+      ? `/certificate-settings/layout?officeLocationId=${encodeURIComponent(officeLocationId)}`
+      : '/certificate-settings/layout',
   OFFICE_SETTING_UPDATE: (id: string) => `/certificate-settings/${id}`,
 } as const;

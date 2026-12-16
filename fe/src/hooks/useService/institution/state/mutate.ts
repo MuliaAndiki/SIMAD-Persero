@@ -36,7 +36,7 @@ export function useUpdateInstitution() {
     }
   >({
     mutationFn: ({ params, body }) => Api.Institution.Update(params, body),
-    invalidateKeys: [queryKey.institutionRoot()],
+    invalidateKeys: [queryKey.institutionRoot(), queryKey.idCardRoot()],
   });
 }
 

@@ -32,25 +32,38 @@ export const RejectCertificateDto = t.Object({
   reason: t.String({ minLength: 3 }),
 });
 
+const CERT_NUMBER_FORMAT_PATTERN = '^[A-Za-z0-9/_{}. -]+$';
+
 export const UpsertCertificateSettingDto = t.Object({
   officeLocationId: t.String({ format: 'uuid' }),
-  signerName: t.String({ minLength: 2 }),
-  signerRole: t.String({ minLength: 2 }),
-  stampFileId: t.Optional(t.String({ format: 'uuid' })),
-  templateFileId: t.Optional(t.String({ format: 'uuid' })),
-  certificateNumberFormat: t.Optional(t.String()),
+  signerName: t.String({ minLength: 2, maxLength: 150 }),
+  signerRole: t.String({ minLength: 2, maxLength: 150 }),
+  stampFileId: t.Optional(t.Nullable(t.String({ format: 'uuid' }))),
+  templateFileId: t.Optional(t.Nullable(t.String({ format: 'uuid' }))),
+  layout: t.Optional(t.Nullable(t.Array(t.Any(), { maxItems: 60 }))),
+  certificateNumberFormat: t.Optional(
+    t.String({ minLength: 3, maxLength: 100, pattern: CERT_NUMBER_FORMAT_PATTERN }),
+  ),
   isActive: t.Optional(t.Boolean()),
 });
 
 export const UpdateCertificateSettingsDto = t.Object({
-  signerName: t.Optional(t.String()),
-  signerRole: t.Optional(t.String()),
-  templateUrl: t.Optional(t.String()),
-  certificateNumberFormat: t.Optional(t.String()),
+  signerName: t.Optional(t.String({ minLength: 2, maxLength: 150 })),
+  signerRole: t.Optional(t.String({ minLength: 2, maxLength: 150 })),
+  templateFileId: t.Optional(t.Nullable(t.String({ format: 'uuid' }))),
+  templateUrl: t.Optional(t.String({ maxLength: 1000 })),
+  certificateNumberFormat: t.Optional(
+    t.String({ minLength: 3, maxLength: 100, pattern: CERT_NUMBER_FORMAT_PATTERN }),
+  ),
 });
 
 export const SaveCertificateLayoutDto = t.Object({
+  officeLocationId: t.Optional(t.Nullable(t.String({ format: 'uuid' }))),
   fields: t.Array(t.Any(), { minItems: 1, maxItems: 60 }),
+});
+
+export const CertificateLayoutQuery = t.Object({
+  officeLocationId: t.Optional(t.String({ format: 'uuid' })),
 });
 
 // ── Query Schemas ──────────────────────────────────────────────────────

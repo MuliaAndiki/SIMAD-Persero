@@ -2,6 +2,9 @@ import type { IdCardLayoutField, IdCardSide } from '@/types/api/id-card.types';
 import { resolveSkillIconPreviewSrc } from '@/utils/image-compress';
 
 export const ID_CARD_EM_RATIO = 0.048;
+export const ID_CARD_ASPECT_RATIO = 55 / 85;
+export const ID_CARD_MAX_FIELDS = 40;
+export const ID_CARD_CANVAS_FONT_FAMILY = 'Helvetica, Arial, sans-serif';
 
 export const ID_CARD_DEFAULT_TEMPLATE_URLS: Record<IdCardSide, string> = {
   front: '/images/id-card-front.png',
@@ -205,6 +208,10 @@ export function resolveIdCardFieldText(field: IdCardLayoutField, data: IdCardPre
       .replace(/\{period\}/g, data.periodText ?? '');
   }
 
+  if (field.type === 'custom') {
+    return '';
+  }
+
   switch (field.id) {
     case 'fullName':
       return data.fullName;
@@ -219,8 +226,92 @@ export function resolveIdCardFieldText(field: IdCardLayoutField, data: IdCardPre
     case 'period':
       return data.periodText ?? '';
     default:
-      return field.label;
+      return '';
   }
+}
+
+export interface ComputedIdCardPhotoBox {
+  drawW: number;
+  drawH: number;
+  borderRadiusPx: number;
+  strokePx: number;
+  borderColor: string;
+}
+
+/**
+ * Menghitung dimensi bingkai foto & radius sudut dalam piksel agar 100% identik
+ * antara IdCardCanvas, IdCardDragEditor, dan generator PDF backend (`id-card-pdf.util.ts`).
+ */
+export function computeIdCardPhotoBox(
+  field: IdCardLayoutField,
+  canvasWidth: number,
+): ComputedIdCardPhotoBox {
+  const safeWidth = Math.max(100, canvasWidth);
+  const canvasHeight = safeWidth / ID_CARD_ASPECT_RATIO;
+  const widthPx = ((field.widthPct ?? 38) / 100) * safeWidth * field.scale;
+  const rawHeightPx = ((field.heightPct ?? 25.5) / 100) * canvasHeight * field.scale;
+  const shape = field.shape ?? 'rounded';
+
+  const drawW = shape === 'circle' ? Math.min(widthPx, rawHeightPx) : widthPx;
+  const drawH = shape === 'circle' ? Math.min(widthPx, rawHeightPx) : rawHeightPx;
+  const minSide = Math.min(drawW, drawH);
+
+  const borderRadiusPx =
+    shape === 'circle'
+      ? minSide / 2
+      : shape === 'square'
+        ? 0
+        : minSide * ((field.borderRadiusPct ?? 12) / 100);
+
+  const strokePx = ((field.borderWidth ?? 1.5) / 155.906) * safeWidth;
+  return {
+    drawW,
+    drawH,
+    borderRadiusPx,
+    strokePx,
+    borderColor: field.borderColor || '#0077b6',
+  };
+}
+
+/**
+ * Memperkirakan auto-shrink ukuran huruf `fullName` agar pratinjau kanvas
+ * mencerminkan perilaku backend (`id-card-pdf.util.ts`) saat nama peserta sangat panjang (>2 baris).
+ */
+export function computeIdCardFieldFontSizeEm(field: IdCardLayoutField, text: string): number {
+  const initialEm = (field.baseEm ?? 0.9) * field.scale;
+  if (field.id !== 'fullName' || !text.trim()) return initialEm;
+
+  const maxWidthInEm = (field.maxWidthPct ?? 86) / (100 * ID_CARD_EM_RATIO);
+  const avgCharFactor = field.uppercase ? 0.68 : 0.56;
+  const boldFactor = field.bold ? 1.06 : 1;
+  const minEm = Math.max(0.76, initialEm * 0.72);
+
+  let currentEm = initialEm;
+  const words = text.trim().split(/\s+/);
+
+  for (let iter = 0; iter < 5; iter++) {
+    const charWidthEm = currentEm * avgCharFactor * boldFactor;
+    const spaceWidthEm = currentEm * 0.28;
+    let lines = 1;
+    let lineW = 0;
+
+    for (const word of words) {
+      const wordW = word.length * charWidthEm;
+      if (lineW === 0) {
+        lineW = wordW;
+      } else if (lineW + spaceWidthEm + wordW <= maxWidthInEm) {
+        lineW += spaceWidthEm + wordW;
+      } else {
+        lines += 1;
+        lineW = wordW;
+      }
+    }
+
+    if (lines <= 2 || currentEm <= minEm) break;
+    currentEm = Math.max(minEm, Number((currentEm * 0.9).toFixed(3)));
+  }
+
+  return currentEm;
 }
 
 export function getInitials(name: string): string {
