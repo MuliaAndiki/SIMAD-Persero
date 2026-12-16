@@ -43,6 +43,7 @@ import {
   AlertCircle,
   Building2,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Clock,
   GraduationCap,
@@ -258,6 +259,8 @@ export function AvailabilitySection({
     return filteredInterns.slice(start, start + INTERNS_PAGE_SIZE);
   }, [filteredInterns, currentInternPage]);
 
+  const [showMobileChecker, setShowMobileChecker] = useState(false);
+
   const activeSelectedDeptName =
     activeDeptForInterns === 'ALL'
       ? 'Semua Bidang di Kantor Ini'
@@ -266,15 +269,15 @@ export function AvailabilitySection({
   const deptRows = availabilityResult?.departments ?? [];
 
   return (
-    <section className="flex flex-col gap-5 sm:gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       {/* Header with Assigned Office Info */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="mt-0.5 flex items-center gap-2 text-xl font-bold text-foreground sm:text-2xl">
+      <div className="flex items-start justify-between gap-2 sm:items-center sm:gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h1 className="mt-0.5 flex items-center gap-2 text-lg font-bold text-foreground sm:text-2xl">
             <Building2 className="size-5 shrink-0 text-primary sm:size-6" />
             <span className="min-w-0 break-words">{officeName}</span>
           </h1>
-          <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
+          <p className="flex items-start gap-1.5 text-xs text-muted-foreground sm:text-sm">
             <MapPin className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
             <span className="min-w-0 break-words">{officeAddress}</span>
           </p>
@@ -288,75 +291,88 @@ export function AvailabilitySection({
             onRefreshInternships?.();
           }}
           disabled={isChecking || !assignedOfficeId}
-          className="w-full gap-1.5 sm:w-auto"
+          className="shrink-0 min-h-9 pointer-coarse:min-h-11 gap-1.5"
         >
           <RefreshCw className={`size-3.5 ${isChecking ? 'animate-spin' : ''}`} />
-          Segarkan Data
+          <span className="sm:hidden">Segarkan</span>
+          <span className="hidden sm:inline">Segarkan Data</span>
         </Button>
       </div>
 
       {/* High-Density Summary KPI Cards for Assigned Office */}
-      <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @3xl/main:grid-cols-3">
-        <Card className="flex flex-col justify-between border-border/70 p-3.5 shadow-2xs hover:border-border">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Total Kuota Unit</span>
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <Card className="flex flex-col justify-between gap-1 sm:gap-1.5 border-border/70 p-2.5 sm:p-3.5 shadow-2xs hover:border-border">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate text-[11px] sm:text-xs font-medium text-muted-foreground">
+              <span className="sm:hidden">Kuota</span>
+              <span className="hidden sm:inline">Total Kuota Unit</span>
+            </span>
+            <div className="hidden sm:flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
               <Users className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-1">
             <div className="flex items-baseline gap-1">
-              <span className="font-mono text-2xl font-bold tracking-tight text-foreground">
+              <span className="font-mono text-lg sm:text-2xl font-bold tracking-tight text-foreground leading-tight">
                 {totalCapacity}
               </span>
-              <span className="text-xs text-muted-foreground">Slot Alokasi</span>
+              <span className="hidden sm:inline text-xs text-muted-foreground">Slot Alokasi</span>
             </div>
-            <span className="text-xs text-muted-foreground">Kapasitas Maksimal</span>
+            <span className="truncate text-[10px] sm:text-xs text-muted-foreground">
+              <span className="sm:hidden">Slot</span>
+              <span className="hidden sm:inline">Kapasitas Maksimal</span>
+            </span>
           </div>
         </Card>
 
-        <Card className="flex flex-col justify-between border-border/70 p-3.5 shadow-2xs hover:border-border">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Peserta Magang Aktif</span>
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-400">
+        <Card className="flex flex-col justify-between gap-1 sm:gap-1.5 border-border/70 p-2.5 sm:p-3.5 shadow-2xs hover:border-border">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate text-[11px] sm:text-xs font-medium text-muted-foreground">
+              <span className="sm:hidden">Terisi</span>
+              <span className="hidden sm:inline">Peserta Magang Aktif</span>
+            </span>
+            <div className="hidden sm:flex size-7 shrink-0 items-center justify-center rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-400">
               <Clock className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-1">
             <div className="flex items-baseline gap-1">
-              <span className="font-mono text-2xl font-bold tracking-tight text-foreground">
+              <span className="font-mono text-lg sm:text-2xl font-bold tracking-tight text-foreground leading-tight">
                 {totalOccupied}
               </span>
-              <span className="text-xs text-muted-foreground">/ {totalCapacity} Terisi</span>
+              <span className="hidden sm:inline text-xs text-muted-foreground">
+                / {totalCapacity} Terisi
+              </span>
             </div>
             <Badge
               variant="outline"
-              className="border-amber-500/40 bg-amber-100 px-1.5 py-0 text-[10px] text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+              className="border-amber-500/40 bg-amber-100 px-1 sm:px-1.5 py-0 text-[10px] text-amber-900 dark:bg-amber-950 dark:text-amber-200"
             >
-              {totalCapacity > 0
-                ? `${Math.round((totalOccupied / totalCapacity) * 100)}% Okupansi`
-                : '0%'}
+              {totalCapacity > 0 ? `${Math.round((totalOccupied / totalCapacity) * 100)}%` : '0%'}
             </Badge>
           </div>
         </Card>
 
-        <Card className="flex flex-col justify-between border-border/70 p-3.5 shadow-2xs hover:border-border @xl/main:col-span-2 @3xl/main:col-span-1">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Sisa Slot Tersedia</span>
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
+        <Card className="flex flex-col justify-between gap-1 sm:gap-1.5 border-border/70 p-2.5 sm:p-3.5 shadow-2xs hover:border-border">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate text-[11px] sm:text-xs font-medium text-muted-foreground">
+              <span className="sm:hidden">Sisa</span>
+              <span className="hidden sm:inline">Sisa Slot Tersedia</span>
+            </span>
+            <div className="hidden sm:flex size-7 shrink-0 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
               <CheckCircle2 className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-1">
             <div className="flex items-baseline gap-1">
-              <span className="font-mono text-2xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400">
+              <span className="font-mono text-lg sm:text-2xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400 leading-tight">
                 {totalAvailable}
               </span>
-              <span className="text-xs text-muted-foreground">Slot Siap Isi</span>
+              <span className="hidden sm:inline text-xs text-muted-foreground">Slot Siap Isi</span>
             </div>
             <Badge
               variant="outline"
-              className="border-emerald-600/30 bg-emerald-500/10 px-1.5 py-0 text-[10px] text-emerald-800 dark:text-emerald-300"
+              className="border-emerald-600/30 bg-emerald-500/10 px-1 sm:px-1.5 py-0 text-[10px] text-emerald-800 dark:text-emerald-300"
             >
               {totalAvailable > 0 ? 'Tersedia' : 'Penuh'}
             </Badge>
@@ -366,23 +382,39 @@ export function AvailabilitySection({
 
       {/* Filter Checker Card (Locked to Assigned Office) */}
       <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Search className="size-4 shrink-0 text-primary" />
-            Pengecekan Ketersediaan Slot Magang di Unit Anda
-          </CardTitle>
-          <CardDescription>
-            Pilih departemen/bidang dan estimasi rentang tanggal magang untuk memverifikasi
-            ketersediaan kuota bagi calon pendaftar.
-          </CardDescription>
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <CardTitle className="flex items-center gap-2 text-sm sm:text-base">
+              <Search className="size-4 shrink-0 text-primary" />
+              <span>Cek Ketersediaan Slot</span>
+            </CardTitle>
+            <CardDescription className="mt-0.5 text-xs sm:text-sm">
+              Pilih bidang dan estimasi tanggal magang untuk mengecek kuota tersedia.
+            </CardDescription>
+          </div>
+          {availabilityResult && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-expanded={showMobileChecker}
+              onClick={() => setShowMobileChecker((prev) => !prev)}
+              className="min-h-9 shrink-0 gap-1 text-xs pointer-coarse:min-h-11 @xl/main:hidden"
+            >
+              <span>{showMobileChecker ? 'Tutup Filter' : 'Ubah Filter'}</span>
+              <ChevronDown
+                className={`size-3.5 transition-transform ${showMobileChecker ? 'rotate-180' : ''}`}
+              />
+            </Button>
+          )}
         </CardHeader>
         <CardContent>
           <form
             onSubmit={handleSearch}
-            className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @wide/main:grid-cols-[1.1fr_1.2fr_1fr_1fr_auto] @wide/main:items-end"
+            className={`${!availabilityResult || showMobileChecker ? 'grid' : 'hidden'} grid-cols-2 gap-3 @xl/main:grid @wide/main:grid-cols-[1.1fr_1.2fr_1fr_1fr_auto] @wide/main:items-end`}
           >
-            {/* Locked Office Field */}
-            <div className="grid min-w-0 gap-1.5">
+            {/* Locked Office Field (sembunyikan di mobile karena sudah ada di <h1>) */}
+            <div className="hidden min-w-0 gap-1.5 @wide/main:grid">
               <Label className="flex items-center justify-between text-xs font-medium">
                 <span>Unit Kantor Anda</span>
                 <span className="flex items-center gap-0.5 text-[10px] text-muted-foreground">
@@ -396,12 +428,12 @@ export function AvailabilitySection({
             </div>
 
             {/* Department Selection within this office */}
-            <div className="grid min-w-0 gap-1.5">
+            <div className="col-span-2 grid min-w-0 gap-1.5 @wide/main:col-span-1">
               <Label htmlFor="avail-dept-select" className="text-xs font-medium">
                 Departemen / Bidang
               </Label>
               <Select value={selectedDepartmentId} onValueChange={setSelectedDepartmentId}>
-                <SelectTrigger id="avail-dept-select" className="w-full">
+                <SelectTrigger id="avail-dept-select" className="w-full h-9 pointer-coarse:h-11">
                   <SelectValue placeholder="Semua Departemen" />
                 </SelectTrigger>
                 <SelectContent>
@@ -425,6 +457,7 @@ export function AvailabilitySection({
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
+                className="h-9 pointer-coarse:h-11 text-base md:text-sm"
               />
             </div>
 
@@ -438,13 +471,14 @@ export function AvailabilitySection({
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
+                className="h-9 pointer-coarse:h-11 text-base md:text-sm"
               />
             </div>
 
             <Button
               type="submit"
               disabled={isChecking || !assignedOfficeId}
-              className="w-full gap-2 @xl/main:col-span-2 @wide/main:col-span-1 @wide/main:w-auto"
+              className="col-span-2 w-full min-h-10 pointer-coarse:min-h-11 gap-2 @wide/main:col-span-1 @wide/main:w-auto"
             >
               {isChecking ? (
                 <>
@@ -485,7 +519,9 @@ export function AvailabilitySection({
 
           {/* Availability Result Banner & Breakdown */}
           {availabilityResult && (
-            <div className="mt-6 flex flex-col gap-5 border-t pt-5">
+            <div
+              className={`flex flex-col gap-4 ${showMobileChecker ? 'mt-4 border-t pt-4' : '@xl/main:mt-5 @xl/main:border-t @xl/main:pt-5'}`}
+            >
               <div
                 className={`flex flex-col justify-between gap-4 rounded-xl border p-4 sm:flex-row sm:items-center ${
                   availabilityResult.isAvailable
@@ -712,9 +748,9 @@ export function AvailabilitySection({
       </Card>
 
       {/* Interactive Interns Information Table */}
-      <div id="interns-table-section" className="space-y-4 pt-2">
-        <Card>
-          <CardHeader className="pb-3">
+      <div id="interns-table-section" className="space-y-4">
+        <Card className="border-0 bg-transparent py-0 shadow-none @wide/main:border @wide/main:bg-card @wide/main:py-6 @wide/main:shadow-sm">
+          <CardHeader className="px-0 @wide/main:px-6">
             <div className="flex flex-col justify-between gap-3 @wide/main:flex-row @wide/main:items-center">
               <div className="min-w-0">
                 <CardTitle className="flex items-center gap-2 text-base">
@@ -736,16 +772,17 @@ export function AvailabilitySection({
                 </CardDescription>
               </div>
 
-              {/* Tab Filter Status (sinkron dengan aturan okupansi kuota) */}
-              <div className="flex flex-wrap items-center gap-2">
+              {/* Tab Filter Status (1 baris horizontal scrollable di mobile) */}
+              <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none @wide/main:flex-wrap">
                 <Button
                   type="button"
                   size="sm"
                   variant={internStatusTab === 'OCCUPYING' ? 'default' : 'outline'}
                   onClick={() => handleTabChange('OCCUPYING')}
-                  className="gap-1.5 px-3 text-xs"
+                  className="min-h-9 shrink-0 gap-1.5 px-2.5 text-xs pointer-coarse:min-h-11 sm:px-3"
                 >
-                  <span>Aktif &amp; Terjadwal</span>
+                  <span className="sm:hidden">Aktif</span>
+                  <span className="hidden sm:inline">Aktif &amp; Terjadwal</span>
                   <Badge
                     variant={internStatusTab === 'OCCUPYING' ? 'secondary' : 'outline'}
                     className="px-1.5 py-0 font-mono text-[10px]"
@@ -758,9 +795,10 @@ export function AvailabilitySection({
                   size="sm"
                   variant={internStatusTab === 'HISTORY' ? 'default' : 'outline'}
                   onClick={() => handleTabChange('HISTORY')}
-                  className="gap-1.5 px-3 text-xs"
+                  className="min-h-9 shrink-0 gap-1.5 px-2.5 text-xs pointer-coarse:min-h-11 sm:px-3"
                 >
-                  <span>Selesai / Riwayat</span>
+                  <span className="sm:hidden">Riwayat</span>
+                  <span className="hidden sm:inline">Selesai / Riwayat</span>
                   <Badge
                     variant={internStatusTab === 'HISTORY' ? 'secondary' : 'outline'}
                     className="px-1.5 py-0 font-mono text-[10px]"
@@ -773,7 +811,7 @@ export function AvailabilitySection({
                   size="sm"
                   variant={internStatusTab === 'ALL' ? 'default' : 'outline'}
                   onClick={() => handleTabChange('ALL')}
-                  className="gap-1.5 px-3 text-xs"
+                  className="min-h-9 shrink-0 gap-1.5 px-2.5 text-xs pointer-coarse:min-h-11 sm:px-3"
                 >
                   <span>Semua</span>
                   <Badge
@@ -795,13 +833,13 @@ export function AvailabilitySection({
                   aria-label="Cari peserta magang di kantor"
                   value={internSearchQuery}
                   onChange={(e) => handleSearchQueryChange(e.target.value)}
-                  className="pl-9 text-base md:text-sm"
+                  className="h-9 pointer-coarse:h-11 pl-9 text-base md:text-sm"
                 />
               </div>
             </div>
           </CardHeader>
 
-          <CardContent>
+          <CardContent className="px-0 @wide/main:px-6">
             {isInternshipsPending ? (
               <TableLoader label="Memuat data peserta magang di unit ini..." />
             ) : isInternshipsError ? (

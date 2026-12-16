@@ -60,9 +60,9 @@ export function ArchivedAlumniNoticeCard({ section, archivedAt }: ArchivedAlumni
   const copy = SECTION_LABELS[section];
 
   return (
-    <section className="mx-auto flex w-full max-w-2xl flex-col gap-6 py-4">
-      <Card className="border-border bg-card shadow-sm">
-        <CardContent className="flex flex-col items-center gap-5 p-6 text-center sm:p-8">
+    <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 sm:gap-6 py-2 sm:py-4">
+      <Card className="gap-0 border-border bg-card py-0 shadow-sm">
+        <CardContent className="flex flex-col items-center gap-4 p-4 text-center sm:gap-5 sm:p-8">
           <div className="relative flex size-14 items-center justify-center rounded-2xl bg-muted text-foreground">
             <Archive className="size-7" />
             <span className="absolute -right-1.5 -bottom-1.5 flex size-6 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground">

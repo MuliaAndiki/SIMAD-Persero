@@ -49,15 +49,15 @@ export function DepartmentsSection({ state, actions }: DepartmentsSectionProps) 
   const hasFilter = Boolean(state.keyword.trim());
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-bold text-foreground @xl/main:text-2xl">Departemen</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs sm:text-sm text-muted-foreground">
           Kelola departemen tempat peserta magang ditempatkan.
         </p>
       </header>
 
-      <div className="flex flex-col gap-3 @2xl/main:flex-row @2xl/main:items-center">
+      <div className="flex flex-row flex-wrap items-center gap-2 sm:gap-3">
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -80,32 +80,31 @@ export function DepartmentsSection({ state, actions }: DepartmentsSectionProps) 
             </button>
           ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {hasFilter && actions.onResetFilter && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={actions.onResetFilter}
-              className="min-h-9 w-full @xl/main:w-auto pointer-coarse:min-h-11"
-            >
-              <RotateCcw className="mr-1.5 size-3.5" />
-              Reset Filter
-            </Button>
-          )}
+        {hasFilter && actions.onResetFilter && (
           <Button
             type="button"
-            onClick={actions.onOpenCreate}
-            className="min-h-9 w-full gap-1.5 @2xl/main:w-auto pointer-coarse:min-h-11"
+            variant="outline"
+            size="sm"
+            onClick={actions.onResetFilter}
+            className="min-h-9 shrink-0 pointer-coarse:min-h-11"
           >
-            <Plus className="size-4" />
-            Tambah Departemen
+            <RotateCcw className="mr-1.5 size-3.5" />
+            Reset
           </Button>
-        </div>
+        )}
+        <Button
+          type="button"
+          onClick={actions.onOpenCreate}
+          className="min-h-9 shrink-0 gap-1.5 pointer-coarse:min-h-11"
+        >
+          <Plus className="size-4" />
+          <span className="sm:hidden">Tambah</span>
+          <span className="hidden sm:inline">Tambah Departemen</span>
+        </Button>
       </div>
 
       {isInitialLoading ? (
-        <Card>
+        <Card className="p-0">
           <TableLoader label="Memuat data departemen..." />
         </Card>
       ) : state.isError ? (

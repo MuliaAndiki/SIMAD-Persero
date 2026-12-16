@@ -280,7 +280,7 @@ export function AttendanceDetailSection({ state, service }: AttendanceDetailSect
           </Card>
 
           {/* Check-in / check-out */}
-          <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
             <CheckPointCard
               title="Masuk"
               icon={LogIn}

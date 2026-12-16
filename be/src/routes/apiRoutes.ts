@@ -15,6 +15,7 @@ import evaluationRoutes from './evaluationRoutes';
 import fileRoutes from './fileRoutes';
 import guideRoutes from './guideRoutes';
 import healthRoutes from './healthRoutes';
+import idCardRoutes from './idCardRoutes';
 import institutionRoutes from './institutionRoutes';
 import internshipRoutes from './internshipRoutes';
 import notificationRoutes from './notificationRoutes';
@@ -58,6 +59,7 @@ class ApiRouter {
       .use(correctionRoutes)
       .use(evaluationRoutes)
       .use(certificateRoutes)
+      .use(idCardRoutes)
       .use(guideRoutes)
       .use(notificationRoutes)
       .use(supervisorRoutes)

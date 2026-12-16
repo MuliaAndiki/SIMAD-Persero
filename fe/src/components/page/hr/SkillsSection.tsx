@@ -134,15 +134,15 @@ export function SkillsSection({ state, actions }: SkillsSectionProps) {
   const pagedSkills = state.skills.slice(startIdx, startIdx + PAGE_SIZE);
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-bold text-foreground @xl/main:text-2xl">Keterampilan</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs sm:text-sm text-muted-foreground">
           Kelola daftar keterampilan dan kategori untuk peserta magang.
         </p>
       </header>
 
-      <div className="flex flex-col gap-3 @2xl/main:flex-row @2xl/main:items-center">
+      <div className="flex flex-row flex-wrap items-center gap-2 sm:gap-3">
         <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -171,35 +171,34 @@ export function SkillsSection({ state, actions }: SkillsSectionProps) {
             </button>
           ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {hasFilter && actions.onResetFilter && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                actions.onResetFilter?.();
-                setPage(1);
-              }}
-              className="min-h-9 w-full @xl/main:w-auto pointer-coarse:min-h-11"
-            >
-              <RotateCcw className="mr-1.5 size-3.5" />
-              Reset Filter
-            </Button>
-          )}
+        {hasFilter && actions.onResetFilter && (
           <Button
             type="button"
-            onClick={openCreate}
-            className="min-h-9 w-full gap-1.5 @2xl/main:w-auto pointer-coarse:min-h-11"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              actions.onResetFilter?.();
+              setPage(1);
+            }}
+            className="min-h-9 shrink-0 pointer-coarse:min-h-11"
           >
-            <Plus className="size-4" />
-            Tambah Keterampilan
+            <RotateCcw className="mr-1.5 size-3.5" />
+            Reset
           </Button>
-        </div>
+        )}
+        <Button
+          type="button"
+          onClick={openCreate}
+          className="min-h-9 shrink-0 gap-1.5 pointer-coarse:min-h-11"
+        >
+          <Plus className="size-4" />
+          <span className="sm:hidden">Tambah</span>
+          <span className="hidden sm:inline">Tambah Keterampilan</span>
+        </Button>
       </div>
 
       {isInitialLoading ? (
-        <Card>
+        <Card className="p-0">
           <TableLoader label="Memuat data keterampilan..." />
         </Card>
       ) : state.isError ? (
@@ -253,12 +252,12 @@ export function SkillsSection({ state, actions }: SkillsSectionProps) {
           />
         </Card>
       ) : (
-        <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2 @3xl/main:grid-cols-3">
+        <div className="flex flex-col gap-3 sm:gap-4">
+          <div className="grid grid-cols-1 gap-2.5 sm:gap-4 @xl/main:grid-cols-2 @3xl/main:grid-cols-3">
             {pagedSkills.map((skill) => (
               <Card
                 key={skill.id}
-                className="flex flex-col gap-2 p-4 transition-colors hover:bg-muted/30 @xl/main:p-5"
+                className="flex flex-col gap-2 p-3 sm:p-4 transition-colors hover:bg-muted/30 @xl/main:p-5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 flex-1 items-start gap-3">

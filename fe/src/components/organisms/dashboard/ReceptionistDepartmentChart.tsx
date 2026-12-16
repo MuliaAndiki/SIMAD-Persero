@@ -37,7 +37,7 @@ export function ReceptionistDepartmentChart({
         <CardDescription>Perbandingan hadir vs tidak hadir hari ini</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="w-full" style={{ height: Math.max(260, data.length * 46 + 64) }}>
+        <div className="w-full" style={{ height: Math.max(220, data.length * 38 + 56) }}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
               data={data}
@@ -58,7 +58,7 @@ export function ReceptionistDepartmentChart({
                 tickLine={false}
                 axisLine={false}
                 tick={{ fontSize: 11 }}
-                width={96}
+                width={80}
                 tickFormatter={(val) => {
                   const text = String(val ?? '');
                   return text.length > 14 ? `${text.slice(0, 12)}...` : text;

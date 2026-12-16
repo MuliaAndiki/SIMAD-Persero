@@ -1,8 +1,8 @@
-import React, { useState, useCallback } from 'react';
-import Cropper from 'react-easy-crop';
 import { Button } from '@/components/atoms';
 import getCroppedImg from '@/utils/cropImage';
 import { Loader2 } from 'lucide-react';
+import React, { useState, useCallback } from 'react';
+import Cropper from 'react-easy-crop';
 
 interface PhotoCropperProps {
   imageSrc: string;
@@ -28,7 +28,10 @@ export function PhotoCropper({
   const [cropError, setCropError] = useState<string | null>(null);
 
   const onCropCompleteHandler = useCallback(
-    (_croppedArea: unknown, areaPixels: { x: number; y: number; width: number; height: number }) => {
+    (
+      _croppedArea: unknown,
+      areaPixels: { x: number; y: number; width: number; height: number },
+    ) => {
       setCroppedAreaPixels(areaPixels);
     },
     [],
@@ -65,8 +68,8 @@ export function PhotoCropper({
         />
       </div>
 
-      <div className="flex items-center gap-2">
-        <span className="text-sm text-muted-foreground w-12">Zoom</span>
+      <div className="flex min-h-11 items-center gap-3">
+        <span className="text-sm text-muted-foreground w-12 shrink-0">Zoom</span>
         <input
           type="range"
           value={zoom}
@@ -75,17 +78,26 @@ export function PhotoCropper({
           step={0.1}
           aria-labelledby="Zoom"
           onChange={(e) => setZoom(Number(e.target.value))}
-          className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer"
+          className="w-full py-3 h-2 bg-muted rounded-lg appearance-none cursor-pointer"
         />
       </div>
 
       {cropError && <p className="text-xs text-destructive">{cropError}</p>}
 
-      <div className="flex justify-end gap-2 pt-2">
-        <Button variant="outline" onClick={onCancel} disabled={isUploading}>
+      <div className="grid grid-cols-2 gap-2 pt-2 sm:flex sm:justify-end">
+        <Button
+          variant="outline"
+          onClick={onCancel}
+          disabled={isUploading}
+          className="min-h-10 pointer-coarse:min-h-11"
+        >
           Batal
         </Button>
-        <Button onClick={handleApply} disabled={isUploading}>
+        <Button
+          onClick={handleApply}
+          disabled={isUploading}
+          className="min-h-10 pointer-coarse:min-h-11"
+        >
           {isUploading && <Loader2 className="mr-2 size-4 animate-spin" />}
           Terapkan
         </Button>

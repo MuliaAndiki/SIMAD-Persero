@@ -57,11 +57,11 @@ export function AttendanceTrendChart({
       </CardHeader>
       <CardContent>
         {data.length === 0 ? (
-          <div className="flex h-64 w-full items-center justify-center rounded-lg border border-dashed text-center text-xs text-muted-foreground p-4">
+          <div className="flex h-52 sm:h-64 w-full items-center justify-center rounded-lg border border-dashed text-center text-xs text-muted-foreground p-4">
             Belum ada data tren presensi untuk periode ini.
           </div>
         ) : (
-          <div className="h-64 w-full">
+          <div className="h-52 sm:h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={data} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
                 <defs>
@@ -80,11 +80,17 @@ export function AttendanceTrendChart({
                   ))}
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
+                <XAxis
+                  dataKey="label"
+                  tickLine={false}
+                  axisLine={false}
+                  minTickGap={24}
+                  tick={{ fontSize: 11 }}
+                />
                 <YAxis
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fontSize: 12 }}
+                  tick={{ fontSize: 11 }}
                   allowDecimals={false}
                 />
                 <Tooltip contentStyle={TOOLTIP_STYLE} />

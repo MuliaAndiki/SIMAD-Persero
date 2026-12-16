@@ -277,40 +277,46 @@ function InternshipInfoCard({ internship }: InternshipInfoCardProps) {
   ];
 
   return (
-    <Card>
-      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <CardTitle className="flex items-center gap-2">
-            <BookOpenCheck className="size-4 shrink-0 text-primary" />
-            Informasi Magang
-          </CardTitle>
-          <CardDescription>Periksa data diri dan ketentuan magang.</CardDescription>
-        </div>
-        <Badge className="w-fit shrink-0">{getInternshipStatusLabel(internship.status)}</Badge>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        {/* Ringkasan data magang — label di atas nilai untuk mencegah tabrakan teks */}
-        <dl className="grid grid-cols-1 gap-4 rounded-xl border bg-muted/30 p-4 text-sm @xl/main:grid-cols-2">
-          {rows.map((row) => (
-            <div key={row.label} className="flex min-w-0 items-start gap-2.5">
-              <row.icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <dt className="text-xs text-muted-foreground">{row.label}</dt>
-                <dd className="min-w-0 break-words font-medium text-foreground">{row.value}</dd>
+    <div className="flex flex-col gap-4 sm:gap-5">
+      {/* Ringkasan informasi magang */}
+      <Card>
+        <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <BookOpenCheck className="size-4 shrink-0 text-primary" />
+              Informasi Magang
+            </CardTitle>
+            <CardDescription>Periksa data diri dan ketentuan magang.</CardDescription>
+          </div>
+          <Badge className="w-fit shrink-0">{getInternshipStatusLabel(internship.status)}</Badge>
+        </CardHeader>
+        <CardContent>
+          <dl className="grid grid-cols-1 gap-3.5 rounded-xl border bg-muted/30 p-3.5 text-sm @xl/main:grid-cols-2 sm:p-4">
+            {rows.map((row) => (
+              <div key={row.label} className="flex min-w-0 items-start gap-2.5">
+                <row.icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <dt className="text-xs text-muted-foreground">{row.label}</dt>
+                  <dd className="min-w-0 break-words font-medium text-foreground">{row.value}</dd>
+                </div>
               </div>
-            </div>
-          ))}
-        </dl>
+            ))}
+          </dl>
+        </CardContent>
+      </Card>
 
-        {/* Informasi tambahan: supervisor & jam kerja/pakaian */}
-        <div className="grid grid-cols-1 gap-4 @3xl/main:grid-cols-2">
-          <SupervisorInfoCard internship={internship} />
-          <WorkInfoCard />
-        </div>
+      {/* Sibling cards — tidak lagi Card-in-Card yang memangkas 40% lebar layar mobile */}
+      <div className="grid grid-cols-1 gap-4 @2xl/main:grid-cols-2">
+        <SupervisorInfoCard internship={internship} />
+        <WorkInfoCard />
+      </div>
 
-        {/* Tata tertib */}
-        <div className="flex flex-col gap-3">
-          <h2 className="text-sm font-semibold">Tata Tertib Magang</h2>
+      {/* Tata tertib */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Tata Tertib Magang</CardTitle>
+        </CardHeader>
+        <CardContent>
           <ol className="flex flex-col gap-2.5 text-sm">
             {TATA_TERTIB.map((rule, index) => (
               <li key={rule} className="flex items-start gap-2">
@@ -321,9 +327,9 @@ function InternshipInfoCard({ internship }: InternshipInfoCardProps) {
               </li>
             ))}
           </ol>
-        </div>
-      </CardContent>
-    </Card>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
 
@@ -331,7 +337,7 @@ export function OnboardingSection({ state, onRetry }: OnboardingSectionProps) {
   const { internship } = state;
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">Informasi Magang</h1>
         <p className="text-sm text-muted-foreground">

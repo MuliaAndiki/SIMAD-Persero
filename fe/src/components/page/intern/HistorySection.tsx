@@ -479,16 +479,45 @@ function CompactDayCard({
   const isPendingCorrection = correction?.status === 'PENDING';
   const isRejectedCorrection = correction?.status === 'REJECTED';
 
+  if (kind === 'present' && record) {
+    return (
+      <Link
+        href={`/intern/history/${record.id}`}
+        className={`flex items-center justify-between gap-3 rounded-xl border p-3 transition-colors hover:border-primary/40 ${style.card}`}
+      >
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-bold text-foreground">
+              {dayNumber} {dayName}
+            </span>
+            <Badge variant="default" className="text-[11px]">
+              {statusLabel}
+            </Badge>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+            <span className="flex items-center gap-1">
+              <LogIn className="size-3 shrink-0" />
+              {formatTime(record.checkInAt)}
+            </span>
+            <span className="flex items-center gap-1">
+              <LogOut className="size-3 shrink-0" />
+              {formatTime(record.checkOutAt)}
+            </span>
+          </div>
+        </div>
+        <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
+      </Link>
+    );
+  }
+
   return (
-    <div className={`flex flex-col gap-2.5 rounded-xl border p-3.5 ${style.card}`}>
+    <div className={`flex flex-col gap-2.5 rounded-xl border p-3 ${style.card}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-baseline gap-2">
           <span className="text-base font-bold text-foreground">{dayNumber}</span>
           <span className={`text-xs font-medium ${style.text}`}>{dayName}</span>
         </div>
-        {kind === 'present' ? (
-          <Badge variant="default">{statusLabel}</Badge>
-        ) : kind === 'absent' ? (
+        {kind === 'absent' ? (
           <Badge variant="destructive">{statusLabel}</Badge>
         ) : kind === 'pending' ? (
           <Badge
@@ -504,7 +533,7 @@ function CompactDayCard({
         )}
       </div>
 
-      {record && (kind === 'present' || kind === 'absent') ? (
+      {record && kind === 'absent' ? (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span className="flex items-center gap-1">
             <LogIn className="size-3.5 shrink-0" />
@@ -520,17 +549,6 @@ function CompactDayCard({
           {kind === 'holiday' ? record?.notes || 'Hari libur' : 'Belum ada absensi'}
         </p>
       )}
-
-      {kind === 'present' && record ? (
-        <div className="flex justify-end border-t border-border/50 pt-2.5">
-          <Button asChild size="sm" variant="outline" className="min-h-11 gap-1.5">
-            <Link href={`/intern/history/${record.id}`}>
-              Lihat Detail
-              <ArrowRight className="size-3.5" />
-            </Link>
-          </Button>
-        </div>
-      ) : null}
 
       {kind === 'absent' && record ? (
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/50 pt-2.5">
@@ -679,28 +697,33 @@ export function HistorySection({ state, service }: HistorySectionProps) {
   };
 
   return (
-    <section className="flex flex-col gap-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
-        <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Riwayat Absensi</h1>
-          <p className="text-sm text-muted-foreground">
-            Rekap kehadiran harian magang. Anda dapat mengajukan koreksi langsung dari kartu absen
-            berwarna merah.
+    <section className="flex flex-col gap-4 sm:gap-6">
+      <div className="flex items-start justify-between gap-2 sm:gap-4">
+        <header className="flex min-w-0 flex-1 flex-col gap-1">
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight">Riwayat Absensi</h1>
+          <p className="text-xs sm:text-sm text-muted-foreground">
+            Rekap kehadiran harian magang. Ketuk kartu hadir untuk detail atau ajukan koreksi pada
+            kartu merah.
           </p>
         </header>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-col items-end gap-1">
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
                 <div className="inline-block">
                   <Button
                     variant="outline"
+                    size="sm"
                     onClick={handleExport}
                     disabled={isExporting || state.internshipStatus !== 'COMPLETED'}
+                    className="min-h-9 pointer-coarse:min-h-11 gap-1.5"
                   >
-                    <Download className="mr-2 size-4" />
-                    {isExporting ? 'Mengekspor...' : 'Ekspor Excel'}
+                    <Download className="size-4" />
+                    <span className="sm:hidden">{isExporting ? 'Ekspor...' : 'Excel'}</span>
+                    <span className="hidden sm:inline">
+                      {isExporting ? 'Mengekspor...' : 'Ekspor Excel'}
+                    </span>
                   </Button>
                 </div>
               </TooltipTrigger>
@@ -713,6 +736,9 @@ export function HistorySection({ state, service }: HistorySectionProps) {
               )}
             </Tooltip>
           </TooltipProvider>
+          {state.internshipStatus !== 'COMPLETED' && (
+            <span className="text-[10px] text-muted-foreground sm:hidden">Aktif saat selesai</span>
+          )}
         </div>
       </div>
 
@@ -721,29 +747,30 @@ export function HistorySection({ state, service }: HistorySectionProps) {
       ) : state.isError ? (
         <HistoryError message={state.errorMessage} onRetry={service.onRetry} />
       ) : (
-        <Card>
-          <CardHeader className="flex flex-col gap-3">
-            <CardTitle className="flex items-center gap-2">
-              <CalendarDays className="size-4 text-primary" />
-              {MONTH_NAME[month - 1]} {year}
-            </CardTitle>
-            <CardDescription>
-              Klik kartu hijau untuk melihat detail absen harian, atau klik tombol pada kartu merah
-              untuk mengajukan dan memantau koreksi.
-            </CardDescription>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <Legend counts={legendCounts} />
-              <div className="flex items-center gap-2">
+        <Card className="border-0 bg-transparent py-0 shadow-none @xl/main:border @xl/main:bg-card @xl/main:py-6 @xl/main:shadow-sm">
+          <CardHeader className="flex flex-col gap-2.5 px-0 @xl/main:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+                <CalendarDays className="size-4 text-primary" />
+                {MONTH_NAME[month - 1]} {year}
+              </CardTitle>
+              <div className="flex items-center gap-1.5">
                 <Button
                   variant="outline"
                   size="icon"
                   onClick={service.onPrevMonth}
                   aria-label="Bulan sebelumnya"
+                  className="size-9 pointer-coarse:size-11"
                 >
                   <ChevronLeft />
                 </Button>
                 {!isCurrentMonth ? (
-                  <Button variant="outline" size="sm" onClick={service.onCurrentMonth}>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={service.onCurrentMonth}
+                    className="min-h-9 pointer-coarse:min-h-11 text-xs"
+                  >
                     Bulan Ini
                   </Button>
                 ) : null}
@@ -752,13 +779,19 @@ export function HistorySection({ state, service }: HistorySectionProps) {
                   size="icon"
                   onClick={service.onNextMonth}
                   aria-label="Bulan berikutnya"
+                  className="size-9 pointer-coarse:size-11"
                 >
                   <ChevronRight />
                 </Button>
               </div>
             </div>
+            <CardDescription className="hidden @xl/main:block">
+              Klik kartu hijau untuk melihat detail absen harian, atau klik tombol pada kartu merah
+              untuk mengajukan dan memantau koreksi.
+            </CardDescription>
+            <Legend counts={legendCounts} />
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-0 @xl/main:px-6">
             {classifiedDays.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 Tidak ada hari kerja pada bulan ini dalam periode magang Anda.

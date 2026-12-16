@@ -95,14 +95,14 @@ const PLACEHOLDER_CARDS = Array.from({ length: 6 }, (_, i) => ({
  */
 function DashboardLoading({
   count = 4,
-  columns = 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+  columns = '@3xl/main:grid-cols-3 @wide/main:grid-cols-4',
 }: {
   count?: number;
   columns?: string;
 }) {
   return (
     <PhantomSkeleton loading>
-      <div className={`grid grid-cols-1 gap-4 ${columns}`}>
+      <div className={`grid grid-cols-2 gap-2.5 sm:gap-3 ${columns}`}>
         {PLACEHOLDER_CARDS.slice(0, count).map((card) => (
           <StatCard
             key={card.id}
@@ -191,7 +191,7 @@ function StatisticsSkeleton() {
           <div className="h-9 w-36 max-w-full rounded-lg bg-muted" />
           <div className="h-9 w-28 max-w-full rounded-lg bg-muted" />
         </div>
-        <div className="mt-2 grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @4xl/main:grid-cols-4">
+        <div className="mt-2 grid grid-cols-2 gap-2.5 sm:gap-3 @4xl/main:grid-cols-4">
           {PLACEHOLDER_CARDS.slice(0, 4).map((card) => (
             <div
               key={`stats-skeleton-${card.id}`}
@@ -261,7 +261,7 @@ function DashboardHeader({
 }) {
   return (
     <header className="flex flex-col gap-1">
-      <h1 className="text-2xl font-bold text-foreground">{title}</h1>
+      <h1 className="text-xl font-bold text-foreground sm:text-2xl">{title}</h1>
       <p className="text-sm text-muted-foreground">{subtitle}</p>
     </header>
   );
@@ -300,7 +300,7 @@ function DashboardFrame({
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       <DashboardHeader title={userName ? `Halo, ${userName}` : 'Dashboard'} subtitle={subtitle} />
 
       {isPending ? <DashboardLoading count={skeletonCount} columns={skeletonColumns} /> : null}
@@ -336,7 +336,7 @@ export function InternDashboardSection({ state, service }: InternDashboardSectio
       errorMessage={state.errorMessage}
       hasData={state.data !== null}
       skeletonCount={4}
-      skeletonColumns="lg:grid-cols-2"
+      skeletonColumns="@2xl/main:grid-cols-2"
     >
       {state.data ? (
         isArchived ? (
@@ -362,7 +362,7 @@ export function HrDashboardSection({ state, service }: HrDashboardSectionProps) 
   void service;
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       <DashboardHeader
         title={state.userName ? `Halo, ${state.userName}` : 'Dashboard'}
         subtitle={`Ringkasan aktivitas Anda sebagai ${DASHBOARD_ROLE_LABELS.HR_ADMIN.toLowerCase()} di SIMAD.`}
@@ -371,10 +371,7 @@ export function HrDashboardSection({ state, service }: HrDashboardSectionProps) 
       <DashboardBlock
         block={state.hr}
         fallback={
-          <DashboardLoading
-            count={5}
-            columns="@xl/main:grid-cols-2 @3xl/main:grid-cols-3 @wide/main:grid-cols-5"
-          />
+          <DashboardLoading count={6} columns="@3xl/main:grid-cols-3 @wide/main:grid-cols-6" />
         }
       >
         {(data) => <HrOverview data={data} />}
@@ -410,7 +407,7 @@ export function SupervisorDashboardSection({ state, service }: SupervisorDashboa
       onRetry={service.onRetry}
       hasData={state.data !== null}
       skeletonCount={4}
-      skeletonColumns="@xl/main:grid-cols-2 @4xl/main:grid-cols-4"
+      skeletonColumns="@4xl/main:grid-cols-4"
     >
       {state.data ? (
         <>

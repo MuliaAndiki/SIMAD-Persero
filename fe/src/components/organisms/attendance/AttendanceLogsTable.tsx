@@ -19,8 +19,8 @@ export interface AttendanceLogsTableProps {
  */
 export function AttendanceLogsTable({ logs }: AttendanceLogsTableProps) {
   return (
-    <Card>
-      <CardHeader className="border-b">
+    <Card className="gap-0 overflow-hidden py-0">
+      <CardHeader className="border-b py-3.5 sm:py-4">
         <CardTitle className="flex items-center gap-2">
           <Clock3 className="size-4" />
           Log Masuk / Pulang

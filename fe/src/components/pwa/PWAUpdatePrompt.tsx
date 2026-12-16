@@ -29,7 +29,7 @@ export function PWAUpdatePrompt() {
       <AlertDialogContent className="max-w-sm">
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2">
-            <span className="text-lg">✨</span> Versi Baru Tersedia
+            Versi Baru Tersedia
           </AlertDialogTitle>
           <AlertDialogDescription className="text-base">
             Aplikasi telah diperbarui dengan fitur dan perbaikan terbaru. Silakan perbarui sekarang
@@ -69,9 +69,9 @@ export function PWAUpdateToast() {
   if (!updateAvailable) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 max-w-sm space-y-2 rounded-lg border border-green-200 bg-green-50 p-4 shadow-lg dark:border-green-900 dark:bg-green-950/30">
+    <div className="fixed bottom-20 right-4 z-50 max-w-sm space-y-2 rounded-lg border border-green-200 bg-green-50 p-4 shadow-lg md:bottom-4 dark:border-green-900 dark:bg-green-950/30">
       <div className="space-y-1">
-        <h3 className="font-semibold text-green-900 dark:text-green-100">✨ Versi baru tersedia</h3>
+        <h3 className="font-semibold text-green-900 dark:text-green-100">Versi baru tersedia</h3>
         <p className="text-sm text-green-800 dark:text-green-200">
           Aplikasi telah diperbarui. Perbarui sekarang untuk mendapatkan fitur dan perbaikan
           terbaru.

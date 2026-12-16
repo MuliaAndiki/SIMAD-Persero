@@ -138,18 +138,18 @@ export function ApplicationReviewSection({ state, actions }: ApplicationReviewSe
       ) : state.detail ? (
         <>
           {/* Compact sticky quota strip untuk Mobile & Tablet (<1280px) */}
-          <div className="xl:hidden sticky top-16 z-20 flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card/95 p-3 shadow-xs backdrop-blur-xs">
-            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 text-xs">
+          <div className="xl:hidden sticky top-14 md:top-20 z-20 flex items-center justify-between gap-2 rounded-xl border bg-card/95 px-3 py-2 shadow-xs backdrop-blur-xs">
+            <div className="flex min-w-0 flex-1 items-center gap-2 text-xs">
               <CalendarClock className="size-4 shrink-0 text-primary" />
               <span className="truncate font-semibold text-foreground">
-                {state.quotaContext.officeName || 'Monitor Kuota Kantor'}
+                {state.quotaContext.officeName || 'Monitor Kuota'}
               </span>
               {hasAvailStats ? (
                 <Badge
                   variant={avail.totalAvailable > 0 ? 'secondary' : 'destructive'}
-                  className="text-[11px]"
+                  className="shrink-0 text-[11px]"
                 >
-                  Sisa {avail.totalAvailable} / {avail.totalCapacity} slot
+                  {avail.totalAvailable}/{avail.totalCapacity} slot
                 </Badge>
               ) : null}
             </div>
@@ -157,10 +157,11 @@ export function ApplicationReviewSection({ state, actions }: ApplicationReviewSe
               type="button"
               variant="outline"
               size="sm"
-              className="w-full sm:w-auto"
+              className="min-h-9 shrink-0 pointer-coarse:min-h-11 text-xs"
               onClick={() => setQuotaSheetOpen(true)}
             >
-              Lihat Kuota & Jadwal Keluar
+              <span className="sm:hidden">Cek Kuota</span>
+              <span className="hidden sm:inline">Lihat Kuota &amp; Jadwal Keluar</span>
             </Button>
           </div>
 
@@ -198,7 +199,7 @@ export function ApplicationReviewSection({ state, actions }: ApplicationReviewSe
             </Card>
 
             {/* Kolom Kanan (Sticky di Desktop): Monitor Kuota & Jadwal Keluar Anak Magang */}
-            <aside className="xl:col-span-5 xl:sticky xl:top-6 min-w-0">
+            <aside className="hidden xl:block xl:col-span-5 xl:sticky xl:top-6 min-w-0">
               <QuotaScheduleSidebar
                 mode={state.mode}
                 selectedOfficeId={state.quotaContext.officeId}

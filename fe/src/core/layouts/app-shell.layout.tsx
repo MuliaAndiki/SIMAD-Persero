@@ -65,7 +65,7 @@ export function AppShell({ children }: AppShellProps) {
 
       <SidebarInset className="min-h-screen min-w-0">
         {/* Header sticky */}
-        <header className="sticky top-0 z-40 flex h-16 items-center gap-2 sm:gap-3 border-b border-border/50 bg-background/85 px-3 sm:px-4 backdrop-blur-md md:h-20 md:px-6">
+        <header className="sticky top-0 z-40 flex h-14 items-center gap-2 sm:gap-3 border-b border-border/50 bg-background/85 px-3 sm:px-4 backdrop-blur-md md:h-20 md:px-6">
           {/* Logo mobile (md:hidden) */}
           <div className="flex items-center gap-2 md:hidden">
             <Image
@@ -95,7 +95,7 @@ export function AppShell({ children }: AppShellProps) {
         </header>
 
         {/* Konten halaman terikat container query @container/main */}
-        <div className="flex-1 overflow-auto pb-28 md:pb-6">
+        <div className="flex-1 overflow-auto pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-6">
           <div className="@container/main mx-auto w-full max-w-full p-3 sm:p-4 lg:p-6 xl:p-8">
             {children}
           </div>
