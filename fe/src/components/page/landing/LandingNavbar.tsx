@@ -8,6 +8,7 @@ import { useLenis } from 'lenis/react';
 import { ChevronRight, Menu, ShieldCheck, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 
@@ -22,6 +23,10 @@ const NAV_ITEMS = [
 ];
 
 export function LandingNavbar() {
+  const pathname = usePathname();
+  const isHomeRoute =
+    pathname === '/' || pathname === '/home' || Boolean(pathname?.startsWith('/home/'));
+  const isVerifyRoute = Boolean(pathname?.startsWith('/verify'));
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeHash, setActiveHash] = useState('');
@@ -30,6 +35,11 @@ export function LandingNavbar() {
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20);
+
+      if (!isHomeRoute) {
+        setActiveHash('');
+        return;
+      }
 
       // Determine active section based on scroll position
       const sections = NAV_ITEMS.map((item) => item.href.slice(1));
@@ -52,7 +62,7 @@ export function LandingNavbar() {
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [isHomeRoute]);
 
   // Lock background scroll (including Lenis) and close mobile menu on Escape or lg+ resize
   useEffect(() => {
@@ -104,10 +114,10 @@ export function LandingNavbar() {
     <>
       <header
         className={cn(
-          'fixed top-0 left-0 right-0 z-50 transition-all duration-300',
+          'fixed top-0 left-0 right-0 z-50 transition-all duration-300 print:hidden',
           mobileMenuOpen
             ? 'bg-background border-b border-border shadow-xs py-3'
-            : isScrolled
+            : isScrolled || !isHomeRoute
               ? 'bg-background/90 backdrop-blur-md border-b border-border shadow-xs py-3'
               : 'bg-transparent border-b border-transparent py-4 md:py-5',
         )}
@@ -142,16 +152,30 @@ export function LandingNavbar() {
             </Link>
 
             {/* Desktop Nav Items */}
-            <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
+            <nav
+              aria-label="Navigasi Utama SIMAD"
+              className="hidden lg:flex items-center gap-0.5 xl:gap-1.5"
+            >
               {NAV_ITEMS.map((item) => {
-                const isActive = activeHash === item.href;
+                const isActive = isHomeRoute && activeHash === item.href;
+                if (!isHomeRoute) {
+                  return (
+                    <Link
+                      key={item.href}
+                      href={`/home${item.href}`}
+                      className="whitespace-nowrap px-2 xl:px-3 py-1.5 text-xs xl:text-sm font-medium rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors"
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                }
                 return (
                   <a
                     key={item.href}
                     href={item.href}
                     onClick={(e) => handleNavClick(e, item.href)}
                     className={cn(
-                      'px-3 py-1.5 text-xs xl:text-sm font-medium rounded-md transition-colors',
+                      'whitespace-nowrap px-2 xl:px-3 py-1.5 text-xs xl:text-sm font-medium rounded-md transition-colors',
                       isActive
                         ? 'text-primary font-semibold bg-primary/10'
                         : 'text-muted-foreground hover:text-foreground hover:bg-muted/70',
@@ -161,6 +185,20 @@ export function LandingNavbar() {
                   </a>
                 );
               })}
+
+              <Link
+                href="/verify"
+                aria-current={isVerifyRoute ? 'page' : undefined}
+                className={cn(
+                  'inline-flex items-center gap-1.5 whitespace-nowrap px-2 xl:px-3 py-1.5 text-xs xl:text-sm font-medium rounded-md transition-colors',
+                  isVerifyRoute
+                    ? 'text-primary font-semibold bg-primary/10'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/70',
+                )}
+              >
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Verifikasi</span>
+              </Link>
             </nav>
 
             {/* Actions: Verify Sertifikat, Theme, Login, Register */}
@@ -219,12 +257,28 @@ export function LandingNavbar() {
           id="landing-mobile-drawer"
           aria-label="Menu Navigasi SIMAD"
           data-lenis-prevent
-          className="fixed inset-0 z-40 bg-background pt-[72px] pb-8 lg:hidden overflow-y-auto overscroll-contain"
+          className="fixed inset-0 z-40 bg-background pt-[72px] pb-8 lg:hidden overflow-y-auto overscroll-contain print:hidden"
         >
           <div className="mx-auto max-w-lg px-5 py-4 flex flex-col gap-5">
             <nav aria-label="Navigasi Bagian Halaman" className="flex flex-col gap-1">
               {NAV_ITEMS.map((item) => {
-                const isActive = activeHash === item.href;
+                const isActive = isHomeRoute && activeHash === item.href;
+                if (!isHomeRoute) {
+                  return (
+                    <Link
+                      key={item.href}
+                      href={`/home${item.href}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="flex min-h-11 items-center justify-between px-3 rounded-lg text-sm font-medium text-foreground hover:bg-muted/70 hover:text-primary transition-colors"
+                    >
+                      <span>{item.label}</span>
+                      <ChevronRight
+                        className="w-4 h-4 text-muted-foreground shrink-0"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  );
+                }
                 return (
                   <a
                     key={item.href}
@@ -238,21 +292,33 @@ export function LandingNavbar() {
                     )}
                   >
                     <span>{item.label}</span>
-                    <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                    <ChevronRight
+                      className="w-4 h-4 text-muted-foreground shrink-0"
+                      aria-hidden="true"
+                    />
                   </a>
                 );
               })}
 
               <Link
                 href="/verify"
+                aria-current={isVerifyRoute ? 'page' : undefined}
                 onClick={() => setMobileMenuOpen(false)}
-                className="mt-1 flex min-h-11 items-center justify-between px-3 rounded-lg text-sm font-medium text-foreground hover:bg-muted/70 hover:text-primary transition-colors"
+                className={cn(
+                  'mt-1 flex min-h-11 items-center justify-between px-3 rounded-lg text-sm font-medium transition-colors',
+                  isVerifyRoute
+                    ? 'bg-primary/10 text-primary font-semibold'
+                    : 'text-foreground hover:bg-muted/70 hover:text-primary',
+                )}
               >
                 <span className="inline-flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
+                  <ShieldCheck className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
                   <span>Verifikasi Sertifikat</span>
                 </span>
-                <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+                <ChevronRight
+                  className="w-4 h-4 text-muted-foreground shrink-0"
+                  aria-hidden="true"
+                />
               </Link>
             </nav>
 

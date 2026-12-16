@@ -19,6 +19,7 @@ export const ALLOWED_R2_FOLDERS = [
   'univImage',
   'skillImage',
   'certificate-templates',
+  'id-card-templates',
   'signatures',
   'sertifikat',
   'fileuniv',

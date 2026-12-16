@@ -5,12 +5,14 @@ import {
   BookOpen,
   BriefcaseBusiness,
   Building2,
+  CalendarClock,
   ClipboardCheck,
   Clock,
   FileText,
   GraduationCap,
   History,
   Home,
+  IdCard,
   LayoutTemplate,
   type LucideIcon,
   MapPin,
@@ -141,6 +143,8 @@ export interface SidebarSubMenuItem {
 
 export interface SidebarMenuItem {
   name: string;
+  /** Label singkat khusus mobile BottomNav (<=10 karakter agar tidak terpotong ellipsis). */
+  mobileLabel?: string;
   url: string;
   icon: LucideIcon;
   subMenu?: SidebarSubMenuItem[];
@@ -172,6 +176,7 @@ export const SIDEBAR_MENU: SidebarMenuItem[] = [
   { name: 'Beranda', url: '/intern/dashboard', icon: Home },
   {
     name: 'Profil Magang',
+    mobileLabel: 'Profil',
     url: '/intern/profile/intern',
     icon: GraduationCap,
     showOnboardingProgress: true,
@@ -189,6 +194,12 @@ export const SIDEBAR_MENU: SidebarMenuItem[] = [
     url: '/intern/onboarding',
     icon: ClipboardCheck,
     requiresInternship: true,
+    hideWhenArchived: true,
+  },
+  {
+    name: 'ID Card',
+    url: '/intern/id-card',
+    icon: IdCard,
     hideWhenArchived: true,
   },
   {
@@ -225,6 +236,7 @@ export const SIDEBAR_MENU_HR_ADMIN: SidebarMenuItem[] = [
   { name: 'Beranda', url: '/hr_admin/dashboard', icon: Home },
   {
     name: 'Operasional',
+    mobileLabel: 'Operasi',
     url: '/hr_admin/applications',
     icon: BriefcaseBusiness,
     subMenu: [
@@ -306,6 +318,7 @@ export const SIDEBAR_MENU_HR_ADMIN: SidebarMenuItem[] = [
   },
   {
     name: 'Konfigurasi',
+    mobileLabel: 'Setelan',
     url: '/hr_admin/skills',
     icon: SlidersHorizontal,
     subMenu: [
@@ -325,6 +338,11 @@ export const SIDEBAR_MENU_HR_ADMIN: SidebarMenuItem[] = [
         icon: Award,
       },
       {
+        name: 'ID Card',
+        url: '/hr_admin/id-card-setting',
+        icon: IdCard,
+      },
+      {
         name: 'Panduan',
         url: '/hr_admin/guides',
         icon: BookOpen,
@@ -338,6 +356,7 @@ export const SIDEBAR_MENU_SUPERVISOR: SidebarMenuItem[] = [
   { name: 'Beranda', url: '/supervisor/dashboard', icon: Home, subMenu: [] },
   {
     name: 'Magang Bimbingan',
+    mobileLabel: 'Peserta',
     url: '/supervisor/interns',
     icon: Users,
     subMenu: [],
@@ -350,12 +369,14 @@ export const SIDEBAR_MENU_SUPERVISOR: SidebarMenuItem[] = [
   },
   {
     name: 'Koreksi Absensi',
+    mobileLabel: 'Koreksi',
     url: '/supervisor/attendance-corrections',
-    icon: Clock,
+    icon: CalendarClock,
     subMenu: [],
   },
   {
     name: 'Penilaian Magang',
+    mobileLabel: 'Penilaian',
     url: '/supervisor/evaluations',
     icon: ClipboardCheck,
     subMenu: [],
@@ -367,6 +388,7 @@ export const SIDEBAR_MENU_RECEPTIONIST: SidebarMenuItem[] = [
   { name: 'Beranda', url: '/receptionist/dashboard', icon: Home, subMenu: [] },
   {
     name: 'Cek Ketersediaan Slot',
+    mobileLabel: 'Cek Slot',
     url: '/receptionist/availability',
     icon: Building2,
     subMenu: [],
@@ -379,6 +401,7 @@ export const SIDEBAR_MENU_RECEPTIONIST: SidebarMenuItem[] = [
   },
   {
     name: 'Magang Aktif',
+    mobileLabel: 'Peserta',
     url: '/receptionist/interns',
     icon: Users,
     subMenu: [],

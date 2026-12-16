@@ -169,45 +169,43 @@ export function SupervisorAttendanceSection({ state, actions }: SupervisorAttend
   ) : undefined;
 
   return (
-    <section className="flex flex-col gap-5 sm:gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       {/* Header */}
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 flex-col gap-1">
+      <header className="flex items-start justify-between gap-2 sm:items-center sm:gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h1 className="text-xl font-bold text-foreground sm:text-2xl">
             Absensi Peserta Bimbingan
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs sm:text-sm text-muted-foreground">
             Pantau status absensi harian seluruh peserta magang bimbingan Anda, lakukan pencarian
             berdasarkan hari dan tanggal, serta ekspor laporan.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          {actions.onRefresh && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={actions.onRefresh}
-              disabled={state.isFetching}
-              className="w-full sm:w-fit"
-            >
-              <RefreshCw className={`mr-1.5 size-4 ${state.isFetching ? 'animate-spin' : ''}`} />
-              Perbarui
-            </Button>
-          )}
-        </div>
+        {actions.onRefresh && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={actions.onRefresh}
+            disabled={state.isFetching}
+            className="shrink-0 min-h-9 pointer-coarse:min-h-11 gap-1.5"
+          >
+            <RefreshCw className={`size-4 ${state.isFetching ? 'animate-spin' : ''}`} />
+            <span>Perbarui</span>
+          </Button>
+        )}
       </header>
 
       {/* Filter & Search Toolbar */}
-      <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @wide/main:flex @wide/main:flex-row @wide/main:items-center">
+      <div className="grid grid-cols-2 gap-2.5 @wide/main:flex @wide/main:flex-row @wide/main:items-center">
         {/* Search Input */}
-        <div className="relative min-w-0 @xl/main:col-span-2 @wide/main:flex-1">
+        <div className="relative col-span-2 min-w-0 @wide/main:flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={state.searchQuery}
             onChange={(e) => handleSearchChange(e.target.value)}
-            placeholder="Cari nama anak bimbingan, email, departemen, status, 'kemarin', 'hari ini'…"
+            placeholder="Cari nama anak bimbingan, email, departemen, status…"
             aria-label="Cari absensi peserta bimbingan"
-            className="pl-9 pr-9"
+            className="h-9 pointer-coarse:h-11 pl-9 pr-9 text-base md:text-sm"
           />
           {state.isFetching && (
             <Loader2 className="absolute top-1/2 right-3 size-4 -translate-y-1/2 animate-spin text-primary" />
@@ -219,7 +217,14 @@ export function SupervisorAttendanceSection({ state, actions }: SupervisorAttend
           value={state.dateFilterMode}
           onValueChange={(value) => handleDateModeChange(value as DateFilterMode)}
         >
-          <SelectTrigger aria-label="Pilih rentang hari" className="w-full @wide/main:w-44">
+          <SelectTrigger
+            aria-label="Pilih rentang hari"
+            className={`h-9 pointer-coarse:h-11 w-full @wide/main:w-44 ${
+              state.dateFilterMode !== 'custom' && !hasActiveFilter
+                ? 'col-span-2 @wide/main:col-span-1'
+                : ''
+            }`}
+          >
             <SelectValue placeholder="Pilih Hari" />
           </SelectTrigger>
           <SelectContent>
@@ -236,7 +241,7 @@ export function SupervisorAttendanceSection({ state, actions }: SupervisorAttend
             value={state.customDate}
             onChange={(e) => handleCustomDateChange(e.target.value)}
             aria-label="Pilih tanggal absensi"
-            className="w-full @wide/main:w-44"
+            className="h-9 pointer-coarse:h-11 w-full text-base md:text-sm @wide/main:w-44"
           />
         )}
 
@@ -247,7 +252,9 @@ export function SupervisorAttendanceSection({ state, actions }: SupervisorAttend
             variant="outline"
             size="sm"
             onClick={handleReset}
-            className="w-full justify-center gap-1.5 text-xs @xl/main:justify-self-start @wide/main:w-auto @wide/main:shrink-0"
+            className={`min-h-9 pointer-coarse:min-h-11 w-full justify-center gap-1.5 text-xs @wide/main:w-auto @wide/main:shrink-0 ${
+              state.dateFilterMode === 'custom' ? 'col-span-2 @wide/main:col-span-1' : ''
+            }`}
           >
             <RotateCcw className="size-3.5" />
             Reset Filter
@@ -255,21 +262,20 @@ export function SupervisorAttendanceSection({ state, actions }: SupervisorAttend
         )}
       </div>
 
-      {/* Info Banner Tanggal Aktif */}
-      {state.activeDate && (
+      {/* Info Banner Tanggal Aktif (hanya saat bukan Hari Ini agar tidak duplikat compactHeader) */}
+      {state.activeDate && state.dateFilterMode !== 'today' && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3.5 py-2 text-xs text-primary">
           <Calendar className="size-4 shrink-0" />
           <span className="min-w-0 break-words">
-            Menampilkan absensi anak bimbingan untuk tanggal:{' '}
+            Menampilkan absensi untuk tanggal:{' '}
             <strong className="font-semibold">{formatDate(state.activeDate)}</strong>
             {state.dateFilterMode === 'yesterday' && ' (Kemarin)'}
-            {state.dateFilterMode === 'today' && ' (Hari Ini)'}
           </span>
         </div>
       )}
 
       {state.isPending ? (
-        <Card>
+        <Card className="p-0">
           <TableLoader label="Memuat absensi peserta bimbingan..." />
         </Card>
       ) : state.isError ? (

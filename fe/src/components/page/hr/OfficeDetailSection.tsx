@@ -46,9 +46,9 @@ export function OfficeDetailSection({ office, isDeleting, onDelete }: OfficeDeta
   const activeQuota = quotas[0] || null;
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       {/* Top Header */}
-      <div className="flex flex-col justify-between gap-4 @2xl/main:flex-row @2xl/main:items-center">
+      <div className="flex flex-col justify-between gap-3 @2xl/main:flex-row @2xl/main:items-center">
         <div className="min-w-0">
           <div className="mb-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <Link
@@ -73,18 +73,19 @@ export function OfficeDetailSection({ office, isDeleting, onDelete }: OfficeDeta
           )}
         </div>
 
-        <div className="flex shrink-0 flex-col gap-2 @xl/main:flex-row @xl/main:items-center">
+        <div className="flex shrink-0 items-center gap-2">
           <Button
             type="button"
             variant="outline"
-            className="min-h-9 w-full text-destructive hover:bg-destructive/10 @xl/main:w-auto pointer-coarse:min-h-11"
+            aria-label="Hapus Kantor"
+            className="min-h-9 shrink-0 text-destructive hover:bg-destructive/10 pointer-coarse:min-h-11"
             onClick={onDelete}
             disabled={isDeleting}
           >
             <Trash2 className="size-4" />
-            Hapus Kantor
+            <span className="hidden sm:inline">Hapus Kantor</span>
           </Button>
-          <Button asChild className="min-h-9 w-full @xl/main:w-auto pointer-coarse:min-h-11">
+          <Button asChild className="min-h-9 flex-1 @xl/main:flex-none pointer-coarse:min-h-11">
             <Link href={`/hr_admin/offices/${office.id}/edit`}>
               <Edit className="mr-1.5 size-4" />
               Ubah Kantor & Jadwal
@@ -95,7 +96,7 @@ export function OfficeDetailSection({ office, isDeleting, onDelete }: OfficeDeta
 
       {/* Map & Geolocation Section */}
       <Card>
-        <CardHeader className="pb-3">
+        <CardHeader>
           <div className="flex flex-col justify-between gap-2 @2xl/main:flex-row @2xl/main:items-center">
             <div className="min-w-0">
               <CardTitle className="flex items-center gap-2 text-base">
@@ -128,22 +129,22 @@ export function OfficeDetailSection({ office, isDeleting, onDelete }: OfficeDeta
             officeName={office.name}
             isInteractive={false}
             showSearch={false}
-            heightClassName="h-80 sm:h-96"
+            heightClassName="h-52 sm:h-80"
           />
 
-          <div className="grid grid-cols-1 gap-3 border-t pt-2 text-xs @2xl/main:grid-cols-3">
-            <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/30 p-2.5">
+          <div className="grid grid-cols-2 gap-2 border-t pt-2.5 text-xs @2xl/main:grid-cols-3">
+            <div className="col-span-2 flex items-center justify-between gap-2 rounded-lg border bg-muted/30 p-2.5 @2xl/main:col-span-1">
               <span className="text-muted-foreground">Radius Toleransi:</span>
               <Badge variant="secondary" className="font-mono font-semibold tabular-nums">
                 {office.radiusMeter} Meter
               </Badge>
             </div>
-            <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/30 p-2.5">
-              <span className="text-muted-foreground">Latitude:</span>
+            <div className="flex flex-col gap-0.5 rounded-lg border bg-muted/30 p-2.5 @2xl/main:flex-row @2xl/main:items-center @2xl/main:justify-between">
+              <span className="text-muted-foreground">Latitude</span>
               <span className="font-mono font-medium break-all">{office.latitude ?? '-'}</span>
             </div>
-            <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/30 p-2.5">
-              <span className="text-muted-foreground">Longitude:</span>
+            <div className="flex flex-col gap-0.5 rounded-lg border bg-muted/30 p-2.5 @2xl/main:flex-row @2xl/main:items-center @2xl/main:justify-between">
+              <span className="text-muted-foreground">Longitude</span>
               <span className="font-mono font-medium break-all">{office.longitude ?? '-'}</span>
             </div>
           </div>
@@ -152,7 +153,7 @@ export function OfficeDetailSection({ office, isDeleting, onDelete }: OfficeDeta
 
       {/* Setting Waktu Presensi */}
       <Card className="border-primary/20 bg-primary/5">
-        <CardHeader className="pb-3">
+        <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2 text-base">
               <Clock className="size-4 shrink-0 text-primary" />

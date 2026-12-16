@@ -307,7 +307,7 @@ export function ProfileSkillsSection({
               Keterampilan tidak ditemukan. Coba kata kunci lain.
             </p>
           ) : (
-            <ul className="divide-y">
+            <ul className="max-h-[420px] divide-y overflow-y-auto pr-1">
               {state.skills.map((skill) => {
                 const isAdded = state.addedSkillIds.has(skill.id);
                 const selected = isSelected(skill.id);
@@ -385,7 +385,7 @@ export function ProfileSkillsSection({
               Belum ada keterampilan yang dipilih.
             </p>
           ) : (
-            <ul className="divide-y">
+            <ul className="max-h-[420px] divide-y overflow-y-auto pr-1">
               {state.selectedSkills.map(({ skill, proficiency }) => (
                 <li key={skill.id} className="flex items-center justify-between gap-3 py-3">
                   <div className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -434,6 +434,28 @@ export function ProfileSkillsSection({
           </Button>
         </CardContent>
       </Card>
+      {/* Sticky quick-save bar di mobile ketika ada keterampilan dipilih */}
+      {state.selectedSkills.length > 0 && state.hasProfile && (
+        <div className="sticky bottom-2 z-20 flex items-center justify-between gap-3 rounded-xl border border-primary/30 bg-card/95 px-3.5 py-2.5 shadow-md backdrop-blur-xs md:hidden">
+          <span className="text-xs font-semibold text-foreground">
+            {state.selectedSkills.length} keterampilan dipilih
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            disabled={state.isSubmitting}
+            onClick={service.onSubmit}
+            className="min-h-10 shrink-0 gap-1.5"
+          >
+            {state.isSubmitting ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <Save className="size-4" />
+            )}
+            <span>{state.isSubmitting ? 'Menyimpan…' : 'Simpan'}</span>
+          </Button>
+        </div>
+      )}
     </section>
   );
 }

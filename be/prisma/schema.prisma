@@ -181,6 +181,7 @@ model OfficeLocation {
   users                  User[]
   internshipQuotas       InternshipQuota[]
   certificateSettings    CertificateSetting[]
+  idCardSettings         IdCardSetting[]
 
   @@map("office_locations")
 }
@@ -235,6 +236,24 @@ model CertificateSetting {
   templateFile   File?           @relation("CertificateSettingTemplate", fields: [templateFileId], references: [id], onDelete: Restrict)
 
   @@map("certificate_settings")
+}
+
+model IdCardSetting {
+  id                  String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  officeLocationId    String?   @unique @map("office_location_id") @db.Uuid
+  frontTemplateFileId String?   @map("front_template_file_id") @db.Uuid
+  backTemplateFileId  String?   @map("back_template_file_id") @db.Uuid
+  frontLayout         Json?     @map("front_layout")
+  backLayout          Json?     @map("back_layout")
+  isActive            Boolean   @default(true) @map("is_active")
+  createdAt           DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt           DateTime? @updatedAt @map("updated_at") @db.Timestamp(6)
+
+  officeLocation    OfficeLocation? @relation(fields: [officeLocationId], references: [id], onDelete: Cascade)
+  frontTemplateFile File?           @relation("IdCardFrontTemplate", fields: [frontTemplateFileId], references: [id], onDelete: Restrict)
+  backTemplateFile  File?           @relation("IdCardBackTemplate", fields: [backTemplateFileId], references: [id], onDelete: Restrict)
+
+  @@map("id_card_settings")
 }
 
 model InternProfile {
@@ -589,6 +608,8 @@ model File {
   certificateSignatures       CertificateSetting[]          @relation("CertificateSettingSignature")
   certificateStamps           CertificateSetting[]          @relation("CertificateSettingStamp")
   certificateSettingTemplates CertificateSetting[]          @relation("CertificateSettingTemplate")
+  idCardFrontTemplates        IdCardSetting[]               @relation("IdCardFrontTemplate")
+  idCardBackTemplates         IdCardSetting[]               @relation("IdCardBackTemplate")
 
   @@index([uploadedById])
   @@map("files")

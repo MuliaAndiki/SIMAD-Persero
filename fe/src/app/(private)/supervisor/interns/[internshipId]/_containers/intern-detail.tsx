@@ -61,9 +61,9 @@ export default function SupervisorInternDetailContainer() {
   const major = profile?.major;
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       {/* Header */}
-      <header className="flex flex-col gap-4 @2xl/main:flex-row @2xl/main:items-start @2xl/main:justify-between">
+      <header className="flex flex-col gap-3 @2xl/main:flex-row @2xl/main:items-start @2xl/main:justify-between">
         <div className="flex min-w-0 flex-col gap-1">
           <Button
             asChild
@@ -79,16 +79,16 @@ export default function SupervisorInternDetailContainer() {
           <h1 className="text-xl font-bold text-foreground @xl/main:text-2xl">
             Detail Peserta Magang
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs sm:text-sm text-muted-foreground">
             Profil lengkap dan informasi magang peserta bimbingan Anda.
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div className="grid shrink-0 grid-cols-2 gap-2 @xl/main:flex @xl/main:items-center">
           <Button
             asChild
             variant="outline"
             size="sm"
-            className="min-h-9 w-full @xl/main:w-auto pointer-coarse:min-h-11"
+            className="min-h-9 @xl/main:w-auto pointer-coarse:min-h-11"
           >
             <Link href="/supervisor/attendance">
               <CalendarDays className="mr-1.5 size-4" />
@@ -100,7 +100,7 @@ export default function SupervisorInternDetailContainer() {
             size="sm"
             onClick={handleExport}
             disabled={isExportPending || internship.isPending}
-            className="min-h-9 w-full @xl/main:w-auto pointer-coarse:min-h-11"
+            className="min-h-9 @xl/main:w-auto pointer-coarse:min-h-11"
           >
             {isExportPending ? (
               <Loader2 className="mr-1.5 size-4 animate-spin" />
@@ -115,12 +115,12 @@ export default function SupervisorInternDetailContainer() {
       {/* Loading state */}
       {internship.isPending ? (
         <PhantomSkeleton loading>
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-4 sm:gap-6">
             <Card>
               <CardHeader className="border-b">
                 <div className="h-5 w-40 max-w-full rounded bg-muted" />
               </CardHeader>
-              <CardContent className="grid grid-cols-1 gap-5 pt-6 @xl/main:grid-cols-2 @4xl/main:grid-cols-3">
+              <CardContent className="grid grid-cols-2 gap-3.5 sm:gap-5 @4xl/main:grid-cols-3">
                 <div className="h-10 rounded bg-muted" />
                 <div className="h-10 rounded bg-muted" />
                 <div className="h-10 rounded bg-muted" />
@@ -130,7 +130,7 @@ export default function SupervisorInternDetailContainer() {
               <CardHeader className="border-b">
                 <div className="h-5 w-48 max-w-full rounded bg-muted" />
               </CardHeader>
-              <CardContent className="grid grid-cols-1 gap-5 pt-6 @xl/main:grid-cols-2 @4xl/main:grid-cols-3">
+              <CardContent className="grid grid-cols-2 gap-3.5 sm:gap-5 @4xl/main:grid-cols-3">
                 <div className="h-10 rounded bg-muted" />
                 <div className="h-10 rounded bg-muted" />
                 <div className="h-10 rounded bg-muted" />
@@ -170,10 +170,10 @@ export default function SupervisorInternDetailContainer() {
                 <CardTitle>Identitas Peserta</CardTitle>
               </div>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 gap-5 pt-6 @xl/main:grid-cols-2 @4xl/main:grid-cols-3">
+            <CardContent className="grid grid-cols-2 gap-3.5 sm:gap-5 @4xl/main:grid-cols-3">
               <DetailField label="Nama Lengkap" value={profile?.user?.fullName} />
-              <DetailField label="Email" value={profile?.user?.email} valueClassName="break-all" />
               <DetailField label="Nomor Mahasiswa" value={profile?.studentNumber} />
+              <DetailField label="Email" value={profile?.user?.email} valueClassName="break-all" />
             </CardContent>
           </Card>
 
@@ -185,7 +185,7 @@ export default function SupervisorInternDetailContainer() {
                 <CardTitle>Institusi & Program Studi</CardTitle>
               </div>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 gap-5 pt-6 @xl/main:grid-cols-2 @4xl/main:grid-cols-3">
+            <CardContent className="grid grid-cols-2 gap-3.5 sm:gap-5 @4xl/main:grid-cols-3">
               <DetailField label="Institusi" value={institution?.name} />
               <DetailField label="Kode / Singkatan" value={institution?.shortName} />
               <DetailField label="Kota" value={institution?.city} />
@@ -202,7 +202,7 @@ export default function SupervisorInternDetailContainer() {
                 <CardTitle>Informasi Magang</CardTitle>
               </div>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 gap-5 pt-6 @xl/main:grid-cols-2 @4xl/main:grid-cols-3">
+            <CardContent className="grid grid-cols-2 gap-3.5 sm:gap-5 @4xl/main:grid-cols-3">
               <DetailField label="Departemen" value={data.department?.name} />
               <DetailField label="Lokasi Kantor" value={data.officeLocation?.name} />
               <DetailField

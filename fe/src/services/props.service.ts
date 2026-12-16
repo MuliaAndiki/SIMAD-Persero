@@ -11,6 +11,7 @@ import evaluationService from '@/services/api/evaluation.service';
 import fileService from '@/services/api/file.service';
 import guideService from '@/services/api/guide.service';
 import healthService from '@/services/api/health.service';
+import idCardService from '@/services/api/id-card.service';
 import institutionService from '@/services/api/institution.service';
 import internshipService from '@/services/api/internship.service';
 import notificationService from '@/services/api/notification.service';
@@ -41,6 +42,7 @@ class Api {
   static Health = WrapApi(healthService);
   static Quota = WrapApi(quotaService);
   static Certificate = WrapApi(certificateService);
+  static IdCard = WrapApi(idCardService);
   static Notification = WrapApi(notificationService);
   static Supervisor = WrapApi(supervisorService);
   static Receptionist = WrapApi(receptionistService);

@@ -77,11 +77,11 @@ const TABS: { value: ReportsTab; label: string; icon: typeof BarChart3 }[] = [
 
 export function ReportsSection({ state, actions }: ReportsSectionProps) {
   return (
-    <section className="flex flex-col gap-6">
-      <header className="flex flex-col gap-3 @xl/main:flex-row @xl/main:items-center @xl/main:justify-between">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold text-foreground">Laporan</h1>
-          <p className="text-sm text-muted-foreground">
+    <section className="flex flex-col gap-4 sm:gap-6">
+      <header className="flex items-start justify-between gap-2 @xl/main:items-center">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h1 className="text-xl font-bold text-foreground sm:text-2xl">Laporan</h1>
+          <p className="text-xs text-muted-foreground sm:text-sm">
             Rekap absensi, peserta magang, sertifikat, dan ringkasan sistem.
           </p>
         </div>
@@ -89,16 +89,17 @@ export function ReportsSection({ state, actions }: ReportsSectionProps) {
           asChild
           variant="outline"
           size="sm"
-          className="w-fit min-h-10 pointer-coarse:min-h-11"
+          className="shrink-0 min-h-9 pointer-coarse:min-h-11 gap-1.5"
         >
           <Link href="/hr_admin/archives">
-            <Archive className="mr-1.5 size-4" />
-            Buka Arsip Alumni
+            <Archive className="size-4" />
+            <span className="sm:hidden">Alumni</span>
+            <span className="hidden sm:inline">Buka Arsip Alumni</span>
           </Link>
         </Button>
       </header>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none sm:flex-wrap sm:gap-2">
         {TABS.map((tab) => {
           const Icon = tab.icon;
           const isActive = state.activeTab === tab.value;
@@ -108,9 +109,9 @@ export function ReportsSection({ state, actions }: ReportsSectionProps) {
               variant={isActive ? 'default' : 'outline'}
               size="sm"
               onClick={() => actions.onTabChange(tab.value)}
-              className="min-h-9 pointer-coarse:min-h-11 gap-2"
+              className="min-h-9 shrink-0 pointer-coarse:min-h-11 gap-1.5 px-3 text-xs sm:text-sm"
             >
-              <Icon className="size-4" />
+              <Icon className="size-3.5 sm:size-4" />
               {tab.label}
             </Button>
           );

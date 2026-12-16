@@ -133,91 +133,104 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
   const isBusy = state.isApproving || state.isRejecting || Boolean(state.isRegenerating);
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-4 sm:gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="flex items-center gap-2 text-xl font-bold text-foreground @xl/main:text-2xl">
-          <Award className="size-6 shrink-0 text-primary" />
+          <Award className="size-5 sm:size-6 shrink-0 text-primary" />
           <span>Persetujuan &amp; Retensi Sertifikat</span>
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs sm:text-sm text-muted-foreground">
           Tinjau penilaian akhir supervisor untuk menerbitkan sertifikat QR-only serta pantau batas
           retensi 15 hari penyimpanan Cloudflare R2 dan terbitkan ulang PDF bila diperlukan.
         </p>
       </header>
 
-      <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-2">
-        <Card className="flex flex-col justify-between border-border/70 p-4 shadow-2xs transition-colors hover:border-border">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">Menunggu Persetujuan</span>
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+        <Card className="flex flex-col justify-between gap-1 sm:gap-1.5 border-border/70 p-2.5 sm:p-3.5 shadow-2xs transition-colors hover:border-border">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate text-[11px] sm:text-xs font-medium text-muted-foreground">
+              <span className="sm:hidden">Menunggu</span>
+              <span className="hidden sm:inline">Menunggu Persetujuan</span>
+            </span>
+            <div className="hidden sm:flex size-7 shrink-0 items-center justify-center rounded-md bg-amber-500/15 text-amber-700 dark:text-amber-300">
               <Clock className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-1.5">
             <div className="flex items-baseline gap-1">
-              <span className="font-mono text-2xl font-bold tracking-tight text-foreground tabular-nums">
+              <span className="font-mono text-lg sm:text-2xl font-bold tracking-tight text-foreground tabular-nums leading-tight">
                 {state.certificates.length}
               </span>
-              <span className="text-xs text-muted-foreground">Sertifikat</span>
+              <span className="hidden sm:inline text-xs text-muted-foreground">Sertifikat</span>
             </div>
             {state.certificates.length > 0 ? (
               <Badge
                 variant="outline"
-                className="border-amber-600/30 bg-amber-500/15 px-2 py-0.5 text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
+                className="border-amber-600/30 bg-amber-500/15 px-1.5 py-0 text-[10px] sm:text-xs text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
               >
                 Antrean Aktif
               </Badge>
             ) : (
-              <Badge variant="outline" className="px-2 py-0.5 text-xs text-muted-foreground">
-                Antrean Bersih
+              <Badge
+                variant="outline"
+                className="px-1.5 py-0 text-[10px] sm:text-xs text-muted-foreground"
+              >
+                Bersih
               </Badge>
             )}
           </div>
         </Card>
 
-        <Card className="flex flex-col justify-between border-border/70 p-4 shadow-2xs transition-colors hover:border-border">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-muted-foreground">
-              Sertifikat Terbit &amp; Arsip R2 (15 Hari)
+        <Card className="flex flex-col justify-between gap-1 sm:gap-1.5 border-border/70 p-2.5 sm:p-3.5 shadow-2xs transition-colors hover:border-border">
+          <div className="flex items-center justify-between gap-1.5">
+            <span className="truncate text-[11px] sm:text-xs font-medium text-muted-foreground">
+              <span className="sm:hidden">Terbit &amp; R2</span>
+              <span className="hidden sm:inline">Sertifikat Terbit &amp; Arsip R2 (15 Hari)</span>
             </span>
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-sky-500/15 text-sky-700 dark:text-sky-300">
+            <div className="hidden sm:flex size-7 shrink-0 items-center justify-center rounded-md bg-sky-500/15 text-sky-700 dark:text-sky-300">
               <FileArchive className="size-3.5" />
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-1.5">
             <div className="flex items-baseline gap-1">
-              <span className="font-mono text-2xl font-bold tracking-tight text-foreground tabular-nums">
+              <span className="font-mono text-lg sm:text-2xl font-bold tracking-tight text-foreground tabular-nums leading-tight">
                 {issuedList.length}
               </span>
-              <span className="text-xs text-muted-foreground">Terbit</span>
+              <span className="hidden sm:inline text-xs text-muted-foreground">Terbit</span>
             </div>
             <Badge
               variant="outline"
               className={
                 expiredCount > 0
-                  ? 'border-rose-300 bg-rose-50 px-2 py-0.5 text-xs text-rose-700'
-                  : 'border-emerald-300 bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700'
+                  ? 'border-rose-300 bg-rose-50 px-1.5 py-0 text-[10px] sm:text-xs text-rose-700'
+                  : 'border-emerald-300 bg-emerald-50 px-1.5 py-0 text-[10px] sm:text-xs text-emerald-700'
               }
             >
-              {expiredCount > 0 ? `${expiredCount} PDF R2 Terkunci` : 'Semua PDF Aktif'}
+              {expiredCount > 0 ? `${expiredCount} Terkunci` : 'Semua Aktif'}
             </Badge>
           </div>
         </Card>
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
-          <TabsTrigger value="pending">
-            Menunggu Persetujuan ({state.certificates.length})
+        <TabsList className="grid h-auto w-full grid-cols-2 sm:inline-flex sm:w-auto">
+          <TabsTrigger value="pending" className="min-h-9 pointer-coarse:min-h-11">
+            <span className="truncate sm:hidden">Menunggu ({state.certificates.length})</span>
+            <span className="hidden sm:inline">
+              Menunggu Persetujuan ({state.certificates.length})
+            </span>
           </TabsTrigger>
-          <TabsTrigger value="issued">
-            Sertifikat Terbit &amp; Retensi R2 ({issuedList.length})
+          <TabsTrigger value="issued" className="min-h-9 pointer-coarse:min-h-11">
+            <span className="truncate sm:hidden">Terbit &amp; R2 ({issuedList.length})</span>
+            <span className="hidden sm:inline">
+              Sertifikat Terbit &amp; Retensi R2 ({issuedList.length})
+            </span>
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="pending" className="space-y-4">
           {state.isPending ? (
-            <Card>
+            <Card className="p-0">
               <TableLoader label="Memuat daftar sertifikat pending..." />
             </Card>
           ) : state.isError ? (

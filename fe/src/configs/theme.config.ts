@@ -53,7 +53,7 @@ export const themeConfig: ThemeConfig = {
       foreground: '#0B2D4D',
     },
     primary: {
-      background: '#0066B3',
+      background: '#0077B6',
       foreground: '#FFFFFF',
     },
     secondary: {
@@ -62,7 +62,7 @@ export const themeConfig: ThemeConfig = {
     },
     muted: {
       background: '#F3F8FC',
-      foreground: 'rgba(11, 45, 77, 0.6)',
+      foreground: 'rgba(11, 45, 77, 0.72)',
     },
     accent: {
       background: '#FFF8D6',
@@ -73,20 +73,20 @@ export const themeConfig: ThemeConfig = {
       foreground: '#FFFFFF',
     },
     warning: {
-      background: '#FFD100',
+      background: '#FDB913',
       foreground: '#0B2D4D',
     },
     success: {
-      background: '#16A34A',
+      background: '#15803D',
       foreground: '#FFFFFF',
     },
     info: {
       background: '#0284C7',
       foreground: '#FFFFFF',
     },
-    border: 'rgba(11, 45, 77, 0.2)',
-    input: 'rgba(11, 45, 77, 0.2)',
-    ring: 'rgba(0, 102, 179, 0.3)',
+    border: 'rgba(11, 45, 77, 0.22)',
+    input: 'rgba(11, 45, 77, 0.5)',
+    ring: 'rgba(0, 119, 182, 0.5)',
   },
   dark: {
     background: '#071A2B',
@@ -100,7 +100,7 @@ export const themeConfig: ThemeConfig = {
       foreground: '#F5FAFF',
     },
     primary: {
-      background: '#1685D4',
+      background: '#1479C9',
       foreground: '#FFFFFF',
     },
     secondary: {
@@ -109,7 +109,7 @@ export const themeConfig: ThemeConfig = {
     },
     muted: {
       background: '#102D45',
-      foreground: 'rgba(245, 250, 255, 0.6)',
+      foreground: 'rgba(245, 250, 255, 0.74)',
     },
     accent: {
       background: '#3A3210',
@@ -120,7 +120,7 @@ export const themeConfig: ThemeConfig = {
       foreground: '#FFFFFF',
     },
     warning: {
-      background: '#FFD100',
+      background: '#FDB913',
       foreground: '#0B2D4D',
     },
     success: {
@@ -131,8 +131,8 @@ export const themeConfig: ThemeConfig = {
       background: '#38BDF8',
       foreground: '#071A2B',
     },
-    border: 'rgba(245, 250, 255, 0.1)',
-    input: 'rgba(245, 250, 255, 0.15)',
-    ring: 'rgba(22, 133, 212, 0.3)',
+    border: 'rgba(245, 250, 255, 0.16)',
+    input: 'rgba(245, 250, 255, 0.38)',
+    ring: 'rgba(56, 189, 248, 0.55)',
   },
 };

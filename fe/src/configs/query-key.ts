@@ -178,4 +178,11 @@ export const queryKey = {
     alumni: (query?: Record<string, any>) => ['archive', 'alumni', query] as const,
     preview: () => ['archive', 'preview'] as const,
   },
+
+  idCardRoot: () => ['id-card'] as const,
+  idCard: {
+    my: () => ['id-card', 'my'] as const,
+    settingsList: () => ['id-card', 'settingsList'] as const,
+    setting: (scope: string) => ['id-card', 'setting', scope] as const,
+  },
 } as const;

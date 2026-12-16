@@ -8,6 +8,7 @@ import { buildPublicVerifyPath, getCertificateRetentionState } from '@/utils/cer
 import {
   Award,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Clock,
   Download,
@@ -18,6 +19,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
 
 export interface CertificateStatusTrackerProps {
   internshipStatus?: string | null;
@@ -32,6 +34,8 @@ export interface CertificateStatusTrackerProps {
   certificateId?: string | null;
   onDownload?: () => void;
   isDownloading?: boolean;
+  /** Sembunyikan tombol Lihat Pratinjau saat sudah berada di halaman /intern/certificate. */
+  hidePreviewLink?: boolean;
 }
 
 export function CertificateStatusTracker({
@@ -46,7 +50,9 @@ export function CertificateStatusTracker({
   hasCertificate,
   onDownload,
   isDownloading,
+  hidePreviewLink = false,
 }: CertificateStatusTrackerProps) {
+  const [showMobileSteps, setShowMobileSteps] = useState(false);
   // Determine current step index (0 to 3)
   let currentStep = 0;
   if (hasCertificate || certificateNumber) {
@@ -100,34 +106,73 @@ export function CertificateStatusTracker({
     },
   ];
 
+  const activeStepInfo = steps[currentStep] ?? steps[0];
+
   return (
-    <Card className="overflow-hidden border-border/70 p-4 shadow-2xs">
-      <div className="flex flex-col gap-3 border-b pb-3 @2xl/main:flex-row @2xl/main:items-center @2xl/main:justify-between">
-        <div className="flex min-w-0 items-center gap-2">
+    <Card className="gap-3 overflow-hidden border-border/70 p-3.5 sm:p-4 shadow-2xs">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b pb-3 @2xl/main:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-2">
           <div className="min-w-0">
             <h3 className="text-sm font-semibold text-foreground">
               Tahapan Penerbitan Sertifikat Elektronik
             </h3>
-            <p className="text-xs text-muted-foreground">
+            <p className="hidden text-xs text-muted-foreground sm:block">
               Progres penilaian pembimbing hingga pengesahan sertifikat digital resmi.
             </p>
           </div>
         </div>
 
         {currentStep === 3 ? (
-          <Badge className="w-fit bg-emerald-700 text-xs text-white hover:bg-emerald-800">
+          <Badge className="w-fit shrink-0 bg-emerald-700 text-xs text-white hover:bg-emerald-800">
             <CheckCircle2 className="mr-1 size-3" /> Siap Diunduh
           </Badge>
         ) : (
-          <Badge variant="secondary" className="w-fit text-xs">
-            <Clock className="mr-1 size-3" /> Tahap {currentStep + 1} dari 4
+          <Badge variant="secondary" className="w-fit shrink-0 text-xs">
+            <Clock className="mr-1 size-3" /> Tahap {currentStep + 1} / 4
           </Badge>
         )}
       </div>
 
-      <div className="flex flex-col gap-4 pt-3">
-        {/* Stepper Grid */}
-        <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @4xl/main:grid-cols-4">
+      <div className="flex min-w-0 flex-col gap-3">
+        {/* Ringkasan Stepper Compact khusus Mobile (<@xl/main) agar tidak memakan 1 layar penuh */}
+        <div className="flex flex-col gap-2.5 @xl/main:hidden">
+          <div className="grid grid-cols-4 gap-1.5" aria-hidden="true">
+            {steps.map((s) => (
+              <div
+                key={`bar-${s.id}`}
+                className={`h-1.5 rounded-full transition-colors ${
+                  s.isDone ? 'bg-emerald-600' : s.isActive ? 'bg-primary' : 'bg-muted'
+                }`}
+              />
+            ))}
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-foreground">
+                Langkah {activeStepInfo.stepNumber}: {activeStepInfo.title}
+              </p>
+              <p className="text-[11px] text-muted-foreground">{activeStepInfo.desc}</p>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-expanded={showMobileSteps}
+              onClick={() => setShowMobileSteps((prev) => !prev)}
+              className="min-h-9 shrink-0 gap-1 px-2 text-xs text-muted-foreground pointer-coarse:min-h-11"
+            >
+              <span>{showMobileSteps ? 'Ringkas' : 'Detail'}</span>
+              <ChevronDown
+                className={`size-3.5 transition-transform ${showMobileSteps ? 'rotate-180' : ''}`}
+              />
+            </Button>
+          </div>
+        </div>
+
+        {/* Stepper Grid (selalu tampil di >=@xl/main, opsional expand di mobile) */}
+        <div
+          className={`${showMobileSteps ? 'grid' : 'hidden'} grid-cols-1 gap-2.5 @xl/main:grid @xl/main:grid-cols-2 @xl/main:gap-3 @4xl/main:grid-cols-4`}
+        >
           {steps.map((s) => {
             const Icon = s.icon;
             return (
@@ -191,14 +236,14 @@ export function CertificateStatusTracker({
               generatedAt,
             });
             return (
-              <div className="flex flex-col items-start justify-between gap-3 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3.5 @2xl/main:flex-row @2xl/main:items-center">
-                <div className="flex min-w-0 items-start gap-2.5">
+              <div className="flex w-full min-w-0 flex-col items-stretch justify-between gap-3 overflow-hidden rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3.5 @2xl/main:flex-row @2xl/main:items-center">
+                <div className="flex w-full min-w-0 flex-1 items-start gap-2.5">
                   <div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-emerald-700 text-white">
                     <Award className="size-4" />
                   </div>
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-semibold break-all text-emerald-950 dark:text-emerald-100">
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
+                      <span className="min-w-0 font-mono text-xs font-semibold break-all text-emerald-950 dark:text-emerald-100">
                         Nomor Sertifikat: {certificateNumber}
                       </span>
                       <CertificateRetentionCountdown
@@ -209,44 +254,51 @@ export function CertificateStatusTracker({
                         generatedAt={generatedAt}
                       />
                     </div>
-                    <span className="text-xs text-emerald-800 dark:text-emerald-300">
+                    <p className="min-w-0 text-xs leading-relaxed break-words text-emerald-800 dark:text-emerald-300">
                       Disahkan via QR Elektronik SIMAD
-                      {verificationToken ? ` · Kode: ${verificationToken}` : ''}
+                      {verificationToken ? (
+                        <>
+                          {' · Kode: '}
+                          <span className="font-mono break-all">{verificationToken}</span>
+                        </>
+                      ) : null}
                       {generatedAt
                         ? ` · Terbit ${new Date(generatedAt).toLocaleDateString('id-ID')}`
                         : ''}
-                    </span>
+                    </p>
                   </div>
                 </div>
 
-                <div className="flex w-full shrink-0 flex-col gap-2 @xl/main:flex-row @2xl/main:w-auto">
+                <div className="flex w-full min-w-0 shrink-0 flex-wrap gap-2 @2xl/main:w-auto">
                   {verificationToken && (
                     <Button
                       asChild
                       size="sm"
                       variant="outline"
-                      className="min-h-9 w-full text-xs @2xl/main:w-auto pointer-coarse:min-h-11"
+                      className="min-h-9 flex-1 text-xs @2xl/main:flex-none pointer-coarse:min-h-11"
                     >
                       <Link href={buildPublicVerifyPath(verificationToken)}>
                         Verifikasi QR <ExternalLink className="ml-1 size-3.5" />
                       </Link>
                     </Button>
                   )}
-                  <Button
-                    asChild
-                    size="sm"
-                    variant="outline"
-                    className="min-h-9 w-full text-xs @2xl/main:w-auto pointer-coarse:min-h-11"
-                  >
-                    <Link href="/intern/certificate">
-                      Lihat Pratinjau <ChevronRight className="ml-1 size-3.5" />
-                    </Link>
-                  </Button>
+                  {!hidePreviewLink && (
+                    <Button
+                      asChild
+                      size="sm"
+                      variant="outline"
+                      className="min-h-9 flex-1 text-xs @2xl/main:flex-none pointer-coarse:min-h-11"
+                    >
+                      <Link href="/intern/certificate">
+                        Lihat Pratinjau <ChevronRight className="ml-1 size-3.5" />
+                      </Link>
+                    </Button>
+                  )}
                   {onDownload &&
                     (retention.isLocked ? (
                       <Badge
                         variant="outline"
-                        className="inline-flex min-h-9 items-center justify-center gap-1.5 border-rose-300 bg-rose-50 px-3 text-xs font-semibold text-rose-700"
+                        className="inline-flex min-h-9 max-w-full items-center justify-center gap-1.5 border-rose-300 bg-rose-50 px-3 text-center text-xs font-semibold whitespace-normal text-rose-700"
                       >
                         <Lock className="size-3.5 shrink-0" />
                         Unduh Terkunci (&gt;15 Hari)

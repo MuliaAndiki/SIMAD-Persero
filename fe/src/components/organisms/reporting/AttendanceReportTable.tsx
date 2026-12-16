@@ -242,19 +242,21 @@ export function AttendanceReportTable({
   const totalWorkMinutes = filteredRows.reduce((acc, r) => acc + (r.totalWorkMinutes || 0), 0);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 sm:gap-6">
       {/* ─── Filter Section dengan Tag & Pencarian ─── */}
-      <Card className="border shadow-xs">
-        <CardHeader className="pb-3">
+      <Card className="gap-3 border py-3 sm:gap-4 sm:py-4 shadow-xs">
+        <CardHeader className="px-3 sm:px-6 pb-0">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="flex items-center gap-2">
-                <CardTitle className="text-base font-semibold">Filter Laporan Absensi</CardTitle>
+                <CardTitle className="text-sm sm:text-base font-semibold">
+                  Filter Laporan Absensi
+                </CardTitle>
                 <Badge variant={isAllActive ? 'default' : 'secondary'} className="text-[11px]">
                   {isAllActive ? 'Semua Data' : 'Terfilter'}
                 </Badge>
               </div>
-              <CardDescription className="text-xs">
+              <CardDescription className="hidden text-xs sm:block">
                 Gunakan tombol &ldquo;Semua Data&rdquo; untuk memuat seluruh riwayat absensi atau
                 filter berdasarkan kantor, departemen, dan peserta.
               </CardDescription>
@@ -273,8 +275,9 @@ export function AttendanceReportTable({
               </Button>
 
               <Button
-                variant="outline"
+                variant={showAdvancedFilter ? 'secondary' : 'outline'}
                 size="sm"
+                aria-expanded={showAdvancedFilter}
                 onClick={() => setShowAdvancedFilter(!showAdvancedFilter)}
                 className="min-h-8 pointer-coarse:min-h-11 gap-1.5 text-xs sm:hidden"
               >
@@ -296,9 +299,9 @@ export function AttendanceReportTable({
             </div>
           </div>
 
-          {/* ─── Tag Filter Status & Quick Tags ─── */}
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 pt-2 border-t">
-            <span className="text-xs font-medium text-muted-foreground mr-1 flex items-center gap-1">
+          {/* ─── Tag Filter Status & Quick Tags (1 baris scrollable di mobile) ─── */}
+          <div className="mt-2.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t pt-2.5 pb-0.5 scrollbar-none sm:flex-wrap">
+            <span className="mr-1 hidden shrink-0 items-center gap-1 text-xs font-medium text-muted-foreground sm:flex">
               Status Tag:
             </span>
             {STATUS_TAGS.map((tag) => {
@@ -308,7 +311,7 @@ export function AttendanceReportTable({
                   type="button"
                   key={tag.value}
                   onClick={() => setStatusFilter(tag.value)}
-                  className={`min-h-8 pointer-coarse:min-h-11 inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition-all ${
+                  className={`min-h-8 shrink-0 pointer-coarse:min-h-11 inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition-all ${
                     isActive
                       ? 'bg-primary text-primary-foreground shadow-xs'
                       : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -405,9 +408,9 @@ export function AttendanceReportTable({
 
         {/* ─── Kontrol Filter Dropdown & Pencarian Peserta ─── */}
         <CardContent
-          className={`pt-0 ${showAdvancedFilter || !isAllActive ? 'block' : 'hidden sm:block'}`}
+          className={`px-3 sm:px-6 pt-0 ${showAdvancedFilter ? 'block' : 'hidden sm:block'}`}
         >
-          <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2 @4xl/main:grid-cols-3 @wide/main:grid-cols-5 pt-2 border-t">
+          <div className="grid grid-cols-1 gap-2.5 @xl/main:grid-cols-2 @4xl/main:grid-cols-3 @wide/main:grid-cols-5 pt-2.5 border-t">
             {/* 1. Dropdown Kantor */}
             <div className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
@@ -606,11 +609,11 @@ export function AttendanceReportTable({
         <ReportError message={errorMessage} onRetry={onRetry} />
       ) : (
         /* ─── Tampilan Konten Laporan Absensi (Semua atau Per Peserta) ─── */
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-4 sm:gap-6">
           {/* Card Info Peserta (Jika Sedang Memfilter 1 Peserta Spesifik) */}
           {selectedInternship && (
             <div className="grid grid-cols-1 gap-4 @3xl/main:grid-cols-3">
-              <Card className="col-span-1 @3xl/main:col-span-2">
+              <Card className="col-span-1 gap-2 py-0 @3xl/main:col-span-2">
                 <CardHeader className="p-4 pb-2">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="flex min-w-0 flex-1 items-center gap-3">
@@ -649,7 +652,7 @@ export function AttendanceReportTable({
               </Card>
 
               {/* Ringkasan Kehadiran Peserta Terpilih */}
-              <Card className="col-span-1 border-border/70 p-3.5 flex flex-col justify-between shadow-2xs">
+              <Card className="col-span-1 flex flex-col justify-between gap-2 border-border/70 p-3 sm:p-3.5 shadow-2xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-medium text-muted-foreground">
                     Ringkasan Kehadiran
@@ -658,7 +661,7 @@ export function AttendanceReportTable({
                     {Math.round((totalPresent / Math.max(1, filteredRows.length)) * 100)}% Kehadiran
                   </Badge>
                 </div>
-                <div className="grid grid-cols-2 gap-2 my-2">
+                <div className="grid grid-cols-2 gap-2">
                   <div className="rounded-md border bg-muted/30 p-2">
                     <div className="text-lg font-bold font-mono text-foreground">
                       {filteredRows.length}
@@ -686,34 +689,40 @@ export function AttendanceReportTable({
 
           {/* Statistik Global jika melihat semua peserta */}
           {!selectedInternship && (
-            <div className="grid grid-cols-1 @md/main:grid-cols-2 @3xl/main:grid-cols-4 gap-2.5">
-              <Card className="p-3 border-border/70 shadow-2xs flex flex-col justify-between">
-                <div className="text-xs font-medium text-muted-foreground">Total Rekap</div>
-                <div className="text-xl font-bold font-mono text-foreground mt-1">
+            <div className="grid grid-cols-2 gap-2 sm:gap-2.5 @3xl/main:grid-cols-4">
+              <Card className="flex flex-col justify-between gap-0.5 border-border/70 p-2.5 sm:p-3 shadow-2xs">
+                <div className="truncate text-xs font-medium text-muted-foreground">
+                  Total Rekap
+                </div>
+                <div className="font-mono text-lg sm:text-xl font-bold text-foreground leading-tight">
                   {filteredRows.length}
                 </div>
-                <div className="text-[11px] text-muted-foreground">Log kehadiran</div>
+                <div className="truncate text-[11px] text-muted-foreground">Log kehadiran</div>
               </Card>
-              <Card className="p-3 border-border/70 shadow-2xs flex flex-col justify-between">
-                <div className="text-xs font-medium text-muted-foreground">Hadir Tepat Waktu</div>
-                <div className="text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1">
+              <Card className="flex flex-col justify-between gap-0.5 border-border/70 p-2.5 sm:p-3 shadow-2xs">
+                <div className="truncate text-xs font-medium text-muted-foreground">
+                  Hadir Tepat Waktu
+                </div>
+                <div className="font-mono text-lg sm:text-xl font-bold text-emerald-600 dark:text-emerald-400 leading-tight">
                   {totalPresent}
                 </div>
-                <div className="text-[11px] text-muted-foreground">Status Present</div>
+                <div className="truncate text-[11px] text-muted-foreground">Status Present</div>
               </Card>
-              <Card className="p-3 border-border/70 shadow-2xs flex flex-col justify-between">
-                <div className="text-xs font-medium text-muted-foreground">Terlambat</div>
-                <div className="text-xl font-bold font-mono text-amber-600 dark:text-amber-400 mt-1">
+              <Card className="flex flex-col justify-between gap-0.5 border-border/70 p-2.5 sm:p-3 shadow-2xs">
+                <div className="truncate text-xs font-medium text-muted-foreground">Terlambat</div>
+                <div className="font-mono text-lg sm:text-xl font-bold text-amber-600 dark:text-amber-400 leading-tight">
                   {totalLate}
                 </div>
-                <div className="text-[11px] text-muted-foreground">Status Late</div>
+                <div className="truncate text-[11px] text-muted-foreground">Status Late</div>
               </Card>
-              <Card className="p-3 border-border/70 shadow-2xs flex flex-col justify-between">
-                <div className="text-xs font-medium text-muted-foreground">Total Jam Kerja</div>
-                <div className="text-xl font-bold font-mono text-foreground mt-1">
+              <Card className="flex flex-col justify-between gap-0.5 border-border/70 p-2.5 sm:p-3 shadow-2xs">
+                <div className="truncate text-xs font-medium text-muted-foreground">
+                  Total Jam Kerja
+                </div>
+                <div className="font-mono text-lg sm:text-xl font-bold text-foreground leading-tight">
                   {Math.round(totalWorkMinutes / 60)} Jam
                 </div>
-                <div className="text-[11px] text-muted-foreground">
+                <div className="truncate text-[11px] text-muted-foreground">
                   {totalWorkMinutes} menit kerja
                 </div>
               </Card>
@@ -722,7 +731,7 @@ export function AttendanceReportTable({
 
           {/* ─── Toolbar Search & Ekspor + Tabel / Kartu Riwayat Absensi ─── */}
           <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-3 @xl/main:flex-row @xl/main:items-center @xl/main:justify-between rounded-xl border bg-card p-3 sm:p-4 shadow-xs">
+            <div className="flex flex-row items-center justify-between gap-2 rounded-xl border bg-card p-2.5 sm:p-4 shadow-xs">
               <div className="relative flex-1 @xl/main:max-w-sm">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                 <Input
@@ -748,10 +757,13 @@ export function AttendanceReportTable({
                 size="sm"
                 onClick={handleExport}
                 disabled={isExporting || filteredRows.length === 0}
-                className="min-h-9 pointer-coarse:min-h-11 gap-1.5 text-xs shrink-0 w-full @xl/main:w-auto"
+                className="min-h-9 pointer-coarse:min-h-11 gap-1.5 text-xs shrink-0"
               >
                 <Download className="size-3.5" />
-                {isExporting ? 'Mengekspor...' : 'Ekspor Excel'}
+                <span className="sm:hidden">{isExporting ? 'Ekspor...' : 'Excel'}</span>
+                <span className="hidden sm:inline">
+                  {isExporting ? 'Mengekspor...' : 'Ekspor Excel'}
+                </span>
               </Button>
             </div>
 

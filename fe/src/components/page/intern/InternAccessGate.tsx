@@ -52,7 +52,7 @@ export function InternAccessGate({ children }: { children: React.ReactNode }) {
               Anda belum memiliki pengajuan magang yang disetujui. Silakan ajukan magang terlebih
               dahulu melalui menu Pengajuan.
             </p>
-            <Button asChild size="sm">
+            <Button asChild className="w-full sm:w-auto min-h-10 pointer-coarse:min-h-11">
               <Link href="/intern/application">Ajukan Magang</Link>
             </Button>
           </CardContent>

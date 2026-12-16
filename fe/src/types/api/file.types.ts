@@ -17,6 +17,7 @@ export type UploadR2Folder =
   | 'univImage'
   | 'skillImage'
   | 'certificate-templates'
+  | 'id-card-templates'
   | 'signatures'
   | 'corrections'
   | 'fileuniv';

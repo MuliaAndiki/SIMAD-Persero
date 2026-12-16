@@ -57,11 +57,11 @@ export function InternshipTrendChart({
       </CardHeader>
       <CardContent>
         {chartData.length === 0 ? (
-          <p className="flex h-60 items-center justify-center text-sm text-muted-foreground sm:h-72">
+          <p className="flex h-52 items-center justify-center text-sm text-muted-foreground sm:h-72">
             Belum ada data tren magang pada periode ini.
           </p>
         ) : (
-          <div className="h-60 w-full sm:h-72">
+          <div className="h-52 w-full sm:h-72">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={chartData} margin={{ top: 8, right: 12, left: -12, bottom: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
@@ -70,12 +70,13 @@ export function InternshipTrendChart({
                   tickLine={false}
                   axisLine={false}
                   tickMargin={6}
-                  tick={{ fontSize: 12 }}
+                  minTickGap={16}
+                  tick={{ fontSize: 11 }}
                 />
                 <YAxis
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fontSize: 12 }}
+                  tick={{ fontSize: 11 }}
                   allowDecimals={false}
                 />
                 <Tooltip contentStyle={TOOLTIP_STYLE} />

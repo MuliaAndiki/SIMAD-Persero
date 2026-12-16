@@ -77,12 +77,12 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
   const canApply = state.hasInternProfile && state.hasSkills;
 
   return (
-    <section className="flex flex-col gap-6 pb-8">
+    <section className="flex flex-col gap-4 sm:gap-6">
       <header className="flex flex-col gap-1">
         <h1 className="text-xl font-bold text-foreground sm:text-2xl">
           Profil Magang & Keterampilan
         </h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-xs sm:text-sm text-muted-foreground">
           Lengkapi data institusi pendidikan serta minimal 1 keterampilan Anda untuk membuka menu
           Pengajuan Magang.
         </p>
@@ -90,13 +90,13 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
 
       {/* Kartu Progres Prasyarat Pengajuan (2 Langkah) */}
       <Card
-        className={
+        className={`gap-0 py-0 ${
           canApply ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-amber-500/40 bg-amber-500/5'
-        }
+        }`}
       >
-        <CardContent className="flex flex-col gap-4 pt-5">
-          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-            <div className="flex min-w-0 flex-col gap-1">
+        <CardContent className="flex flex-col gap-3 p-3.5 sm:p-5">
+          <div className="flex flex-col justify-between gap-2.5 sm:flex-row sm:items-center">
+            <div className="flex min-w-0 flex-col gap-0.5">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-semibold text-foreground">
                   Prasyarat Pengajuan Magang
@@ -120,7 +120,11 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
             </div>
 
             {canApply && (
-              <Button asChild size="sm" className="w-full shrink-0 sm:w-fit">
+              <Button
+                asChild
+                size="sm"
+                className="w-full min-h-9 pointer-coarse:min-h-11 shrink-0 sm:w-fit"
+              >
                 <Link href="/intern/application">
                   Buka Pengajuan Magang
                   <ArrowRight className="ml-1.5 size-4" />
@@ -129,38 +133,38 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
             )}
           </div>
 
-          <div className="grid grid-cols-1 gap-3 @xl/main:grid-cols-2">
-            <div className="flex items-center gap-3 rounded-lg border bg-background/80 p-3">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3">
+            <div className="flex items-start gap-2 rounded-lg border bg-background/80 p-2.5 sm:items-center sm:gap-3 sm:p-3">
               {state.hasInternProfile ? (
-                <CheckCircle2 className="size-5 shrink-0 text-emerald-500" />
+                <CheckCircle2 className="mt-0.5 size-4 sm:mt-0 sm:size-5 shrink-0 text-emerald-500" />
               ) : (
-                <CircleDashed className="size-5 shrink-0 text-amber-500" />
+                <CircleDashed className="mt-0.5 size-4 sm:mt-0 sm:size-5 shrink-0 text-amber-500" />
               )}
-              <div className="flex flex-col">
-                <span className="text-sm font-medium text-foreground">1. Profil Magang</span>
-                <span className="text-xs text-muted-foreground">
-                  {state.hasInternProfile
-                    ? 'Data institusi & peserta lengkap'
-                    : 'Institusi, jurusan, NIM/NPM, & telepon wajib diisi'}
+              <div className="flex min-w-0 flex-col">
+                <span className="text-xs sm:text-sm font-medium text-foreground">
+                  1. Profil Magang
+                </span>
+                <span className="text-[11px] sm:text-xs text-muted-foreground">
+                  {state.hasInternProfile ? 'Data lengkap' : 'Wajib diisi'}
                 </span>
               </div>
             </div>
 
             <a
               href="#skills"
-              className="flex items-center gap-3 rounded-lg border bg-background/80 p-3 transition-colors hover:bg-accent/50"
+              className="flex items-start gap-2 rounded-lg border bg-background/80 p-2.5 transition-colors hover:bg-accent/50 sm:items-center sm:gap-3 sm:p-3"
             >
               {state.hasSkills ? (
-                <CheckCircle2 className="size-5 shrink-0 text-emerald-500" />
+                <CheckCircle2 className="mt-0.5 size-4 sm:mt-0 sm:size-5 shrink-0 text-emerald-500" />
               ) : (
-                <CircleDashed className="size-5 shrink-0 text-amber-500" />
+                <CircleDashed className="mt-0.5 size-4 sm:mt-0 sm:size-5 shrink-0 text-amber-500" />
               )}
-              <div className="flex flex-col">
-                <span className="text-sm font-medium text-foreground">2. Keterampilan (Skill)</span>
-                <span className="text-xs text-muted-foreground">
-                  {state.hasSkills
-                    ? `${state.skillsCount} keterampilan tersimpan`
-                    : 'Tambahkan minimal 1 keterampilan'}
+              <div className="flex min-w-0 flex-col">
+                <span className="text-xs sm:text-sm font-medium text-foreground">
+                  2. Keterampilan
+                </span>
+                <span className="text-[11px] sm:text-xs text-muted-foreground">
+                  {state.hasSkills ? `${state.skillsCount} skill tersimpan` : 'Min. 1 skill'}
                 </span>
               </div>
             </a>
