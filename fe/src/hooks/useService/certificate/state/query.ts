@@ -84,7 +84,7 @@ export function useOfficeCertificateSettingsList(options?: { enabled?: boolean }
 
 export function useOfficeCertificateSettingDetail(
   officeLocationId: string,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; refetchOnWindowFocus?: boolean },
 ) {
   return useQuery({
     queryKey: queryKey.certificate.officeSetting(officeLocationId),
@@ -92,19 +92,38 @@ export function useOfficeCertificateSettingDetail(
       const res = await Api.Certificate.GetOfficeSetting(officeLocationId);
       return res.data;
     },
-    enabled: options?.enabled && !!officeLocationId,
+    enabled: (options?.enabled ?? true) && !!officeLocationId,
+    refetchOnWindowFocus: options?.refetchOnWindowFocus,
   });
 }
 
-export function useCertificateSettings() {
+export function useCertificateSettings(options?: {
+  enabled?: boolean;
+  refetchOnWindowFocus?: boolean;
+}) {
   return useQuery({
     queryKey: queryKey.certificate.settings(),
     queryFn: async () => {
       const res = await Api.Certificate.GetSettings();
       return res.data;
     },
+    enabled: options?.enabled,
+    refetchOnWindowFocus: options?.refetchOnWindowFocus,
   });
 }
 
-
-
+export function useCertificateLayout(
+  officeLocationId?: string | null,
+  options?: { enabled?: boolean; refetchOnWindowFocus?: boolean },
+) {
+  const scope = officeLocationId && officeLocationId !== 'ALL' ? officeLocationId : 'ALL';
+  return useQuery({
+    queryKey: queryKey.certificate.layout(scope),
+    queryFn: async () => {
+      const res = await Api.Certificate.GetLayout(scope === 'ALL' ? null : scope);
+      return res.data;
+    },
+    enabled: options?.enabled,
+    refetchOnWindowFocus: options?.refetchOnWindowFocus,
+  });
+}

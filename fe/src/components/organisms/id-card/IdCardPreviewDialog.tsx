@@ -26,7 +26,7 @@ import {
   UserPen,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export interface IdCardPreviewDialogProps {
   open: boolean;
@@ -38,6 +38,7 @@ export interface IdCardPreviewDialogProps {
   pdfUrl: string | null;
   pdfFileName: string;
   isLoadingPdf: boolean;
+  isDownloading?: boolean;
   pdfError: string | null;
   onRetryPdf: () => void;
   onConfirmDownload: () => void;
@@ -50,11 +51,8 @@ export interface IdCardPreviewDialogProps {
 
 /**
  * Dialog pratinjau ID Card sebelum peserta mengunduh PDF.
- * - Bila peserta sudah berhak mengunduh (`canDownload`): menampilkan PDF hasil generate asli
- *   dari backend pada desktop/tablet (`<iframe>`) + switcher format `55x85 mm` vs `A4`,
- *   serta tampilan kartu besar + tombol buka PDF di tab baru pada mobile.
- * - Bila masih calon peserta (`!canDownload`): menampilkan pratinjau visual Depan & Belakang
- *   berukuran besar untuk verifikasi foto, nama, NPM, dan logo kampus.
+ * - Pada layar >= 768px (`md`), merender PDF asli di `<iframe>` (hanya di-mount saat md+).
+ * - Pada layar mobile (< 768px), merender pratinjau kartu 3D + status error/loading & tautan PDF tab baru.
  */
 export function IdCardPreviewDialog({
   open,
@@ -66,6 +64,7 @@ export function IdCardPreviewDialog({
   pdfUrl,
   pdfFileName,
   isLoadingPdf,
+  isDownloading = false,
   pdfError,
   onRetryPdf,
   onConfirmDownload,
@@ -76,12 +75,31 @@ export function IdCardPreviewDialog({
   previewData,
 }: IdCardPreviewDialogProps) {
   const [viewMode, setViewMode] = useState<'pdf' | 'cards'>('pdf');
+  const [isDesktopViewport, setIsDesktopViewport] = useState<boolean>(false);
+
+  // Hanya mount <iframe> PDF ketika viewport >= 768px agar mobile tidak boros memori
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(min-width: 768px)');
+    const sync = () => setIsDesktopViewport(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  // Reset tab tampilan ke PDF setiap kali dialog dibuka atau mode cetak berubah
+  // biome-ignore lint/correctness/useExhaustiveDependencies: intentional reset on open/layoutMode change
+  useEffect(() => {
+    if (open) {
+      setViewMode('pdf');
+    }
+  }, [open, layoutMode]);
 
   const showPdfFrame = canDownload && viewMode === 'pdf';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl w-[95vw] max-h-[92dvh] flex flex-col p-0 overflow-hidden">
+      <DialogContent className="sm:max-w-4xl w-[95vw] max-h-[92dvh] flex flex-col p-0 overflow-hidden">
         <DialogHeader className="px-4 sm:px-6 pt-5 pb-3 border-b shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
             <div>
@@ -116,7 +134,7 @@ export function IdCardPreviewDialog({
                   }`}
                 >
                   <IdCard className="size-3.5" />
-                  <span>Kartu 55 × 85 mm (2 Hal.)</span>
+                  <span>Kartu 55 x 85 mm (2 Hal.)</span>
                 </button>
                 <button
                   type="button"
@@ -161,7 +179,7 @@ export function IdCardPreviewDialog({
 
                 {pdfUrl && (
                   <Button asChild variant="outline" size="sm" className="h-9 gap-1.5 text-xs">
-                    <a href={pdfUrl} target="_blank" rel="noreferrer">
+                    <a href={pdfUrl} target="_blank" rel="noopener noreferrer">
                       <ExternalLink className="size-3.5" />
                       Tab Baru
                     </a>
@@ -175,15 +193,15 @@ export function IdCardPreviewDialog({
         {/* Scrollable Preview Body */}
         <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 bg-muted/20 space-y-4">
           {showPdfFrame ? (
-            <>
-              {/* Desktop / Tablet Real PDF Viewer */}
-              <div className="hidden md:block">
+            isDesktopViewport ? (
+              /* Desktop / Tablet Real PDF Viewer */
+              <div>
                 {isLoadingPdf ? (
                   <div className="flex flex-col items-center justify-center gap-3 h-[54dvh] min-h-[360px] rounded-xl border bg-background text-muted-foreground">
                     <Loader2 className="size-7 animate-spin text-primary" />
                     <p className="text-sm font-medium text-foreground">
                       Menyiapkan pratinjau PDF{' '}
-                      {layoutMode === 'a4' ? 'Lembar Cetak A4' : 'Kartu 55 × 85 mm'}...
+                      {layoutMode === 'a4' ? 'Lembar Cetak A4' : 'Kartu 55 x 85 mm'}...
                     </p>
                   </div>
                 ) : pdfError ? (
@@ -202,15 +220,16 @@ export function IdCardPreviewDialog({
                   </div>
                 ) : pdfUrl ? (
                   <iframe
+                    key={pdfUrl}
                     src={`${pdfUrl}#view=FitH`}
                     title={pdfFileName}
                     className="w-full h-[56dvh] min-h-[380px] rounded-xl border bg-white shadow-xs"
                   />
                 ) : null}
               </div>
-
-              {/* Mobile Friendly Preview (<md) */}
-              <div className="md:hidden space-y-3">
+            ) : (
+              /* Mobile Friendly Preview (<md) with full error/retry visibility */
+              <div className="space-y-3">
                 <IdCardFlipPreview
                   frontTemplateUrl={frontTemplateUrl}
                   backTemplateUrl={backTemplateUrl}
@@ -220,15 +239,35 @@ export function IdCardPreviewDialog({
                   maxWidthClassName="max-w-[300px]"
                 />
 
-                {pdfUrl && !isLoadingPdf && (
+                {pdfError && !isLoadingPdf && (
+                  <div className="flex flex-col items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3.5 text-center">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-destructive">
+                      <AlertTriangle className="size-4 shrink-0" />
+                      <span>Gagal menyiapkan file PDF</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground break-words">{pdfError}</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={onRetryPdf}
+                      className="min-h-9 pointer-coarse:min-h-11 bg-background text-foreground"
+                    >
+                      <RotateCcw className="mr-1.5 size-3.5" />
+                      Coba Muat Ulang
+                    </Button>
+                  </div>
+                )}
+
+                {pdfUrl && !isLoadingPdf && !pdfError && (
                   <div className="flex justify-center">
                     <Button
                       asChild
                       variant="outline"
                       size="sm"
-                      className="min-h-10 gap-1.5 text-xs"
+                      className="min-h-10 pointer-coarse:min-h-11 gap-1.5 text-xs"
                     >
-                      <a href={pdfUrl} target="_blank" rel="noreferrer">
+                      <a href={pdfUrl} target="_blank" rel="noopener noreferrer">
                         <ExternalLink className="size-3.5" />
                         Buka PDF di Tab Baru
                       </a>
@@ -243,7 +282,7 @@ export function IdCardPreviewDialog({
                   </p>
                 )}
               </div>
-            </>
+            )
           ) : (
             <div className="flex justify-center py-2">
               <IdCardFlipPreview
@@ -310,12 +349,16 @@ export function IdCardPreviewDialog({
             {canDownload && (
               <Button
                 type="button"
-                disabled={isLoadingPdf || !pdfUrl}
+                disabled={isLoadingPdf || isDownloading || !pdfUrl}
                 onClick={onConfirmDownload}
                 className="min-h-10 pointer-coarse:min-h-11 gap-2 font-semibold"
               >
-                <Download className="size-4" />
-                Unduh PDF Sekarang
+                {isDownloading ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Download className="size-4" />
+                )}
+                {isDownloading ? 'Mengunduh...' : 'Unduh PDF Sekarang'}
               </Button>
             )}
           </div>

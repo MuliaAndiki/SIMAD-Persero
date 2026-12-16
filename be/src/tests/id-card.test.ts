@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'bun:test';
+import { afterEach, describe, expect, it, spyOn } from 'bun:test';
+import prisma from '@/../prisma/client';
+import app from '@/app';
 import {
   DEFAULT_ID_CARD_BACK_LAYOUT,
   DEFAULT_ID_CARD_FRONT_LAYOUT,
@@ -6,9 +8,11 @@ import {
   sanitizeIdCardLayout,
 } from '@/config/id-card.layout';
 import { IdCardDownloadQuery } from '@/dtos/id-card.dto';
-import { ELIGIBLE_ID_CARD_STATUSES } from '@/services/id-card.service';
+import FileService from '@/services/file.service';
+import idCardService, { ELIGIBLE_ID_CARD_STATUSES } from '@/services/id-card.service';
 import { generateIdCardPdf } from '@/utils/id-card-pdf.util';
 import { isAllowedR2Key } from '@/utils/r2-utils';
+import { Prisma } from '@prisma/client';
 import { Value } from '@sinclair/typebox/value';
 import sharp from 'sharp';
 
@@ -170,5 +174,190 @@ describe('ID Card PDF Generator (55x85 mm 2-page & A4 print sheet)', () => {
     expect(pdfLatin1).toContain('(SISI BELAKANG)');
     expect(pdfLatin1).toContain('ALYA ISRAJ FATIN');
     expect(pdfLatin1).toContain('NPM: 230401039');
+  });
+
+  it('skips blank custom text labels, normalizes curly quotes/dashes, wraps unbroken long words, and renders initials placeholder when photo is missing', async () => {
+    const customFront = [
+      ...DEFAULT_ID_CARD_FRONT_LAYOUT,
+      {
+        id: 'custom_blank',
+        label: 'SHOULD_NOT_PRINT_LABEL',
+        type: 'custom' as const,
+        xPct: 50,
+        yPct: 60,
+        scale: 1,
+        visible: true,
+        text: '   ',
+        color: '#0b2d4d',
+        align: 'left' as const,
+      },
+      {
+        id: 'custom_note',
+        label: 'Catatan',
+        type: 'custom' as const,
+        xPct: 50,
+        yPct: 64,
+        scale: 1,
+        visible: true,
+        text: 'Unit “Aceh” – SUPERLONGTOKENWITHOUTSPACES1234567890ABCDEF',
+        color: '#0b2d4d',
+        align: 'right' as const,
+      },
+    ];
+
+    const pdfBuffer = await generateIdCardPdf({
+      fullName: 'Teuku Fajar',
+      studentNumber: '2208107010099',
+      institutionName: 'Universitas Syiah Kuala',
+      departmentName: 'TI',
+      officeName: 'PLN UID Aceh',
+      periodText: '1 Jul 2026 - 30 Sep 2026',
+      frontLayout: customFront,
+      backLayout: DEFAULT_ID_CARD_BACK_LAYOUT,
+      printMode: 'card',
+    });
+
+    const pdfLatin1 = pdfBuffer.toString('latin1');
+    expect(pdfLatin1).not.toContain('SHOULD_NOT_PRINT_LABEL');
+    expect(pdfLatin1).toContain('Unit "Aceh" -');
+    // Fallback photo initials ("TF") drawn inside shaped frame
+    expect(pdfLatin1).toContain('(TF)');
+  });
+});
+
+describe('ID Card Service Inheritance, R2 Orphan Safety & CORS Exposure', () => {
+  const restorers: Array<() => void> = [];
+
+  afterEach(() => {
+    while (restorers.length > 0) {
+      restorers.pop()?.();
+    }
+  });
+
+  it('stores Prisma.DbNull for frontLayout/backLayout when creating an office template override without layout payload', async () => {
+    const prismaRecord = prisma as unknown as Record<string, unknown>;
+    const originalIdCardSetting = prismaRecord.idCardSetting;
+    const originalOfficeLocation = prismaRecord.officeLocation;
+    const originalFile = prismaRecord.file;
+    const originalTransaction = prismaRecord.$transaction;
+    const originalAuditLog = prismaRecord.auditLog;
+    const capturedCreateCalls: Array<Record<string, unknown>> = [];
+
+    prismaRecord.officeLocation = {
+      findUnique: async () => ({ id: '22222222-2222-4222-8222-222222222222' }),
+    };
+    prismaRecord.file = {
+      findUnique: async () => ({ id: '33333333-3333-4333-8333-333333333333', deletedAt: null }),
+    };
+    const idCardSettingDelegate = {
+      findFirst: async () => null,
+      findUnique: async () => null,
+      create: async (args: { data: Record<string, unknown> }) => {
+        capturedCreateCalls.push(args.data);
+        return {
+          id: 'idc-1',
+          officeLocationId: args.data.officeLocationId,
+          officeLocation: {
+            id: '22222222-2222-4222-8222-222222222222',
+            name: 'PLN UP3 Meulaboh',
+            address: null,
+          },
+          frontTemplateFileId: args.data.frontTemplateFileId,
+          backTemplateFileId: null,
+          frontTemplateFile: {
+            id: '33333333-3333-4333-8333-333333333333',
+            url: 'https://r2.test/id-card-templates/front.webp',
+            originalName: 'front.webp',
+          },
+          backTemplateFile: null,
+          frontLayout: null,
+          backLayout: null,
+          isActive: true,
+          updatedAt: new Date(),
+        };
+      },
+    };
+    prismaRecord.idCardSetting = idCardSettingDelegate;
+    prismaRecord.auditLog = {
+      create: async () => ({}),
+    };
+    prismaRecord.$transaction = async (fn: unknown) =>
+      (
+        fn as (tx: {
+          idCardSetting: typeof idCardSettingDelegate;
+          auditLog: { create: () => Promise<Record<string, never>> };
+        }) => Promise<unknown>
+      )({
+        idCardSetting: idCardSettingDelegate,
+        auditLog: { create: async () => ({}) },
+      });
+    restorers.push(() => {
+      prismaRecord.idCardSetting = originalIdCardSetting;
+      prismaRecord.officeLocation = originalOfficeLocation;
+      prismaRecord.file = originalFile;
+      prismaRecord.$transaction = originalTransaction;
+      prismaRecord.auditLog = originalAuditLog;
+    });
+
+    const saved = await idCardService.upsertSetting('hr-1', {
+      officeLocationId: '22222222-2222-4222-8222-222222222222',
+      frontTemplateFileId: '33333333-3333-4333-8333-333333333333',
+    });
+
+    expect(capturedCreateCalls[0]?.frontLayout).toBe(Prisma.DbNull);
+    expect(capturedCreateCalls[0]?.backLayout).toBe(Prisma.DbNull);
+    expect(saved.isLayoutInherited).toBe(true);
+    expect(saved.isFrontTemplateInherited).toBe(false);
+  });
+
+  it('protects files referenced by idCardFrontTemplates or idCardBackTemplates from orphan deletion', async () => {
+    const prismaRecord = prisma as unknown as Record<string, unknown>;
+    const originalFile = prismaRecord.file;
+    let softDeleted = false;
+
+    prismaRecord.file = {
+      findUnique: async () => ({
+        id: 'file-in-use',
+        url: 'https://r2.test/id-card-templates/front.webp',
+        deletedAt: null,
+        _count: {
+          applicationDocuments: 0,
+          attendanceSelfies: 0,
+          certificates: 0,
+          certificateTemplates: 0,
+          certificateStamps: 0,
+          certificateSettings: 0,
+          idCardFrontTemplates: 1,
+          idCardBackTemplates: 0,
+          correctionEvidence: 0,
+          userAvatars: 0,
+          userDocuments: 0,
+        },
+      }),
+      update: async () => {
+        softDeleted = true;
+        return {};
+      },
+    };
+    restorers.push(() => {
+      prismaRecord.file = originalFile;
+    });
+
+    await FileService.removeIfUnreferenced('file-in-use');
+    expect(softDeleted).toBe(false);
+  });
+
+  it('exposes Content-Disposition header in CORS responses', async () => {
+    const res = await app.handle(
+      new Request('http://localhost/api/v1/health', {
+        method: 'OPTIONS',
+        headers: {
+          Origin: 'http://localhost:3000',
+          'Access-Control-Request-Method': 'GET',
+        },
+      }),
+    );
+    const exposed = res.headers.get('access-control-expose-headers') ?? '';
+    expect(exposed.toLowerCase()).toContain('content-disposition');
   });
 });

@@ -5,9 +5,19 @@ import type {
   CertificateQuery,
   GenerateCertificateBody,
   RejectCertificateBody,
+  SaveCertificateLayoutBody,
   UpdateCertificateSettingsBody,
   UpsertCertificateSettingBody,
 } from '@/types/certificate.types';
+
+function sanitizeDownloadFilename(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .replace(/[^a-zA-Z0-9._-]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 100);
+  return cleaned || 'certificate';
+}
 
 class CertificateController {
   private handleError(c: AppContext, error: unknown) {
@@ -94,9 +104,10 @@ class CertificateController {
     try {
       const { stream, contentType, contentLength, certificateNumber } =
         await certificateService.getCertificatePdf(c.params.certificateId || c.params.id, c.user!);
+      const safeName = sanitizeDownloadFilename(certificateNumber);
       const headers: Record<string, string> = {
         'Content-Type': contentType || 'application/pdf',
-        'Content-Disposition': `attachment; filename="${certificateNumber}.pdf"`,
+        'Content-Disposition': `attachment; filename="${safeName}.pdf"`,
         'Cache-Control': 'no-store',
       };
       if (typeof contentLength === 'number' && contentLength > 0) {
@@ -116,9 +127,10 @@ class CertificateController {
     try {
       const { stream, contentType, contentLength, certificateNumber } =
         await certificateService.downloadMyCertificate(c.user!.id, c.user!);
+      const safeName = sanitizeDownloadFilename(certificateNumber);
       const headers: Record<string, string> = {
         'Content-Type': contentType || 'application/pdf',
-        'Content-Disposition': `attachment; filename="${certificateNumber}.pdf"`,
+        'Content-Disposition': `attachment; filename="${safeName}.pdf"`,
         'Cache-Control': 'no-store',
       };
       if (typeof contentLength === 'number' && contentLength > 0) {
@@ -184,7 +196,7 @@ class CertificateController {
   // GET /certificate-settings/general
   public async getGeneralSettings(c: AppContext) {
     try {
-      const data = certificateService.getSettings();
+      const data = await certificateService.getSettings();
       return HttpResponse(c).ok(data, undefined, 'Pengaturan umum sertifikat berhasil dimuat');
     } catch (error) {
       return this.handleError(c, error);
@@ -195,21 +207,19 @@ class CertificateController {
   public async saveGeneralSettings(c: AppContext) {
     try {
       const body = c.body as UpdateCertificateSettingsBody;
-      const data = certificateService.saveGeneralSettings(body);
+      const data = await certificateService.saveGeneralSettings(body);
       return HttpResponse(c).ok(data, undefined, 'Pengaturan umum sertifikat berhasil disimpan');
     } catch (error) {
       return this.handleError(c, error);
     }
   }
 
-  // GET /certificate-settings/layout
+  // GET /certificate-settings/layout?officeLocationId=
   public async getLayout(c: AppContext) {
     try {
-      return HttpResponse(c).ok(
-        certificateService.getLayout(),
-        undefined,
-        'Layout sertifikat berhasil dimuat',
-      );
+      const query = c.query as { officeLocationId?: string };
+      const data = await certificateService.getLayout(query?.officeLocationId ?? null);
+      return HttpResponse(c).ok(data, undefined, 'Layout sertifikat berhasil dimuat');
     } catch (error) {
       return this.handleError(c, error);
     }
@@ -218,8 +228,11 @@ class CertificateController {
   // PATCH /certificate-settings/layout
   public async saveLayout(c: AppContext) {
     try {
-      const body = c.body as { fields?: unknown };
-      const data = certificateService.saveLayout(body?.fields);
+      const body = c.body as SaveCertificateLayoutBody;
+      const data = await certificateService.saveLayout(
+        body?.fields,
+        body?.officeLocationId ?? null,
+      );
       return HttpResponse(c).ok(data, undefined, 'Layout sertifikat berhasil disimpan');
     } catch (error) {
       return this.handleError(c, error);

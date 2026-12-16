@@ -26,7 +26,7 @@ export function useIdCardSettingsList(options?: { enabled?: boolean }) {
 
 export function useIdCardSetting(
   officeLocationId?: string | null,
-  options?: { enabled?: boolean },
+  options?: { enabled?: boolean; refetchOnWindowFocus?: boolean },
 ) {
   return useQuery({
     queryKey: queryKey.idCard.setting(officeLocationId ?? 'ALL'),
@@ -37,5 +37,6 @@ export function useIdCardSetting(
       return res.data;
     },
     enabled: options?.enabled,
+    refetchOnWindowFocus: options?.refetchOnWindowFocus,
   });
 }

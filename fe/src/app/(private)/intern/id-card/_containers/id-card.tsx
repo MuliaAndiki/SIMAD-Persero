@@ -9,12 +9,18 @@ import {
   DEFAULT_ID_CARD_FRONT_FIELDS,
   type IdCardPreviewData,
 } from '@/utils/id-card-layout';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 interface CachedPdfPreview {
   url: string;
   fileName: string;
+}
+
+function extractFilenameFromHeader(disposition: string | null, fallback: string): string {
+  if (!disposition?.includes('filename=')) return fallback;
+  const match = disposition.match(/filename="?([^";]+)"?/i);
+  return match?.[1]?.trim() || fallback;
 }
 
 export default function InternIdCardContainer() {
@@ -28,13 +34,26 @@ export default function InternIdCardContainer() {
     Partial<Record<IdCardPrintLayoutMode, CachedPdfPreview>>
   >({});
   const [isLoadingPdf, setIsLoadingPdf] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
 
   const pdfCacheRef = useRef(pdfCache);
   pdfCacheRef.current = pdfCache;
   const activeRequestIdRef = useRef(0);
 
-  // Bersihkan seluruh Object URL saat unmount agar tidak bocor memori
+  // Fingerprint data profil & template/layout agar cache PDF otomatis dibersihkan saat data berubah
+  const dataFingerprint = useMemo(() => {
+    const d = myIdCardQuery.data;
+    if (!d) return '';
+    return JSON.stringify({
+      canDownload: d.canDownload,
+      profile: d.profile,
+      setting: d.setting,
+    });
+  }, [myIdCardQuery.data]);
+  const lastFingerprintRef = useRef<string>('');
+
+  // Bersihkan seluruh Object URL saat unmount
   useEffect(() => {
     return () => {
       for (const entry of Object.values(pdfCacheRef.current)) {
@@ -46,6 +65,9 @@ export default function InternIdCardContainer() {
   const loadPreviewPdf = useCallback(
     async (mode: IdCardPrintLayoutMode, forceReload = false) => {
       if (!forceReload && pdfCacheRef.current[mode]) {
+        // Batalkan request mode sebelumnya yang mungkin masih berjalan agar spinner bersih
+        activeRequestIdRef.current += 1;
+        setIsLoadingPdf(false);
         setPdfError(null);
         return;
       }
@@ -61,13 +83,12 @@ export default function InternIdCardContainer() {
           silentError: true,
         });
 
-        let fileName =
+        const fallbackName =
           mode === 'a4' ? 'ID-Card-Peserta-Magang-A4.pdf' : 'ID-Card-Peserta-Magang.pdf';
-        const disposition = response.headers.get('content-disposition');
-        if (disposition?.includes('filename=')) {
-          const match = disposition.match(/filename="?([^"]+)"?/);
-          if (match?.[1]) fileName = match[1];
-        }
+        const fileName = extractFilenameFromHeader(
+          response.headers.get('content-disposition'),
+          fallbackName,
+        );
 
         const blob = await response.blob();
         const url = window.URL.createObjectURL(blob);
@@ -98,6 +119,30 @@ export default function InternIdCardContainer() {
     [downloadMineMutation],
   );
 
+  // Invalidasi cache Blob PDF ketika profil/foto/template/layout peserta berubah di server
+  useEffect(() => {
+    if (!dataFingerprint) return;
+    if (lastFingerprintRef.current && lastFingerprintRef.current !== dataFingerprint) {
+      activeRequestIdRef.current += 1;
+      for (const entry of Object.values(pdfCacheRef.current)) {
+        if (entry?.url) URL.revokeObjectURL(entry.url);
+      }
+      pdfCacheRef.current = {};
+      setPdfCache({});
+      setPdfError(null);
+      if (previewOpen && myIdCardQuery.data?.canDownload) {
+        void loadPreviewPdf(previewLayoutMode, true);
+      }
+    }
+    lastFingerprintRef.current = dataFingerprint;
+  }, [
+    dataFingerprint,
+    previewOpen,
+    previewLayoutMode,
+    myIdCardQuery.data?.canDownload,
+    loadPreviewPdf,
+  ]);
+
   const handleOpenPreview = (layout: IdCardPrintLayoutMode) => {
     setPreviewLayoutMode(layout);
     setPreviewOpen(true);
@@ -113,23 +158,55 @@ export default function InternIdCardContainer() {
     }
   };
 
-  const handleConfirmDownload = () => {
-    const cached = pdfCache[previewLayoutMode];
-    if (!cached?.url) {
-      toast.error('Pratinjau PDF belum siap diunduh.');
-      return;
+  const handleConfirmDownload = async () => {
+    if (isDownloading) return;
+    setIsDownloading(true);
+    try {
+      // Request dengan disposition=attachment agar audit log ID_CARD_DOWNLOAD tercatat & PDF selalu terbaru
+      const response = await downloadMineMutation.mutateAsync({
+        layout: previewLayoutMode,
+        disposition: 'attachment',
+        silentError: true,
+      });
+      const fallbackName =
+        previewLayoutMode === 'a4' ? 'ID-Card-Peserta-Magang-A4.pdf' : 'ID-Card-Peserta-Magang.pdf';
+      const fileName = extractFilenameFromHeader(
+        response.headers.get('content-disposition'),
+        pdfCache[previewLayoutMode]?.fileName ?? fallbackName,
+      );
+      const blob = await response.blob();
+      const blobUrl = window.URL.createObjectURL(blob);
+
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.setAttribute('download', fileName);
+      document.body.appendChild(link);
+      link.click();
+      link.parentNode?.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 10_000);
+
+      toast.success('ID Card berhasil diunduh. Periksa folder Download Anda.', {
+        duration: 4000,
+      });
+    } catch {
+      // Fallback ke blob pratinjau yang sudah ter-cache bila koneksi terganggu sesaat
+      const cached = pdfCache[previewLayoutMode];
+      if (!cached?.url) {
+        toast.error('Gagal mengunduh PDF ID Card. Silakan coba lagi.');
+        return;
+      }
+      const link = document.createElement('a');
+      link.href = cached.url;
+      link.setAttribute('download', cached.fileName);
+      document.body.appendChild(link);
+      link.click();
+      link.parentNode?.removeChild(link);
+      toast.success('ID Card berhasil diunduh dari pratinjau tersimpan.', {
+        duration: 4000,
+      });
+    } finally {
+      setIsDownloading(false);
     }
-
-    const link = document.createElement('a');
-    link.href = cached.url;
-    link.setAttribute('download', cached.fileName);
-    document.body.appendChild(link);
-    link.click();
-    link.parentNode?.removeChild(link);
-
-    toast.success('ID Card berhasil diunduh. Periksa folder Download Anda.', {
-      duration: 4000,
-    });
   };
 
   const data = myIdCardQuery.data;
@@ -185,11 +262,12 @@ export default function InternIdCardContainer() {
           pdfUrl={activeCachedPdf?.url ?? null}
           pdfFileName={activeCachedPdf?.fileName ?? defaultFileName}
           isLoadingPdf={isLoadingPdf}
+          isDownloading={isDownloading}
           pdfError={pdfError}
           onRetryPdf={() => {
             void loadPreviewPdf(previewLayoutMode, true);
           }}
-          onConfirmDownload={handleConfirmDownload}
+          onConfirmDownload={() => void handleConfirmDownload()}
           frontTemplateUrl={data.setting.frontTemplateUrl}
           backTemplateUrl={data.setting.backTemplateUrl}
           frontLayout={frontLayout}

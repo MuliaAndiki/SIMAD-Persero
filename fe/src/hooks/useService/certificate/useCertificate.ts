@@ -6,11 +6,13 @@ import {
   useGenerateCertificate,
   useRegenerateCertificate,
   useRejectCertificate,
+  useSaveCertificateLayout,
   useSaveCertificateSettings,
   useUpdateOfficeCertificateSetting,
 } from './state/mutate';
 import {
   useCertificateDetail,
+  useCertificateLayout,
   useCertificateList,
   useCertificateSettings,
   useMyCertificate,
@@ -31,6 +33,7 @@ export const useCertificate = () => {
       settings: useCertificateSettings,
       officeSettings: useOfficeCertificateSettingsList,
       officeSetting: useOfficeCertificateSettingDetail,
+      layout: useCertificateLayout,
     },
     mutate: {
       generate: useGenerateCertificate,
@@ -42,7 +45,7 @@ export const useCertificate = () => {
       saveSettings: useSaveCertificateSettings,
       createOfficeSetting: useCreateOfficeCertificateSetting,
       updateOfficeSetting: useUpdateOfficeCertificateSetting,
+      saveLayout: useSaveCertificateLayout,
     },
   };
 };
-

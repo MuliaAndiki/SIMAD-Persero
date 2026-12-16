@@ -3,6 +3,7 @@ import certificateController from '@/controllers/CertificateController';
 import {
   ApproveCertificateDto,
   CertificateIdParam,
+  CertificateLayoutQuery,
   CertificateListQuery,
   CertificateParamId,
   CertificateVerifyParam,
@@ -113,9 +114,10 @@ class CertificateRouter {
         .get('/', (c: AppContext) => certificateController.listOfficeSettings(c), {
           beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
         })
-        // GET /certificate-settings/layout (HR_ADMIN)
+        // GET /certificate-settings/layout?officeLocationId= (HR_ADMIN)
         .get('/layout', (c: AppContext) => certificateController.getLayout(c), {
           beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
+          query: CertificateLayoutQuery,
         })
         // PATCH /certificate-settings/layout (HR_ADMIN)
         .patch('/layout', (c: AppContext) => certificateController.saveLayout(c), {
@@ -144,6 +146,7 @@ class CertificateRouter {
         // PATCH /certificate-settings/:id (HR_ADMIN)
         .patch('/:id', (c: AppContext) => certificateController.saveOfficeSetting(c), {
           beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
+          params: CertificateParamId,
           body: UpsertCertificateSettingDto,
         }),
     );

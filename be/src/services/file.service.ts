@@ -93,14 +93,16 @@ class FileService {
         return {
           maxDimension: TEMPLATE_WEBP_MAX_DIMENSION,
           quality: TEMPLATE_WEBP_QUALITY,
-          alphaQuality: 80,
+          alphaQuality: 90,
+          smartSubsample: false,
           preset: 'picture',
         };
       case 'id-card-templates':
         return {
           maxDimension: TEMPLATE_WEBP_MAX_DIMENSION,
           quality: TEMPLATE_WEBP_QUALITY,
-          alphaQuality: 85,
+          alphaQuality: 90,
+          smartSubsample: false,
           preset: 'picture',
         };
       default:
@@ -116,6 +118,16 @@ class FileService {
       )
     ) {
       throw new AppError(422, 'Format file tidak valid. Gunakan PDF, JPG, JPEG, PNG, atau WebP');
+    }
+
+    if (
+      (input.folder === 'certificate-templates' || input.folder === 'id-card-templates') &&
+      input.mimeType === 'application/pdf'
+    ) {
+      throw new AppError(
+        422,
+        'Template latar harus berupa gambar PNG, JPG, JPEG, atau WebP agar dapat dicetak penuh pada PDF.',
+      );
     }
 
     if (input.size <= 0 || input.buffer.length === 0) {
@@ -319,6 +331,8 @@ class FileService {
             certificateSignatures: true,
             certificateStamps: true,
             certificateSettingTemplates: true,
+            idCardFrontTemplates: true,
+            idCardBackTemplates: true,
           },
         },
       },

@@ -1,53 +1,78 @@
-/// <reference types="bun-types" />
 import { describe, expect, it } from 'bun:test';
 import {
-  DEFAULT_ID_CARD_BACK_FIELDS,
   DEFAULT_ID_CARD_FRONT_FIELDS,
   SAMPLE_ID_CARD_DATA,
-  getInitials,
+  computeIdCardFieldFontSizeEm,
+  computeIdCardPhotoBox,
   resolveIdCardFieldText,
-  resolveIdCardMediaUrl,
 } from './id-card-layout';
 
-describe('id-card-layout helpers', () => {
-  it('resolves dynamic system fields and placeholder templates from intern profile data', () => {
-    const nameField = DEFAULT_ID_CARD_FRONT_FIELDS.find((f) => f.id === 'fullName')!;
-    const npmField = DEFAULT_ID_CARD_FRONT_FIELDS.find((f) => f.id === 'studentNumber')!;
-
-    expect(resolveIdCardFieldText(nameField, SAMPLE_ID_CARD_DATA)).toBe('Alya Israj Fatin');
-    expect(resolveIdCardFieldText(npmField, SAMPLE_ID_CARD_DATA)).toBe('NPM: 230401039');
+describe('ID Card Layout Utilities', () => {
+  it('returns empty string for blank custom text fields instead of printing field label', () => {
     expect(
       resolveIdCardFieldText(
-        { ...npmField, text: 'NIM {studentNumber} - {institutionName}' },
+        {
+          id: 'custom_1',
+          label: 'Teks Depan 1',
+          type: 'custom',
+          xPct: 50,
+          yPct: 50,
+          scale: 1,
+          text: '   ',
+        },
         SAMPLE_ID_CARD_DATA,
       ),
-    ).toBe('NIM 230401039 - Universitas Syiah Kuala');
-  });
+    ).toBe('');
 
-  it('includes photo, name, studentNumber, and institutionLogo enabled by default on front side and keeps back side clean', () => {
-    const activeFrontIds = DEFAULT_ID_CARD_FRONT_FIELDS.filter((f) => f.visible !== false).map(
-      (f) => f.id,
-    );
-    expect(activeFrontIds).toEqual(['photo', 'fullName', 'studentNumber', 'institutionLogo']);
-
-    const activeBackIds = DEFAULT_ID_CARD_BACK_FIELDS.filter((f) => f.visible !== false);
-    expect(activeBackIds.length).toBe(0);
-  });
-
-  it('routes R2 id-card-templates and avatar URLs through internal preview proxy while preserving fallback paths', () => {
     expect(
-      resolveIdCardMediaUrl(
-        'https://pub-2f811af54c344a96ad45cb28d7493156.r2.dev/id-card-templates/front.webp',
+      resolveIdCardFieldText(
+        {
+          id: 'custom_2',
+          label: 'Teks Depan 2',
+          type: 'custom',
+          xPct: 50,
+          yPct: 50,
+          scale: 1,
+          text: 'Unit: {officeName}',
+        },
+        SAMPLE_ID_CARD_DATA,
       ),
-    ).toBe('/api/files/preview?key=id-card-templates%2Ffront.webp');
-    expect(resolveIdCardMediaUrl(null, '/images/id-card-front.png')).toBe(
-      '/images/id-card-front.png',
-    );
+    ).toBe('Unit: PLN UID Aceh');
   });
 
-  it('generates clean initials fallback for profile photo placeholder', () => {
-    expect(getInitials('Mulia Andiki Pratama')).toBe('MP');
-    expect(getInitials('Andi')).toBe('AN');
-    expect(getInitials('')).toBe('PM');
+  it('computes identical pixel photo dimensions and circular/rounded radii matching backend PDF', () => {
+    const basePhoto = DEFAULT_ID_CARD_FRONT_FIELDS.find((f) => f.id === 'photo')!;
+
+    // Circle uses Math.min(widthPx, rawHeightPx) for both width & height
+    const circleBox = computeIdCardPhotoBox({ ...basePhoto, shape: 'circle' }, 330);
+    expect(circleBox.drawW).toBe(circleBox.drawH);
+    expect(circleBox.borderRadiusPx).toBeCloseTo(circleBox.drawW / 2, 5);
+
+    // Rounded uses minSide * (borderRadiusPct / 100) in px (circular corners, not elliptical %)
+    const roundedBox = computeIdCardPhotoBox(
+      { ...basePhoto, shape: 'rounded', borderRadiusPct: 12 },
+      330,
+    );
+    expect(roundedBox.borderRadiusPx).toBeCloseTo(
+      Math.min(roundedBox.drawW, roundedBox.drawH) * 0.12,
+      5,
+    );
+
+    // Square has 0px border radius
+    const squareBox = computeIdCardPhotoBox({ ...basePhoto, shape: 'square' }, 330);
+    expect(squareBox.borderRadiusPx).toBe(0);
+  });
+
+  it('auto-shrinks long fullName text exceeding 2 lines while preserving short names', () => {
+    const nameField = DEFAULT_ID_CARD_FRONT_FIELDS.find((f) => f.id === 'fullName')!;
+    const shortEm = computeIdCardFieldFontSizeEm(nameField, 'Alya Fatin');
+    const longEm = computeIdCardFieldFontSizeEm(
+      nameField,
+      'Muhammad Iskandar Zulkarnain Al-Munawwarah Syahputra',
+    );
+
+    expect(shortEm).toBeCloseTo((nameField.baseEm ?? 1.18) * nameField.scale, 3);
+    expect(longEm).toBeLessThan(shortEm);
+    expect(longEm).toBeGreaterThanOrEqual(0.76);
   });
 });

@@ -82,8 +82,11 @@ export const queryKey = {
     detail: (certificateId: string) => ['certificate', 'detail', certificateId] as const,
     settings: () => ['certificate', 'settings'] as const,
     officeSettings: () => ['certificate', 'officeSettings'] as const,
+    officeSettingRoot: () => ['certificate', 'officeSetting'] as const,
     officeSetting: (officeLocationId: string) =>
       ['certificate', 'officeSetting', officeLocationId] as const,
+    layoutRoot: () => ['certificate', 'layout'] as const,
+    layout: (scope: string) => ['certificate', 'layout', scope] as const,
   },
 
   quotaRoot: () => ['quota'] as const,

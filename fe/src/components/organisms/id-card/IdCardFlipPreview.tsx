@@ -83,7 +83,11 @@ export function IdCardFlipPreview({
           <div
             aria-hidden={isBack}
             className="absolute inset-0"
-            style={{ backfaceVisibility: 'hidden' }}
+            style={{
+              backfaceVisibility: 'hidden',
+              WebkitBackfaceVisibility: 'hidden',
+              transform: 'translateZ(1px)',
+            }}
           >
             <IdCardCanvas
               side="front"
@@ -99,7 +103,8 @@ export function IdCardFlipPreview({
             className="absolute inset-0"
             style={{
               backfaceVisibility: 'hidden',
-              transform: 'rotateY(180deg)',
+              WebkitBackfaceVisibility: 'hidden',
+              transform: 'rotateY(180deg) translateZ(1px)',
             }}
           >
             <IdCardCanvas

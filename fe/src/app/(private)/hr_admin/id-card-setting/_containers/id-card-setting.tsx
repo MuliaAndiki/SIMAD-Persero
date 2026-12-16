@@ -3,24 +3,52 @@
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent } from '@/components/atoms/card';
 import { TableLoader } from '@/components/atoms/loading';
+import { isValidUuid } from '@/components/organisms/builder/canvas-math';
 import { IdCardSettingSection } from '@/components/page/hr_admin/IdCardSettingSection';
 import { useApi } from '@/hooks/useService/useApi';
-import type { IdCardSide } from '@/types/api/id-card.types';
+import type { IdCardSide, UpsertIdCardSettingBody } from '@/types/api/id-card.types';
 import { DEFAULT_ID_CARD_BACK_FIELDS, DEFAULT_ID_CARD_FRONT_FIELDS } from '@/utils/id-card-layout';
 import { createUploadFormData, getErrorMessage } from '@/utils/upload-error';
 import { AlertCircle, RotateCcw } from 'lucide-react';
-import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 export default function IdCardSettingContainer() {
   const api = useApi();
-  const [selectedOfficeId, setSelectedOfficeId] = useState('ALL');
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const officeIdFromUrl = searchParams.get('officeId');
+  const initialOfficeId = isValidUuid(officeIdFromUrl) ? officeIdFromUrl : 'ALL';
+
+  const [selectedOfficeId, setSelectedOfficeId] = useState(initialOfficeId);
   const [isSaving, setIsSaving] = useState(false);
 
+  useEffect(() => {
+    const nextOffice = isValidUuid(officeIdFromUrl) ? officeIdFromUrl : 'ALL';
+    setSelectedOfficeId(nextOffice);
+  }, [officeIdFromUrl]);
+
+  const handleSelectOffice = useCallback(
+    (officeId: string) => {
+      const normalized = officeId !== 'ALL' && isValidUuid(officeId) ? officeId : 'ALL';
+      setSelectedOfficeId(normalized);
+      const nextUrl =
+        normalized === 'ALL'
+          ? '/hr_admin/id-card-setting'
+          : `/hr_admin/id-card-setting?officeId=${encodeURIComponent(normalized)}`;
+      router.replace(nextUrl, { scroll: false });
+    },
+    [router],
+  );
+
   const officesQuery = api.office.query.list();
-  const settingQuery = api.idCard.query.setting(selectedOfficeId);
-  const uploadFile = api.file.mutate.upload();
-  const saveSettingMutation = api.idCard.mutate.saveSetting();
+  const settingQuery = api.idCard.query.setting(selectedOfficeId, {
+    refetchOnWindowFocus: false,
+  });
+  const uploadFile = api.file.mutate.upload({ silentToast: true });
+  const saveSettingMutation = api.idCard.mutate.saveSetting({ silentToast: true });
 
   const handleSaveTemplates = async (payload: {
     officeLocationId?: string;
@@ -31,8 +59,9 @@ export default function IdCardSettingContainer() {
     try {
       toast.loading('Mengunggah template ID Card...', { id: 'save-idcard-setting' });
 
-      let frontTemplateFileId = settingQuery.data?.frontTemplateFileId ?? null;
-      let backTemplateFileId = settingQuery.data?.backTemplateFileId ?? null;
+      const body: UpsertIdCardSettingBody = {
+        officeLocationId: payload.officeLocationId ?? null,
+      };
 
       if (payload.frontFile) {
         const uploadedFront = await uploadFile.mutateAsync(
@@ -41,7 +70,7 @@ export default function IdCardSettingContainer() {
         if (!uploadedFront.data?.id) {
           throw new Error('Server tidak mengembalikan ID file template sisi depan.');
         }
-        frontTemplateFileId = uploadedFront.data.id;
+        body.frontTemplateFileId = uploadedFront.data.id;
       }
 
       if (payload.backFile) {
@@ -51,21 +80,17 @@ export default function IdCardSettingContainer() {
         if (!uploadedBack.data?.id) {
           throw new Error('Server tidak mengembalikan ID file template sisi belakang.');
         }
-        backTemplateFileId = uploadedBack.data.id;
+        body.backTemplateFileId = uploadedBack.data.id;
       }
 
-      await saveSettingMutation.mutateAsync({
-        officeLocationId: payload.officeLocationId ?? null,
-        frontTemplateFileId,
-        backTemplateFileId,
-      });
-
+      await saveSettingMutation.mutateAsync(body);
       await settingQuery.refetch();
       toast.success('Template ID Card berhasil disimpan', { id: 'save-idcard-setting' });
     } catch (error) {
       toast.error(`Gagal menyimpan template ID Card: ${getErrorMessage(error)}`, {
         id: 'save-idcard-setting',
       });
+      throw error;
     } finally {
       setIsSaving(false);
     }
@@ -73,17 +98,24 @@ export default function IdCardSettingContainer() {
 
   const handleResetTemplate = async (side: IdCardSide) => {
     setIsSaving(true);
+    const toastId = `reset-idcard-${side}`;
     try {
+      toast.loading('Mengatur ulang template ID Card...', { id: toastId });
+      const isOffice = selectedOfficeId !== 'ALL';
       await saveSettingMutation.mutateAsync({
-        officeLocationId: selectedOfficeId === 'ALL' ? null : selectedOfficeId,
+        officeLocationId: isOffice ? selectedOfficeId : null,
         ...(side === 'front' ? { frontTemplateFileId: null } : { backTemplateFileId: null }),
       });
       await settingQuery.refetch();
       toast.success(
-        `Template sisi ${side === 'front' ? 'depan' : 'belakang'} dikembalikan ke default PLN`,
+        isOffice
+          ? `Template sisi ${side === 'front' ? 'depan' : 'belakang'} khusus kantor dihapus (kini mengikuti global)`
+          : `Template sisi ${side === 'front' ? 'depan' : 'belakang'} dikembalikan ke default PLN`,
+        { id: toastId },
       );
     } catch (error) {
-      toast.error(`Gagal mereset template: ${getErrorMessage(error)}`);
+      toast.error(`Gagal mereset template: ${getErrorMessage(error)}`, { id: toastId });
+      throw error;
     } finally {
       setIsSaving(false);
     }
@@ -130,26 +162,30 @@ export default function IdCardSettingContainer() {
     );
   }
 
+  const setting = settingQuery.data;
+
   return (
     <IdCardSettingSection
       state={{
         isPending: uploadFile.isPending || isSaving || settingQuery.isFetching,
         offices: officesQuery.data ?? [],
         selectedOfficeId,
-        frontTemplateUrl: settingQuery.data?.frontTemplateUrl ?? null,
-        frontTemplateFileName: settingQuery.data?.frontTemplateFile?.originalName ?? null,
-        backTemplateUrl: settingQuery.data?.backTemplateUrl ?? null,
-        backTemplateFileName: settingQuery.data?.backTemplateFile?.originalName ?? null,
-        frontLayout: settingQuery.data?.frontLayout?.length
-          ? settingQuery.data.frontLayout
+        frontTemplateUrl: setting?.frontTemplateUrl ?? null,
+        frontTemplateFileName: setting?.frontTemplateFile?.originalName ?? null,
+        hasOwnFrontTemplate: Boolean(setting?.frontTemplateFileId),
+        isFrontTemplateInherited: Boolean(setting?.isFrontTemplateInherited),
+        backTemplateUrl: setting?.backTemplateUrl ?? null,
+        backTemplateFileName: setting?.backTemplateFile?.originalName ?? null,
+        hasOwnBackTemplate: Boolean(setting?.backTemplateFileId),
+        isBackTemplateInherited: Boolean(setting?.isBackTemplateInherited),
+        frontLayout: setting?.frontLayout?.length
+          ? setting.frontLayout
           : DEFAULT_ID_CARD_FRONT_FIELDS,
         backLayout:
-          settingQuery.data?.backLayout !== undefined
-            ? settingQuery.data.backLayout
-            : DEFAULT_ID_CARD_BACK_FIELDS,
+          setting?.backLayout !== undefined ? setting.backLayout : DEFAULT_ID_CARD_BACK_FIELDS,
       }}
       service={{
-        onSelectOffice: setSelectedOfficeId,
+        onSelectOffice: handleSelectOffice,
         onSaveTemplates: handleSaveTemplates,
         onResetTemplate: handleResetTemplate,
       }}

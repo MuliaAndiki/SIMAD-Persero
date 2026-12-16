@@ -3,57 +3,102 @@
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent } from '@/components/atoms/card';
 import { TableLoader } from '@/components/atoms/loading';
+import { isValidUuid } from '@/components/organisms/builder/canvas-math';
 import { CertificateSettingSection } from '@/components/page/hr_admin/CertificateSettingSection';
 import { useApi } from '@/hooks/useService/useApi';
 import { createUploadFormData, getErrorMessage } from '@/utils/upload-error';
 import { AlertCircle, RotateCcw } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 const DEFAULT_FORMAT = 'SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}';
+const DEFAULT_SIGNER_NAME = 'NURLANA';
+const DEFAULT_SIGNER_ROLE = 'Senior Manager Keuangan, Komunikasi & Umum';
 
 export default function CertificateSettingContainer() {
   const api = useApi();
-  const [selectedOfficeId, setSelectedOfficeId] = useState('ALL');
-  const [signerName, setSignerName] = useState('NURLANA');
-  const [signerRole, setSignerRole] = useState('Senior Manager Keuangan, Komunikasi & Umum');
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const officeIdFromUrl = searchParams.get('officeId');
+  const initialOfficeId = isValidUuid(officeIdFromUrl) ? officeIdFromUrl : 'ALL';
+
+  const [selectedOfficeId, setSelectedOfficeId] = useState(initialOfficeId);
+  const [signerName, setSignerName] = useState(DEFAULT_SIGNER_NAME);
+  const [signerRole, setSignerRole] = useState(DEFAULT_SIGNER_ROLE);
   const [certificateNumberFormat, setCertificateNumberFormat] = useState(DEFAULT_FORMAT);
   const [templateUrl, setTemplateUrl] = useState('');
-  const [templateFileId, setTemplateFileId] = useState<string | undefined>(undefined);
   const [templateFileName, setTemplateFileName] = useState('');
+  const [isTemplateInherited, setIsTemplateInherited] = useState(false);
+  const [hasOwnTemplate, setHasOwnTemplate] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
+
+  // Sinkronkan state ketika query param berubah dari luar (mis. navigasi back browser)
+  useEffect(() => {
+    const nextOffice = isValidUuid(officeIdFromUrl) ? officeIdFromUrl : 'ALL';
+    setSelectedOfficeId(nextOffice);
+  }, [officeIdFromUrl]);
 
   const officesQuery = api.office.query.list();
-  const uploadFile = api.file.mutate.upload();
-  const settingsQuery = api.certificate.query.settings();
+  const uploadFile = api.file.mutate.upload({ silentToast: true });
+  const settingsQuery = api.certificate.query.settings({ refetchOnWindowFocus: false });
   const officeSettingQuery = api.certificate.query.officeSetting(selectedOfficeId, {
     enabled: selectedOfficeId !== 'ALL',
+    refetchOnWindowFocus: false,
   });
-  const saveSettingsMutation = api.certificate.mutate.saveSettings();
-  const createOfficeSettingMutation = api.certificate.mutate.createOfficeSetting();
+  const saveSettingsMutation = api.certificate.mutate.saveSettings({ silentToast: true });
+  const createOfficeSettingMutation = api.certificate.mutate.createOfficeSetting({
+    silentToast: true,
+  });
 
-  // Muat pengaturan umum atau spesifik kantor secara sinkron
+  const selectedOfficeName = useMemo(() => {
+    if (selectedOfficeId === 'ALL') return 'PLN UID Aceh';
+    const found = officesQuery.data?.find((o) => o.id === selectedOfficeId);
+    return found?.name || officeSettingQuery.data?.officeLocation?.name || 'Unit Kantor PLN';
+  }, [selectedOfficeId, officesQuery.data, officeSettingQuery.data]);
+
+  const handleSelectOffice = useCallback(
+    (officeId: string) => {
+      const normalized = officeId !== 'ALL' && isValidUuid(officeId) ? officeId : 'ALL';
+      setSelectedOfficeId(normalized);
+      const nextUrl =
+        normalized === 'ALL'
+          ? '/hr_admin/certificate-setting'
+          : `/hr_admin/certificate-setting?officeId=${encodeURIComponent(normalized)}`;
+      router.replace(nextUrl, { scroll: false });
+    },
+    [router],
+  );
+
+  // Sinkronkan state form dari data server (Global)
   useEffect(() => {
     if (selectedOfficeId === 'ALL' && settingsQuery.data) {
-      setSignerName(settingsQuery.data.signerName || 'NURLANA');
-      setSignerRole(settingsQuery.data.signerRole || 'Senior Manager Keuangan, Komunikasi & Umum');
-      setCertificateNumberFormat(settingsQuery.data.certificateNumberFormat || DEFAULT_FORMAT);
-      setTemplateUrl(settingsQuery.data.templateUrl || '');
-      setTemplateFileId(undefined);
-      setTemplateFileName('');
+      const data = settingsQuery.data;
+      setSignerName(data.signerName || DEFAULT_SIGNER_NAME);
+      setSignerRole(data.signerRole || DEFAULT_SIGNER_ROLE);
+      setCertificateNumberFormat(data.certificateNumberFormat || DEFAULT_FORMAT);
+      const activeUrl = data.templateFile?.url || data.templateUrl || '';
+      setTemplateUrl(activeUrl);
+      setTemplateFileName(data.templateFile?.originalName || '');
+      setIsTemplateInherited(false);
+      setHasOwnTemplate(Boolean(data.templateFileId || data.templateFile?.id || activeUrl));
     }
   }, [selectedOfficeId, settingsQuery.data]);
 
+  // Sinkronkan state form dari data server (Per Kantor)
   useEffect(() => {
     if (selectedOfficeId !== 'ALL' && officeSettingQuery.data) {
-      setSignerName(officeSettingQuery.data.signerName || 'NURLANA');
-      setSignerRole(
-        officeSettingQuery.data.signerRole || 'Senior Manager Keuangan, Komunikasi & Umum',
-      );
-      setCertificateNumberFormat(officeSettingQuery.data.certificateNumberFormat || DEFAULT_FORMAT);
-      setTemplateUrl(officeSettingQuery.data.templateFile?.url || '');
-      setTemplateFileId(officeSettingQuery.data.templateFileId ?? undefined);
-      setTemplateFileName(officeSettingQuery.data.templateFile?.originalName || '');
+      const data = officeSettingQuery.data;
+      setSignerName(data.signerName || DEFAULT_SIGNER_NAME);
+      setSignerRole(data.signerRole || DEFAULT_SIGNER_ROLE);
+      setCertificateNumberFormat(data.certificateNumberFormat || DEFAULT_FORMAT);
+      const activeUrl = data.templateUrl || data.templateFile?.url || '';
+      setTemplateUrl(activeUrl);
+      setTemplateFileName(data.templateFile?.originalName || '');
+      setIsTemplateInherited(Boolean(data.isTemplateInherited));
+      setHasOwnTemplate(Boolean(data.templateFileId || data.templateFile?.id));
     }
   }, [selectedOfficeId, officeSettingQuery.data]);
 
@@ -70,11 +115,10 @@ export default function CertificateSettingContainer() {
         id: 'save-cert-setting',
       });
 
-      let updatedTplUrl = templateUrl;
-      let updatedTplFileId = templateFileId;
-      let updatedTplName = templateFileName;
+      let uploadedFileId: string | undefined;
+      let uploadedFileUrl: string | undefined;
+      let uploadedFileName: string | undefined;
 
-      // Upload file template langsung ke backend (BE -> R2 folder certificate-templates/)
       if (data.templateFile) {
         toast.loading('Mengunggah template sertifikat...', {
           id: 'save-cert-setting',
@@ -86,43 +130,55 @@ export default function CertificateSettingContainer() {
           throw new Error('Respons server tidak menyertakan metadata template.');
         }
 
-        updatedTplUrl = uploadedTpl.data.url;
-        updatedTplFileId = uploadedTpl.data.id;
-        updatedTplName = data.templateFile.name;
-
-        setTemplateUrl(updatedTplUrl);
-        setTemplateFileId(updatedTplFileId);
-        setTemplateFileName(updatedTplName);
+        uploadedFileId = uploadedTpl.data.id;
+        uploadedFileUrl = uploadedTpl.data.url;
+        uploadedFileName = data.templateFile.name;
       }
 
+      const trimmedSignerName = data.signerName.trim();
+      const trimmedSignerRole = data.signerRole.trim();
       const nextFormat = data.certificateNumberFormat?.trim() || DEFAULT_FORMAT;
 
       if (data.officeLocationId && data.officeLocationId !== 'ALL') {
-        await createOfficeSettingMutation.mutateAsync({
+        const res = await createOfficeSettingMutation.mutateAsync({
           officeLocationId: data.officeLocationId,
-          signerName: data.signerName,
-          signerRole: data.signerRole,
-          templateFileId: updatedTplFileId,
+          signerName: trimmedSignerName,
+          signerRole: trimmedSignerRole,
+          ...(uploadedFileId ? { templateFileId: uploadedFileId } : {}),
           certificateNumberFormat: nextFormat,
         });
+        const saved = res.data;
+        if (saved) {
+          setTemplateUrl(saved.templateUrl || saved.templateFile?.url || uploadedFileUrl || '');
+          setTemplateFileName(saved.templateFile?.originalName || uploadedFileName || '');
+          setIsTemplateInherited(Boolean(saved.isTemplateInherited));
+          setHasOwnTemplate(
+            Boolean(saved.templateFileId || saved.templateFile?.id || uploadedFileId),
+          );
+        }
         await officeSettingQuery.refetch();
       } else {
-        await saveSettingsMutation.mutateAsync({
-          signerName: data.signerName,
-          signerRole: data.signerRole,
-          templateUrl: updatedTplUrl,
+        const res = await saveSettingsMutation.mutateAsync({
+          signerName: trimmedSignerName,
+          signerRole: trimmedSignerRole,
+          ...(uploadedFileId
+            ? { templateFileId: uploadedFileId, templateUrl: uploadedFileUrl }
+            : {}),
           certificateNumberFormat: nextFormat,
         });
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('simad_cert_signer_name', data.signerName);
-          localStorage.setItem('simad_cert_signer_role', data.signerRole);
-          localStorage.setItem('simad_cert_template_url', updatedTplUrl);
-          localStorage.removeItem('simad_cert_signature_url');
+        const saved = res.data;
+        if (saved) {
+          const nextUrl = saved.templateFile?.url || saved.templateUrl || uploadedFileUrl || '';
+          setTemplateUrl(nextUrl);
+          setTemplateFileName(saved.templateFile?.originalName || uploadedFileName || '');
+          setIsTemplateInherited(false);
+          setHasOwnTemplate(Boolean(saved.templateFileId || saved.templateFile?.id || nextUrl));
         }
+        await settingsQuery.refetch();
       }
 
-      setSignerName(data.signerName);
-      setSignerRole(data.signerRole);
+      setSignerName(trimmedSignerName);
+      setSignerRole(trimmedSignerRole);
       setCertificateNumberFormat(nextFormat);
 
       toast.success('Pengaturan sertifikat berhasil disimpan', {
@@ -132,38 +188,48 @@ export default function CertificateSettingContainer() {
       toast.error(`Gagal menyimpan pengaturan sertifikat: ${getErrorMessage(error)}`, {
         id: 'save-cert-setting',
       });
+      throw error;
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleResetTemplate = async () => {
-    setTemplateUrl('');
-    setTemplateFileId(undefined);
-    setTemplateFileName('');
+    setIsResetting(true);
     try {
+      toast.loading('Mengatur ulang template sertifikat...', { id: 'reset-cert-template' });
       if (selectedOfficeId !== 'ALL') {
         await createOfficeSettingMutation.mutateAsync({
           officeLocationId: selectedOfficeId,
-          signerName,
-          signerRole,
-          certificateNumberFormat,
+          signerName: signerName.trim() || DEFAULT_SIGNER_NAME,
+          signerRole: signerRole.trim() || DEFAULT_SIGNER_ROLE,
+          templateFileId: null,
+          certificateNumberFormat: certificateNumberFormat.trim() || DEFAULT_FORMAT,
         });
         await officeSettingQuery.refetch();
+        toast.success('Template khusus kantor dihapus. Kini mengikuti template global.', {
+          id: 'reset-cert-template',
+        });
       } else {
         await saveSettingsMutation.mutateAsync({
-          signerName,
-          signerRole,
-          templateUrl: '',
-          certificateNumberFormat,
+          signerName: signerName.trim() || DEFAULT_SIGNER_NAME,
+          signerRole: signerRole.trim() || DEFAULT_SIGNER_ROLE,
+          templateFileId: null,
+          templateUrl: null,
+          certificateNumberFormat: certificateNumberFormat.trim() || DEFAULT_FORMAT,
         });
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('simad_cert_template_url', '');
-        }
+        await settingsQuery.refetch();
+        toast.success('Template global dikembalikan ke default PLN', {
+          id: 'reset-cert-template',
+        });
       }
-      toast.success('Template sertifikat dikembalikan ke default PLN');
-    } catch {
-      toast.error('Gagal memperbarui pengaturan template');
+    } catch (error) {
+      toast.error(`Gagal mengatur ulang template: ${getErrorMessage(error)}`, {
+        id: 'reset-cert-template',
+      });
+      throw error;
+    } finally {
+      setIsResetting(false);
     }
   };
 
@@ -208,25 +274,41 @@ export default function CertificateSettingContainer() {
     );
   }
 
+  const officeErrorMessage =
+    selectedOfficeId !== 'ALL' && officeSettingQuery.isError
+      ? officeSettingQuery.error instanceof Error
+        ? officeSettingQuery.error.message
+        : 'Gagal memuat konfigurasi sertifikat untuk kantor yang dipilih.'
+      : null;
+
   return (
     <CertificateSettingSection
       state={{
         isPending:
           uploadFile.isPending ||
           isSaving ||
+          isResetting ||
           (selectedOfficeId !== 'ALL' && officeSettingQuery.isFetching),
+        isResetting,
+        officeError: officeErrorMessage,
         offices: officesQuery.data ?? [],
         selectedOfficeId,
+        selectedOfficeName,
         signerName,
         signerRole,
         certificateNumberFormat,
         templateUrl,
         templateFileName,
+        isTemplateInherited,
+        hasOwnTemplate,
       }}
       service={{
-        onSelectOffice: setSelectedOfficeId,
+        onSelectOffice: handleSelectOffice,
         onSaveSettings: handleSaveSettings,
         onResetTemplate: handleResetTemplate,
+        onRetryOfficeSetting: () => {
+          void officeSettingQuery.refetch();
+        },
       }}
     />
   );
