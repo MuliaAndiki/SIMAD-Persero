@@ -225,6 +225,8 @@ model CertificateSetting {
   signatureFileId         String?   @map("signature_file_id") @db.Uuid
   stampFileId             String?   @map("stamp_file_id") @db.Uuid
   templateFileId          String?   @map("template_file_id") @db.Uuid
+  templateUrl             String?   @map("template_url")
+  layout                  Json?     @map("layout")
   certificateNumberFormat String    @default("SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}") @map("certificate_number_format") @db.VarChar(100)
   isActive                Boolean   @default(true) @map("is_active")
   createdAt               DateTime? @default(now()) @map("created_at") @db.Timestamp(6)

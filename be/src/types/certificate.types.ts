@@ -40,8 +40,9 @@ export type UpsertCertificateSettingBody = {
   officeLocationId: string;
   signerName: string;
   signerRole: string;
-  stampFileId?: string;
-  templateFileId?: string;
+  stampFileId?: string | null;
+  templateFileId?: string | null;
+  layout?: unknown;
   certificateNumberFormat?: string;
   isActive?: boolean;
 };
@@ -50,8 +51,15 @@ export type UpsertCertificateSettingBody = {
 export type UpdateCertificateSettingsBody = {
   signerName?: string;
   signerRole?: string;
+  templateFileId?: string | null;
   templateUrl?: string;
   certificateNumberFormat?: string;
+};
+
+/** PATCH /certificate-settings/layout body */
+export type SaveCertificateLayoutBody = {
+  officeLocationId?: string | null;
+  fields: unknown;
 };
 
 /** GET /certificates query */

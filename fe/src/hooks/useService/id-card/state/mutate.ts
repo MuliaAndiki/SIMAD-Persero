@@ -13,17 +13,21 @@ import type {
 import { ResponseTitles } from '@/utils/response-titles';
 import { useMutation } from '@tanstack/react-query';
 
-export function useSaveIdCardSetting() {
+export function useSaveIdCardSetting(options?: { silentToast?: boolean }) {
   return useAppMutation<IdCardSettingResponse, UpsertIdCardSettingBody>({
     mutationFn: (body) => Api.IdCard.SaveSetting(body),
     invalidateKeys: [queryKey.idCardRoot()],
+    showSuccessToast: !options?.silentToast,
+    showErrorToast: !options?.silentToast,
   });
 }
 
-export function useSaveIdCardLayout() {
+export function useSaveIdCardLayout(options?: { silentToast?: boolean }) {
   return useAppMutation<IdCardLayoutResponse, SaveIdCardLayoutBody>({
     mutationFn: (body) => Api.IdCard.SaveLayout(body),
     invalidateKeys: [queryKey.idCardRoot()],
+    showSuccessToast: !options?.silentToast,
+    showErrorToast: !options?.silentToast,
   });
 }
 

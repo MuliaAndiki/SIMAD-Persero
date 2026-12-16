@@ -35,11 +35,39 @@ export interface CertificateVerifyParams {
   verificationCode: string;
 }
 
+export interface CertificateLayoutField {
+  id: string;
+  label: string;
+  type: 'system' | 'custom' | 'qr';
+  xPct: number;
+  yPct: number;
+  scale: number;
+  text: string;
+  visible?: boolean;
+  maxWidthPct?: number;
+  color?: string;
+  bold?: boolean;
+  italic?: boolean;
+  uppercase?: boolean;
+  align?: 'center' | 'left' | 'right';
+  letterSpacing?: string;
+  baseEm?: number;
+}
+
 export interface CertificateSettingsResponse {
+  id?: string | null;
   signerName: string;
   signerRole: string;
-  templateUrl?: string;
+  templateFileId?: string | null;
+  templateFile?: {
+    id: string;
+    url: string;
+    originalName: string;
+  } | null;
+  templateUrl?: string | null;
   certificateNumberFormat?: string;
+  layout?: CertificateLayoutField[];
+  isActive?: boolean;
 }
 
 export interface OfficeCertificateSettingResponse {
@@ -49,6 +77,10 @@ export interface OfficeCertificateSettingResponse {
   signerRole: string;
   stampFileId?: string | null;
   templateFileId?: string | null;
+  templateUrl?: string | null;
+  isTemplateInherited?: boolean;
+  layout?: CertificateLayoutField[];
+  isLayoutInherited?: boolean;
   certificateNumberFormat: string;
   isActive: boolean;
   officeLocation?: {
@@ -72,17 +104,25 @@ export interface UpsertOfficeCertificateSettingBody {
   officeLocationId: string;
   signerName: string;
   signerRole: string;
-  stampFileId?: string;
-  templateFileId?: string;
+  stampFileId?: string | null;
+  templateFileId?: string | null;
   certificateNumberFormat?: string;
+  layout?: CertificateLayoutField[];
   isActive?: boolean;
 }
 
 export interface UpdateCertificateSettingsBody {
   signerName?: string;
   signerRole?: string;
-  templateUrl?: string;
+  templateFileId?: string | null;
+  templateUrl?: string | null;
   certificateNumberFormat?: string;
+  layout?: CertificateLayoutField[];
+}
+
+export interface SaveCertificateLayoutBody {
+  officeLocationId?: string | null;
+  fields: CertificateLayoutField[];
 }
 
 export interface CertificateQuery {

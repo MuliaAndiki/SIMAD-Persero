@@ -5,6 +5,7 @@ import {
   sanitizeIdCardLayout,
 } from '@/config/id-card.layout';
 import { BadRequestError, ForbiddenError, NotFoundError } from '@/http/error';
+import FileService from '@/services/file.service';
 import type { AuthUser } from '@/types/auth.types';
 import type {
   IdCardDispositionMode,
@@ -18,7 +19,7 @@ import type {
 import { InternshipStatus } from '@/types/internship.types';
 import { createAuditLog } from '@/utils/audit.util';
 import { generateIdCardPdf } from '@/utils/id-card-pdf.util';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import prisma from '../../prisma/client';
 
 export const ELIGIBLE_ID_CARD_STATUSES: ReadonlySet<string> = new Set([
@@ -93,6 +94,17 @@ function sanitizeFileSegment(raw: string, fallback: string): string {
 }
 
 class IdCardService {
+  private async validateActiveFileId(fileId: string | null | undefined, label: string) {
+    if (!fileId) return;
+    const file = await prisma.file.findUnique({
+      where: { id: fileId },
+      select: { id: true, deletedAt: true },
+    });
+    if (!file || file.deletedAt) {
+      throw new BadRequestError(`${label} tidak ditemukan atau sudah dihapus`);
+    }
+  }
+
   private serializeSetting(
     record: {
       id: string;
@@ -109,38 +121,46 @@ class IdCardService {
     } | null,
     officeLocationId: string | null = null,
     fallback?: {
+      officeLocation?: { id: string; name: string | null; address: string | null } | null;
+      frontTemplateFile?: { id: string; url: string | null; originalName: string | null } | null;
+      backTemplateFile?: { id: string; url: string | null; originalName: string | null } | null;
       frontLayout?: IdCardLayoutField[];
       backLayout?: IdCardLayoutField[];
     },
   ): IdCardSettingResponse {
-    const frontLayout =
-      sanitizeIdCardLayout(record?.frontLayout) ??
-      fallback?.frontLayout ??
-      DEFAULT_ID_CARD_FRONT_LAYOUT;
-    const backLayout =
-      sanitizeIdCardLayout(record?.backLayout, { allowEmpty: true }) ??
-      fallback?.backLayout ??
-      DEFAULT_ID_CARD_BACK_LAYOUT;
+    const ownFrontLayout = sanitizeIdCardLayout(record?.frontLayout);
+    const ownBackLayout = sanitizeIdCardLayout(record?.backLayout, { allowEmpty: true });
+    const frontLayout = ownFrontLayout ?? fallback?.frontLayout ?? DEFAULT_ID_CARD_FRONT_LAYOUT;
+    const backLayout = ownBackLayout ?? fallback?.backLayout ?? DEFAULT_ID_CARD_BACK_LAYOUT;
+
+    const ownFrontFile = record?.frontTemplateFile ?? null;
+    const ownBackFile = record?.backTemplateFile ?? null;
+    const effectiveFrontFile = ownFrontFile ?? fallback?.frontTemplateFile ?? null;
+    const effectiveBackFile = ownBackFile ?? fallback?.backTemplateFile ?? null;
+    const isScopedOffice = Boolean(record?.officeLocationId ?? officeLocationId);
 
     return {
       id: record?.id ?? null,
       officeLocationId: record?.officeLocationId ?? officeLocationId ?? null,
-      officeLocation: record?.officeLocation ?? null,
+      officeLocation: record?.officeLocation ?? fallback?.officeLocation ?? null,
       frontTemplateFileId: record?.frontTemplateFileId ?? null,
       backTemplateFileId: record?.backTemplateFileId ?? null,
-      frontTemplateUrl: record?.frontTemplateFile?.url ?? null,
-      backTemplateUrl: record?.backTemplateFile?.url ?? null,
-      frontTemplateFile: record?.frontTemplateFile ?? null,
-      backTemplateFile: record?.backTemplateFile ?? null,
+      frontTemplateUrl: effectiveFrontFile?.url ?? null,
+      backTemplateUrl: effectiveBackFile?.url ?? null,
+      frontTemplateFile: effectiveFrontFile,
+      backTemplateFile: effectiveBackFile,
+      isFrontTemplateInherited: Boolean(isScopedOffice && !ownFrontFile && effectiveFrontFile?.url),
+      isBackTemplateInherited: Boolean(isScopedOffice && !ownBackFile && effectiveBackFile?.url),
       frontLayout,
       backLayout,
+      isLayoutInherited: Boolean(isScopedOffice && !ownFrontLayout && !ownBackLayout),
       isActive: record?.isActive ?? true,
       updatedAt: record?.updatedAt ?? null,
     };
   }
 
   /**
-   * Mengambil pengaturan efektif ID Card (override kantor -> default global -> default sistem).
+   * Mengambil pengaturan efektif ID Card (override kantor aktif -> default global -> default sistem).
    */
   public async getEffectiveSetting(officeLocationId?: string | null): Promise<{
     frontTemplateUrl: string | null;
@@ -158,8 +178,11 @@ class IdCardService {
       prisma.idCardSetting.findFirst({
         where: { officeLocationId: null },
         include: ID_CARD_SETTING_INCLUDE,
+        orderBy: { updatedAt: 'desc' },
       }),
     ]);
+
+    const activeOffice = officeRecord && officeRecord.isActive !== false ? officeRecord : null;
 
     const globalFront =
       sanitizeIdCardLayout(globalRecord?.frontLayout) ?? DEFAULT_ID_CARD_FRONT_LAYOUT;
@@ -167,15 +190,15 @@ class IdCardService {
       sanitizeIdCardLayout(globalRecord?.backLayout, { allowEmpty: true }) ??
       DEFAULT_ID_CARD_BACK_LAYOUT;
 
-    const frontLayout = sanitizeIdCardLayout(officeRecord?.frontLayout) ?? globalFront;
+    const frontLayout = sanitizeIdCardLayout(activeOffice?.frontLayout) ?? globalFront;
     const backLayout =
-      sanitizeIdCardLayout(officeRecord?.backLayout, { allowEmpty: true }) ?? globalBack;
+      sanitizeIdCardLayout(activeOffice?.backLayout, { allowEmpty: true }) ?? globalBack;
 
     return {
       frontTemplateUrl:
-        officeRecord?.frontTemplateFile?.url ?? globalRecord?.frontTemplateFile?.url ?? null,
+        activeOffice?.frontTemplateFile?.url ?? globalRecord?.frontTemplateFile?.url ?? null,
       backTemplateUrl:
-        officeRecord?.backTemplateFile?.url ?? globalRecord?.backTemplateFile?.url ?? null,
+        activeOffice?.backTemplateFile?.url ?? globalRecord?.backTemplateFile?.url ?? null,
       frontLayout,
       backLayout,
     };
@@ -189,7 +212,7 @@ class IdCardService {
   ): Promise<IdCardSettingResponse> {
     const normalizedOfficeId = officeLocationId?.trim() || null;
 
-    const [scopeRecord, globalRecord] = await Promise.all([
+    const [scopeRecord, globalRecord, officeMeta] = await Promise.all([
       normalizedOfficeId
         ? prisma.idCardSetting.findUnique({
             where: { officeLocationId: normalizedOfficeId },
@@ -199,7 +222,14 @@ class IdCardService {
       prisma.idCardSetting.findFirst({
         where: { officeLocationId: null },
         include: ID_CARD_SETTING_INCLUDE,
+        orderBy: { updatedAt: 'desc' },
       }),
+      normalizedOfficeId
+        ? prisma.officeLocation.findUnique({
+            where: { id: normalizedOfficeId },
+            select: { id: true, name: true, address: true },
+          })
+        : Promise.resolve(null),
     ]);
 
     if (!normalizedOfficeId) {
@@ -207,13 +237,17 @@ class IdCardService {
     }
 
     const globalFallback = {
+      officeLocation: officeMeta,
+      frontTemplateFile: globalRecord?.frontTemplateFile ?? null,
+      backTemplateFile: globalRecord?.backTemplateFile ?? null,
       frontLayout: sanitizeIdCardLayout(globalRecord?.frontLayout) ?? DEFAULT_ID_CARD_FRONT_LAYOUT,
       backLayout:
         sanitizeIdCardLayout(globalRecord?.backLayout, { allowEmpty: true }) ??
         DEFAULT_ID_CARD_BACK_LAYOUT,
     };
 
-    return this.serializeSetting(scopeRecord, normalizedOfficeId, globalFallback);
+    const effectiveScope = scopeRecord && scopeRecord.isActive !== false ? scopeRecord : null;
+    return this.serializeSetting(effectiveScope, normalizedOfficeId, globalFallback);
   }
 
   public async listSettings(): Promise<IdCardSettingResponse[]> {
@@ -240,6 +274,11 @@ class IdCardService {
       }
     }
 
+    await Promise.all([
+      this.validateActiveFileId(body.frontTemplateFileId, 'File template sisi depan ID Card'),
+      this.validateActiveFileId(body.backTemplateFileId, 'File template sisi belakang ID Card'),
+    ]);
+
     const frontLayout =
       body.frontLayout !== undefined ? sanitizeIdCardLayout(body.frontLayout) : undefined;
     if (body.frontLayout !== undefined && !frontLayout) {
@@ -254,10 +293,19 @@ class IdCardService {
       throw new BadRequestError('Format layout sisi belakang ID Card tidak valid');
     }
 
+    let previousFrontFileId: string | null = null;
+    let previousBackFileId: string | null = null;
+
     const updated = await prisma.$transaction(async (tx) => {
       const existing = officeLocationId
         ? await tx.idCardSetting.findUnique({ where: { officeLocationId } })
-        : await tx.idCardSetting.findFirst({ where: { officeLocationId: null } });
+        : await tx.idCardSetting.findFirst({
+            where: { officeLocationId: null },
+            orderBy: { updatedAt: 'desc' },
+          });
+
+      previousFrontFileId = existing?.frontTemplateFileId ?? null;
+      previousBackFileId = existing?.backTemplateFileId ?? null;
 
       const dataPayload = {
         ...(body.frontTemplateFileId !== undefined && {
@@ -286,10 +334,15 @@ class IdCardService {
               officeLocationId,
               frontTemplateFileId: body.frontTemplateFileId || null,
               backTemplateFileId: body.backTemplateFileId || null,
-              frontLayout: (frontLayout ??
-                DEFAULT_ID_CARD_FRONT_LAYOUT) as unknown as Prisma.InputJsonValue,
-              backLayout: (backLayout ??
-                DEFAULT_ID_CARD_BACK_LAYOUT) as unknown as Prisma.InputJsonValue,
+              // Simpan NULL (Prisma.DbNull) bila layout tidak dikirim agar override template kantor tetap mewarisi layout Global
+              frontLayout:
+                frontLayout !== undefined
+                  ? (frontLayout as unknown as Prisma.InputJsonValue)
+                  : Prisma.DbNull,
+              backLayout:
+                backLayout !== undefined
+                  ? (backLayout as unknown as Prisma.InputJsonValue)
+                  : Prisma.DbNull,
               isActive: body.isActive ?? true,
             },
             include: ID_CARD_SETTING_INCLUDE,
@@ -318,7 +371,14 @@ class IdCardService {
       return saved;
     });
 
-    return this.serializeSetting(updated, officeLocationId);
+    if (previousFrontFileId && previousFrontFileId !== updated.frontTemplateFileId) {
+      await FileService.removeIfUnreferenced(previousFrontFileId).catch(() => null);
+    }
+    if (previousBackFileId && previousBackFileId !== updated.backTemplateFileId) {
+      await FileService.removeIfUnreferenced(previousBackFileId).catch(() => null);
+    }
+
+    return this.getSettingForScope(officeLocationId);
   }
 
   public async saveLayout(
@@ -590,6 +650,7 @@ class IdCardService {
     internshipId: string,
     actor: AuthUser,
     printMode: IdCardPrintLayoutMode = 'card',
+    disposition: IdCardDispositionMode = 'attachment',
   ): Promise<{ buffer: Buffer; fileName: string; contentType: string }> {
     const internship = await prisma.internship.findUnique({
       where: { id: internshipId },
@@ -634,10 +695,10 @@ class IdCardService {
         data: {
           userId: actor.id,
           module: 'ID_CARD',
-          action: 'ID_CARD_ADMIN_DOWNLOAD',
+          action: disposition === 'inline' ? 'ID_CARD_ADMIN_PREVIEW' : 'ID_CARD_ADMIN_DOWNLOAD',
           tableName: 'internships',
           recordId: internship.id,
-          newData: { printMode },
+          newData: { printMode, disposition },
         },
       })
       .catch(() => null);

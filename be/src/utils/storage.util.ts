@@ -36,13 +36,14 @@ const DEFAULT_WEBP_QUALITY = 75;
 const AVATAR_WEBP_QUALITY = 60;
 const SKILL_ICON_WEBP_QUALITY = 75;
 const SIGNATURE_WEBP_QUALITY = 75;
-const TEMPLATE_WEBP_QUALITY = 78;
+const TEMPLATE_WEBP_QUALITY = 92;
 
 export interface OptimizeUploadedMediaOptions {
   maxDimension?: number;
   quality?: number;
   alphaQuality?: number;
   targetMaxBytes?: number;
+  smartSubsample?: boolean;
   preset?: 'default' | 'photo' | 'picture' | 'drawing' | 'icon' | 'text';
 }
 
@@ -103,6 +104,7 @@ export async function optimizeUploadedMedia(
   const initialQuality = opts.quality ?? DEFAULT_WEBP_QUALITY;
   const alphaQuality = opts.alphaQuality ?? 75;
   const targetMaxBytes = Math.min(opts.targetMaxBytes ?? MAX_FILE_SIZE, MAX_FILE_SIZE);
+  const smartSubsample = opts.smartSubsample ?? true;
   const preset = opts.preset ?? 'default';
 
   try {
@@ -131,7 +133,7 @@ export async function optimizeUploadedMedia(
           quality,
           alphaQuality,
           effort: 6,
-          smartSubsample: true,
+          smartSubsample,
           preset,
         })
         .toBuffer();

@@ -12,7 +12,7 @@ import type {
 export function useUpdateProfile() {
   return useAppMutation<ProfileResponse, UpdateProfileBody, UserCacheContext>({
     mutationFn: (body) => Api.User.UpdateProfile(body),
-    invalidateKeys: [queryKey.userRoot(), queryKey.authRoot()],
+    invalidateKeys: [queryKey.userRoot(), queryKey.authRoot(), queryKey.idCardRoot()],
     errorTitle: 'Gagal Memperbarui Profil',
     optimistic: (ns) => ({ previousData: readUserSnapshot(ns) }),
   });
@@ -25,7 +25,7 @@ export function useUploadPhoto() {
     UserCacheContext
   >({
     mutationFn: (payload) => Api.User.UploadPhoto(payload),
-    invalidateKeys: [queryKey.userRoot(), queryKey.authRoot()],
+    invalidateKeys: [queryKey.userRoot(), queryKey.authRoot(), queryKey.idCardRoot()],
     errorTitle: 'Gagal Mengunggah Foto',
     optimistic: (ns) => ({ previousData: readUserSnapshot(ns) }),
   });

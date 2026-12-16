@@ -1,8 +1,26 @@
 'use client';
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/atoms/alert-dialog';
 import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Input } from '@/components/atoms/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/atoms/select';
 import {
   Sheet,
   SheetContent,
@@ -10,15 +28,27 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/atoms/sheet';
+import { NumericFieldInput } from '@/components/organisms/builder/NumericFieldInput';
+import { clampPct } from '@/components/organisms/builder/canvas-math';
+import { useBuilderKeyboard } from '@/components/organisms/builder/useBuilderKeyboard';
+import { useCanvasDrag } from '@/components/organisms/builder/useCanvasDrag';
+import {
+  useUndoHistory,
+  useUnsavedChangesWarning,
+} from '@/components/organisms/builder/useUndoHistory';
 import { IdCardCanvas } from '@/components/organisms/id-card/IdCardCanvas';
 import type { IdCardLayoutField, IdCardPhotoShape, IdCardSide } from '@/types/api/id-card.types';
 import {
   DEFAULT_ID_CARD_BACK_FIELDS,
   DEFAULT_ID_CARD_FRONT_FIELDS,
+  ID_CARD_CANVAS_FONT_FAMILY,
   ID_CARD_DEFAULT_TEMPLATE_URLS,
   ID_CARD_EM_RATIO,
+  ID_CARD_MAX_FIELDS,
   type IdCardPreviewData,
   SAMPLE_ID_CARD_DATA,
+  computeIdCardFieldFontSizeEm,
+  computeIdCardPhotoBox,
   getInitials,
   resolveIdCardFieldText,
   resolveIdCardMediaUrl,
@@ -45,6 +75,7 @@ import {
   Palette,
   Pencil,
   Plus,
+  Redo2,
   RefreshCw,
   RotateCcw,
   Save,
@@ -55,24 +86,50 @@ import {
   User,
   X,
 } from 'lucide-react';
-import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import Draggable, { type DraggableData, type DraggableEvent } from 'react-draggable';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 const COLOR_PRESETS = [
   { label: 'PLN Navy', value: '#0b2d4d' },
   { label: 'PLN Biru', value: '#0077b6' },
-  { label: 'PLN Cyan', value: '#0ba1b9' },
-  { label: 'PLN Kuning', value: '#fdb913' },
+  { label: 'PLN Emas', value: '#fdb913' },
   { label: 'Hitam', value: '#000000' },
   { label: 'Slate', value: '#334155' },
+  { label: 'Abu-abu', value: '#64748b' },
   { label: 'Putih', value: '#ffffff' },
   { label: 'Putih Lembut', value: '#e2f1f8' },
-];
+] as const;
+
+const LETTER_SPACING_OPTIONS = [
+  { label: 'Normal (0em)', value: 'normal' },
+  { label: 'Halus (0.02em)', value: '0.02em' },
+  { label: 'Sedang (0.04em)', value: '0.04em' },
+  { label: 'Lebar (0.08em)', value: '0.08em' },
+  { label: 'Ekstra (0.12em)', value: '0.12em' },
+] as const;
+
+// Contoh foto avatar SVG inline ringan agar admin dapat menguji bingkai foto tanpa request eksternal
+const SAMPLE_AVATAR_DATA_URI = `data:image/svg+xml;utf8,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300">' +
+    '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">' +
+    '<stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#bae6fd"/></linearGradient></defs>' +
+    '<rect width="240" height="300" fill="url(#bg)"/>' +
+    '<circle cx="120" cy="108" r="46" fill="#0b2d4d"/>' +
+    '<path d="M40 286c10-58 46-88 80-88s70 30 80 88z" fill="#0077b6"/>' +
+    '</svg>',
+)}`;
+
+interface DualSideLayout {
+  front: IdCardLayoutField[];
+  back: IdCardLayoutField[];
+}
 
 export interface IdCardDragEditorProps {
+  scopeKey?: string;
+  backHref?: string;
   officeName?: string;
+  isLayoutInherited?: boolean;
   frontTemplateUrl?: string | null;
   backTemplateUrl?: string | null;
   initialFrontLayout: IdCardLayoutField[];
@@ -84,198 +141,126 @@ export interface IdCardDragEditorProps {
   }) => Promise<void> | void;
 }
 
-// ─── Draggable Element on Portrait Card Canvas ──────────────────────────────
-
-interface DraggableCardFieldProps {
-  field: IdCardLayoutField;
-  canvasRef: React.RefObject<HTMLDivElement | null>;
-  canvasWidth: number;
-  isSelected: boolean;
-  onSelect: (id: string) => void;
-  onPositionChange: (id: string, xPct: number, yPct: number) => void;
-  sampleData: IdCardPreviewData;
+function generateCustomFieldId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `custom_${crypto.randomUUID().slice(0, 8)}`;
+  }
+  return `custom_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 }
 
-function DraggableCardField({
+// ─── Editor Canvas Element Content ───────────────────────────────────────────
+
+function EditorCardElementContent({
   field,
-  canvasRef,
   canvasWidth,
-  isSelected,
-  onSelect,
-  onPositionChange,
   sampleData,
-}: DraggableCardFieldProps) {
-  const nodeRef = useRef<HTMLDivElement>(null);
+}: {
+  field: IdCardLayoutField;
+  canvasWidth: number;
+  sampleData: IdCardPreviewData;
+}) {
+  const [photoErr, setPhotoErr] = useState(false);
+  const [logoErr, setLogoErr] = useState(false);
 
-  const getPixelPos = useCallback(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return { x: 0, y: 0 };
-    return {
-      x: (field.xPct / 100) * canvas.offsetWidth,
-      y: (field.yPct / 100) * canvas.offsetHeight,
-    };
-  }, [field.xPct, field.yPct, canvasRef]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset error state on URL change
+  useEffect(() => {
+    setPhotoErr(false);
+  }, [sampleData.photoUrl]);
 
-  const handleStop = (_e: DraggableEvent, data: DraggableData) => {
-    const canvas = canvasRef.current;
-    if (!canvas || canvas.offsetWidth <= 0 || canvas.offsetHeight <= 0) return;
-    const xPct = Math.max(
-      0,
-      Math.min(100, Number(((data.x / canvas.offsetWidth) * 100).toFixed(2))),
-    );
-    const yPct = Math.max(
-      0,
-      Math.min(100, Number(((data.y / canvas.offsetHeight) * 100).toFixed(2))),
-    );
-    onPositionChange(field.id, xPct, yPct);
-  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset error state on URL change
+  useEffect(() => {
+    setLogoErr(false);
+  }, [sampleData.institutionLogoUrl]);
 
-  if (field.visible === false) return null;
+  const photoSrc = photoErr ? '' : resolveIdCardMediaUrl(sampleData.photoUrl);
+  const logoSrc = logoErr ? '' : resolveIdCardMediaUrl(sampleData.institutionLogoUrl);
 
-  const px = getPixelPos();
-  const accent =
-    field.type === 'photo'
-      ? field.borderColor || '#0077b6'
-      : field.color && field.color !== '#ffffff'
-        ? field.color
-        : '#0077b6';
-  const photoSrc = resolveIdCardMediaUrl(sampleData.photoUrl);
-  const logoSrc = resolveIdCardMediaUrl(sampleData.institutionLogoUrl);
-
-  const renderContent = () => {
-    if (field.type === 'photo') {
-      const widthPx = ((field.widthPct ?? 38) / 100) * canvasWidth * field.scale;
-      const canvasHeight = canvasWidth * (85 / 55);
-      const rawHeightPx = ((field.heightPct ?? 25.5) / 100) * canvasHeight * field.scale;
-      const isCircle = field.shape === 'circle';
-      const drawW = isCircle ? Math.min(widthPx, rawHeightPx) : widthPx;
-      const drawH = isCircle ? Math.min(widthPx, rawHeightPx) : rawHeightPx;
-      const borderRadius = isCircle
-        ? '9999px'
-        : field.shape === 'square'
-          ? '0px'
-          : `${field.borderRadiusPct ?? 12}%`;
-      const strokePx = ((field.borderWidth ?? 1.5) / 155.906) * canvasWidth;
-
-      return (
-        <div
-          className="overflow-hidden flex items-center justify-center bg-sky-50 pointer-events-none"
-          style={{
-            width: `${drawW}px`,
-            height: `${drawH}px`,
-            borderRadius,
-            border:
-              strokePx > 0
-                ? `${Math.max(1, strokePx)}px solid ${field.borderColor || '#0077b6'}`
-                : 'none',
-          }}
-        >
-          {photoSrc ? (
-            <img src={photoSrc} alt={sampleData.fullName} className="h-full w-full object-cover" />
-          ) : (
-            <div className="flex flex-col items-center justify-center gap-1 text-primary/70">
-              <User className="size-7" />
-              <span className="text-[0.65em] font-bold">{getInitials(sampleData.fullName)}</span>
-            </div>
-          )}
-        </div>
-      );
-    }
-
-    if (field.type === 'logo') {
-      const widthPx = ((field.widthPct ?? 26) / 100) * canvasWidth * field.scale;
-      const canvasHeight = canvasWidth * (85 / 55);
-      const heightPx = ((field.heightPct ?? 11.5) / 100) * canvasHeight * field.scale;
-
-      return (
-        <div
-          className="flex items-center justify-center pointer-events-none"
-          style={{ width: `${widthPx}px`, height: `${heightPx}px` }}
-        >
-          {logoSrc ? (
-            <img src={logoSrc} alt="Logo Kampus" className="max-h-full max-w-full object-contain" />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center rounded border border-dashed border-slate-400 bg-white/70 text-slate-500">
-              <Building2 className="size-5" />
-            </div>
-          )}
-        </div>
-      );
-    }
-
-    const displayText = resolveIdCardFieldText(field, sampleData) || field.label;
-    const widthPx = ((field.maxWidthPct ?? 86) / 100) * canvasWidth;
-
+  if (field.type === 'photo') {
+    const box = computeIdCardPhotoBox(field, canvasWidth);
     return (
-      <span
-        className="block pointer-events-none"
+      <div
+        className="overflow-hidden flex items-center justify-center bg-sky-50 pointer-events-none"
         style={{
-          width: `${widthPx}px`,
-          fontSize: `${(field.baseEm ?? 0.9) * field.scale}em`,
-          fontWeight: field.bold ? 700 : 400,
-          fontStyle: field.italic ? 'italic' : 'normal',
-          textTransform: field.uppercase ? 'uppercase' : 'none',
-          letterSpacing: field.letterSpacing || 'normal',
-          color: field.color || '#0b2d4d',
-          textAlign: field.align || 'center',
-          lineHeight: 1.26,
-          whiteSpace: 'pre-wrap',
-          wordBreak: 'break-word',
+          width: `${box.drawW}px`,
+          height: `${box.drawH}px`,
+          borderRadius: `${box.borderRadiusPx}px`,
+          border:
+            box.strokePx > 0 ? `${Math.max(1, box.strokePx)}px solid ${box.borderColor}` : 'none',
         }}
       >
-        {displayText}
-      </span>
+        {photoSrc ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={photoSrc}
+            alt={sampleData.fullName}
+            className="h-full w-full object-cover"
+            draggable={false}
+            onError={() => setPhotoErr(true)}
+          />
+        ) : (
+          <div className="flex flex-col items-center justify-center gap-1 text-primary/70">
+            <User className="size-7" />
+            <span className="text-[0.65em] font-bold">{getInitials(sampleData.fullName)}</span>
+          </div>
+        )}
+      </div>
     );
-  };
+  }
+
+  if (field.type === 'logo') {
+    const widthPx = ((field.widthPct ?? 26) / 100) * canvasWidth * field.scale;
+    const canvasHeight = canvasWidth * (85 / 55);
+    const heightPx = ((field.heightPct ?? 11.5) / 100) * canvasHeight * field.scale;
+
+    return (
+      <div
+        className="flex items-center justify-center pointer-events-none"
+        style={{ width: `${widthPx}px`, height: `${heightPx}px` }}
+      >
+        {logoSrc ? (
+          /* eslint-disable-next-line @next/next/no-img-element */
+          <img
+            src={logoSrc}
+            alt="Logo Kampus"
+            className="max-h-full max-w-full object-contain"
+            draggable={false}
+            onError={() => setLogoErr(true)}
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center rounded border border-dashed border-slate-400 bg-white/70 text-slate-500">
+            <Building2 className="size-5" />
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const displayText = resolveIdCardFieldText(field, sampleData);
+  const isEmptyCustom = field.type === 'custom' && !displayText.trim();
+  const widthPx = ((field.maxWidthPct ?? 86) / 100) * canvasWidth;
+  const fontSizeEm = computeIdCardFieldFontSizeEm(field, displayText);
 
   return (
-    <Draggable
-      nodeRef={nodeRef as unknown as React.RefObject<HTMLElement>}
-      position={px}
-      onStop={handleStop}
-      onStart={() => onSelect(field.id)}
-      bounds="parent"
-      handle=".drag-handle"
+    <span
+      className="block pointer-events-none"
+      style={{
+        width: `${widthPx}px`,
+        fontFamily: ID_CARD_CANVAS_FONT_FAMILY,
+        fontSize: `${fontSizeEm}em`,
+        fontWeight: field.bold ? 700 : 400,
+        fontStyle: field.italic ? 'italic' : 'normal',
+        textTransform: field.uppercase ? 'uppercase' : 'none',
+        letterSpacing: field.letterSpacing || 'normal',
+        color: isEmptyCustom ? '#94a3b8' : field.color || '#0b2d4d',
+        textAlign: field.align || 'center',
+        lineHeight: 1.26,
+        whiteSpace: 'pre-wrap',
+        wordBreak: 'break-word',
+        opacity: isEmptyCustom ? 0.65 : 1,
+      }}
     >
-      <div
-        ref={nodeRef}
-        className="absolute left-0 top-0 select-none pointer-events-auto"
-        style={{ zIndex: isSelected ? 40 : 10 }}
-      >
-        <button
-          type="button"
-          className="relative flex flex-col items-center cursor-move bg-transparent border-0 p-0 m-0"
-          style={{
-            transform: 'translate(-50%, -50%)',
-            outline: isSelected ? `2px dashed ${accent}` : '1px dashed rgba(100,116,139,0.4)',
-            outlineOffset: '3px',
-            borderRadius: '4px',
-            fontFamily: 'inherit',
-          }}
-          onClick={(e) => {
-            e.stopPropagation();
-            onSelect(field.id);
-          }}
-        >
-          <div
-            className="drag-handle absolute -top-5 left-1/2 -translate-x-1/2 flex items-center gap-0.5 px-1.5 py-0.5 rounded-full cursor-grab active:cursor-grabbing shadow-xs"
-            style={{
-              background: accent,
-              fontSize: '9px',
-              color: '#ffffff',
-              fontWeight: 600,
-              lineHeight: 1,
-              whiteSpace: 'nowrap',
-              opacity: isSelected ? 1 : 0.72,
-            }}
-          >
-            <GripVertical className="size-2.5" />
-            <span>{field.label}</span>
-          </div>
-          {renderContent()}
-        </button>
-      </div>
-    </Draggable>
+      {isEmptyCustom ? `[${field.label}]` : displayText || `[${field.label}]`}
+    </span>
   );
 }
 
@@ -288,12 +273,15 @@ interface InspectorProps {
   selectedField: IdCardLayoutField | null;
   sampleData: IdCardPreviewData;
   onSelectField: (id: string | null) => void;
+  onUpdateFieldLive: (updated: IdCardLayoutField) => void;
+  onCommitLive: () => void;
   onUpdateField: (updated: IdCardLayoutField) => void;
   onToggleVisibility: (id: string) => void;
   onAddCustomText: () => void;
   onDeleteField: (id: string) => void;
   onUpdateSampleData: (next: IdCardPreviewData) => void;
   onBackToEditor: () => void;
+  inSheet?: boolean;
 }
 
 function IdCardInspector({
@@ -303,17 +291,23 @@ function IdCardInspector({
   selectedField,
   sampleData,
   onSelectField,
+  onUpdateFieldLive,
+  onCommitLive,
   onUpdateField,
   onToggleVisibility,
   onAddCustomText,
   onDeleteField,
   onUpdateSampleData,
   onBackToEditor,
+  inSheet = false,
 }: InspectorProps) {
+  const uid = useId();
+
   if (activeTab === 'preview') {
+    const hasSamplePhoto = Boolean(sampleData.photoUrl);
     return (
       <div className="flex flex-col h-full overflow-y-auto p-4 space-y-4">
-        <div className="pb-2 border-b">
+        <div className={`pb-2 border-b ${inSheet ? 'pr-10' : ''}`}>
           <h3 className="text-sm font-semibold text-foreground">Data Uji Pratinjau</h3>
           <p className="text-xs text-muted-foreground mt-0.5">
             Uji tata letak sisi depan dan belakang dengan contoh data profil peserta.
@@ -321,12 +315,30 @@ function IdCardInspector({
         </div>
 
         <div className="space-y-3">
+          <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/30 p-2.5">
+            <span className="text-xs font-medium text-foreground">Contoh Foto Profil</span>
+            <Button
+              type="button"
+              variant={hasSamplePhoto ? 'secondary' : 'outline'}
+              size="sm"
+              onClick={() =>
+                onUpdateSampleData({
+                  ...sampleData,
+                  photoUrl: hasSamplePhoto ? null : SAMPLE_AVATAR_DATA_URI,
+                })
+              }
+              className="h-7 text-[11px] px-2.5"
+            >
+              {hasSamplePhoto ? 'Pakai Inisial' : 'Pakai Contoh Foto'}
+            </Button>
+          </div>
+
           <div className="space-y-1">
-            <label htmlFor="id-sample-name" className="text-xs font-medium text-muted-foreground">
+            <label htmlFor={`${uid}-sname`} className="text-xs font-medium text-muted-foreground">
               Nama Peserta
             </label>
             <Input
-              id="id-sample-name"
+              id={`${uid}-sname`}
               className="h-9 pointer-coarse:h-11 text-base md:text-xs"
               value={sampleData.fullName}
               onChange={(e) => onUpdateSampleData({ ...sampleData, fullName: e.target.value })}
@@ -334,11 +346,11 @@ function IdCardInspector({
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="id-sample-npm" className="text-xs font-medium text-muted-foreground">
+            <label htmlFor={`${uid}-snpm`} className="text-xs font-medium text-muted-foreground">
               NPM / NIM
             </label>
             <Input
-              id="id-sample-npm"
+              id={`${uid}-snpm`}
               className="h-9 pointer-coarse:h-11 text-base md:text-xs font-mono"
               value={sampleData.studentNumber}
               onChange={(e) => onUpdateSampleData({ ...sampleData, studentNumber: e.target.value })}
@@ -346,11 +358,11 @@ function IdCardInspector({
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="id-sample-inst" className="text-xs font-medium text-muted-foreground">
+            <label htmlFor={`${uid}-sinst`} className="text-xs font-medium text-muted-foreground">
               Nama Kampus
             </label>
             <Input
-              id="id-sample-inst"
+              id={`${uid}-sinst`}
               className="h-9 pointer-coarse:h-11 text-base md:text-xs"
               value={sampleData.institutionName ?? ''}
               onChange={(e) =>
@@ -360,11 +372,11 @@ function IdCardInspector({
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="id-sample-dept" className="text-xs font-medium text-muted-foreground">
+            <label htmlFor={`${uid}-sdept`} className="text-xs font-medium text-muted-foreground">
               Bidang Penempatan
             </label>
             <Input
-              id="id-sample-dept"
+              id={`${uid}-sdept`}
               className="h-9 pointer-coarse:h-11 text-base md:text-xs"
               value={sampleData.departmentName ?? ''}
               onChange={(e) =>
@@ -374,11 +386,23 @@ function IdCardInspector({
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="id-sample-period" className="text-xs font-medium text-muted-foreground">
+            <label htmlFor={`${uid}-soff`} className="text-xs font-medium text-muted-foreground">
+              Unit Kantor PLN
+            </label>
+            <Input
+              id={`${uid}-soff`}
+              className="h-9 pointer-coarse:h-11 text-base md:text-xs"
+              value={sampleData.officeName ?? ''}
+              onChange={(e) => onUpdateSampleData({ ...sampleData, officeName: e.target.value })}
+            />
+          </div>
+
+          <div className="space-y-1">
+            <label htmlFor={`${uid}-sper`} className="text-xs font-medium text-muted-foreground">
               Periode Magang
             </label>
             <Input
-              id="id-sample-period"
+              id={`${uid}-sper`}
               className="h-9 pointer-coarse:h-11 text-base md:text-xs"
               value={sampleData.periodText ?? ''}
               onChange={(e) => onUpdateSampleData({ ...sampleData, periodText: e.target.value })}
@@ -405,15 +429,21 @@ function IdCardInspector({
   if (!selectedField) {
     return (
       <div className="flex flex-col h-full">
-        <div className="p-3 border-b flex items-center justify-between gap-2 bg-card">
+        <div
+          className={`p-3 border-b flex items-center justify-between gap-2 bg-card ${
+            inSheet ? 'pr-12' : ''
+          }`}
+        >
           <div className="min-w-0">
             <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Elemen {activeSide === 'front' ? 'Sisi Depan' : 'Sisi Belakang'} ({fields.length})
+              Elemen {activeSide === 'front' ? 'Depan' : 'Belakang'} ({fields.length}/
+              {ID_CARD_MAX_FIELDS})
             </span>
           </div>
           <Button
             type="button"
             size="sm"
+            disabled={fields.length >= ID_CARD_MAX_FIELDS}
             onClick={onAddCustomText}
             className="h-8 pointer-coarse:h-11 text-xs gap-1 px-2.5 shrink-0"
           >
@@ -481,18 +511,24 @@ function IdCardInspector({
 
   const isVisible = selectedField.visible !== false;
   const isMedia = selectedField.type === 'photo' || selectedField.type === 'logo';
+  const activeShape: IdCardPhotoShape = selectedField.shape ?? 'rounded';
+
   const nudge = (dx: number, dy: number) => {
     onUpdateField({
       ...selectedField,
-      xPct: Math.max(0, Math.min(100, Number((selectedField.xPct + dx).toFixed(2)))),
-      yPct: Math.max(0, Math.min(100, Number((selectedField.yPct + dy).toFixed(2)))),
+      xPct: clampPct(selectedField.xPct + dx),
+      yPct: clampPct(selectedField.yPct + dy),
     });
   };
 
   return (
     <div className="flex flex-col h-full overflow-y-auto p-4 space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 pb-2 border-b">
+      <div
+        className={`flex items-center justify-between gap-2 pb-2 border-b ${
+          inSheet ? 'pr-10' : ''
+        }`}
+      >
         <span className="text-sm font-bold text-foreground truncate min-w-0">
           {selectedField.label}
         </span>
@@ -534,11 +570,11 @@ function IdCardInspector({
 
       {/* Label */}
       <div className="space-y-1.5">
-        <label htmlFor="id-field-label" className="text-xs font-semibold text-foreground">
+        <label htmlFor={`${uid}-label`} className="text-xs font-semibold text-foreground">
           Nama Label
         </label>
         <Input
-          id="id-field-label"
+          id={`${uid}-label`}
           className="h-9 pointer-coarse:h-11 text-base md:text-xs"
           value={selectedField.label}
           onChange={(e) => onUpdateField({ ...selectedField, label: e.target.value })}
@@ -549,7 +585,7 @@ function IdCardInspector({
       {!isMedia && (
         <div className="space-y-1.5">
           <div className="flex items-center justify-between">
-            <label htmlFor="id-field-text" className="text-xs font-semibold text-foreground">
+            <label htmlFor={`${uid}-text`} className="text-xs font-semibold text-foreground">
               Teks / Format
             </label>
             {selectedField.type === 'system' && selectedField.text && (
@@ -562,19 +598,28 @@ function IdCardInspector({
               </button>
             )}
           </div>
-          <Input
-            id="id-field-text"
-            className="h-9 pointer-coarse:h-11 text-base md:text-xs"
-            value={selectedField.text}
-            onChange={(e) => onUpdateField({ ...selectedField, text: e.target.value })}
-            placeholder={resolveIdCardFieldText({ ...selectedField, text: '' }, sampleData)}
-          />
-          {selectedField.type === 'system' && (
-            <p className="text-[11px] text-muted-foreground">
-              Kosongkan untuk otomatis dari profil, atau gunakan variabel seperti{' '}
-              <code>{'{studentNumber}'}</code> dan <code>{'{fullName}'}</code>.
-            </p>
+          {selectedField.type === 'custom' ? (
+            <textarea
+              id={`${uid}-text`}
+              className="w-full rounded-md border border-input bg-background p-2 text-base md:text-xs min-h-[68px] resize-y focus:outline-none focus:ring-1 focus:ring-ring"
+              value={selectedField.text}
+              onChange={(e) => onUpdateField({ ...selectedField, text: e.target.value })}
+              placeholder="Ketik teks di sini..."
+            />
+          ) : (
+            <Input
+              id={`${uid}-text`}
+              className="h-9 pointer-coarse:h-11 text-base md:text-xs"
+              value={selectedField.text}
+              onChange={(e) => onUpdateField({ ...selectedField, text: e.target.value })}
+              placeholder={resolveIdCardFieldText({ ...selectedField, text: '' }, sampleData)}
+            />
           )}
+          <p className="text-[11px] text-muted-foreground">
+            Placeholder: <code>{'{fullName}'}</code>, <code>{'{studentNumber}'}</code>,{' '}
+            <code>{'{institutionName}'}</code>, <code>{'{departmentName}'}</code>,{' '}
+            <code>{'{officeName}'}</code>, <code>{'{period}'}</code>.
+          </p>
         </div>
       )}
 
@@ -583,43 +628,33 @@ function IdCardInspector({
         <div className="space-y-3 rounded-lg border bg-muted/30 p-3">
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
-              <label htmlFor="id-field-w" className="text-[11px] font-medium text-muted-foreground">
+              <label htmlFor={`${uid}-w`} className="text-[11px] font-medium text-muted-foreground">
                 Lebar (%)
               </label>
-              <Input
-                id="id-field-w"
-                type="number"
+              <NumericFieldInput
+                id={`${uid}-w`}
                 min={8}
                 max={90}
                 step={0.5}
+                decimals={1}
                 className="h-9 pointer-coarse:h-11 text-base md:text-xs font-mono"
                 value={selectedField.widthPct ?? (selectedField.type === 'photo' ? 38 : 26)}
-                onChange={(e) =>
-                  onUpdateField({
-                    ...selectedField,
-                    widthPct: Math.max(8, Math.min(90, Number(e.target.value) || 20)),
-                  })
-                }
+                onChangeValue={(nextW) => onUpdateField({ ...selectedField, widthPct: nextW })}
               />
             </div>
             <div className="space-y-1">
-              <label htmlFor="id-field-h" className="text-[11px] font-medium text-muted-foreground">
+              <label htmlFor={`${uid}-h`} className="text-[11px] font-medium text-muted-foreground">
                 Tinggi (%)
               </label>
-              <Input
-                id="id-field-h"
-                type="number"
+              <NumericFieldInput
+                id={`${uid}-h`}
                 min={6}
                 max={80}
                 step={0.5}
+                decimals={1}
                 className="h-9 pointer-coarse:h-11 text-base md:text-xs font-mono"
                 value={selectedField.heightPct ?? (selectedField.type === 'photo' ? 25.5 : 11.5)}
-                onChange={(e) =>
-                  onUpdateField({
-                    ...selectedField,
-                    heightPct: Math.max(6, Math.min(80, Number(e.target.value) || 12)),
-                  })
-                }
+                onChangeValue={(nextH) => onUpdateField({ ...selectedField, heightPct: nextH })}
               />
             </div>
           </div>
@@ -642,7 +677,7 @@ function IdCardInspector({
                       key={opt.value}
                       type="button"
                       size="sm"
-                      variant={selectedField.shape === opt.value ? 'default' : 'outline'}
+                      variant={activeShape === opt.value ? 'default' : 'outline'}
                       className="h-8 pointer-coarse:h-10 text-xs"
                       onClick={() => onUpdateField({ ...selectedField, shape: opt.value })}
                     >
@@ -652,7 +687,7 @@ function IdCardInspector({
                 </div>
               </div>
 
-              {selectedField.shape === 'rounded' && (
+              {activeShape === 'rounded' && (
                 <div className="space-y-1">
                   <div className="flex justify-between text-[11px]">
                     <span className="text-muted-foreground">Radius Sudut</span>
@@ -664,12 +699,14 @@ function IdCardInspector({
                     max={45}
                     value={selectedField.borderRadiusPct ?? 12}
                     onChange={(e) =>
-                      onUpdateField({
+                      onUpdateFieldLive({
                         ...selectedField,
                         borderRadiusPct: Number(e.target.value),
                       })
                     }
-                    className="w-full accent-primary"
+                    onPointerUp={onCommitLive}
+                    onBlur={onCommitLive}
+                    className="w-full accent-primary cursor-pointer"
                   />
                 </div>
               )}
@@ -677,45 +714,43 @@ function IdCardInspector({
               <div className="grid grid-cols-2 gap-2">
                 <div className="space-y-1">
                   <label
-                    htmlFor="id-photo-bw"
+                    htmlFor={`${uid}-bw`}
                     className="text-[11px] font-medium text-muted-foreground"
                   >
                     Tebal Garis (pt)
                   </label>
-                  <Input
-                    id="id-photo-bw"
-                    type="number"
+                  <NumericFieldInput
+                    id={`${uid}-bw`}
                     min={0}
                     max={6}
                     step={0.5}
+                    decimals={1}
                     className="h-9 pointer-coarse:h-11 text-base md:text-xs font-mono"
                     value={selectedField.borderWidth ?? 1.5}
-                    onChange={(e) =>
-                      onUpdateField({
-                        ...selectedField,
-                        borderWidth: Math.max(0, Math.min(6, Number(e.target.value) || 0)),
-                      })
+                    onChangeValue={(nextBw) =>
+                      onUpdateField({ ...selectedField, borderWidth: nextBw })
                     }
                   />
                 </div>
                 <div className="space-y-1">
                   <label
-                    htmlFor="id-photo-bc"
+                    htmlFor={`${uid}-bc`}
                     className="text-[11px] font-medium text-muted-foreground"
                   >
                     Warna Garis
                   </label>
                   <div className="flex items-center gap-1.5">
                     <input
-                      id="id-photo-bc"
+                      id={`${uid}-bc`}
                       type="color"
                       value={selectedField.borderColor || '#0077b6'}
                       onChange={(e) =>
-                        onUpdateField({ ...selectedField, borderColor: e.target.value })
+                        onUpdateFieldLive({ ...selectedField, borderColor: e.target.value })
                       }
+                      onBlur={onCommitLive}
                       className="h-9 w-10 rounded border bg-background p-0.5 cursor-pointer"
                     />
-                    <span className="text-[11px] font-mono text-muted-foreground">
+                    <span className="text-[11px] font-mono text-muted-foreground uppercase">
                       {selectedField.borderColor || '#0077b6'}
                     </span>
                   </div>
@@ -740,16 +775,72 @@ function IdCardInspector({
           max={2.2}
           step={0.05}
           value={selectedField.scale}
-          onChange={(e) => onUpdateField({ ...selectedField, scale: Number(e.target.value) })}
-          className="w-full accent-primary"
+          onChange={(e) => onUpdateFieldLive({ ...selectedField, scale: Number(e.target.value) })}
+          onPointerUp={onCommitLive}
+          onBlur={onCommitLive}
+          className="w-full accent-primary cursor-pointer"
         />
       </div>
 
       {/* Text Style Controls */}
       {!isMedia && (
         <>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <label htmlFor={`${uid}-maxw`} className="font-semibold text-foreground">
+                Lebar Area Teks (%)
+              </label>
+              <span className="font-mono text-muted-foreground">
+                {Math.round(selectedField.maxWidthPct ?? 86)}%
+              </span>
+            </div>
+            <input
+              id={`${uid}-maxw`}
+              type="range"
+              min={20}
+              max={96}
+              step={1}
+              value={selectedField.maxWidthPct ?? 86}
+              onChange={(e) =>
+                onUpdateFieldLive({
+                  ...selectedField,
+                  maxWidthPct: Number.parseInt(e.target.value, 10),
+                })
+              }
+              onPointerUp={onCommitLive}
+              onBlur={onCommitLive}
+              className="w-full accent-primary cursor-pointer"
+            />
+          </div>
+
           <div className="space-y-1.5">
-            <span className="text-xs font-semibold text-foreground">Gaya & Perataan</span>
+            <label htmlFor={`${uid}-ls`} className="text-xs font-semibold text-foreground">
+              Spasi Antarhuruf
+            </label>
+            <Select
+              value={selectedField.letterSpacing || 'normal'}
+              onValueChange={(val) =>
+                onUpdateField({
+                  ...selectedField,
+                  letterSpacing: val === 'normal' ? undefined : val,
+                })
+              }
+            >
+              <SelectTrigger id={`${uid}-ls`} className="h-9 pointer-coarse:h-11 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {LETTER_SPACING_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="text-xs font-semibold text-foreground">Gaya &amp; Perataan</span>
             <div className="flex flex-wrap items-center gap-1.5">
               <Button
                 type="button"
@@ -827,7 +918,8 @@ function IdCardInspector({
               <input
                 type="color"
                 value={selectedField.color || '#0b2d4d'}
-                onChange={(e) => onUpdateField({ ...selectedField, color: e.target.value })}
+                onChange={(e) => onUpdateFieldLive({ ...selectedField, color: e.target.value })}
+                onBlur={onCommitLive}
                 className="size-7 rounded border bg-background p-0.5 cursor-pointer"
                 aria-label="Pilih warna kustom"
               />
@@ -853,43 +945,33 @@ function IdCardInspector({
 
         <div className="grid grid-cols-2 gap-2">
           <div className="space-y-1">
-            <label htmlFor="id-pos-x" className="text-[11px] text-muted-foreground">
+            <label htmlFor={`${uid}-x`} className="text-[11px] text-muted-foreground font-mono">
               X (%)
             </label>
-            <Input
-              id="id-pos-x"
-              type="number"
+            <NumericFieldInput
+              id={`${uid}-x`}
               min={0}
               max={100}
               step={0.5}
+              decimals={1}
               className="h-9 pointer-coarse:h-11 text-base md:text-xs font-mono"
               value={selectedField.xPct}
-              onChange={(e) =>
-                onUpdateField({
-                  ...selectedField,
-                  xPct: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
-                })
-              }
+              onChangeValue={(nextX) => onUpdateField({ ...selectedField, xPct: nextX })}
             />
           </div>
           <div className="space-y-1">
-            <label htmlFor="id-pos-y" className="text-[11px] text-muted-foreground">
+            <label htmlFor={`${uid}-y`} className="text-[11px] text-muted-foreground font-mono">
               Y (%)
             </label>
-            <Input
-              id="id-pos-y"
-              type="number"
+            <NumericFieldInput
+              id={`${uid}-y`}
               min={0}
               max={100}
               step={0.5}
+              decimals={1}
               className="h-9 pointer-coarse:h-11 text-base md:text-xs font-mono"
               value={selectedField.yPct}
-              onChange={(e) =>
-                onUpdateField({
-                  ...selectedField,
-                  yPct: Math.max(0, Math.min(100, Number(e.target.value) || 0)),
-                })
-              }
+              onChangeValue={(nextY) => onUpdateField({ ...selectedField, yPct: nextY })}
             />
           </div>
         </div>
@@ -936,6 +1018,9 @@ function IdCardInspector({
             <ArrowRight className="size-3.5" />
           </Button>
         </div>
+        <p className="text-[10px] text-muted-foreground text-center">
+          Tip: tombol Panah keyboard (Shift+Panah = 2%) atau tahan Alt saat drag untuk bebas snap.
+        </p>
       </div>
     </div>
   );
@@ -944,7 +1029,10 @@ function IdCardInspector({
 // ─── Main ID Card Drag Editor ───────────────────────────────────────────────
 
 export function IdCardDragEditor({
+  scopeKey = 'ALL',
+  backHref = '/hr_admin/id-card-setting',
   officeName,
+  isLayoutInherited = false,
   frontTemplateUrl,
   backTemplateUrl,
   initialFrontLayout,
@@ -952,83 +1040,144 @@ export function IdCardDragEditor({
   isSaving = false,
   onSaveLayout,
 }: IdCardDragEditorProps) {
-  const canvasRef = useRef<HTMLDivElement>(null);
+  const router = useRouter();
+  const initialSnapshot = useMemo<DualSideLayout>(
+    () => ({
+      front: initialFrontLayout.map((f) => ({ ...f })),
+      back: initialBackLayout.map((f) => ({ ...f })),
+    }),
+    [initialFrontLayout, initialBackLayout],
+  );
+
+  const history = useUndoHistory<DualSideLayout>(initialSnapshot, 30);
+  const frontFields = history.present.front;
+  const backFields = history.present.back;
+
+  const lastScopeKeyRef = useRef(scopeKey);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const [activeSide, setActiveSide] = useState<IdCardSide>('front');
   const [activeTab, setActiveTab] = useState<'editor' | 'preview'>('editor');
-  const [frontFields, setFrontFields] = useState<IdCardLayoutField[]>(initialFrontLayout);
-  const [backFields, setBackFields] = useState<IdCardLayoutField[]>(initialBackLayout);
-  const [savedSnapshot, setSavedSnapshot] = useState(() => ({
-    front: initialFrontLayout,
-    back: initialBackLayout,
-  }));
   const [selectedFieldId, setSelectedFieldId] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
-  const [canvasWidth, setCanvasWidth] = useState(340);
+  const [leaveDialogOpen, setLeaveDialogOpen] = useState(false);
+  const [bgImgError, setBgImgError] = useState(false);
   const [sampleData, setSampleData] = useState<IdCardPreviewData>(SAMPLE_ID_CARD_DATA);
 
+  useUnsavedChangesWarning(history.hasChanges);
+
+  // Hanya sinkronkan dari server bila scope berubah atau tidak ada perubahan lokal (anti-overwrite)
   useEffect(() => {
-    setFrontFields(initialFrontLayout);
-    setBackFields(initialBackLayout);
-    setSavedSnapshot({ front: initialFrontLayout, back: initialBackLayout });
-  }, [initialFrontLayout, initialBackLayout]);
+    const scopeChanged = lastScopeKeyRef.current !== scopeKey;
+    if (scopeChanged || !history.hasChanges) {
+      lastScopeKeyRef.current = scopeKey;
+      history.replaceFromServer(initialSnapshot);
+      if (scopeChanged) {
+        setSelectedFieldId(null);
+      }
+    }
+  }, [scopeKey, initialSnapshot, history.hasChanges, history.replaceFromServer]);
 
   useEffect(() => {
-    if (activeTab !== 'editor') return;
-    const el = canvasRef.current;
-    if (!el) return;
-    const update = () => {
-      if (el.offsetWidth > 0) setCanvasWidth(el.offsetWidth);
+    return () => {
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
     };
-    update();
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.contentRect.width > 0) setCanvasWidth(entry.contentRect.width);
-      }
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [activeTab]);
+  }, []);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset error state when template/side changes
+  useEffect(() => {
+    setBgImgError(false);
+  }, [frontTemplateUrl, backTemplateUrl, activeSide]);
 
   const currentFields = activeSide === 'front' ? frontFields : backFields;
-  const setCurrentFields = useCallback(
+
+  const updateActiveSideLive = useCallback(
     (updater: (prev: IdCardLayoutField[]) => IdCardLayoutField[]) => {
-      if (activeSide === 'front') {
-        setFrontFields(updater);
-      } else {
-        setBackFields(updater);
-      }
+      history.setLive((prev) =>
+        activeSide === 'front'
+          ? { ...prev, front: updater(prev.front) }
+          : { ...prev, back: updater(prev.back) },
+      );
       setJustSaved(false);
     },
-    [activeSide],
+    [activeSide, history.setLive],
   );
 
-  const handlePositionChange = useCallback(
-    (id: string, xPct: number, yPct: number) => {
-      setCurrentFields((prev) => prev.map((f) => (f.id === id ? { ...f, xPct, yPct } : f)));
+  const commitActiveSide = useCallback(
+    (updater: (prev: IdCardLayoutField[]) => IdCardLayoutField[]) => {
+      history.commit((prev) =>
+        activeSide === 'front'
+          ? { ...prev, front: updater(prev.front) }
+          : { ...prev, back: updater(prev.back) },
+      );
+      setJustSaved(false);
     },
-    [setCurrentFields],
+    [activeSide, history.commit],
+  );
+
+  const handleDragMove = useCallback(
+    (id: string, xPct: number, yPct: number) => {
+      updateActiveSideLive((prev) => prev.map((f) => (f.id === id ? { ...f, xPct, yPct } : f)));
+    },
+    [updateActiveSideLive],
+  );
+
+  const handleDragEnd = useCallback(
+    (id: string, xPct: number, yPct: number) => {
+      updateActiveSideLive((prev) => prev.map((f) => (f.id === id ? { ...f, xPct, yPct } : f)));
+      history.commitLive();
+    },
+    [updateActiveSideLive, history.commitLive],
+  );
+
+  const {
+    canvasRef,
+    canvasSize,
+    activeDragId,
+    snapGuides,
+    handleElementPointerDown,
+    shouldSuppressCanvasClick,
+  } = useCanvasDrag({
+    mountKey: `${activeTab}-${activeSide}`,
+    aspectHeightOverWidth: 85 / 55,
+    onDragMove: handleDragMove,
+    onDragEnd: handleDragEnd,
+    onSelect: setSelectedFieldId,
+  });
+
+  const effectiveCanvasWidth = canvasSize.width > 0 ? canvasSize.width : 340;
+
+  const handleUpdateFieldLive = useCallback(
+    (updated: IdCardLayoutField) => {
+      updateActiveSideLive((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
+    },
+    [updateActiveSideLive],
   );
 
   const handleUpdateField = useCallback(
     (updated: IdCardLayoutField) => {
-      setCurrentFields((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
+      commitActiveSide((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
     },
-    [setCurrentFields],
+    [commitActiveSide],
   );
 
   const handleToggleVisibility = useCallback(
     (id: string) => {
-      setCurrentFields((prev) =>
+      commitActiveSide((prev) =>
         prev.map((f) => (f.id === id ? { ...f, visible: f.visible === false } : f)),
       );
     },
-    [setCurrentFields],
+    [commitActiveSide],
   );
 
   const handleAddCustomText = useCallback(() => {
-    const newId = `custom_${Date.now()}`;
+    if (currentFields.length >= ID_CARD_MAX_FIELDS) {
+      toast.warning(`Maksimal ${ID_CARD_MAX_FIELDS} elemen pada satu sisi ID Card.`);
+      return;
+    }
+    const newId = generateCustomFieldId();
     const customCount = currentFields.filter((f) => f.type === 'custom').length + 1;
     const newField: IdCardLayoutField = {
       id: newId,
@@ -1047,63 +1196,105 @@ export function IdCardDragEditor({
       uppercase: false,
       align: 'center',
     };
-    setCurrentFields((prev) => [...prev, newField]);
+    commitActiveSide((prev) => [...prev, newField]);
     setSelectedFieldId(newId);
+    if (typeof window !== 'undefined' && window.innerWidth < 1280) {
+      setMobileInspectorOpen(true);
+    }
     toast.success('Elemen teks ditambahkan');
-  }, [activeSide, currentFields, setCurrentFields]);
+  }, [activeSide, currentFields, commitActiveSide]);
 
   const handleDeleteField = useCallback(
     (id: string) => {
-      setCurrentFields((prev) => prev.filter((f) => f.id !== id));
+      commitActiveSide((prev) => prev.filter((f) => f.id !== id));
       setSelectedFieldId(null);
       toast.info('Elemen dihapus');
     },
-    [setCurrentFields],
+    [commitActiveSide],
   );
 
+  const handleNudgeSelected = useCallback(
+    (dx: number, dy: number) => {
+      if (!selectedFieldId) return;
+      commitActiveSide((prev) =>
+        prev.map((f) =>
+          f.id === selectedFieldId
+            ? {
+                ...f,
+                xPct: clampPct(f.xPct + dx),
+                yPct: clampPct(f.yPct + dy),
+              }
+            : f,
+        ),
+      );
+    },
+    [selectedFieldId, commitActiveSide],
+  );
+
+  const selectedField = currentFields.find((f) => f.id === selectedFieldId) ?? null;
+
+  useBuilderKeyboard({
+    enabled: activeTab === 'editor',
+    hasSelected: Boolean(selectedField),
+    canDeleteSelected: selectedField?.type === 'custom',
+    onDeselect: () => setSelectedFieldId(null),
+    onNudge: handleNudgeSelected,
+    onDeleteSelected: () => {
+      if (selectedField?.type === 'custom') {
+        handleDeleteField(selectedField.id);
+      }
+    },
+    onUndo: () => {
+      if (history.canUndo) history.undo();
+    },
+    onRedo: () => {
+      if (history.canRedo) history.redo();
+    },
+  });
+
   const handleResetCurrentSide = () => {
-    if (activeSide === 'front') {
-      setFrontFields(DEFAULT_ID_CARD_FRONT_FIELDS.map((f) => ({ ...f })));
-    } else {
-      setBackFields(DEFAULT_ID_CARD_BACK_FIELDS.map((f) => ({ ...f })));
-    }
+    commitActiveSide(() =>
+      activeSide === 'front'
+        ? DEFAULT_ID_CARD_FRONT_FIELDS.map((f) => ({ ...f }))
+        : DEFAULT_ID_CARD_BACK_FIELDS.map((f) => ({ ...f })),
+    );
     setSelectedFieldId(null);
-    setJustSaved(false);
     toast.info(
-      `Tata letak sisi ${activeSide === 'front' ? 'depan' : 'belakang'} dikembalikan ke default`,
+      `Tata letak sisi ${activeSide === 'front' ? 'depan' : 'belakang'} dikembalikan ke default. Tekan Simpan untuk menerapkan.`,
     );
   };
 
-  const handleUndo = () => {
-    setFrontFields(savedSnapshot.front.map((f) => ({ ...f })));
-    setBackFields(savedSnapshot.back.map((f) => ({ ...f })));
-    setSelectedFieldId(null);
-    setJustSaved(false);
-  };
-
   const handleSave = async () => {
+    if (isSaving) return;
     try {
       await onSaveLayout({ frontLayout: frontFields, backLayout: backFields });
-      setSavedSnapshot({
+      history.markSaved({
         front: frontFields.map((f) => ({ ...f })),
         back: backFields.map((f) => ({ ...f })),
       });
       setJustSaved(true);
-      setTimeout(() => setJustSaved(false), 2500);
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = setTimeout(() => setJustSaved(false), 2500);
     } catch {
-      // error ditangani oleh parent toast
+      setJustSaved(false);
     }
   };
 
-  const selectedField = currentFields.find((f) => f.id === selectedFieldId) ?? null;
-  const hasChanges =
-    JSON.stringify(frontFields) !== JSON.stringify(savedSnapshot.front) ||
-    JSON.stringify(backFields) !== JSON.stringify(savedSnapshot.back);
+  const handleBackClick = () => {
+    if (history.hasChanges) {
+      setLeaveDialogOpen(true);
+    } else {
+      router.push(backHref);
+    }
+  };
 
-  const activeTemplateSrc = resolveIdCardMediaUrl(
+  const resolvedActiveTemplateSrc = resolveIdCardMediaUrl(
     activeSide === 'front' ? frontTemplateUrl : backTemplateUrl,
     ID_CARD_DEFAULT_TEMPLATE_URLS[activeSide],
   );
+  const activeTemplateSrc = bgImgError
+    ? ID_CARD_DEFAULT_TEMPLATE_URLS[activeSide]
+    : resolvedActiveTemplateSrc;
 
   const inspectorProps: InspectorProps = {
     activeSide,
@@ -1112,6 +1303,8 @@ export function IdCardDragEditor({
     selectedField,
     sampleData,
     onSelectField: setSelectedFieldId,
+    onUpdateFieldLive: handleUpdateFieldLive,
+    onCommitLive: history.commitLive,
     onUpdateField: handleUpdateField,
     onToggleVisibility: handleToggleVisibility,
     onAddCustomText: handleAddCustomText,
@@ -1127,46 +1320,52 @@ export function IdCardDragEditor({
       {/* Top Toolbar */}
       <header className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 border-b bg-card shrink-0">
         <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="ghost" size="sm" className="h-9 pointer-coarse:h-11 gap-1.5">
-            <Link href="/hr_admin/id-card-setting">
-              <ArrowLeft className="size-4" />
-              <span className="hidden sm:inline">Kembali</span>
-            </Link>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={handleBackClick}
+            className="h-9 pointer-coarse:h-11 gap-1.5"
+          >
+            <ArrowLeft className="size-4" />
+            <span className="hidden sm:inline">Kembali</span>
           </Button>
 
           <div className="h-5 w-px bg-border hidden sm:block" />
 
-          {/* Side Switcher (Depan / Belakang) */}
-          <div className="inline-flex rounded-lg border bg-muted/50 p-0.5">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSide('front');
-                setSelectedFieldId(null);
-              }}
-              className={`min-h-8 pointer-coarse:min-h-10 px-3 rounded-md text-xs font-medium transition-colors ${
-                activeSide === 'front'
-                  ? 'bg-background text-foreground shadow-2xs'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Sisi Depan
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setActiveSide('back');
-                setSelectedFieldId(null);
-              }}
-              className={`min-h-8 pointer-coarse:min-h-10 px-3 rounded-md text-xs font-medium transition-colors ${
-                activeSide === 'back'
-                  ? 'bg-background text-foreground shadow-2xs'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              Sisi Belakang
-            </button>
-          </div>
+          {/* Side Switcher (Only relevant in Editor mode; Preview shows both sides) */}
+          {activeTab === 'editor' && (
+            <div className="inline-flex rounded-lg border bg-muted/50 p-0.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveSide('front');
+                  setSelectedFieldId(null);
+                }}
+                className={`min-h-8 pointer-coarse:min-h-10 px-3 rounded-md text-xs font-medium transition-colors ${
+                  activeSide === 'front'
+                    ? 'bg-background text-foreground shadow-2xs'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Sisi Depan
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveSide('back');
+                  setSelectedFieldId(null);
+                }}
+                className={`min-h-8 pointer-coarse:min-h-10 px-3 rounded-md text-xs font-medium transition-colors ${
+                  activeSide === 'back'
+                    ? 'bg-background text-foreground shadow-2xs'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Sisi Belakang
+              </button>
+            </div>
+          )}
 
           {/* Editor / Preview Switcher */}
           <div className="inline-flex rounded-lg border bg-muted/50 p-0.5">
@@ -1184,7 +1383,10 @@ export function IdCardDragEditor({
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('preview')}
+              onClick={() => {
+                setActiveTab('preview');
+                setSelectedFieldId(null);
+              }}
               className={`min-h-8 pointer-coarse:min-h-10 px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1 transition-colors ${
                 activeTab === 'preview'
                   ? 'bg-background text-foreground shadow-2xs'
@@ -1197,9 +1399,16 @@ export function IdCardDragEditor({
           </div>
 
           {officeName && (
-            <Badge variant="outline" className="hidden md:inline-flex text-xs">
-              {officeName}
-            </Badge>
+            <div className="hidden md:flex items-center gap-1.5">
+              <Badge variant="outline" className="text-xs">
+                {officeName}
+              </Badge>
+              {isLayoutInherited && (
+                <Badge variant="secondary" className="text-[10px]">
+                  Warisan Global
+                </Badge>
+              )}
+            </div>
           )}
         </div>
 
@@ -1213,34 +1422,70 @@ export function IdCardDragEditor({
             className="xl:hidden h-9 pointer-coarse:h-11 gap-1.5 text-xs"
           >
             <SlidersHorizontal className="size-3.5" />
-            <span>Properti</span>
+            <span>{activeTab === 'preview' ? 'Data Uji' : 'Properti'}</span>
           </Button>
 
-          {hasChanges && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={handleUndo}
-              className="h-9 pointer-coarse:h-11 gap-1 text-xs"
-              title="Batalkan perubahan"
-            >
-              <Undo2 className="size-3.5" />
-              <span className="hidden md:inline">Batal</span>
-            </Button>
+          {activeTab === 'editor' && (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={!history.canUndo}
+                onClick={history.undo}
+                className="h-9 pointer-coarse:h-11 px-2 gap-1 text-xs"
+                title="Undo (Ctrl+Z)"
+              >
+                <Undo2 className="size-3.5" />
+                <span className="hidden lg:inline">Undo</span>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={!history.canRedo}
+                onClick={history.redo}
+                className="h-9 pointer-coarse:h-11 px-2 gap-1 text-xs"
+                title="Redo (Ctrl+Y)"
+              >
+                <Redo2 className="size-3.5" />
+                <span className="hidden lg:inline">Redo</span>
+              </Button>
+
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-9 pointer-coarse:h-11 gap-1 text-xs"
+                    title="Reset sisi aktif ke default"
+                  >
+                    <RotateCcw className="size-3.5" />
+                    <span className="hidden md:inline">Reset</span>
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>
+                      Reset Sisi {activeSide === 'front' ? 'Depan' : 'Belakang'} ke Default?
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Posisi dan gaya elemen pada sisi{' '}
+                      {activeSide === 'front' ? 'depan' : 'belakang'} akan dikembalikan ke bawaan
+                      PLN. Anda tetap dapat menekan Undo sebelum menyimpan.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Batal</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleResetCurrentSide}>
+                      Ya, Reset
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </>
           )}
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleResetCurrentSide}
-            className="h-9 pointer-coarse:h-11 gap-1 text-xs"
-            title="Reset sisi aktif ke default"
-          >
-            <RotateCcw className="size-3.5" />
-            <span className="hidden md:inline">Reset</span>
-          </Button>
 
           <Button
             type="button"
@@ -1257,7 +1502,7 @@ export function IdCardDragEditor({
             type="button"
             size="sm"
             disabled={isSaving}
-            onClick={handleSave}
+            onClick={() => void handleSave()}
             className={`h-9 pointer-coarse:h-11 gap-1.5 text-xs ${
               justSaved ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : ''
             }`}
@@ -1270,59 +1515,140 @@ export function IdCardDragEditor({
 
       {/* Main Workspace */}
       <div className="flex flex-1 min-h-0 overflow-hidden">
-        {/* Canvas Area */}
+        {/* Canvas Area (my-auto avoids top clipping on short screens) */}
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: keyboard Escape handled globally by useBuilderKeyboard */}
         <div
-          className="flex-1 overflow-auto bg-muted/40 p-4 sm:p-8 flex flex-col items-center justify-center"
-          onClick={() => setSelectedFieldId(null)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setSelectedFieldId(null);
+          className="flex-1 overflow-auto bg-muted/40 p-4 sm:p-8 flex flex-col items-center"
+          onClick={() => {
+            if (activeTab === 'editor' && !shouldSuppressCanvasClick()) {
+              setSelectedFieldId(null);
+            }
           }}
+          role="presentation"
         >
           {activeTab === 'editor' ? (
-            <div className="w-full max-w-[360px] sm:max-w-[400px] space-y-3">
+            <div className="my-auto w-full max-w-[360px] sm:max-w-[400px] space-y-3">
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span className="font-medium text-foreground inline-flex items-center gap-1.5">
                   <FlipHorizontal2 className="size-3.5 text-primary" />
                   {activeSide === 'front'
-                    ? 'Sisi Depan (55 × 85 mm)'
-                    : 'Sisi Belakang (55 × 85 mm)'}
+                    ? 'Sisi Depan (55 x 85 mm)'
+                    : 'Sisi Belakang (55 x 85 mm)'}
                 </span>
-                <span className="font-mono text-[11px]">Seret handle untuk memindahkan</span>
+                <span className="font-mono text-[11px]">Seret langsung pada elemen</span>
               </div>
 
               <div
                 ref={canvasRef}
-                className="relative w-full aspect-[55/85] overflow-hidden rounded-xl border-2 border-border bg-white shadow-lg"
-                style={{ fontSize: `${canvasWidth * ID_CARD_EM_RATIO}px` }}
+                className="relative w-full aspect-[55/85] overflow-hidden rounded-xl border-2 border-border bg-white shadow-lg select-none"
+                style={{
+                  fontSize: `${effectiveCanvasWidth * ID_CARD_EM_RATIO}px`,
+                  fontFamily: ID_CARD_CANVAS_FONT_FAMILY,
+                }}
               >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={activeTemplateSrc}
                   alt={activeSide === 'front' ? 'Template Depan' : 'Template Belakang'}
                   className="absolute inset-0 h-full w-full object-cover pointer-events-none select-none"
                   draggable={false}
+                  onError={() => {
+                    if (
+                      !bgImgError &&
+                      activeTemplateSrc !== ID_CARD_DEFAULT_TEMPLATE_URLS[activeSide]
+                    ) {
+                      setBgImgError(true);
+                    }
+                  }}
                 />
 
-                {/* Center Vertical Guide when an element is selected */}
-                {selectedField && (
-                  <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 border-l border-dashed border-primary/40" />
+                {/* Center Vertical & Horizontal Snap Guides */}
+                {(selectedField || snapGuides.x) && (
+                  <div
+                    className={`pointer-events-none absolute inset-y-0 left-1/2 w-px -translate-x-1/2 z-30 ${
+                      snapGuides.x ? 'bg-[#0077b6]' : 'border-l border-dashed border-primary/35'
+                    }`}
+                  />
+                )}
+                {snapGuides.y && (
+                  <div className="pointer-events-none absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-[#0077b6] z-30" />
                 )}
 
-                {currentFields.map((field) => (
-                  <DraggableCardField
-                    key={field.id}
-                    field={field}
-                    canvasRef={canvasRef}
-                    canvasWidth={canvasWidth}
-                    isSelected={field.id === selectedFieldId}
-                    onSelect={(id) => setSelectedFieldId(id)}
-                    onPositionChange={handlePositionChange}
-                    sampleData={sampleData}
-                  />
-                ))}
+                {currentFields.map((field) => {
+                  if (field.visible === false) return null;
+                  const isSelected = field.id === selectedFieldId;
+                  const isDragging = activeDragId === field.id;
+                  const accent =
+                    field.type === 'photo'
+                      ? field.borderColor || '#0077b6'
+                      : field.color && field.color.toLowerCase() !== '#ffffff'
+                        ? field.color
+                        : '#0077b6';
+                  const flipBadgeBelow = field.yPct < 12;
+
+                  return (
+                    <div
+                      key={`${activeSide}-${field.id}`}
+                      // biome-ignore lint/a11y/useSemanticElements: draggable canvas node wraps positioned block content and cannot be a native button
+                      role="button"
+                      aria-roledescription="elemen yang dapat diseret"
+                      tabIndex={0}
+                      aria-label={`Elemen ${field.label}`}
+                      onPointerDown={handleElementPointerDown(field.id, field.xPct, field.yPct)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedFieldId(field.id);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedFieldId(field.id);
+                        }
+                      }}
+                      className="absolute select-none touch-none cursor-grab active:cursor-grabbing focus:outline-none"
+                      style={{
+                        left: `${field.xPct}%`,
+                        top: `${field.yPct}%`,
+                        transform: 'translate(-50%, -50%)',
+                        zIndex: isDragging ? 50 : isSelected ? 40 : 10,
+                        outline: isSelected
+                          ? `2px dashed ${accent}`
+                          : '1px dashed rgba(100, 116, 139, 0.4)',
+                        outlineOffset: '3px',
+                        borderRadius: '4px',
+                      }}
+                    >
+                      <span
+                        className={`absolute left-1/2 -translate-x-1/2 flex items-center gap-0.5 px-1.5 py-0.5 rounded-full shadow-xs pointer-events-none ${
+                          flipBadgeBelow ? 'top-full mt-1.5' : 'bottom-full mb-1.5'
+                        }`}
+                        style={{
+                          background: accent,
+                          fontSize: '9px',
+                          fontFamily: 'system-ui, sans-serif',
+                          color: '#ffffff',
+                          fontWeight: 600,
+                          lineHeight: 1.1,
+                          whiteSpace: 'nowrap',
+                          opacity: isSelected || isDragging ? 1 : 0.72,
+                        }}
+                      >
+                        <GripVertical className="size-2.5" />
+                        <span>{field.label}</span>
+                      </span>
+
+                      <EditorCardElementContent
+                        field={field}
+                        canvasWidth={effectiveCanvasWidth}
+                        sampleData={sampleData}
+                      />
+                    </div>
+                  );
+                })}
               </div>
             </div>
           ) : (
-            <div className="w-full max-w-3xl">
+            <div className="my-auto w-full max-w-3xl">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start justify-items-center">
                 <div className="w-full max-w-[300px] space-y-2">
                   <div className="text-center text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -1333,6 +1659,7 @@ export function IdCardDragEditor({
                     templateUrl={frontTemplateUrl}
                     fields={frontFields}
                     data={sampleData}
+                    showEmptyLogoPlaceholder
                   />
                 </div>
                 <div className="w-full max-w-[300px] space-y-2">
@@ -1344,6 +1671,7 @@ export function IdCardDragEditor({
                     templateUrl={backTemplateUrl}
                     fields={backFields}
                     data={sampleData}
+                    showEmptyLogoPlaceholder
                   />
                 </div>
               </div>
@@ -1352,7 +1680,7 @@ export function IdCardDragEditor({
         </div>
 
         {/* Desktop Sidebar Inspector */}
-        <aside className="hidden xl:flex w-80 shrink-0 border-l bg-card flex-col">
+        <aside className="hidden xl:flex w-80 shrink-0 border-l bg-card flex-col overflow-hidden">
           <IdCardInspector {...inspectorProps} />
         </aside>
       </div>
@@ -1364,9 +1692,28 @@ export function IdCardDragEditor({
             <SheetTitle>Inspector Properti ID Card</SheetTitle>
             <SheetDescription>Atur elemen, posisi, dan gaya ID Card</SheetDescription>
           </SheetHeader>
-          <IdCardInspector {...inspectorProps} />
+          <IdCardInspector {...inspectorProps} inSheet />
         </SheetContent>
       </Sheet>
+
+      {/* Unsaved Changes Leave Confirmation */}
+      <AlertDialog open={leaveDialogOpen} onOpenChange={setLeaveDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Keluar Tanpa Menyimpan Perubahan?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Anda memiliki perubahan tata letak ID Card yang belum disimpan. Jika keluar sekarang,
+              perubahan tersebut akan hilang.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Tetap di Editor</AlertDialogCancel>
+            <AlertDialogAction onClick={() => router.push(backHref)}>
+              Keluar Tanpa Simpan
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

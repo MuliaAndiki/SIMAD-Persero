@@ -4,6 +4,7 @@ import type { TResponse } from '@/api/types/response.types';
 import { CERTIFICATE_ENDPOINTS } from '@/configs/endpoints/certificate.endpoints';
 import type {
   CertificateDetailResponse,
+  CertificateLayoutField,
   CertificateParams,
   CertificateQuery,
   CertificateResponse,
@@ -12,6 +13,7 @@ import type {
   CertificateVerifyResponse,
   GenerateCertificateBody,
   OfficeCertificateSettingResponse,
+  SaveCertificateLayoutBody,
   UpdateCertificateSettingsBody,
   UpsertOfficeCertificateSettingBody,
 } from '@/types/api/certificate.types';
@@ -241,18 +243,28 @@ class CertificateService {
   }
 
   /**
-   * GET /certificate-settings/layout (HR_ADMIN)
+   * GET /certificate-settings/layout?officeLocationId= (HR_ADMIN)
    */
-  public async GetLayout(): Promise<TResponse<any[]>> {
-    const res = await client.GetResponse<any[]>(CERTIFICATE_ENDPOINTS.LAYOUT);
+  public async GetLayout(
+    officeLocationId?: string | null,
+  ): Promise<TResponse<CertificateLayoutField[]>> {
+    const res = await client.GetResponse<CertificateLayoutField[]>(
+      CERTIFICATE_ENDPOINTS.LAYOUT_GET(officeLocationId),
+    );
     return toServiceResponse(res, { message: 'Layout sertifikat berhasil dimuat' });
   }
 
   /**
    * PATCH /certificate-settings/layout (HR_ADMIN)
    */
-  public async SaveLayout(fields: unknown[]): Promise<TResponse<any[]>> {
-    const res = await client.PatchResponse<any[]>(CERTIFICATE_ENDPOINTS.LAYOUT, { fields });
+  public async SaveLayout(
+    body: SaveCertificateLayoutBody | CertificateLayoutField[],
+  ): Promise<TResponse<CertificateLayoutField[]>> {
+    const payload: SaveCertificateLayoutBody = Array.isArray(body) ? { fields: body } : body;
+    const res = await client.PatchResponse<CertificateLayoutField[]>(
+      CERTIFICATE_ENDPOINTS.LAYOUT,
+      payload,
+    );
     return toServiceResponse(res, { message: 'Layout sertifikat berhasil disimpan' });
   }
 }

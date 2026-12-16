@@ -22,6 +22,7 @@ import {
   type IdCardLayoutField,
 } from '@/config/id-card.layout';
 import type { IdCardPrintLayoutMode } from '@/types/id-card.types';
+import { normalizePdfTypography } from '@/utils/pdf.util';
 import { getR2Object, isAllowedR2Key } from '@/utils/r2-utils';
 import sharp from 'sharp';
 
@@ -63,10 +64,11 @@ function textWidth(text: string, size: number, bold: boolean, spacing: number): 
 }
 
 function escapePdfText(text: string): string {
+  const normalized = normalizePdfTypography(text);
   let out = '';
-  for (const ch of text) {
+  for (const ch of normalized) {
     const c = ch.charCodeAt(0);
-    if (c > 255) out += '?';
+    if (c < 32 || c > 255 || (c >= 128 && c <= 159)) out += c === 10 ? '' : '?';
     else if (ch === '\\') out += '\\\\';
     else if (ch === '(') out += '\\(';
     else if (ch === ')') out += '\\)';
@@ -90,15 +92,39 @@ function parseSpacing(ls: string | undefined, size: number): number {
   return m[2] === 'em' ? v * size : v * 0.75;
 }
 
+function splitLongWord(
+  word: string,
+  maxW: number,
+  size: number,
+  bold: boolean,
+  sp: number,
+): string[] {
+  if (textWidth(word, size, bold, sp) <= maxW || word.length <= 1) return [word];
+  const parts: string[] = [];
+  let chunk = '';
+  for (const ch of word) {
+    const candidate = chunk + ch;
+    if (chunk && textWidth(candidate, size, bold, sp) > maxW) {
+      parts.push(chunk);
+      chunk = ch;
+    } else {
+      chunk = candidate;
+    }
+  }
+  if (chunk) parts.push(chunk);
+  return parts;
+}
+
 function wrapWords(text: string, maxW: number, size: number, bold: boolean, sp: number): string[] {
-  const paragraphs = text.split('\n');
+  const paragraphs = normalizePdfTypography(text).split('\n');
   const lines: string[] = [];
   for (const para of paragraphs) {
-    const words = para.split(/\s+/).filter(Boolean);
-    if (words.length === 0) {
+    const rawWords = para.split(/[ \t]+/).filter(Boolean);
+    if (rawWords.length === 0) {
       lines.push('');
       continue;
     }
+    const words = rawWords.flatMap((w) => splitLongWord(w, maxW, size, bold, sp));
     let cur = '';
     for (const word of words) {
       const next = cur ? `${cur} ${word}` : word;
@@ -282,7 +308,7 @@ async function preparePhotoResource(
 
   let baseBuf = await sharp(bytes)
     .rotate()
-    .resize(pxW, pxH, { fit: 'cover', position: 'attention' })
+    .resize(pxW, pxH, { fit: 'cover', position: 'centre' })
     .ensureAlpha()
     .png()
     .toBuffer();
@@ -303,7 +329,7 @@ async function preparePhotoResource(
       .toBuffer();
   }
 
-  const strokePt = field.borderWidth ?? 0;
+  const strokePt = field.borderWidth ?? 1.5;
   if (strokePt > 0) {
     const strokePx = Math.max(2, Math.round(strokePt * pxScale));
     const half = strokePx / 2;
@@ -336,7 +362,7 @@ async function prepareLogoResource(
   const maxPxW = Math.max(32, Math.round(boxW * pxScale));
   const maxPxH = Math.max(32, Math.round(boxH * pxScale));
 
-  const { data, info } = await sharp(bytes)
+  const { data, info } = await sharp(bytes, { density: 300 })
     .rotate()
     .resize(maxPxW, maxPxH, { fit: 'inside', withoutEnlargement: false })
     .ensureAlpha()
@@ -388,6 +414,10 @@ function resolveFieldText(f: IdCardLayoutField, d: IdCardPdfData): string {
       .replace(/\{period\}/g, d.periodText ?? '');
   }
 
+  if (f.type === 'custom') {
+    return '';
+  }
+
   switch (f.id) {
     case 'fullName':
       return d.fullName;
@@ -402,7 +432,7 @@ function resolveFieldText(f: IdCardLayoutField, d: IdCardPdfData): string {
     case 'period':
       return d.periodText ?? '';
     default:
-      return f.label;
+      return '';
   }
 }
 
@@ -486,12 +516,43 @@ function renderCardCommands(
       if (!media) {
         // Placeholder halus khusus bila foto belum tersedia pada mode pratinjau admin
         if (f.type === 'photo') {
-          const boxW = ((f.widthPct ?? 38) / 100) * CARD_W * f.scale;
-          const boxH = ((f.heightPct ?? 25.5) / 100) * CARD_H * f.scale;
+          const rawW = ((f.widthPct ?? 38) / 100) * CARD_W * f.scale;
+          const rawH = ((f.heightPct ?? 25.5) / 100) * CARD_H * f.scale;
+          const isCircle = f.shape === 'circle';
+          const boxW = isCircle ? Math.min(rawW, rawH) : rawW;
+          const boxH = isCircle ? Math.min(rawW, rawH) : rawH;
           const x0 = cx - boxW / 2;
           const y0 = cy - boxH / 2;
+          const strokeRgb = hexToRgb(f.borderColor || '#0077b6');
+          const strokeW = Math.max(0, f.borderWidth ?? 1.5);
+          if (isCircle) {
+            const r = boxW / 2;
+            const k = r * 0.5522847498;
+            const pathCmd = [
+              `${(cx + r).toFixed(2)} ${cy.toFixed(2)} m`,
+              `${(cx + r).toFixed(2)} ${(cy + k).toFixed(2)} ${(cx + k).toFixed(2)} ${(cy + r).toFixed(2)} ${cx.toFixed(2)} ${(cy + r).toFixed(2)} c`,
+              `${(cx - k).toFixed(2)} ${(cy + r).toFixed(2)} ${(cx - r).toFixed(2)} ${(cy + k).toFixed(2)} ${(cx - r).toFixed(2)} ${cy.toFixed(2)} c`,
+              `${(cx - r).toFixed(2)} ${(cy - k).toFixed(2)} ${(cx - k).toFixed(2)} ${(cy - r).toFixed(2)} ${cx.toFixed(2)} ${(cy - r).toFixed(2)} c`,
+              `${(cx + k).toFixed(2)} ${(cy - r).toFixed(2)} ${(cx + r).toFixed(2)} ${(cy - k).toFixed(2)} ${(cx + r).toFixed(2)} ${cy.toFixed(2)} c`,
+              strokeW > 0 ? 'B' : 'f',
+            ].join(' ');
+            cmds.push(`q 0.94 0.97 1.00 rg ${strokeRgb} RG ${strokeW.toFixed(2)} w ${pathCmd} Q`);
+          } else {
+            cmds.push(
+              `q 0.94 0.97 1.00 rg ${strokeRgb} RG ${strokeW.toFixed(2)} w ${x0.toFixed(2)} ${y0.toFixed(2)} ${boxW.toFixed(2)} ${boxH.toFixed(2)} re ${strokeW > 0 ? 'B' : 'f'} Q`,
+            );
+          }
+          const parts = data.fullName.trim().split(/\s+/).filter(Boolean);
+          const initials =
+            parts.length === 0
+              ? 'PM'
+              : parts.length === 1
+                ? parts[0]!.slice(0, 2).toUpperCase()
+                : `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase();
+          const initSize = Math.max(8, Math.min(18, Math.min(boxW, boxH) * 0.28));
+          const initW = textWidth(initials, initSize, true, 0);
           cmds.push(
-            `q 0.91 0.95 0.98 rg 0.00 0.467 0.714 RG 0.8 w ${x0.toFixed(2)} ${y0.toFixed(2)} ${boxW.toFixed(2)} ${boxH.toFixed(2)} re B Q`,
+            `q ${strokeRgb} rg BT /F2 ${initSize.toFixed(2)} Tf ${(cx - initW / 2).toFixed(2)} ${(cy - initSize * 0.32).toFixed(2)} Td (${escapePdfText(initials)}) Tj ET Q`,
           );
         }
         continue;
@@ -523,18 +584,19 @@ function renderCardCommands(
 
     const lh = LINE_HEIGHT * size;
     const widths = lines.map((l) => textWidth(l, size, bold, sp));
-    const boxW = Math.max(0, ...widths);
     const boxTop = cy + (lines.length * lh) / 2;
     const color = hexToRgb(f.color);
     const font = fontKey(bold, Boolean(f.italic));
 
     lines.forEach((line, i) => {
       if (!line) return;
-      const baseline = boxTop - i * lh - (lh - 1.117 * size) / 2 - 0.905 * size;
+      // Metrik AFM Helvetica: ascender 0.718, descender -0.207 (total 0.925)
+      const baseline = boxTop - i * lh - (lh - 0.925 * size) / 2 - 0.718 * size;
       const w = widths[i] ?? 0;
       const align = f.align ?? 'center';
+      // Selaraskan di dalam kotak maxW agar identik dengan CSS width: maxWidthPct% di IdCardCanvas
       const x =
-        align === 'left' ? cx - boxW / 2 : align === 'right' ? cx + boxW / 2 - w : cx - w / 2;
+        align === 'left' ? cx - maxW / 2 : align === 'right' ? cx + maxW / 2 - w : cx - w / 2;
       cmds.push(
         `q ${color} rg BT /${font} ${size.toFixed(2)} Tf ${sp.toFixed(3)} Tc ${x.toFixed(2)} ${baseline.toFixed(2)} Td (${escapePdfText(line)}) Tj ET Q`,
       );
@@ -670,9 +732,20 @@ export async function generateIdCardPdf(data: IdCardPdfData): Promise<Buffer> {
     const cardY = A4_H - 110 - CARD_H;
 
     const title = 'ID CARD PESERTA MAGANG PT PLN (PERSERO) - SIMAD';
-    const subtitle = `Nama: ${data.fullName} | NPM/NIM: ${data.studentNumber} | Skala Cetak Asli 100% (55 mm x 85 mm)`;
+    let subtitle = `Nama: ${data.fullName} | NPM/NIM: ${data.studentNumber} | Skala Cetak Asli 100% (55 mm x 85 mm)`;
+    const maxSubW = A4_W - 60;
+    let subSize = 8.5;
+    while (subSize > 6.5 && textWidth(subtitle, subSize, false, 0) > maxSubW) {
+      subSize -= 0.5;
+    }
+    if (textWidth(subtitle, subSize, false, 0) > maxSubW) {
+      while (subtitle.length > 24 && textWidth(`${subtitle}...`, subSize, false, 0) > maxSubW) {
+        subtitle = subtitle.slice(0, -1);
+      }
+      subtitle = `${subtitle.trimEnd()}...`;
+    }
     const titleX = (A4_W - textWidth(title, 12, true, 0.3)) / 2;
-    const subX = (A4_W - textWidth(subtitle, 8.5, false, 0)) / 2;
+    const subX = (A4_W - textWidth(subtitle, subSize, false, 0)) / 2;
     const frontLabel = 'SISI DEPAN';
     const backLabel = 'SISI BELAKANG';
     const frontLblX = leftX + (CARD_W - textWidth(frontLabel, 8, true, 0.4)) / 2;
@@ -680,7 +753,7 @@ export async function generateIdCardPdf(data: IdCardPdfData): Promise<Buffer> {
 
     const pageStream = [
       `q 0.043 0.176 0.302 rg BT /F2 12 Tf 0.3 Tc ${titleX.toFixed(2)} ${(A4_H - 58).toFixed(2)} Td (${escapePdfText(title)}) Tj ET Q`,
-      `q 0.278 0.333 0.412 rg BT /F1 8.5 Tf 0 Tc ${subX.toFixed(2)} ${(A4_H - 74).toFixed(2)} Td (${escapePdfText(subtitle)}) Tj ET Q`,
+      `q 0.278 0.333 0.412 rg BT /F1 ${subSize.toFixed(1)} Tf 0 Tc ${subX.toFixed(2)} ${(A4_H - 74).toFixed(2)} Td (${escapePdfText(subtitle)}) Tj ET Q`,
       renderCardCommands(frontSide, data, leftX, cardY),
       renderCardCommands(backSide, data, rightX, cardY),
       renderCropMarks(leftX, cardY, CARD_W, CARD_H),

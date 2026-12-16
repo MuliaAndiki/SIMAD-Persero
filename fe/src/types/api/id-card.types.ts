@@ -49,6 +49,9 @@ export interface IdCardSettingResponse {
   backTemplateUrl: string | null;
   frontTemplateFile: IdCardTemplateFileSummary | null;
   backTemplateFile: IdCardTemplateFileSummary | null;
+  isFrontTemplateInherited?: boolean;
+  isBackTemplateInherited?: boolean;
+  isLayoutInherited?: boolean;
   frontLayout: IdCardLayoutField[];
   backLayout: IdCardLayoutField[];
   isActive: boolean;

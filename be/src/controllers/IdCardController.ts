@@ -66,6 +66,7 @@ class IdCardController {
         c.params.internshipId,
         c.user!,
         layoutMode,
+        disposition,
       );
       return new Response(new Uint8Array(buffer), {
         status: 200,

@@ -10,11 +10,13 @@ import { ResponseTitles } from '@/utils/response-titles';
 import { useMutation } from '@tanstack/react-query';
 
 import type {
+  CertificateLayoutField,
   CertificateParams,
   CertificateResponse,
   CertificateSettingsResponse,
   GenerateCertificateBody,
   OfficeCertificateSettingResponse,
+  SaveCertificateLayoutBody,
   UpdateCertificateSettingsBody,
   UpsertOfficeCertificateSettingBody,
 } from '@/types/api/certificate.types';
@@ -59,27 +61,49 @@ export function useRegenerateCertificate() {
   });
 }
 
-export function useSaveCertificateSettings() {
+const CERTIFICATE_SETTINGS_INVALIDATE_KEYS = [
+  queryKey.certificate.settings(),
+  queryKey.certificate.officeSettings(),
+  queryKey.certificate.officeSettingRoot(),
+  queryKey.certificate.layoutRoot(),
+];
+
+export function useSaveCertificateSettings(options?: { silentToast?: boolean }) {
   return useAppMutation<CertificateSettingsResponse, UpdateCertificateSettingsBody>({
     mutationFn: (body) => Api.Certificate.SaveSettings(body),
-    invalidateKeys: [queryKey.certificate.settings()],
+    invalidateKeys: CERTIFICATE_SETTINGS_INVALIDATE_KEYS,
+    showSuccessToast: !options?.silentToast,
+    showErrorToast: !options?.silentToast,
   });
 }
 
-export function useCreateOfficeCertificateSetting() {
+export function useCreateOfficeCertificateSetting(options?: { silentToast?: boolean }) {
   return useAppMutation<OfficeCertificateSettingResponse, UpsertOfficeCertificateSettingBody>({
     mutationFn: (body) => Api.Certificate.CreateOfficeSetting(body),
-    invalidateKeys: [queryKey.certificate.officeSettings()],
+    invalidateKeys: CERTIFICATE_SETTINGS_INVALIDATE_KEYS,
+    showSuccessToast: !options?.silentToast,
+    showErrorToast: !options?.silentToast,
   });
 }
 
-export function useUpdateOfficeCertificateSetting() {
+export function useUpdateOfficeCertificateSetting(options?: { silentToast?: boolean }) {
   return useAppMutation<
     OfficeCertificateSettingResponse,
     { id: string; body: UpsertOfficeCertificateSettingBody }
   >({
     mutationFn: ({ id, body }) => Api.Certificate.UpdateOfficeSetting(id, body),
-    invalidateKeys: [queryKey.certificate.officeSettings()],
+    invalidateKeys: CERTIFICATE_SETTINGS_INVALIDATE_KEYS,
+    showSuccessToast: !options?.silentToast,
+    showErrorToast: !options?.silentToast,
+  });
+}
+
+export function useSaveCertificateLayout(options?: { silentToast?: boolean }) {
+  return useAppMutation<CertificateLayoutField[], SaveCertificateLayoutBody>({
+    mutationFn: (body) => Api.Certificate.SaveLayout(body),
+    invalidateKeys: CERTIFICATE_SETTINGS_INVALIDATE_KEYS,
+    showSuccessToast: !options?.silentToast,
+    showErrorToast: !options?.silentToast,
   });
 }
 
@@ -117,4 +141,3 @@ export function useDownloadMyCertificate() {
     },
   });
 }
-
