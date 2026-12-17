@@ -262,7 +262,7 @@ class NotificationService {
         {
           title: notification.title || 'SIMAD - Notifikasi Baru',
           message: notification.message || '',
-          url: '/notifications',
+          url: input.typeCode === 'APP_UPDATE' ? '/notifications?pwaUpdate=1' : '/notifications',
           notificationId: notification.id,
           typeCode: input.typeCode,
           tag: `notif-${notification.id}`,

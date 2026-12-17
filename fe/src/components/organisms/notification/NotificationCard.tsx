@@ -4,6 +4,7 @@ import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import type { NotificationResponse } from '@/types/api/notification.types';
 import { cn } from '@/utils/classname';
+import { getNotificationVisuals } from '@/utils/notification-visuals';
 import { formatDateTime } from '@/utils/string.format';
 import {
   AlertTriangle,
@@ -14,8 +15,10 @@ import {
   Clock,
   FileText,
   Info,
+  type LucideIcon,
   Megaphone,
   Radio,
+  RefreshCw,
   Trash2,
   User,
 } from 'lucide-react';
@@ -29,62 +32,15 @@ export interface NotificationCardProps {
   isDeleting?: boolean;
 }
 
-function getNotificationTypeVisuals(notification: NotificationResponse) {
-  const code = (notification.typeCode || notification.typeName || '').toUpperCase();
-  const text = `${notification.title} ${notification.message}`.toLowerCase();
-
-  if (notification.isBroadcast || code.includes('BROADCAST') || code.includes('ANNOUNCEMENT')) {
-    return {
-      icon: Megaphone,
-      badgeLabel: 'Pengumuman Siaran',
-      badgeClass: 'bg-primary/10 text-primary border-primary/25',
-      iconContainer: 'text-primary bg-primary/10 dark:bg-primary/20',
-    };
-  }
-
-  if (code.includes('WARN') || text.includes('peringatan') || text.includes('ditolak')) {
-    return {
-      icon: AlertTriangle,
-      badgeLabel: notification.typeName || 'Peringatan',
-      badgeClass: 'bg-destructive/10 text-destructive border-destructive/25',
-      iconContainer: 'text-destructive bg-destructive/10 dark:bg-destructive/20',
-    };
-  }
-
-  if (text.includes('absensi') || text.includes('koreksi') || text.includes('presensi')) {
-    return {
-      icon: Clock,
-      badgeLabel: notification.typeName || 'Absensi',
-      badgeClass: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25',
-      iconContainer: 'text-amber-500 bg-amber-500/10 dark:bg-amber-500/20',
-    };
-  }
-
-  if (text.includes('sertifikat') || text.includes('certificate')) {
-    return {
-      icon: Award,
-      badgeLabel: notification.typeName || 'Sertifikat',
-      badgeClass: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
-      iconContainer: 'text-emerald-500 bg-emerald-500/10 dark:bg-emerald-500/20',
-    };
-  }
-
-  if (text.includes('pengajuan') || text.includes('berkas') || text.includes('dokumen')) {
-    return {
-      icon: FileText,
-      badgeLabel: notification.typeName || 'Pengajuan',
-      badgeClass: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25',
-      iconContainer: 'text-blue-500 bg-blue-500/10 dark:bg-blue-500/20',
-    };
-  }
-
-  return {
-    icon: Info,
-    badgeLabel: notification.typeName || 'Informasi',
-    badgeClass: 'bg-muted text-muted-foreground border-border',
-    iconContainer: 'text-muted-foreground bg-muted',
-  };
-}
+const NOTIFICATION_ICON_MAP: Record<string, LucideIcon> = {
+  RefreshCw,
+  Megaphone,
+  AlertTriangle,
+  Clock,
+  Award,
+  FileText,
+  Info,
+};
 
 export function NotificationCard({
   notification,
@@ -94,8 +50,8 @@ export function NotificationCard({
   isMarkingRead,
   isDeleting,
 }: NotificationCardProps) {
-  const visuals = getNotificationTypeVisuals(notification);
-  const VisualIcon = visuals.icon;
+  const visuals = getNotificationVisuals(notification);
+  const VisualIcon = NOTIFICATION_ICON_MAP[visuals.iconName] ?? Info;
   const isUnread = !notification.isRead;
 
   return (

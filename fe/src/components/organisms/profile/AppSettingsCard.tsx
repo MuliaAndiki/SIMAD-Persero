@@ -4,14 +4,18 @@ import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
 import { useTheme } from '@/core/providers/theme.provider';
+import { usePWAUpdate } from '@/hooks/usePWAUpdate';
 import { usePushNotification } from '@/hooks/usePushNotification';
 import { cn } from '@/utils/classname';
 import {
   BellOff,
   BellRing,
+  CheckCircle2,
   Loader2,
   Moon,
   Palette,
+  RefreshCw,
+  RotateCcw,
   Sliders,
   Smartphone,
   Sun,
@@ -21,6 +25,28 @@ import {
 export function AppSettingsCard() {
   const { theme, toggleTheme } = useTheme();
   const push = usePushNotification();
+  const pwa = usePWAUpdate();
+
+  const pwaBadgeLabel =
+    pwa.status === 'updating'
+      ? 'Memperbarui...'
+      : pwa.updateAvailable
+        ? 'Pembaruan Tersedia'
+        : pwa.status === 'checking'
+          ? 'Memeriksa...'
+          : pwa.status === 'up_to_date'
+            ? 'Versi Terbaru'
+            : pwa.status === 'error'
+              ? 'Gagal Memeriksa'
+              : 'Aktif';
+
+  const pwaBadgeTone = pwa.updateAvailable
+    ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20'
+    : pwa.status === 'up_to_date'
+      ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
+      : pwa.status === 'error'
+        ? 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20'
+        : 'bg-primary/10 text-primary border-primary/20';
 
   return (
     <Card className="border-border/70 shadow-2xs">
@@ -30,7 +56,8 @@ export function AppSettingsCard() {
           Preferensi Aplikasi &amp; Perangkat
         </CardTitle>
         <CardDescription className="text-xs text-muted-foreground">
-          Sesuaikan tema tampilan sistem dan kelola notifikasi push ke perangkat Anda.
+          Sesuaikan tema tampilan sistem, notifikasi push ke perangkat, serta pembaruan versi
+          aplikasi.
         </CardDescription>
       </CardHeader>
 
@@ -168,6 +195,91 @@ export function AppSettingsCard() {
                 <span>Aktifkan Notifikasi HP</span>
               </Button>
             )}
+          </div>
+        </div>
+
+        {/* Section 3: Versi Aplikasi & Pembaruan PWA */}
+        <div className="rounded-xl border border-border/70 bg-muted/20 p-4 space-y-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <RefreshCw className="size-3.5 text-primary" />
+                <p className="text-xs font-semibold text-foreground">
+                  Versi Aplikasi &amp; Pembaruan PWA
+                </p>
+                <Badge
+                  variant="outline"
+                  className={cn('text-[10px] font-medium px-2 py-0', pwaBadgeTone)}
+                >
+                  {pwaBadgeLabel}
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                Versi aktif: <span className="font-mono text-foreground">{pwa.currentVersion}</span>{' '}
+                (aset <span className="font-mono text-foreground">{pwa.assetVersion}</span>)
+                {pwa.updateAvailable && pwa.latestVersion !== pwa.currentVersion
+                  ? ` · Tersedia versi ${pwa.latestVersion}`
+                  : ''}
+              </p>
+              {pwa.status === 'up_to_date' && !pwa.updateAvailable && (
+                <p className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400">
+                  <CheckCircle2 className="size-3.5 shrink-0" />
+                  <span>Anda sudah menggunakan versi aplikasi dan ikon SIMAD terbaru.</span>
+                </p>
+              )}
+              {pwa.status === 'error' && (
+                <p className="text-xs text-red-700 dark:text-red-400">
+                  Pemeriksaan versi server gagal. Periksa koneksi internet lalu coba lagi.
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 pt-1">
+            {pwa.updateAvailable && (
+              <Button
+                type="button"
+                size="sm"
+                className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11 text-xs gap-1.5 cursor-pointer shadow-2xs"
+                disabled={pwa.status === 'updating'}
+                onClick={() => void pwa.updateApp()}
+              >
+                {pwa.status === 'updating' ? (
+                  <Loader2 className="size-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="size-3.5" />
+                )}
+                <span>Perbarui Sekarang</span>
+              </Button>
+            )}
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11 text-xs gap-1.5 border-border/70 bg-background text-foreground hover:bg-muted cursor-pointer"
+              disabled={pwa.status === 'checking' || pwa.status === 'updating'}
+              onClick={() => void pwa.checkForUpdate(true)}
+            >
+              {pwa.status === 'checking' ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="size-3.5" />
+              )}
+              <span>Periksa Pembaruan</span>
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="w-full sm:w-auto min-h-9 pointer-coarse:min-h-11 text-xs gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
+              disabled={pwa.status === 'updating'}
+              onClick={() => void pwa.forceRefreshApp()}
+            >
+              <RotateCcw className="size-3.5" />
+              <span>Segarkan Cache &amp; Ikon</span>
+            </Button>
           </div>
         </div>
       </CardContent>

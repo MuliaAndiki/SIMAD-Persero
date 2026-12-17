@@ -1,10 +1,13 @@
-import { Button } from '@/components/atoms';
-import { RegisterForm, type RegisterFormErrors } from '@/components/organisms/RegisterForm';
-import type { RegisterBody } from '@/types/api/auth.types';
-import { GoogleLogin } from '@react-oauth/google';
-import Image from 'next/image';
-import Link from 'next/link';
-import type React from 'react';
+import { Button } from "@/components/atoms";
+import {
+  RegisterForm,
+  type RegisterFormErrors,
+} from "@/components/organisms/RegisterForm";
+import type { RegisterBody } from "@/types/api/auth.types";
+import { GoogleLogin } from "@react-oauth/google";
+import Image from "next/image";
+import Link from "next/link";
+import type React from "react";
 
 export interface RegisterSectionProps {
   state: {
@@ -29,9 +32,16 @@ export function RegisterSection({ state, service }: RegisterSectionProps) {
         <div className="p-5 sm:px-8 sm:py-10">
           <div className="mb-6 text-center sm:mb-8">
             <div className="flex w-full justify-center">
-              <Image alt="logo" src={'/images/logos.png'} height={86} width={86} />
+              <Image
+                alt="logo"
+                src={"/images/logo.png"}
+                height={86}
+                width={86}
+              />
             </div>
-            <h1 className="mb-2 text-2xl font-bold text-foreground sm:text-3xl">Daftar Akun</h1>
+            <h1 className="mb-2 text-2xl font-bold text-foreground sm:text-3xl">
+              Daftar Akun
+            </h1>
             <p className="text-sm text-foreground/60">SIMAD PLN Persero</p>
           </div>
 
@@ -44,7 +54,7 @@ export function RegisterSection({ state, service }: RegisterSectionProps) {
           />
 
           <div className="mt-6 text-center text-sm text-foreground/70">
-            Sudah punya akun?{' '}
+            Sudah punya akun?{" "}
             <Link
               href="/login"
               className="inline-flex min-h-9 items-center font-medium text-primary hover:underline pointer-coarse:min-h-11"

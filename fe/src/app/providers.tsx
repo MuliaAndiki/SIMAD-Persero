@@ -5,6 +5,7 @@ import { env } from '@/configs/env.config';
 import { AuthProvider } from '@/core/providers/auth.provider';
 import { HealthPingProvider } from '@/core/providers/health-ping.provider';
 import { LenisProvider } from '@/core/providers/lenis.provinder';
+import { PWAUpdateProvider } from '@/core/providers/pwa-update.provider';
 import { ThemeProvider } from '@/core/providers/theme.provider';
 import { AlertProvinder } from '@/hooks/useAlert/costum-alert';
 import { ReactQueryClientProvider } from '@/pkg/react-query/query-client.pkg';
@@ -31,22 +32,24 @@ const Providers = composeProviders([
 export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <Providers>
-      <HealthPingProvider>
-        <PWAUpdatePrompt />
-        <NextTopLoader
-          color="#0077b6"
-          initialPosition={0.08}
-          crawlSpeed={200}
-          height={3}
-          crawl={true}
-          showSpinner={false}
-          easing="ease"
-          speed={200}
-          zIndex={99999}
-        />
-        {children}
-        <ReactQueryDevtools initialIsOpen={false} />
-      </HealthPingProvider>
+      <PWAUpdateProvider>
+        <HealthPingProvider>
+          <PWAUpdatePrompt />
+          <NextTopLoader
+            color="#0077b6"
+            initialPosition={0.08}
+            crawlSpeed={200}
+            height={3}
+            crawl={true}
+            showSpinner={false}
+            easing="ease"
+            speed={200}
+            zIndex={99999}
+          />
+          {children}
+          <ReactQueryDevtools initialIsOpen={false} />
+        </HealthPingProvider>
+      </PWAUpdateProvider>
     </Providers>
   );
 }
