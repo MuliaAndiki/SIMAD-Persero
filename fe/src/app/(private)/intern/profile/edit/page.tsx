@@ -1,4 +1,7 @@
+import { Card } from '@/components/atoms/card';
+import { TableLoader } from '@/components/atoms/loading';
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import EditProfileContainer from './_container/edit-profile';
 
 export const metadata: Metadata = {
@@ -7,5 +10,15 @@ export const metadata: Metadata = {
 };
 
 export default function EditProfilePage() {
-  return <EditProfileContainer />;
+  return (
+    <Suspense
+      fallback={
+        <Card>
+          <TableLoader label="Memuat halaman ubah profil..." />
+        </Card>
+      }
+    >
+      <EditProfileContainer />
+    </Suspense>
+  );
 }
