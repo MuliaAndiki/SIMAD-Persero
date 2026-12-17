@@ -115,7 +115,7 @@ export function PublicPageLoader({
         {/* Center White Glassmorphism Badge with Logo */}
         <div className="relative z-10 rounded-full bg-background backdrop-blur-md p-2 shadow-lg border border-slate-100 flex items-center justify-center transition-transform animate-pulse duration-1000">
           <Image
-            src="/images/logos.png"
+            src="/images/logo.png"
             alt="Logo SIMAD"
             width={sizeMap.logoSize}
             height={sizeMap.logoSize}

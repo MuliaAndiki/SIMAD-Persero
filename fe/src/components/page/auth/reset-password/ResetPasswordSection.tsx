@@ -1,10 +1,10 @@
 import {
   ResetPasswordForm,
   type ResetPasswordFormErrors,
-} from '@/components/organisms/ResetPasswordForm';
-import type { ResetPasswordBody } from '@/types/api/auth.types';
-import Image from 'next/image';
-import type React from 'react';
+} from "@/components/organisms/ResetPasswordForm";
+import type { ResetPasswordBody } from "@/types/api/auth.types";
+import Image from "next/image";
+import type React from "react";
 
 export interface ResetPasswordSectionProps {
   state: {
@@ -20,14 +20,22 @@ export interface ResetPasswordSectionProps {
   };
 }
 
-export function ResetPasswordSection({ state, service }: ResetPasswordSectionProps) {
+export function ResetPasswordSection({
+  state,
+  service,
+}: ResetPasswordSectionProps) {
   return (
     <section className="min-h-screen flex items-center justify-center bg-muted px-4 py-8">
       <div className="w-full max-w-md overflow-hidden rounded-2xl bg-card shadow-xl card-glass">
         <div className="p-5 sm:px-8 sm:py-10">
           <div className="mb-6 text-center sm:mb-8">
             <div className="flex w-full justify-center">
-              <Image alt="logo" src={'/images/logos.png'} height={86} width={86} />
+              <Image
+                alt="logo"
+                src={"/images/logo.png"}
+                height={86}
+                width={86}
+              />
             </div>
             <h1 className="mb-2 text-2xl font-bold text-foreground sm:text-3xl">
               Atur Ulang Kata Sandi
