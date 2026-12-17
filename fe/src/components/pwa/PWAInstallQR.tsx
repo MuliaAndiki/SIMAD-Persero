@@ -1,24 +1,30 @@
-'use client';
+"use client";
 
-import { motion } from 'framer-motion';
-import { MonitorSmartphone, ScanLine, Smartphone, ZoomIn, ZoomOut } from 'lucide-react';
-import { QRCodeSVG } from 'qrcode.react';
-import React, { useEffect, useState } from 'react';
-import { PWAInstallDialog } from './PWAInstallDialog';
+import { motion } from "framer-motion";
+import {
+  MonitorSmartphone,
+  ScanLine,
+  Smartphone,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
+import React, { useEffect, useState } from "react";
+import { PWAInstallDialog } from "./PWAInstallDialog";
 
 interface PWAInstallQRProps {
   className?: string;
 }
 
-export function PWAInstallQR({ className = '' }: PWAInstallQRProps) {
-  const [installUrl, setInstallUrl] = useState('');
+export function PWAInstallQR({ className = "" }: PWAInstallQRProps) {
+  const [installUrl, setInstallUrl] = useState("");
   const [isExpanded, setIsExpanded] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
+    if (typeof window !== "undefined") {
       // Create a URL pointing to the home page with ?pwa=install
       const url = new URL(window.location.href);
-      url.searchParams.set('pwa', 'install');
+      url.searchParams.set("pwa", "install");
       setInstallUrl(url.toString());
     }
   }, []);
@@ -39,13 +45,20 @@ export function PWAInstallQR({ className = '' }: PWAInstallQRProps) {
           type="button"
           onClick={() => setIsExpanded(!isExpanded)}
           className="p-1 hover:bg-muted rounded-md transition-colors text-muted-foreground hover:text-foreground cursor-pointer"
-          aria-label={isExpanded ? 'Perkecil QR' : 'Perbesar QR'}
+          aria-label={isExpanded ? "Perkecil QR" : "Perbesar QR"}
         >
-          {isExpanded ? <ZoomOut className="w-4 h-4" /> : <ZoomIn className="w-4 h-4" />}
+          {isExpanded ? (
+            <ZoomOut className="w-4 h-4" />
+          ) : (
+            <ZoomIn className="w-4 h-4" />
+          )}
         </button>
       </div>
 
-      <motion.div layout className="relative p-2.5 bg-white rounded-xl shadow-xs">
+      <motion.div
+        layout
+        className="relative p-2.5 bg-white rounded-xl shadow-xs"
+      >
         <QRCodeSVG
           value={installUrl}
           size={isExpanded ? 200 : 110}
@@ -53,7 +66,7 @@ export function PWAInstallQR({ className = '' }: PWAInstallQRProps) {
           fgColor="#000000"
           level="Q"
           imageSettings={{
-            src: '/images/logos.png',
+            src: "/images/logo.png",
             x: undefined,
             y: undefined,
             height: 24,

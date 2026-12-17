@@ -9,6 +9,16 @@ const parkinsans = Parkinsans({
   weight: 'variable',
   style: 'normal',
   display: 'swap',
+  adjustFontFallback: false,
+  fallback: [
+    '-apple-system',
+    'BlinkMacSystemFont',
+    'Segoe UI',
+    'Roboto',
+    'Helvetica Neue',
+    'Arial',
+    'sans-serif',
+  ],
   variable: '--font-parkinsans',
 });
 

@@ -40,6 +40,20 @@ export function SendNotificationModal({
   const [message, setMessage] = useState('');
   const [typeCode, setTypeCode] = useState('ANNOUNCEMENT');
 
+  const handleTypeChange = (nextType: string) => {
+    setTypeCode(nextType);
+    if (nextType === 'APP_UPDATE') {
+      if (!title.trim()) {
+        setTitle('Pembaruan Aplikasi SIMAD');
+      }
+      if (!message.trim()) {
+        setMessage(
+          'Versi terbaru aplikasi SIMAD telah tersedia beserta pembaruan ikon dan stabilitas sistem. Klik notifikasi ini untuk memperbarui aplikasi di perangkat Anda.',
+        );
+      }
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !message.trim()) return;
@@ -51,6 +65,7 @@ export function SendNotificationModal({
     });
     setTitle('');
     setMessage('');
+    setTypeCode('ANNOUNCEMENT');
     onClose();
   };
 
@@ -72,7 +87,7 @@ export function SendNotificationModal({
             <label htmlFor="send-notif-type" className="text-xs font-medium text-foreground">
               Tipe Pengumuman
             </label>
-            <Select value={typeCode} onValueChange={setTypeCode}>
+            <Select value={typeCode} onValueChange={handleTypeChange}>
               <SelectTrigger id="send-notif-type" className="w-full">
                 <SelectValue placeholder="Pilih Tipe" />
               </SelectTrigger>
@@ -80,8 +95,15 @@ export function SendNotificationModal({
                 <SelectItem value="ANNOUNCEMENT">Pengumuman</SelectItem>
                 <SelectItem value="INFO">Informasi</SelectItem>
                 <SelectItem value="WARNING">Peringatan</SelectItem>
+                <SelectItem value="APP_UPDATE">Pembaruan Aplikasi (PWA)</SelectItem>
               </SelectContent>
             </Select>
+            {typeCode === 'APP_UPDATE' && (
+              <p className="text-[11px] leading-relaxed text-primary">
+                Mengirim notifikasi push agar perangkat pengguna langsung memeriksa dan memuat ulang
+                versi serta ikon PWA terbaru.
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col gap-1.5">

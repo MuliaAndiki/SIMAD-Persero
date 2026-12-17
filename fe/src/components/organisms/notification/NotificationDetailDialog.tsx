@@ -1,7 +1,7 @@
-"use client";
+'use client';
 
-import { Badge } from "@/components/atoms/badge";
-import { Button } from "@/components/atoms/button";
+import { Badge } from '@/components/atoms/badge';
+import { Button } from '@/components/atoms/button';
 import {
   Dialog,
   DialogContent,
@@ -9,10 +9,12 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/atoms/dialog";
-import type { NotificationResponse } from "@/types/api/notification.types";
-import { AlertContexType } from "@/types/ui";
-import { formatDateTime } from "@/utils/string.format";
+} from '@/components/atoms/dialog';
+import { usePWAUpdate } from '@/hooks/usePWAUpdate';
+import type { NotificationResponse } from '@/types/api/notification.types';
+import type { AlertContexType } from '@/types/ui';
+import { getNotificationVisuals, getRelatedAction } from '@/utils/notification-visuals';
+import { formatDateTime } from '@/utils/string.format';
 import {
   AlertTriangle,
   Award,
@@ -24,12 +26,15 @@ import {
   ExternalLink,
   FileText,
   Info,
+  Loader2,
+  type LucideIcon,
   Megaphone,
   Radio,
+  RefreshCw,
   Trash2,
   User,
-} from "lucide-react";
-import Link from "next/link";
+} from 'lucide-react';
+import Link from 'next/link';
 
 export interface NotificationDetailDialogProps {
   notification: NotificationResponse | null;
@@ -42,122 +47,16 @@ export interface NotificationDetailDialogProps {
   alert: AlertContexType;
 }
 
-/**
- * Mendapatkan ikon dan style berdasarkan tipe/konten notifikasi
- */
-function getNotificationVisuals(notification: NotificationResponse) {
-  const code = (
-    notification.typeCode ||
-    notification.typeName ||
-    ""
-  ).toUpperCase();
-  const text = (notification.title + " " + notification.message).toLowerCase();
-
-  if (
-    notification.isBroadcast ||
-    code.includes("BROADCAST") ||
-    code.includes("ANNOUNCEMENT")
-  ) {
-    return {
-      icon: Megaphone,
-      badgeLabel: "Pengumuman Siaran",
-      badgeClass: "bg-primary/10 text-primary border-primary/20",
-      iconClass: "text-primary bg-primary/10",
-    };
-  }
-
-  if (
-    code.includes("WARN") ||
-    text.includes("peringatan") ||
-    text.includes("ditolak")
-  ) {
-    return {
-      icon: AlertTriangle,
-      badgeLabel: notification.typeName || "Peringatan",
-      badgeClass: "bg-destructive/10 text-destructive border-destructive/20",
-      iconClass: "text-destructive bg-destructive/10",
-    };
-  }
-
-  if (
-    text.includes("absensi") ||
-    text.includes("koreksi") ||
-    text.includes("check-in")
-  ) {
-    return {
-      icon: Clock,
-      badgeLabel: notification.typeName || "Absensi",
-      badgeClass:
-        "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-      iconClass: "text-amber-500 bg-amber-500/10",
-    };
-  }
-
-  if (text.includes("sertifikat") || text.includes("certificate")) {
-    return {
-      icon: Award,
-      badgeLabel: notification.typeName || "Sertifikat",
-      badgeClass:
-        "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-      iconClass: "text-emerald-500 bg-emerald-500/10",
-    };
-  }
-
-  if (
-    text.includes("pengajuan") ||
-    text.includes("dokumen") ||
-    text.includes("berkas")
-  ) {
-    return {
-      icon: FileText,
-      badgeLabel: notification.typeName || "Pengajuan",
-      badgeClass:
-        "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
-      iconClass: "text-blue-500 bg-blue-500/10",
-    };
-  }
-
-  return {
-    icon: Info,
-    badgeLabel: notification.typeName || "Informasi",
-    badgeClass: "bg-muted text-muted-foreground border-border",
-    iconClass: "text-muted-foreground bg-muted",
-  };
-}
-
-/**
- * Menghasilkan tautan kontekstual yang relevan berdasarkan isi pesan notifikasi
- */
-function getRelatedAction(notification: NotificationResponse) {
-  const text = (notification.title + " " + notification.message).toLowerCase();
-
-  if (text.includes("sertifikat")) {
-    return {
-      label: "Buka Sertifikat",
-      href: "/intern/certificate",
-      icon: Award,
-    };
-  }
-  if (text.includes("absensi") || text.includes("koreksi")) {
-    return { label: "Lihat Absensi", href: "/intern/attendance", icon: Clock };
-  }
-  if (
-    text.includes("pengajuan") ||
-    text.includes("aplikasi") ||
-    text.includes("berkas")
-  ) {
-    return {
-      label: "Lihat Pengajuan",
-      href: "/intern/application",
-      icon: FileText,
-    };
-  }
-  if (text.includes("panduan") || text.includes("guide")) {
-    return { label: "Buka Panduan", href: "/intern/guide", icon: BookOpen };
-  }
-
-  return null;
-}
+const DETAIL_ICON_MAP: Record<string, LucideIcon> = {
+  RefreshCw,
+  Megaphone,
+  AlertTriangle,
+  Clock,
+  Award,
+  FileText,
+  BookOpen,
+  Info,
+};
 
 export function NotificationDetailDialog({
   notification,
@@ -169,18 +68,22 @@ export function NotificationDetailDialog({
   isDeleting,
   alert,
 }: NotificationDetailDialogProps) {
+  const pwa = usePWAUpdate();
+
   if (!notification) return null;
 
   const visuals = getNotificationVisuals(notification);
-  const VisualIcon = visuals.icon;
+  const VisualIcon = DETAIL_ICON_MAP[visuals.iconName] ?? Info;
   const relatedAction = getRelatedAction(notification);
+  const RelatedIcon = relatedAction ? (DETAIL_ICON_MAP[relatedAction.iconName] ?? Info) : Info;
+  const isUpdatingPwa = pwa.status === 'updating';
 
   return (
     <Dialog open={open} onOpenChange={(val) => !val && onClose()}>
       <DialogContent className="max-w-lg p-0 gap-0 overflow-hidden">
         {/* Header Ribbon */}
         <div className="flex items-center gap-3 p-5 border-b bg-muted/20">
-          <div className={`p-2.5 rounded-xl shrink-0 ${visuals.iconClass}`}>
+          <div className={`p-2.5 rounded-xl shrink-0 ${visuals.iconContainer}`}>
             <VisualIcon className="size-5" />
           </div>
           <div className="min-w-0 flex-1">
@@ -201,10 +104,10 @@ export function NotificationDetailDialog({
                 </Badge>
               )}
               <Badge
-                variant={notification.isRead ? "secondary" : "default"}
+                variant={notification.isRead ? 'secondary' : 'default'}
                 className="text-[10px]"
               >
-                {notification.isRead ? "Sudah Dibaca" : "Belum Dibaca"}
+                {notification.isRead ? 'Sudah Dibaca' : 'Belum Dibaca'}
               </Badge>
             </div>
             <DialogTitle className="text-base font-semibold leading-snug break-words">
@@ -220,9 +123,9 @@ export function NotificationDetailDialog({
             <div className="flex items-center gap-2 truncate">
               <User className="size-3.5 shrink-0 text-muted-foreground/70" />
               <span className="truncate">
-                Pengirim:{" "}
+                Pengirim:{' '}
                 <strong className="text-foreground">
-                  {notification.senderName || "Sistem SIMAD"}
+                  {notification.senderName || 'Sistem SIMAD'}
                 </strong>
               </span>
             </div>
@@ -244,23 +147,47 @@ export function NotificationDetailDialog({
 
           {/* Contextual Link Action */}
           {relatedAction && (
-            <div className="flex items-center justify-between p-3 rounded-xl border border-primary/20 bg-primary/5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 rounded-xl border border-primary/20 bg-primary/5">
               <div className="flex items-center gap-2.5 text-xs text-primary font-medium">
-                <relatedAction.icon className="size-4 shrink-0" />
-                <span>Terdapat halaman terkait untuk pemberitahuan ini</span>
+                <RelatedIcon className="size-4 shrink-0" />
+                <span>
+                  {relatedAction.isPwaUpdateAction
+                    ? 'Terapkan pembaruan aplikasi dan ikon SIMAD terbaru'
+                    : 'Terdapat halaman terkait untuk pemberitahuan ini'}
+                </span>
               </div>
-              <Button
-                asChild
-                size="sm"
-                variant="default"
-                className="h-7 text-xs gap-1.5"
-                onClick={onClose}
-              >
-                <Link href={relatedAction.href}>
-                  {relatedAction.label}
-                  <ExternalLink className="size-3" />
-                </Link>
-              </Button>
+              {relatedAction.isPwaUpdateAction ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="default"
+                  disabled={isUpdatingPwa}
+                  className="min-h-8 pointer-coarse:min-h-11 text-xs gap-1.5 cursor-pointer shrink-0"
+                  onClick={() => {
+                    void pwa.checkForUpdate(true).then(() => pwa.updateApp());
+                  }}
+                >
+                  {isUpdatingPwa ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="size-3.5" />
+                  )}
+                  {isUpdatingPwa ? 'Memperbarui...' : relatedAction.label}
+                </Button>
+              ) : (
+                <Button
+                  asChild
+                  size="sm"
+                  variant="default"
+                  className="h-7 text-xs gap-1.5 shrink-0"
+                  onClick={onClose}
+                >
+                  <Link href={relatedAction.href}>
+                    {relatedAction.label}
+                    <ExternalLink className="size-3" />
+                  </Link>
+                </Button>
+              )}
             </div>
           )}
         </div>
@@ -277,9 +204,9 @@ export function NotificationDetailDialog({
                 disabled={isDeleting}
                 onClick={() => {
                   alert.confirm({
-                    title: "Hapus",
-                    deskripsi: "Apakah Kamu Yakin Ingin Menghapus Notif ini ?",
-                    icon: "info",
+                    title: 'Hapus',
+                    deskripsi: 'Apakah Kamu Yakin Ingin Menghapus Notif ini ?',
+                    icon: 'info',
                     onConfirm: () => {
                       onDelete(notification.id);
                     },
