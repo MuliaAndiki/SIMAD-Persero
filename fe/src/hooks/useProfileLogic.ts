@@ -1,4 +1,5 @@
 import { useAppNameSpace } from '@/hooks/useAppNameSpace';
+import { useProfilePhotoUploadAction } from '@/hooks/useProfilePhotoUploadAction';
 import { useApi } from '@/hooks/useService/useApi';
 import { useCallback, useState } from 'react';
 
@@ -12,27 +13,14 @@ export function useProfileLogic() {
   const sessions = api.auth.query.sessions();
 
   const logout = api.auth.mutate.logout();
-  const uploadPhoto = api.user.mutate.uploadPhoto();
+  const { uploadPhotoAction, isUploadingPhoto } = useProfilePhotoUploadAction();
   const deleteSession = api.auth.mutate.deleteSession();
   const logoutAll = api.auth.mutate.logoutAll();
   const changeEmail = api.auth.mutate.changeEmail();
   const changeEmailVerify = api.auth.mutate.changeEmailVerify();
   const deleteAccount = api.user.mutate.deleteAccount();
 
-  const handleUploadPhoto = useCallback(
-    async (file: File): Promise<boolean> => {
-      try {
-        const formData = new FormData();
-        formData.append('photo', file);
-        await uploadPhoto.mutateAsync(formData);
-        return true;
-      } catch (err) {
-        console.error('Failed to upload avatar to backend:', err);
-        return false;
-      }
-    },
-    [uploadPhoto],
-  );
+  const handleUploadPhoto = uploadPhotoAction;
 
   const handleLogout = useCallback(() => {
     logout.mutate({});
@@ -109,7 +97,7 @@ export function useProfileLogic() {
     sessions,
 
     changeEmailModalOpen,
-    isUploading: uploadPhoto.isPending,
+    isUploading: isUploadingPhoto,
     isChangingEmail: changeEmail.isPending || changeEmailVerify.isPending,
     isRevokingSession: deleteSession.isPending || logoutAll.isPending,
     isLogoutPending: logout.isPending,
