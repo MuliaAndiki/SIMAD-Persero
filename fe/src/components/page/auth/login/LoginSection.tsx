@@ -1,10 +1,10 @@
-import { Button } from '@/components/atoms/button';
-import { Separator } from '@/components/atoms/separator';
-import { LoginForm } from '@/components/organisms/LoginForm';
-import type { LoginBody, RememberedAccount } from '@/types/api/auth.types';
-import { GoogleLogin } from '@react-oauth/google';
-import Image from 'next/image';
-import type React from 'react';
+import { Button } from "@/components/atoms/button";
+import { Separator } from "@/components/atoms/separator";
+import { LoginForm } from "@/components/organisms/LoginForm";
+import type { LoginBody, RememberedAccount } from "@/types/api/auth.types";
+import { GoogleLogin } from "@react-oauth/google";
+import Image from "next/image";
+import type React from "react";
 
 export interface LoginSectionProps {
   state: {
@@ -30,9 +30,16 @@ export function LoginSection({ state, service }: LoginSectionProps) {
         <div className="p-5 sm:px-8 sm:py-10">
           <div className="mb-6 text-center sm:mb-8">
             <div className="flex w-full justify-center">
-              <Image alt="logo" src={'/images/logos.png'} height={86} width={86} />
+              <Image
+                alt="logo"
+                src={"/images/logo.png"}
+                height={86}
+                width={86}
+              />
             </div>
-            <h1 className="mb-2 text-2xl font-bold text-foreground sm:text-3xl">Masuk</h1>
+            <h1 className="mb-2 text-2xl font-bold text-foreground sm:text-3xl">
+              Masuk
+            </h1>
             <p className="text-sm text-foreground/60">SIMAD PLN Persero</p>
           </div>
 

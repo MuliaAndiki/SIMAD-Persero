@@ -1,3 +1,4 @@
+import { PWA_ICON_PATHS, withAssetVersion } from '@/configs/pwa.config';
 import type { Metadata } from 'next';
 
 export const siteConfig = {
@@ -17,13 +18,13 @@ export const metadata: Metadata = {
   keywords: siteConfig.keywords,
   icons: {
     icon: [
-      { url: '/favicon/favicon.ico', sizes: 'any' },
-      { url: '/favicon/favicon.svg', type: 'image/svg+xml' },
-      { url: '/favicon/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
-      { url: '/favicon/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: withAssetVersion(PWA_ICON_PATHS.ico), sizes: 'any' },
+      { url: withAssetVersion(PWA_ICON_PATHS.svg), type: 'image/svg+xml' },
+      { url: withAssetVersion(PWA_ICON_PATHS.png96), sizes: '96x96', type: 'image/png' },
+      { url: withAssetVersion(PWA_ICON_PATHS.png32), sizes: '32x32', type: 'image/png' },
     ],
-    shortcut: '/favicon/favicon.ico',
-    apple: [{ url: '/favicon/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+    shortcut: withAssetVersion(PWA_ICON_PATHS.ico),
+    apple: [{ url: withAssetVersion(PWA_ICON_PATHS.apple), sizes: '180x180', type: 'image/png' }],
   },
   manifest: '/manifest.webmanifest',
   metadataBase: new URL(siteConfig.url),
@@ -37,7 +38,7 @@ export const metadata: Metadata = {
     siteName: siteConfig.name,
     images: [
       {
-        url: '/favicon/web-app-manifest-512x512.png',
+        url: withAssetVersion(PWA_ICON_PATHS.manifest512),
         width: 512,
         height: 512,
         alt: siteConfig.name,
@@ -48,7 +49,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: siteConfig.name,
     description: siteConfig.description,
-    images: ['/favicon/web-app-manifest-512x512.png'],
+    images: [withAssetVersion(PWA_ICON_PATHS.manifest512)],
   },
   other: {
     'google-site-verification': 'your-verification-code',

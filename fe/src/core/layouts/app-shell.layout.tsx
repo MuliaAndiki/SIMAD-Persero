@@ -1,13 +1,17 @@
-'use client';
+"use client";
 
-import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/atoms';
-import { AppSidebar } from '@/core/components/app-sidebar';
-import { BottomNav } from '@/core/components/bottom-nav';
-import { MobileAccountMenu } from '@/core/components/mobile-account-menu';
-import NotificationDropdownContainer from '@/core/containers/notification.dropdown.container';
-import { useApi } from '@/hooks/useService/useApi';
-import Image from 'next/image';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/atoms";
+import { AppSidebar } from "@/core/components/app-sidebar";
+import { BottomNav } from "@/core/components/bottom-nav";
+import { MobileAccountMenu } from "@/core/components/mobile-account-menu";
+import NotificationDropdownContainer from "@/core/containers/notification.dropdown.container";
+import { useApi } from "@/hooks/useService/useApi";
+import Image from "next/image";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -22,15 +26,15 @@ function useShellSidebar() {
   const manual = useRef(false);
 
   useEffect(() => {
-    const mql = window.matchMedia('(min-width: 1024px)');
+    const mql = window.matchMedia("(min-width: 1024px)");
     const sync = () => {
       if (!manual.current) {
         setOpen(mql.matches);
       }
     };
     sync();
-    mql.addEventListener('change', sync);
-    return () => mql.removeEventListener('change', sync);
+    mql.addEventListener("change", sync);
+    return () => mql.removeEventListener("change", sync);
   }, []);
 
   const onOpenChange = useCallback((next: boolean) => {
@@ -69,13 +73,15 @@ export function AppShell({ children }: AppShellProps) {
           {/* Logo mobile (md:hidden) */}
           <div className="flex items-center gap-2 md:hidden">
             <Image
-              src="/images/logos.png"
+              src="/images/logo.png"
               alt="SIMAD"
               width={32}
               height={32}
               className="h-8 w-8 object-contain"
             />
-            <span className="text-base font-bold leading-tight text-foreground">SIMAD</span>
+            <span className="text-base font-bold leading-tight text-foreground">
+              SIMAD
+            </span>
           </div>
 
           <SidebarTrigger className="hidden md:inline-flex" />

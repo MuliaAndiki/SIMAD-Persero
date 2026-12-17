@@ -1,232 +1,360 @@
-importScripts(
-  "https://storage.googleapis.com/workbox-cdn/releases/6.5.4/workbox-sw.js",
-);
+/* SIMAD Service Worker - Native Cache API & Web Push */
+const CACHE_VERSION = "v3";
+const CACHE_PREFIX = `simad-${CACHE_VERSION}-`;
 
-if (!self.workbox) {
-  console.error("[SW] Workbox failed to load");
-  self.addEventListener("activate", () => self.clients.claim());
-  return;
+const STATIC_CACHE = `${CACHE_PREFIX}static`;
+const PAGE_CACHE = `${CACHE_PREFIX}pages`;
+const IMAGE_CACHE = `${CACHE_PREFIX}images`;
+const FONT_CACHE = `${CACHE_PREFIX}fonts`;
+const API_CACHE = `${CACHE_PREFIX}api`;
+
+const CURRENT_CACHES = new Set([
+  STATIC_CACHE,
+  PAGE_CACHE,
+  IMAGE_CACHE,
+  FONT_CACHE,
+  API_CACHE,
+]);
+
+const LEGACY_CACHE_PREFIXES = [
+  "simad-",
+  "html-cache",
+  "api-cache",
+  "static-cache",
+  "image-cache",
+  "font-cache",
+];
+
+const DEFAULT_NOTIFICATION_ICON = "/images/logo.png";
+const DEFAULT_NOTIFICATION_BADGE = "/favicon/favicon-96x96.png";
+const APP_ROUTE_PATTERN =
+  /\/(notifications|intern|hr_admin|supervisor|receptionist|dashboard|home|verify)/;
+
+async function purgeAllSimadCaches() {
+  const keys = await caches.keys();
+  const targets = keys.filter((key) =>
+    LEGACY_CACHE_PREFIXES.some((prefix) => key.startsWith(prefix)),
+  );
+  await Promise.all(targets.map((key) => caches.delete(key)));
 }
 
-// Bump versi saat aturan caching berubah agar cache lama ikut dibersihkan
-// saat activate (termasuk cache lama yang mungkin menyimpan data auth).
-const CACHE_VERSION = "v2";
+async function cleanupOutdatedCaches() {
+  const keys = await caches.keys();
+  const targets = keys.filter((key) => !CURRENT_CACHES.has(key));
+  await Promise.all(targets.map((key) => caches.delete(key)));
+}
 
-const { clientsClaim } = workbox.core;
-const { registerRoute } = workbox.routing;
-const { CacheFirst, NetworkFirst, StaleWhileRevalidate } = workbox.strategies;
-const { ExpirationPlugin } = workbox.expiration;
+async function networkFirst(request, cacheName, requestInit) {
+  const cache = await caches.open(cacheName);
+  try {
+    const response = await fetch(requestInit ? new Request(request, requestInit) : request);
+    if (response && response.status === 200 && (response.type === "basic" || response.type === "cors")) {
+      cache.put(request, response.clone()).catch(() => {});
+    }
+    return response;
+  } catch (error) {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    throw error;
+  }
+}
 
-clientsClaim();
+async function staleWhileRevalidate(event, request, cacheName) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(request);
 
-console.log("[SW] Service Worker Starting...");
+  const networkPromise = fetch(request)
+    .then((response) => {
+      if (response && response.status === 200 && (response.type === "basic" || response.type === "cors")) {
+        cache.put(request, response.clone()).catch(() => {});
+      }
+      return response;
+    })
+    .catch(() => null);
 
-// Navigasi halaman: NetworkFirst + fallback cache offline.
-registerRoute(
-  ({ request }) => request.mode === "navigate",
-  new NetworkFirst({
-    cacheName: `html-cache-${CACHE_VERSION}`,
-    plugins: [
-      new ExpirationPlugin({
-        maxEntries: 32,
-        maxAgeSeconds: 24 * 60 * 60,
-      }),
-    ],
-  }),
-);
+  if (cached) {
+    event.waitUntil(networkPromise);
+    return cached;
+  }
 
-// API caching — KEAMANAN TOKEN:
-// - HANYA method GET yang dicache. POST/PUT/PATCH/DELETE TIDAK PERNAH dicache
-//   (termasuk login, refresh-token, logout — responsnya memuat token/kredensial).
-// - Endpoint auth (/api/auth/*) dilewati total (network-only) meskipun GET.
-// - Hanya respons sukses (2xx) yang masuk cache — 401/4xx/5xx TIDAK dicache,
-//   sehingga alur refresh-token di client-http tetap berjalan normal.
-// - Service worker TIDAK bisa membaca/menulis document.cookie (tanpa DOM),
-//   jadi penulisan token ke cookie ditangani halaman (client-http / auth-refresh).
-registerRoute(
-  ({ url, request }) =>
-    url.pathname.startsWith("/api/") &&
-    !url.pathname.startsWith("/api/auth/") &&
-    request.method === "GET",
-  new NetworkFirst({
-    cacheName: `api-cache-${CACHE_VERSION}`,
-    networkTimeoutSeconds: 10,
-    plugins: [
-      new ExpirationPlugin({
-        maxEntries: 50,
-        maxAgeSeconds: 5 * 60,
-      }),
-      {
-        cacheWillUpdate: async ({ response }) => {
-          return response && response.ok ? response : null;
-        },
-      },
-    ],
-  }),
-);
+  const fresh = await networkPromise;
+  if (fresh) return fresh;
+  return Response.error();
+}
 
-// Static assets: script & style (StaleWhileRevalidate).
-registerRoute(
-  ({ request }) =>
-    request.destination === "script" || request.destination === "style",
-  new StaleWhileRevalidate({
-    cacheName: `static-cache-${CACHE_VERSION}`,
-    plugins: [
-      new ExpirationPlugin({
-        maxEntries: 100,
-        maxAgeSeconds: 30 * 24 * 60 * 60,
-      }),
-    ],
-  }),
-);
+async function cacheFirst(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  const cached = await cache.match(request);
+  if (cached) return cached;
 
-// Gambar (CacheFirst, kecuali favicon).
-registerRoute(
-  ({ request, url }) =>
-    request.destination === "image" && !url.pathname.startsWith("/favicon"),
-  new CacheFirst({
-    cacheName: `image-cache-${CACHE_VERSION}`,
-    plugins: [
-      new ExpirationPlugin({
-        maxEntries: 100,
-        maxAgeSeconds: 60 * 24 * 60 * 60,
-      }),
-    ],
-  }),
-);
+  const response = await fetch(request);
+  if (response && response.status === 200) {
+    cache.put(request, response.clone()).catch(() => {});
+  }
+  return response;
+}
 
-// Font (CacheFirst, jangka panjang).
-registerRoute(
-  ({ request }) => request.destination === "font",
-  new CacheFirst({
-    cacheName: `font-cache-${CACHE_VERSION}`,
-    plugins: [
-      new ExpirationPlugin({
-        maxEntries: 50,
-        maxAgeSeconds: 365 * 24 * 60 * 60,
-      }),
-    ],
-  }),
-);
-
-self.addEventListener("install", () => {
-  console.log("[SW] Installing");
-  self.skipWaiting();
+self.addEventListener("install", (event) => {
+  // Sengaja tidak memanggil self.skipWaiting() otomatis agar update menunggu konfirmasi pengguna.
+  event.waitUntil(Promise.resolve());
 });
 
 self.addEventListener("activate", (event) => {
-  console.log("[SW] Activating");
-
-  const validCaches = [
-    `html-cache-${CACHE_VERSION}`,
-    `api-cache-${CACHE_VERSION}`,
-    `static-cache-${CACHE_VERSION}`,
-    `image-cache-${CACHE_VERSION}`,
-    `font-cache-${CACHE_VERSION}`,
-  ];
-
   event.waitUntil(
-    caches
-      .keys()
-      .then((names) =>
-        Promise.all(
-          names
-            .filter((name) => !validCaches.includes(name))
-            .map((name) => caches.delete(name)),
-        ),
-      ),
+    cleanupOutdatedCaches().then(() => self.clients.claim()),
   );
 });
 
 self.addEventListener("message", (event) => {
-  if (event.data?.type === "SKIP_WAITING") {
-    console.log("[SW] SKIP_WAITING received");
-    self.skipWaiting();
+  const payload = event.data;
+  if (!payload || typeof payload !== "object") return;
+
+  if (payload.type === "SKIP_WAITING") {
+    event.waitUntil(
+      self.skipWaiting().then(() => {
+        if (event.ports && event.ports[0]) {
+          event.ports[0].postMessage({ ok: true });
+        }
+      }),
+    );
+    return;
+  }
+
+  if (payload.type === "SKIP_WAITING_AND_PURGE") {
+    event.waitUntil(
+      purgeAllSimadCaches()
+        .then(() => self.skipWaiting())
+        .then(() => {
+          if (event.ports && event.ports[0]) {
+            event.ports[0].postMessage({ ok: true });
+          }
+        }),
+    );
+    return;
+  }
+
+  if (payload.type === "PURGE_PWA_CACHES") {
+    event.waitUntil(
+      purgeAllSimadCaches().then(() => {
+        if (event.ports && event.ports[0]) {
+          event.ports[0].postMessage({ ok: true });
+        }
+      }),
+    );
   }
 });
 
-// ─── PWA Push Notifications ─────────────────────────────────────
-self.addEventListener("push", (event) => {
-  console.log("[SW] Push Notification Received", event);
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
 
-  let payload = {
-    title: "SIMAD - Notifikasi Baru",
-    message: "Ada pemberitahuan terbaru untuk Anda.",
-    url: "/notifications",
-    tag: "simad-notification",
-  };
+  const url = new URL(request.url);
+  const isSameOrigin = url.origin === self.location.origin;
 
-  if (event.data) {
-    try {
-      const data = event.data.json();
-      payload = { ...payload, ...data };
-    } catch {
-      payload.message = event.data.text();
-    }
+  if (
+    url.hostname === "fonts.googleapis.com" ||
+    url.hostname === "fonts.gstatic.com"
+  ) {
+    event.respondWith(cacheFirst(request, FONT_CACHE));
+    return;
   }
 
-  const notificationTitle = payload.title || "SIMAD PLN Persero";
-  const notificationOptions = {
-    body: payload.message || payload.body || "Pemberitahuan baru di SIMAD.",
-    icon: payload.icon || "/images/logos.png",
-    badge: payload.badge || "/images/logos.png",
-    tag: payload.tag || "simad-notification",
+  if (!isSameOrigin) return;
+
+  // Jangan pernah cache SW script, manifest, favicon, versi aplikasi, atau endpoint auth
+  if (
+    url.pathname === "/sw.js" ||
+    url.pathname === "/manifest.webmanifest" ||
+    url.pathname.startsWith("/favicon/") ||
+    url.pathname === "/api/app-version" ||
+    url.pathname.startsWith("/api/auth/") ||
+    url.pathname.startsWith("/api/files/")
+  ) {
+    return;
+  }
+
+  if (request.mode === "navigate") {
+    event.respondWith(
+      networkFirst(request, PAGE_CACHE).catch(
+        () =>
+          new Response(
+            "<!doctype html><html lang='id'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>SIMAD Offline</title></head><body style='font-family:system-ui,sans-serif;padding:2rem;text-align:center'><h1>Koneksi Terputus</h1><p>Halaman SIMAD belum tersedia offline. Periksa koneksi internet lalu muat ulang.</p></body></html>",
+            {
+              status: 503,
+              headers: { "Content-Type": "text/html; charset=utf-8" },
+            },
+          ),
+      ),
+    );
+    return;
+  }
+
+  if (url.pathname === "/images/logo.png") {
+    event.respondWith(networkFirst(request, IMAGE_CACHE, { cache: "no-cache" }));
+    return;
+  }
+
+  if (
+    url.pathname.startsWith("/_next/static/") ||
+    request.destination === "script" ||
+    request.destination === "style"
+  ) {
+    event.respondWith(staleWhileRevalidate(event, request, STATIC_CACHE));
+    return;
+  }
+
+  if (url.pathname.startsWith("/images/") || request.destination === "image") {
+    event.respondWith(staleWhileRevalidate(event, request, IMAGE_CACHE));
+    return;
+  }
+
+  if (request.destination === "font") {
+    event.respondWith(cacheFirst(request, FONT_CACHE));
+    return;
+  }
+
+  if (url.pathname.startsWith("/api/")) {
+    event.respondWith(networkFirst(request, API_CACHE));
+  }
+});
+
+self.addEventListener("push", (event) => {
+  if (!event.data) return;
+
+  let data = {};
+  try {
+    data = event.data.json();
+  } catch {
+    data = {
+      title: "SIMAD - Notifikasi Baru",
+      message: event.data.text(),
+    };
+  }
+
+  const typeCode = String(data.typeCode || data.type || "").toUpperCase();
+  const isAppUpdate = typeCode === "APP_UPDATE";
+  const targetUrl =
+    data.url || (isAppUpdate ? "/notifications?pwaUpdate=1" : "/notifications");
+
+  const title = data.title || (isAppUpdate ? "Pembaruan Aplikasi SIMAD" : "SIMAD PLN Persero");
+  const options = {
+    body:
+      data.message ||
+      data.body ||
+      (isAppUpdate
+        ? "Versi terbaru aplikasi SIMAD telah tersedia. Klik untuk memperbarui aplikasi dan ikon terbaru."
+        : "Anda memiliki notifikasi baru."),
+    icon: data.icon || DEFAULT_NOTIFICATION_ICON,
+    badge: data.badge || DEFAULT_NOTIFICATION_BADGE,
+    tag: data.tag || (isAppUpdate ? "simad-app-update" : "simad-notif-general"),
+    renotify: true,
+    requireInteraction: isAppUpdate,
     data: {
-      url: payload.url || (payload.data && payload.data.url) || "/notifications",
-      notificationId: payload.notificationId,
+      url: targetUrl,
+      notificationId: data.notificationId || null,
+      typeCode: typeCode || null,
     },
-    vibrate: [200, 100, 200],
-    requireInteraction: false,
-    actions: [
-      { action: "open", title: "Buka Notifikasi" },
-      { action: "close", title: "Tutup" },
-    ],
   };
 
+  if (isAppUpdate) {
+    options.actions = [
+      { action: "update-app", title: "Perbarui Sekarang" },
+      { action: "dismiss", title: "Nanti" },
+    ];
+  }
+
+  const notifyAllOpenTabs = isAppUpdate
+    ? Promise.all([
+        self.registration.update().catch(() => {}),
+        self.clients
+          .matchAll({ type: "window", includeUncontrolled: true })
+          .then((clientList) => {
+            for (const client of clientList) {
+              client.postMessage({
+                type: "PWA_UPDATE_PUSH",
+                payload: {
+                  title,
+                  message: options.body,
+                  url: targetUrl,
+                  typeCode: "APP_UPDATE",
+                },
+              });
+            }
+          }),
+      ])
+    : Promise.resolve();
+
   event.waitUntil(
-    self.registration.showNotification(notificationTitle, notificationOptions),
+    Promise.all([
+      self.registration.showNotification(title, options),
+      notifyAllOpenTabs,
+    ]),
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  if (event.action === "dismiss") return;
 
-  if (event.action === "close") {
-    return;
+  const notificationData = event.notification.data || {};
+  const rawUrl = notificationData.url || "/";
+  const resolvedUrl = new URL(rawUrl, self.location.origin);
+
+  if (
+    event.action === "update-app" ||
+    String(notificationData.typeCode || "").toUpperCase() === "APP_UPDATE"
+  ) {
+    resolvedUrl.searchParams.set("pwaUpdate", "1");
   }
 
-  const targetUrl =
-    event.notification.data?.url ||
-    (event.notification.data && event.notification.data.notificationId
-      ? `/notifications`
-      : "/notifications");
+  const targetHref = resolvedUrl.href;
 
   event.waitUntil(
     self.clients
       .matchAll({ type: "window", includeUncontrolled: true })
-      .then((windowClients) => {
-        // Jika tab/jendela SIMAD sudah terbuka, fokuskan
-        for (const client of windowClients) {
-          if (
-            client.url.includes("/notifications") ||
-            client.url.includes("/intern") ||
-            client.url.includes("/hr_admin") ||
-            client.url.includes("/supervisor") ||
-            client.url.includes("/dashboard")
-          ) {
-            client.navigate(targetUrl);
-            return client.focus();
+      .then(async (clientList) => {
+        const sameOriginClients = clientList.filter((client) => {
+          try {
+            return new URL(client.url).origin === self.location.origin;
+          } catch {
+            return false;
           }
+        });
+
+        const preferredClient =
+          sameOriginClients.find((client) => APP_ROUTE_PATTERN.test(client.url)) ||
+          sameOriginClients[0];
+
+        if (preferredClient) {
+          if (event.action === "update-app") {
+            preferredClient.postMessage({
+              type: "PWA_UPDATE_PUSH",
+              payload: {
+                action: "update-app",
+                url: targetHref,
+                typeCode: "APP_UPDATE",
+              },
+            });
+          }
+
+          if (preferredClient.url !== targetHref && "navigate" in preferredClient) {
+            try {
+              await preferredClient.navigate(targetHref);
+            } catch {
+              // fallback ke focus saja bila navigate ditolak
+            }
+          }
+
+          if ("focus" in preferredClient) {
+            return preferredClient.focus();
+          }
+          return preferredClient;
         }
-        // Jika belum ada jendela aktif, buka jendela baru
+
         if (self.clients.openWindow) {
-          return self.clients.openWindow(targetUrl);
+          return self.clients.openWindow(targetHref);
         }
+        return undefined;
       }),
   );
 });
-
-workbox.core.skipWaiting();
-workbox.core.clientsClaim();
-
-console.log("[SW] Service Worker Ready");

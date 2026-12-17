@@ -1,4 +1,4 @@
-import { Button } from '@/components/atoms/button';
+import { Button } from "@/components/atoms/button";
 import {
   Command,
   CommandEmpty,
@@ -6,12 +6,16 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-} from '@/components/atoms/command';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/atoms/popover';
-import type { InstitutionResponse } from '@/types/api/institution.types';
-import { Building2, ChevronsUpDown } from 'lucide-react';
-import Image from 'next/image';
-import { useState } from 'react';
+} from "@/components/atoms/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/atoms/popover";
+import type { InstitutionResponse } from "@/types/api/institution.types";
+import { Building2, ChevronsUpDown } from "lucide-react";
+import Image from "next/image";
+import { useState } from "react";
 
 export function InstitutionCombobox({
   institutions,
@@ -40,7 +44,7 @@ export function InstitutionCombobox({
             <span className="flex min-w-0 flex-1 items-center gap-2 text-left text-foreground">
               <Image
                 alt="logo"
-                src={selected.logo ?? '/images/logos.png'}
+                src={selected.logo ?? "/images/logo.png"}
                 height={28}
                 width={28}
                 className="size-7 shrink-0 rounded-full object-cover"
@@ -48,17 +52,25 @@ export function InstitutionCombobox({
               <span className="min-w-0 truncate">
                 {selected.name}
                 {selected.city ? (
-                  <span className="text-muted-foreground"> - {selected.city}</span>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    - {selected.city}
+                  </span>
                 ) : null}
               </span>
             </span>
           ) : (
-            <span className="truncate text-muted-foreground">Cari & pilih institusi…</span>
+            <span className="truncate text-muted-foreground">
+              Cari & pilih institusi…
+            </span>
           )}
           <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[min(28rem,calc(100vw-2rem))] p-0">
+      <PopoverContent
+        align="start"
+        className="w-[min(28rem,calc(100vw-2rem))] p-0"
+      >
         <Command>
           <CommandInput placeholder="Cari nama institusi…" />
           <CommandList>
@@ -76,7 +88,7 @@ export function InstitutionCombobox({
                 >
                   <Image
                     alt="logo"
-                    src={institution.logo ?? '/images/logos.png'}
+                    src={institution.logo ?? "/images/logo.png"}
                     height={28}
                     width={28}
                     className="size-7 shrink-0 rounded-full object-cover"
@@ -85,9 +97,9 @@ export function InstitutionCombobox({
                     {institution.name}
                     {institution.province ? (
                       <span className="text-muted-foreground">
-                        {' '}
+                        {" "}
                         - {institution.province}
-                        {institution.city ? `, ${institution.city}` : ''}
+                        {institution.city ? `, ${institution.city}` : ""}
                       </span>
                     ) : null}
                   </span>

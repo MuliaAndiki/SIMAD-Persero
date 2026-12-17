@@ -1,5 +1,5 @@
-import prisma from '../../prisma/client';
-import webpush from 'web-push';
+import prisma from "../../prisma/client";
+import webpush from "web-push";
 
 export interface PushPayload {
   title: string;
@@ -30,10 +30,12 @@ class WebPushService {
   constructor() {
     this.publicKey =
       process.env.VAPID_PUBLIC_KEY ||
-      'BDW-jwuCe4hFxc51bjwmsxdVc704Re2uZ5PK94GnBF24ncT_9mK0luW859k-_G1Lq2KK2UMoTKzIN7zYEheK1ec';
+      "BDW-jwuCe4hFxc51bjwmsxdVc704Re2uZ5PK94GnBF24ncT_9mK0luW859k-_G1Lq2KK2UMoTKzIN7zYEheK1ec";
     this.privateKey =
-      process.env.VAPID_PRIVATE_KEY || '3nYRnf0FG9bXXTgUFoNlviUDlDTCGSlthmlZCqF8PuQ';
-    this.subject = process.env.VAPID_SUBJECT || 'mailto:simadadmin@dikkzycode.my.id';
+      process.env.VAPID_PRIVATE_KEY ||
+      "3nYRnf0FG9bXXTgUFoNlviUDlDTCGSlthmlZCqF8PuQ";
+    this.subject =
+      process.env.VAPID_SUBJECT || "mailto:simadadmin@dikkzycode.my.id";
 
     this.init();
   }
@@ -45,7 +47,7 @@ class WebPushService {
         this.isConfigured = true;
       }
     } catch (err) {
-      console.error('[WebPushService] Failed to configure VAPID details:', err);
+      console.error("[WebPushService] Failed to configure VAPID details:", err);
     }
   }
 
@@ -56,9 +58,13 @@ class WebPushService {
   /**
    * Menyimpan atau memperbarui langganan Web Push peserta/pengguna
    */
-  public async subscribe(userId: string, sub: SubscriptionInput, userAgent?: string) {
+  public async subscribe(
+    userId: string,
+    sub: SubscriptionInput,
+    userAgent?: string,
+  ) {
     if (!sub?.endpoint || !sub?.keys?.p256dh || !sub?.keys?.auth) {
-      throw new Error('Format langganan Web Push tidak valid.');
+      throw new Error("Format langganan Web Push tidak valid.");
     }
 
     return await prisma.pushSubscription.upsert({
@@ -104,7 +110,9 @@ class WebPushService {
     if (!this.isConfigured) {
       this.init();
       if (!this.isConfigured) {
-        console.warn('[WebPushService] VAPID is not configured. Skipping push notification.');
+        console.warn(
+          "[WebPushService] VAPID is not configured. Skipping push notification.",
+        );
         return { total: 0, sent: 0, failed: 0, pruned: 0 };
       }
     }
@@ -126,18 +134,18 @@ class WebPushService {
 
       // Format payload JSON untuk service worker
       const notificationData = JSON.stringify({
-        title: payload.title || 'SIMAD - Notifikasi Baru',
-        message: payload.message || '',
-        body: payload.message || '',
-        url: payload.url || '/notifications',
+        title: payload.title || "SIMAD - Notifikasi Baru",
+        message: payload.message || "",
+        body: payload.message || "",
+        url: payload.url || "/notifications",
         tag: payload.tag || `simad-${Date.now()}`,
-        icon: payload.icon || '/images/logos.png',
-        badge: payload.badge || '/images/logos.png',
+        icon: payload.icon || "/images/logo.png",
+        badge: payload.badge || "/images/logo.png",
         timestamp: payload.timestamp || Date.now(),
         data: {
           notificationId: payload.notificationId,
           typeCode: payload.typeCode,
-          url: payload.url || '/notifications',
+          url: payload.url || "/notifications",
         },
       });
 
@@ -162,7 +170,7 @@ class WebPushService {
           try {
             await webpush.sendNotification(pushSubscription, notificationData, {
               TTL: 86400, // Simpan di push service selama 24 jam jika perangkat offline
-              urgency: 'high',
+              urgency: "high",
             });
             sentCount++;
           } catch (err: any) {
@@ -198,7 +206,7 @@ class WebPushService {
         pruned: prunedCount,
       };
     } catch (error) {
-      console.error('[WebPushService] Bulk push execution error:', error);
+      console.error("[WebPushService] Bulk push execution error:", error);
       return { total: 0, sent: 0, failed: 0, pruned: 0 };
     }
   }
