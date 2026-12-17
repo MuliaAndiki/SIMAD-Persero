@@ -206,7 +206,7 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
                     size="sm"
                     className="min-h-10 pointer-coarse:min-h-11 bg-background gap-1.5"
                   >
-                    <Link href="/intern/profile/edit">
+                    <Link href="/intern/profile/edit?from=id-card">
                       <Camera className="size-4" />
                       Unggah Foto
                     </Link>
@@ -242,7 +242,11 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
                 size="sm"
                 className="min-h-10 pointer-coarse:min-h-11 shrink-0 gap-1.5"
               >
-                <Link href={!data.hasPhoto ? '/intern/profile/edit' : '/intern/profile/intern'}>
+                <Link
+                  href={
+                    !data.hasPhoto ? '/intern/profile/edit?from=id-card' : '/intern/profile/intern'
+                  }
+                >
                   <UserPen className="size-4" />
                   {!data.hasPhoto ? 'Unggah Foto Profil' : 'Lengkapi Profil Magang'}
                 </Link>
@@ -412,7 +416,7 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
 
                   <div className="w-full flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
                     <Link
-                      href="/intern/profile/edit"
+                      href="/intern/profile/edit?from=id-card"
                       className="text-primary hover:underline font-medium inline-flex items-center gap-1 min-h-9"
                     >
                       <UserPen className="size-3.5" />

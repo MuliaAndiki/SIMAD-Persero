@@ -3,7 +3,6 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/atoms/avatar';
 import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/atoms/dialog';
 import type { MyInternProfileResponse } from '@/types/api/internship.types';
 import type { ProfileResponse } from '@/types/api/user.types';
 import type { AlertContexType } from '@/types/ui';
@@ -21,8 +20,6 @@ import {
   UserRound,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useRef, useState } from 'react';
-import type { ChangeEvent } from 'react';
 
 import { AppSettingsCard } from '@/components/organisms/profile/AppSettingsCard';
 import { ChangeEmailModal } from '@/components/organisms/profile/ChangeEmailModal';
@@ -30,14 +27,7 @@ import { DASHBOARD_ROLE_LABELS } from '@/configs/app.config';
 import type { AuthSession } from '@/types/api/auth.types';
 import { profileBasePath } from '@/utils/profile-path';
 import { getInitials } from '@/utils/string.format';
-import {
-  MAX_UPLOAD_FILE_SIZE,
-  PHOTO_ALLOWED_EXTENSIONS,
-  PHOTO_ALLOWED_MIME_TYPES,
-  formatFileSize,
-  validateUploadFile,
-} from '@/utils/upload-error';
-import { PhotoCropper } from './PhotoCropper';
+import { ProfilePhotoModals, useProfilePhotoUpload } from './ProfilePhotoControl';
 
 /** State yang disuplai container — section murni presentasi. */
 export interface ProfileSectionState {
@@ -291,62 +281,18 @@ function ProfileIdentityCard({
   isUploading: boolean;
   onUploadPhoto: (file: File) => Promise<boolean>;
 }) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [localError, setLocalError] = useState<string | null>(null);
-  const [viewPhotoOpen, setViewPhotoOpen] = useState(false);
-  const [photoToCrop, setPhotoToCrop] = useState<string | null>(null);
-  const [cropModalOpen, setCropModalOpen] = useState(false);
-  const service = { onUploadPhoto };
-
-  const clearCropPreview = () => {
-    setPhotoToCrop((prev) => {
-      if (prev) URL.revokeObjectURL(prev);
-      return null;
-    });
-  };
-
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const validationError = validateUploadFile(file, {
-      label: 'foto profil',
-      maxSizeBytes: MAX_UPLOAD_FILE_SIZE,
-      allowedMimes: PHOTO_ALLOWED_MIME_TYPES,
-      allowedExts: PHOTO_ALLOWED_EXTENSIONS,
-      invalidTypeMessage: 'Format foto harus JPG, JPEG, PNG, atau WebP.',
-    });
-    if (validationError) {
-      setLocalError(validationError);
-      e.target.value = '';
-      return;
-    }
-
-    setLocalError(null);
-    clearCropPreview();
-    setPhotoToCrop(URL.createObjectURL(file));
-    setCropModalOpen(true);
-    e.target.value = '';
-  };
-
-  const handleCropComplete = async (croppedBlob: Blob) => {
-    const mimeType = croppedBlob.type || 'image/webp';
-    const ext = mimeType === 'image/webp' ? 'webp' : 'jpg';
-    const newFile = new File([croppedBlob], `profile-photo.${ext}`, { type: mimeType });
-
-    if (newFile.size > MAX_UPLOAD_FILE_SIZE) {
-      setLocalError(
-        `Ukuran foto hasil kompresi (${formatFileSize(newFile.size)}) melebihi batas maksimal 1 MB.`,
-      );
-      return;
-    }
-
-    const uploaded = await service.onUploadPhoto(newFile);
-    if (uploaded !== false) {
-      setCropModalOpen(false);
-      clearCropPreview();
-    }
-  };
+  const {
+    fileInputRef,
+    localError,
+    viewPhotoOpen,
+    setViewPhotoOpen,
+    photoToCrop,
+    cropModalOpen,
+    setCropModalOpen,
+    clearCropPreview,
+    handleFileChange,
+    handleCropComplete,
+  } = useProfilePhotoUpload({ onUploadPhoto });
 
   return (
     <Card>
@@ -446,42 +392,18 @@ function ProfileIdentityCard({
         </div>
       </CardContent>
 
-      <Dialog open={viewPhotoOpen} onOpenChange={setViewPhotoOpen}>
-        <DialogContent className="sm:max-w-md flex flex-col items-center justify-center p-6 bg-transparent border-none shadow-none [&>button]:text-white">
-          {profile.profilePhoto && (
-            <img
-              src={profile.profilePhoto}
-              alt={profile.fullName}
-              className="max-w-full max-h-[80vh] rounded-lg object-contain shadow-2xl"
-            />
-          )}
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
-        open={cropModalOpen}
-        onOpenChange={(open) => {
-          setCropModalOpen(open);
-          if (!open) clearCropPreview();
-        }}
-      >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Sesuaikan Foto</DialogTitle>
-          </DialogHeader>
-          {photoToCrop && (
-            <PhotoCropper
-              imageSrc={photoToCrop}
-              onCropComplete={handleCropComplete}
-              onCancel={() => {
-                setCropModalOpen(false);
-                clearCropPreview();
-              }}
-              isUploading={isUploading}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      <ProfilePhotoModals
+        profilePhoto={profile.profilePhoto}
+        fullName={profile.fullName}
+        viewPhotoOpen={viewPhotoOpen}
+        onViewPhotoOpenChange={setViewPhotoOpen}
+        cropModalOpen={cropModalOpen}
+        onCropModalOpenChange={setCropModalOpen}
+        photoToCrop={photoToCrop}
+        clearCropPreview={clearCropPreview}
+        onCropComplete={handleCropComplete}
+        isUploading={isUploading}
+      />
     </Card>
   );
 }
