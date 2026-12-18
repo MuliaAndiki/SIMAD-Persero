@@ -1,3 +1,4 @@
+import { PasswordToggleButton } from '@/components/atoms/PasswordToggleButton';
 import { Button } from '@/components/atoms/button';
 import {
   Dialog,
@@ -8,6 +9,7 @@ import {
   DialogTitle,
 } from '@/components/atoms/dialog';
 import { Input } from '@/components/atoms/input';
+import { DecoratedInput } from '@/components/wrapper';
 import { KeyRound, Loader2, Mail, Send } from 'lucide-react';
 import { useState } from 'react';
 
@@ -31,12 +33,14 @@ export function ChangeEmailModal({
   const [step, setStep] = useState<'request' | 'verify'>('request');
   const [newEmail, setNewEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [token, setToken] = useState('');
 
   const handleReset = () => {
     setStep('request');
     setNewEmail('');
     setPassword('');
+    setShowPassword(false);
     setToken('');
   };
 
@@ -105,18 +109,21 @@ export function ChangeEmailModal({
               >
                 Password Saat Ini
               </label>
-              <div className="relative">
-                <KeyRound className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
-                <Input
-                  id="change-current-password"
-                  type="password"
-                  placeholder="••••••••"
-                  className="pl-9"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-              </div>
+              <DecoratedInput
+                id="change-current-password"
+                type={showPassword ? 'text' : 'password'}
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                iconLeft={<KeyRound className="size-4" />}
+                iconRight={
+                  <PasswordToggleButton
+                    visible={showPassword}
+                    onToggle={() => setShowPassword((prev) => !prev)}
+                  />
+                }
+              />
             </div>
 
             <DialogFooter className="mt-2">

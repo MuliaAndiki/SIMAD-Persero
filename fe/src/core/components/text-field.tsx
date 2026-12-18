@@ -1,5 +1,5 @@
+import { PasswordToggleButton } from '@/components/atoms/PasswordToggleButton';
 import { cn } from '@/utils/classname';
-import { Icon } from '@iconify/react';
 import Link from 'next/link';
 import type React from 'react';
 import { forwardRef, useState } from 'react';
@@ -61,11 +61,13 @@ const TextField = forwardRef<HTMLInputElement, InputBaseProps>(
           <>
             <button
               className={cn(
-                'w-full py-3 pr-4 rounded-lg border-2 transition-colors duration-300 bg-white text-gray-950 max-h-[48px] text-start',
+                'w-full py-3 pr-4 rounded-lg border-2 transition-colors duration-300 bg-white text-gray-950 dark:bg-input/30 dark:text-foreground max-h-[48px] text-start',
                 !startIcon ? 'pl-4' : endIcon && !startIcon ? 'pl-4' : 'pl-10',
                 error ? 'border-destructive' : 'border-input focus:border-primary',
                 inputClassName,
-                file ? 'text-gray-950' : 'text-gray-400',
+                file
+                  ? 'text-gray-950 dark:text-foreground'
+                  : 'text-gray-500 dark:text-muted-foreground',
               )}
               disabled={disabled}
               onClick={() => document.getElementById(id || 'file')?.click()}
@@ -97,7 +99,7 @@ const TextField = forwardRef<HTMLInputElement, InputBaseProps>(
         return (
           <textarea
             className={cn(
-              'w-full py-3 pr-4 rounded-lg focus:outline-none border-2 transition-colors duration-300 bg-white text-gray-950 text-base md:text-sm',
+              'w-full py-3 pr-4 rounded-lg focus:outline-none border-2 transition-colors duration-300 bg-white text-gray-950 placeholder:text-gray-500 dark:bg-input/30 dark:text-foreground dark:placeholder:text-muted-foreground text-base md:text-sm',
               !startIcon ? 'pl-4' : endIcon && !startIcon ? 'pl-4' : 'pl-10',
               error ? 'border-destructive' : 'border-input focus:border-primary',
               inputClassName,
@@ -121,7 +123,7 @@ const TextField = forwardRef<HTMLInputElement, InputBaseProps>(
         <input
           type={inputType}
           className={cn(
-            'w-full py-3 rounded-lg focus:outline-none border-2 transition-colors duration-300 bg-white text-gray-950 min-h-[44px] text-base md:text-sm',
+            'w-full py-3 rounded-lg focus:outline-none border-2 transition-colors duration-300 bg-white text-gray-950 placeholder:text-gray-500 dark:bg-input/30 dark:text-foreground dark:placeholder:text-muted-foreground min-h-[44px] text-base md:text-sm',
             !startIcon ? 'pl-4' : endIcon && !startIcon ? 'pl-4' : 'pl-10',
             type === 'password' ? 'pr-12' : 'pr-4',
             error ? 'border-destructive' : 'border-input focus:border-primary',
@@ -165,14 +167,12 @@ const TextField = forwardRef<HTMLInputElement, InputBaseProps>(
             </div>
           )}
           {type === 'password' && (
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-              className="absolute inset-y-0 right-0 flex min-w-11 items-center justify-center px-3 cursor-pointer text-muted-foreground hover:text-foreground"
-            >
-              <Icon icon={showPassword ? 'lucide:eye-off' : 'akar-icons:eye'} className="size-5" />
-            </button>
+            <PasswordToggleButton
+              visible={showPassword}
+              onToggle={() => setShowPassword((prev) => !prev)}
+              variant="inset"
+              iconClassName="size-5"
+            />
           )}
           {endIcon && type !== 'password' && (
             <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
