@@ -39,7 +39,7 @@ export default function SkillsContainer() {
   const createSkill = api.internship.mutate.createSkill();
   const updateSkill = api.internship.mutate.updateSkill();
   const deleteSkill = api.internship.mutate.deleteSkill();
-  const uploadFile = api.file.mutate.upload();
+  const uploadFile = api.file.mutate.upload({ silentToast: true });
 
   const handleKeywordChange = useCallback((value: string) => {
     setKeyword(value);

@@ -1,21 +1,17 @@
-'use client';
+"use client";
 
-import { SkillIcon } from '@/components/atoms/SkillIcon';
-import { Button } from '@/components/atoms/button';
-import { Input } from '@/components/atoms/input';
-import { Label } from '@/components/atoms/label';
-import { FormDialogShell } from '@/components/wrapper/FormDialogShell';
-import type { SkillResponse } from '@/types/api/internship.types';
-import { SKILL_ICON_RAW_MAX_BYTES } from '@/utils/image-compress';
+import { SkillIcon } from "@/components/atoms/SkillIcon";
+import { Button } from "@/components/atoms/button";
+import { Input } from "@/components/atoms/input";
+import { Label } from "@/components/atoms/label";
+import { FormDialogShell } from "@/components/wrapper/FormDialogShell";
 import {
-  IMAGE_ALLOWED_EXTENSIONS,
-  IMAGE_ALLOWED_MIME_TYPES,
-  formatFileSize,
-  getErrorMessage,
-  validateUploadFile,
-} from '@/utils/upload-error';
-import { ImagePlus, Loader2 } from 'lucide-react';
-import { type ChangeEvent, useEffect, useRef, useState } from 'react';
+  type UploadedSessionImageResult,
+  useFormImageUpload,
+} from "@/hooks/useFormImageUpload";
+import type { SkillResponse } from "@/types/api/internship.types";
+import { SKILL_ICON_RAW_MAX_BYTES } from "@/utils/image-compress";
+import { ImagePlus, Loader2 } from "lucide-react";
 
 export interface SkillFormState {
   name: string;
@@ -23,17 +19,11 @@ export interface SkillFormState {
   icon: string;
 }
 
-export interface UploadedSkillIconResult {
-  fileId: string;
-  url: string;
-  originalSize: number;
-  compressedSize: number;
-  isWebp: boolean;
-}
+export type UploadedSkillIconResult = UploadedSessionImageResult;
 
 export interface SkillFormDialogProps {
   open: boolean;
-  editing: SkillResponse | 'new' | null;
+  editing: SkillResponse | "new" | null;
   form: SkillFormState;
   isSaving: boolean;
   onFieldChange: (field: keyof SkillFormState, value: string) => void;
@@ -58,112 +48,47 @@ export function SkillFormDialog({
   onClose,
   onSubmit,
 }: SkillFormDialogProps) {
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-  const [compressionSummary, setCompressionSummary] = useState<string | null>(null);
-  const sessionUploadsRef = useRef<Map<string, string>>(new Map());
-
-  const discardSessionUploadByUrl = (url: string) => {
-    const fileId = sessionUploadsRef.current.get(url);
-    if (!fileId) return;
-    sessionUploadsRef.current.delete(url);
-    void onDiscardUploadedIcon?.(fileId);
-  };
-
-  const discardAllSessionUploads = () => {
-    if (sessionUploadsRef.current.size === 0) return;
-    const ids = Array.from(sessionUploadsRef.current.values());
-    sessionUploadsRef.current.clear();
-    for (const fileId of ids) {
-      void onDiscardUploadedIcon?.(fileId);
-    }
-  };
-
-  useEffect(() => {
-    if (!open) {
-      setUploadError(null);
-      setCompressionSummary(null);
-      sessionUploadsRef.current.clear();
-    }
-  }, [open]);
-
-  const handleIconChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const validationError = validateUploadFile(file, {
-      label: 'icon keterampilan',
-      maxSizeBytes: SKILL_ICON_RAW_MAX_BYTES,
-      allowedMimes: IMAGE_ALLOWED_MIME_TYPES,
-      allowedExts: IMAGE_ALLOWED_EXTENSIONS,
-      invalidTypeMessage: 'Format icon harus PNG, JPG, JPEG, atau WebP.',
-    });
-    if (validationError) {
-      setUploadError(validationError);
-      e.target.value = '';
-      return;
-    }
-
-    const previousUrl = form.icon;
-
-    try {
-      setUploadError(null);
-      setIsUploading(true);
-      const uploaded = await onUploadIcon(file);
-
-      if (previousUrl && previousUrl !== uploaded.url) {
-        discardSessionUploadByUrl(previousUrl);
-      }
-      if (uploaded.fileId) {
-        sessionUploadsRef.current.set(uploaded.url, uploaded.fileId);
-      }
-
-      onFieldChange('icon', uploaded.url);
-      setCompressionSummary(
-        `Terkompresi ke ${uploaded.isWebp ? '.webp' : 'gambar'}: ${formatFileSize(uploaded.compressedSize)} (awal ${formatFileSize(uploaded.originalSize)})`,
-      );
-    } catch (err) {
-      setUploadError(getErrorMessage(err, 'Gagal mengunggah icon keterampilan.'));
-    } finally {
-      setIsUploading(false);
-      e.target.value = '';
-    }
-  };
-
-  const handleRemoveIcon = () => {
-    setUploadError(null);
-    setCompressionSummary(null);
-    if (form.icon) {
-      discardSessionUploadByUrl(form.icon);
-    }
-    onFieldChange('icon', '');
-  };
-
-  const handleCancelClose = () => {
-    if (isSaving || isUploading) return;
-    discardAllSessionUploads();
-    onClose();
-  };
-
-  const handleSaveSubmit = async () => {
-    sessionUploadsRef.current.clear();
-    await onSubmit();
-  };
+  const {
+    isUploading,
+    uploadError,
+    compressionSummary,
+    handleFileChange: handleIconChange,
+    handleRemoveImage: handleRemoveIcon,
+    handleCancelClose,
+    handleSaveSubmit,
+  } = useFormImageUpload({
+    open,
+    label: "icon keterampilan",
+    maxSizeBytes: SKILL_ICON_RAW_MAX_BYTES,
+    invalidTypeMessage: "Format icon harus PNG, JPG, JPEG, atau WebP.",
+    defaultErrorMessage: "Gagal mengunggah icon keterampilan.",
+    currentUrl: form.icon,
+    isSaving,
+    onChangeUrl: (url) => onFieldChange("icon", url),
+    onUpload: onUploadIcon,
+    onDiscardUploadedFile: onDiscardUploadedIcon,
+    onClose,
+    onSubmit,
+  });
 
   return (
     <FormDialogShell
       open={open}
-      title={editing === 'new' ? 'Tambah Keterampilan' : 'Ubah Keterampilan'}
+      title={editing === "new" ? "Tambah Keterampilan" : "Ubah Keterampilan"}
       description="Masukkan nama, kategori, dan foto icon keterampilan."
-      isEdit={editing !== 'new' && editing !== null}
+      isEdit={editing !== "new" && editing !== null}
       isSaving={isSaving}
-      canSubmit={Boolean(form.name.trim() && form.category.trim()) && !isUploading}
+      canSubmit={
+        Boolean(form.name.trim() && form.category.trim()) && !isUploading
+      }
       onClose={handleCancelClose}
       onSubmit={handleSaveSubmit}
     >
       {/* Icon Upload Field (mengikuti pola Logo Universitas + kompresi .webp) */}
       <div className="flex flex-col gap-1.5">
-        <div className="text-xs font-medium text-muted-foreground">Icon Keterampilan</div>
+        <div className="text-xs font-medium text-muted-foreground">
+          Icon Keterampilan
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex size-14 shrink-0 items-center justify-center">
             <SkillIcon
@@ -186,12 +111,12 @@ export function SkillFormDialog({
                 htmlFor="skill-icon-input"
                 className={`min-h-9 pointer-coarse:min-h-11 inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 ${
                   isUploading || isSaving
-                    ? 'cursor-not-allowed opacity-60'
-                    : 'cursor-pointer hover:bg-accent hover:text-accent-foreground'
+                    ? "cursor-not-allowed opacity-60"
+                    : "cursor-pointer hover:bg-accent hover:text-accent-foreground"
                 }`}
               >
                 <ImagePlus className="size-3.5" aria-hidden="true" />
-                <span>{form.icon ? 'Ganti Icon' : 'Upload Icon'}</span>
+                <span>{form.icon ? "Ganti Icon" : "Upload Icon"}</span>
                 <input
                   id="skill-icon-input"
                   type="file"
@@ -208,7 +133,7 @@ export function SkillFormDialog({
                   variant="ghost"
                   size="sm"
                   disabled={isUploading || isSaving}
-                  className="min-h-9 pointer-coarse:min-h-11 text-xs text-destructive hover:bg-destructive/10"
+                  className="min-h-9 pointer-coarse:min-h-11 text-xs text-destructive hover:bg-destructive/10 cursor-pointer"
                   onClick={handleRemoveIcon}
                 >
                   Hapus
@@ -224,7 +149,11 @@ export function SkillFormDialog({
                 {compressionSummary}
               </span>
             )}
-            {uploadError && <span className="text-[11px] text-destructive">{uploadError}</span>}
+            {uploadError && (
+              <span className="text-[11px] text-destructive">
+                {uploadError}
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -233,8 +162,9 @@ export function SkillFormDialog({
         <Label htmlFor="skill-name">Nama *</Label>
         <Input
           id="skill-name"
+          autoFocus
           value={form.name}
-          onChange={(e) => onFieldChange('name', e.target.value)}
+          onChange={(e) => onFieldChange("name", e.target.value)}
           placeholder="Contoh: JavaScript"
           className="h-9 text-base pointer-coarse:h-11 md:text-sm"
           required
@@ -246,7 +176,7 @@ export function SkillFormDialog({
         <Input
           id="skill-category"
           value={form.category}
-          onChange={(e) => onFieldChange('category', e.target.value)}
+          onChange={(e) => onFieldChange("category", e.target.value)}
           placeholder="Contoh: Programming"
           className="h-9 text-base pointer-coarse:h-11 md:text-sm"
           required

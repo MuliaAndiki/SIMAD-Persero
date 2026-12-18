@@ -8,7 +8,6 @@ import { UniversityDetailSection } from '@/components/page/hr/UniversityDetailSe
 import { useAppNameSpace } from '@/hooks/useAppNameSpace';
 import { useApi } from '@/hooks/useService/useApi';
 import { useCallback, useState } from 'react';
-import { toast } from 'sonner';
 
 const EMPTY_FORM: UniversityFormState = {
   name: '',
@@ -62,36 +61,31 @@ export default function UniversityDetailContainer({ id }: UniversityDetailContai
 
   const handleSubmit = useCallback(async () => {
     if (!university) return;
-    const payload = {
-      name: form.name.trim(),
-      shortName: form.shortName.trim() || undefined,
-      educationLevelId: form.educationLevelId || undefined,
-      province: form.province.trim() || undefined,
-      city: form.city.trim() || undefined,
-      logo: form.logo.trim() || undefined,
-    };
-
     try {
       await update.mutateAsync({
         params: { institutionId: university.id },
-        body: payload,
+        body: {
+          name: form.name.trim(),
+          shortName: form.shortName.trim(),
+          educationLevelId: form.educationLevelId,
+          province: form.province.trim(),
+          city: form.city.trim(),
+          logo: form.logo.trim(),
+        },
       });
-      toast.success('Informasi universitas berhasil diperbarui.');
       setFormOpen(false);
-      void detailQuery.refetch();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal memperbarui universitas.');
+    } catch {
+      // Toast error otomatis ditangani oleh useAppMutation
     }
-  }, [detailQuery, form, university, update]);
+  }, [form, university, update]);
 
   const handleDelete = useCallback(async () => {
     if (!university) return;
     try {
       await remove.mutateAsync({ institutionId: university.id });
-      toast.success(`Universitas "${university.name}" berhasil dihapus.`);
       ns.router.back();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Gagal menghapus universitas.');
+    } catch {
+      // Toast error otomatis ditangani oleh useAppMutation
     }
   }, [ns.router, remove, university]);
 
