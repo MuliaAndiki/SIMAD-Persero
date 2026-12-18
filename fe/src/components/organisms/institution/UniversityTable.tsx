@@ -6,6 +6,7 @@ import { ResponsiveDataView } from '@/components/organisms/table/ResponsiveDataV
 import { type RowActionItem, RowActionsMenu } from '@/components/organisms/table/RowActionsMenu';
 import { TablePagination } from '@/components/organisms/table/TablePagination';
 import type { InstitutionResponse } from '@/types/api/institution.types';
+import { resolveSkillIconPreviewSrc } from '@/utils/image-compress';
 import { Eye, GraduationCap, MapPin, Pencil, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -100,7 +101,7 @@ export function UniversityTable({
                   {item.logo ? (
                     <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-muted/20">
                       <img
-                        src={item.logo as string}
+                        src={resolveSkillIconPreviewSrc(item.logo as string)}
                         alt={item.name || 'Logo'}
                         className="size-full object-contain p-0.5"
                       />
@@ -155,7 +156,7 @@ export function UniversityTable({
               {item.logo ? (
                 <div className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-muted/20">
                   <img
-                    src={item.logo as string}
+                    src={resolveSkillIconPreviewSrc(item.logo as string)}
                     alt={item.name || 'Logo'}
                     className="size-full object-contain p-0.5"
                   />

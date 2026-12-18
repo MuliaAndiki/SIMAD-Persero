@@ -2,6 +2,7 @@
 
 import { Button } from '@/components/atoms/button';
 import { Input } from '@/components/atoms/input';
+import { Label } from '@/components/atoms/label';
 import {
   Select,
   SelectContent,
@@ -10,18 +11,18 @@ import {
   SelectValue,
 } from '@/components/atoms/select';
 import { FormDialogShell } from '@/components/wrapper/FormDialogShell';
+import { useFormImageUpload } from '@/hooks/useFormImageUpload';
 import { useApi } from '@/hooks/useService/useApi';
 import type { EducationLevelResponse, InstitutionResponse } from '@/types/api/institution.types';
 import {
-  IMAGE_ALLOWED_EXTENSIONS,
-  IMAGE_ALLOWED_MIME_TYPES,
-  MAX_UPLOAD_FILE_SIZE,
-  createUploadFormData,
-  getErrorMessage,
-  validateUploadFile,
-} from '@/utils/upload-error';
+  SKILL_ICON_MAX_DIMENSION,
+  SKILL_ICON_TARGET_BYTES,
+  compressImageFileToWebp,
+  resolveSkillIconPreviewSrc,
+} from '@/utils/image-compress';
+import { MAX_UPLOAD_FILE_SIZE, createUploadFormData, formatFileSize } from '@/utils/upload-error';
 import { GraduationCap, ImagePlus, Loader2 } from 'lucide-react';
-import { type ChangeEvent, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 export interface UniversityFormState {
   name: string;
@@ -56,49 +57,77 @@ export function UniversityFormDialog({
   onSubmit,
 }: UniversityFormDialogProps) {
   const api = useApi();
-  const uploadFileMutation = api.file.mutate.upload();
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  const uploadFileMutation = api.file.mutate.upload({ silentToast: true });
+  const deleteFileMutation = api.file.mutate.delete();
+  const [failedLogoSrc, setFailedLogoSrc] = useState<string | null>(null);
 
-  const handleLogoChange = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleUploadLogo = useCallback(
+    async (file: File) => {
+      const compressed = await compressImageFileToWebp(file, {
+        maxDimension: SKILL_ICON_MAX_DIMENSION,
+        targetMaxBytes: SKILL_ICON_TARGET_BYTES,
+      });
 
-    const validationError = validateUploadFile(file, {
-      label: 'logo universitas',
-      maxSizeBytes: MAX_UPLOAD_FILE_SIZE,
-      allowedMimes: IMAGE_ALLOWED_MIME_TYPES,
-      allowedExts: IMAGE_ALLOWED_EXTENSIONS,
-      invalidTypeMessage: 'Format logo harus PNG, JPG, JPEG, atau WebP.',
-    });
-    if (validationError) {
-      setUploadError(validationError);
-      e.target.value = '';
-      return;
-    }
+      if (compressed.compressedSize > MAX_UPLOAD_FILE_SIZE) {
+        throw new Error(
+          `Ukuran logo hasil kompresi (${formatFileSize(compressed.compressedSize)}) masih melebihi batas 1 MB.`,
+        );
+      }
 
-    try {
-      setUploadError(null);
-      setIsUploading(true);
-      const formData = createUploadFormData(file, 'univImage');
+      const formData = createUploadFormData(compressed.file, 'univImage');
       const res = await uploadFileMutation.mutateAsync(formData);
       const url = res.data?.url;
       if (!url) {
         throw new Error('Respons server tidak menyertakan URL logo.');
       }
-      onFieldChange('logo', url);
-    } catch (err) {
-      setUploadError(getErrorMessage(err, 'Gagal mengunggah logo universitas.'));
-    } finally {
-      setIsUploading(false);
-      e.target.value = '';
-    }
-  };
 
-  const handleRemoveLogo = () => {
-    setUploadError(null);
-    onFieldChange('logo', '');
-  };
+      return {
+        fileId: res.data?.id ?? '',
+        url,
+        originalSize: compressed.originalSize,
+        compressedSize: compressed.compressedSize,
+        isWebp: compressed.isWebp,
+      };
+    },
+    [uploadFileMutation],
+  );
+
+  const handleDiscardUploadedLogo = useCallback(
+    (fileId: string) => {
+      if (!fileId) return;
+      void deleteFileMutation.mutateAsync({ fileId }).catch(() => {});
+    },
+    [deleteFileMutation],
+  );
+
+  const {
+    isUploading,
+    uploadError,
+    compressionSummary,
+    handleFileChange: handleLogoChange,
+    handleRemoveImage: handleRemoveLogo,
+    handleCancelClose,
+    handleSaveSubmit,
+  } = useFormImageUpload({
+    open,
+    label: 'logo universitas',
+    maxSizeBytes: MAX_UPLOAD_FILE_SIZE,
+    invalidTypeMessage: 'Format logo harus PNG, JPG, JPEG, atau WebP.',
+    defaultErrorMessage: 'Gagal mengunggah logo universitas.',
+    currentUrl: form.logo,
+    isSaving,
+    onChangeUrl: (url) => {
+      setFailedLogoSrc(null);
+      onFieldChange('logo', url);
+    },
+    onUpload: handleUploadLogo,
+    onDiscardUploadedFile: handleDiscardUploadedLogo,
+    onClose,
+    onSubmit,
+  });
+
+  const resolvedLogoSrc = resolveSkillIconPreviewSrc(form.logo);
+  const canRenderLogo = Boolean(resolvedLogoSrc) && failedLogoSrc !== resolvedLogoSrc;
 
   return (
     <FormDialogShell
@@ -108,8 +137,8 @@ export function UniversityFormDialog({
       isEdit={Boolean(editing)}
       isSaving={isSaving}
       canSubmit={Boolean(form.name.trim()) && !isUploading}
-      onClose={onClose}
-      onSubmit={onSubmit}
+      onClose={handleCancelClose}
+      onSubmit={handleSaveSubmit}
       maxWidthClass="sm:max-w-lg"
     >
       {/* Logo Field */}
@@ -117,28 +146,41 @@ export function UniversityFormDialog({
         <div className="text-xs font-medium text-muted-foreground">Logo Universitas</div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/30">
-            {form.logo ? (
-              <img src={form.logo} alt="Logo preview" className="size-full object-contain p-1" />
+            {canRenderLogo ? (
+              <img
+                src={resolvedLogoSrc}
+                alt="Logo preview"
+                onError={() => setFailedLogoSrc(resolvedLogoSrc)}
+                className="size-full object-contain p-1"
+              />
             ) : (
               <GraduationCap className="size-6 text-muted-foreground/50" />
             )}
             {isUploading && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+              <div className="absolute inset-0 flex items-center justify-center bg-black/45">
                 <Loader2 className="size-5 animate-spin text-white" />
               </div>
             )}
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex flex-wrap items-center gap-2">
-              <label className="min-h-9 pointer-coarse:min-h-11 inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-accent hover:text-accent-foreground">
-                <ImagePlus className="size-3.5" />
+              <label
+                htmlFor="university-logo-input"
+                className={`min-h-9 pointer-coarse:min-h-11 inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 ${
+                  isUploading || isSaving
+                    ? 'cursor-not-allowed opacity-60'
+                    : 'cursor-pointer hover:bg-accent hover:text-accent-foreground'
+                }`}
+              >
+                <ImagePlus className="size-3.5" aria-hidden="true" />
                 <span>{form.logo ? 'Ganti Logo' : 'Upload Logo'}</span>
                 <input
+                  id="university-logo-input"
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
                   onChange={handleLogoChange}
-                  className="hidden"
-                  disabled={isUploading}
+                  className="sr-only"
+                  disabled={isUploading || isSaving}
                 />
               </label>
               {form.logo && (
@@ -146,24 +188,34 @@ export function UniversityFormDialog({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="min-h-9 pointer-coarse:min-h-11 text-xs text-destructive hover:bg-destructive/10"
+                  disabled={isUploading || isSaving}
+                  className="min-h-9 pointer-coarse:min-h-11 text-xs text-destructive hover:bg-destructive/10 cursor-pointer"
                   onClick={handleRemoveLogo}
                 >
                   Hapus
                 </Button>
               )}
             </div>
-            <span className="text-[11px] text-muted-foreground">PNG, JPG, WebP maks. 1 MB</span>
+            <span className="text-[11px] text-muted-foreground">
+              PNG, JPG, WebP maks. 1 MB (langsung dikompres ke .webp)
+            </span>
+            {compressionSummary && (
+              <span className="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                {compressionSummary}
+              </span>
+            )}
             {uploadError && <span className="text-[11px] text-destructive">{uploadError}</span>}
           </div>
         </div>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <div className="text-xs font-medium text-muted-foreground">
+        <Label htmlFor="university-name" className="text-xs font-medium text-muted-foreground">
           Nama Universitas / Perguruan Tinggi <span className="text-destructive">*</span>
-        </div>
+        </Label>
         <Input
+          id="university-name"
+          autoFocus
           value={form.name}
           onChange={(e) => onFieldChange('name', e.target.value)}
           placeholder="Contoh: Universitas Gadjah Mada"
@@ -174,8 +226,14 @@ export function UniversityFormDialog({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <div className="text-xs font-medium text-muted-foreground">Singkatan / Akronim</div>
+          <Label
+            htmlFor="university-short-name"
+            className="text-xs font-medium text-muted-foreground"
+          >
+            Singkatan / Akronim
+          </Label>
           <Input
+            id="university-short-name"
             value={form.shortName}
             onChange={(e) => onFieldChange('shortName', e.target.value)}
             placeholder="Contoh: UGM"
@@ -183,14 +241,22 @@ export function UniversityFormDialog({
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <div className="text-xs font-medium text-muted-foreground">Tingkat Pendidikan</div>
+          <Label
+            htmlFor="university-education-level"
+            className="text-xs font-medium text-muted-foreground"
+          >
+            Tingkat Pendidikan
+          </Label>
           <Select
             value={form.educationLevelId || '__none__'}
             onValueChange={(val) =>
               onFieldChange('educationLevelId', val === '__none__' ? '' : val)
             }
           >
-            <SelectTrigger className="w-full h-9 pointer-coarse:h-11">
+            <SelectTrigger
+              id="university-education-level"
+              className="w-full h-9 pointer-coarse:h-11"
+            >
               <SelectValue placeholder="Pilih Jenjang" />
             </SelectTrigger>
             <SelectContent>
@@ -207,8 +273,14 @@ export function UniversityFormDialog({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
-          <div className="text-xs font-medium text-muted-foreground">Provinsi</div>
+          <Label
+            htmlFor="university-province"
+            className="text-xs font-medium text-muted-foreground"
+          >
+            Provinsi
+          </Label>
           <Input
+            id="university-province"
             value={form.province}
             onChange={(e) => onFieldChange('province', e.target.value)}
             placeholder="D.I. Yogyakarta"
@@ -216,8 +288,11 @@ export function UniversityFormDialog({
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <div className="text-xs font-medium text-muted-foreground">Kota / Kabupaten</div>
+          <Label htmlFor="university-city" className="text-xs font-medium text-muted-foreground">
+            Kota / Kabupaten
+          </Label>
           <Input
+            id="university-city"
             value={form.city}
             onChange={(e) => onFieldChange('city', e.target.value)}
             placeholder="Sleman"
