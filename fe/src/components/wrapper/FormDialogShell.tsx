@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/atoms/dialog';
+import { cn } from '@/utils/classname';
 import { Loader2 } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 
@@ -29,7 +30,8 @@ export interface FormDialogShellProps {
 
 /**
  * FormDialogShell — wrapper reusable untuk komponen dialog form di SIMAD.
- * Menstandarisasi dialog header, accessibility, button loading states, dan footer actions.
+ * Menggunakan layout flex vertikal (header tetap, body scrollable, footer statis)
+ * agar footer tidak pernah menutupi atau memotong input di bagian bawah form.
  */
 export function FormDialogShell({
   open,
@@ -52,7 +54,7 @@ export function FormDialogShell({
   };
 
   const defaultSubmitLabel = isEdit ? 'Simpan Perubahan' : 'Simpan';
-  const effectiveSubmitLabel = isSaving ? 'Menyimpan…' : (submitLabel ?? defaultSubmitLabel);
+  const effectiveSubmitLabel = isSaving ? 'Menyimpan...' : (submitLabel ?? defaultSubmitLabel);
 
   return (
     <Dialog
@@ -61,18 +63,35 @@ export function FormDialogShell({
         if (!next && !isSaving) onClose();
       }}
     >
-      <DialogContent className={maxWidthClass}>
-        <DialogHeader>
+      <DialogContent
+        className={cn(
+          'flex max-h-[90dvh] flex-col gap-0 overflow-hidden bg-background p-0 sm:p-0',
+          maxWidthClass,
+        )}
+      >
+        <DialogHeader className="shrink-0 border-b px-4 pt-4 pb-3 pr-12 sm:px-6 sm:pt-5 sm:pb-4">
           <DialogTitle>{title}</DialogTitle>
           {description ? <DialogDescription>{description}</DialogDescription> : null}
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          {children}
-          <DialogFooter className="sticky bottom-0 z-10 -mx-4 -mb-4 border-t bg-background px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6 sm:py-4">
-            <Button type="button" variant="outline" onClick={onClose} disabled={isSaving}>
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4 sm:px-6">
+            {children}
+          </div>
+          <DialogFooter className="shrink-0 border-t bg-background px-4 py-3 sm:px-6 sm:py-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              disabled={isSaving}
+              className="min-h-9 pointer-coarse:min-h-11 cursor-pointer"
+            >
               {cancelLabel}
             </Button>
-            <Button type="submit" disabled={isSaving || !canSubmit}>
+            <Button
+              type="submit"
+              disabled={isSaving || !canSubmit}
+              className="min-h-9 pointer-coarse:min-h-11 cursor-pointer"
+            >
               {isSaving && <Loader2 className="mr-1.5 size-4 animate-spin" />}
               {effectiveSubmitLabel}
             </Button>

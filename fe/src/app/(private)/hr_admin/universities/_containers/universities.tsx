@@ -10,7 +10,6 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { useApi } from '@/hooks/useService/useApi';
 import type { InstitutionResponse } from '@/types/api/institution.types';
 import { useCallback, useState } from 'react';
-import { toast } from 'sonner';
 
 const EMPTY_FORM: UniversityFormState = {
   name: '',
@@ -98,34 +97,36 @@ export default function HrUniversitiesContainer() {
   }, [create.isPending, update.isPending]);
 
   const handleSubmit = useCallback(async () => {
-    const payload = {
-      name: form.name.trim(),
-      shortName: form.shortName.trim() || undefined,
-      educationLevelId: form.educationLevelId || undefined,
-      province: form.province.trim() || undefined,
-      city: form.city.trim() || undefined,
-      logo: form.logo.trim() || undefined,
-    };
-
     try {
       if (editing) {
         await update.mutateAsync({
           params: { institutionId: editing.id },
-          body: payload,
+          body: {
+            name: form.name.trim(),
+            shortName: form.shortName.trim(),
+            educationLevelId: form.educationLevelId,
+            province: form.province.trim(),
+            city: form.city.trim(),
+            logo: form.logo.trim(),
+          },
         });
-        toast.success(`Universitas ${payload.name} berhasil diperbarui`);
       } else {
-        await create.mutateAsync(payload);
-        toast.success(`Universitas ${payload.name} berhasil ditambahkan`);
+        await create.mutateAsync({
+          name: form.name.trim(),
+          shortName: form.shortName.trim() || undefined,
+          educationLevelId: form.educationLevelId || undefined,
+          province: form.province.trim() || undefined,
+          city: form.city.trim() || undefined,
+          logo: form.logo.trim() || undefined,
+        });
       }
       setFormOpen(false);
       setEditing(null);
       setForm(EMPTY_FORM);
-      list.refetch();
-    } catch (err: any) {
-      toast.error(err?.message || 'Gagal menyimpan universitas');
+    } catch {
+      // Toast error otomatis ditangani oleh useAppMutation
     }
-  }, [create, editing, form, list, update]);
+  }, [create, editing, form, update]);
 
   const handleDelete = useCallback(
     async (institution: InstitutionResponse) => {
@@ -139,13 +140,11 @@ export default function HrUniversitiesContainer() {
 
       try {
         await remove.mutateAsync({ institutionId: institution.id });
-        toast.success(`Universitas ${institution.name} berhasil dihapus`);
-        list.refetch();
-      } catch (err: any) {
-        toast.error(err?.message || 'Gagal menghapus universitas');
+      } catch {
+        // Toast error otomatis ditangani oleh useAppMutation
       }
     },
-    [list, ns.alert, remove],
+    [ns.alert, remove],
   );
 
   return (

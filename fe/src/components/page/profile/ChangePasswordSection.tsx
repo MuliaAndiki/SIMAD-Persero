@@ -1,12 +1,13 @@
 'use client';
 
+import { PasswordToggleButton } from '@/components/atoms/PasswordToggleButton';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
 import { Input } from '@/components/atoms/input';
 import { PasswordStrengthField } from '@/components/organisms/form/PasswordStrengthField';
 import { DecoratedInput } from '@/components/wrapper';
 import { validatePasswordPolicy } from '@/utils/password-validation';
-import { AlertCircle, ArrowLeft, Eye, EyeOff, KeyRound, Loader2, Save } from 'lucide-react';
+import { AlertCircle, ArrowLeft, KeyRound, Loader2, Save } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
@@ -135,16 +136,12 @@ function ChangePasswordForm({
               placeholder="Masukkan kata sandi saat ini"
               autoComplete="current-password"
               iconRight={
-                <button
-                  type="button"
-                  aria-label={
-                    showOldPassword ? 'Sembunyikan kata sandi lama' : 'Tampilkan kata sandi lama'
-                  }
-                  onClick={() => setShowOldPassword((prev) => !prev)}
-                  className="-mr-2 flex size-9 pointer-coarse:size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
-                >
-                  {showOldPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                </button>
+                <PasswordToggleButton
+                  visible={showOldPassword}
+                  onToggle={() => setShowOldPassword((prev) => !prev)}
+                  showLabel="Tampilkan kata sandi lama"
+                  hideLabel="Sembunyikan kata sandi lama"
+                />
               }
             />
           </div>
@@ -179,18 +176,12 @@ function ChangePasswordForm({
               placeholder="Ulangi kata sandi baru"
               autoComplete="new-password"
               iconRight={
-                <button
-                  type="button"
-                  aria-label={
-                    showConfirmPassword
-                      ? 'Sembunyikan konfirmasi kata sandi'
-                      : 'Tampilkan konfirmasi kata sandi'
-                  }
-                  onClick={() => setShowConfirmPassword((prev) => !prev)}
-                  className="-mr-2 flex size-9 pointer-coarse:size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
-                >
-                  {showConfirmPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                </button>
+                <PasswordToggleButton
+                  visible={showConfirmPassword}
+                  onToggle={() => setShowConfirmPassword((prev) => !prev)}
+                  showLabel="Tampilkan konfirmasi kata sandi"
+                  hideLabel="Sembunyikan konfirmasi kata sandi"
+                />
               }
             />
           </div>
