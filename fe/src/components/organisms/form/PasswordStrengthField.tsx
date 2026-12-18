@@ -1,10 +1,11 @@
 'use client';
 
+import { PasswordToggleButton } from '@/components/atoms/PasswordToggleButton';
 import { Button } from '@/components/atoms/button';
 import { DecoratedInput } from '@/components/wrapper';
 import { cn } from '@/utils/classname';
 import { checkPasswordCriteria } from '@/utils/password-validation';
-import { Check, Circle, Eye, EyeOff, Wand2 } from 'lucide-react';
+import { Check, Circle, Wand2 } from 'lucide-react';
 
 export interface PasswordStrengthFieldProps {
   id?: string;
@@ -188,16 +189,7 @@ export function PasswordStrengthField({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         required={required}
-        iconRight={
-          <button
-            type="button"
-            onClick={onToggleShowPassword}
-            aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-            className="-mr-2 flex size-9 pointer-coarse:size-11 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-          </button>
-        }
+        iconRight={<PasswordToggleButton visible={showPassword} onToggle={onToggleShowPassword} />}
       />
 
       {showIndicator && <PasswordStrengthMeter value={value} />}

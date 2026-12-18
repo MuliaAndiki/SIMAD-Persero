@@ -9,6 +9,7 @@ import {
 } from '@/components/organisms/institution/UniversityFormDialog';
 import type { EducationLevelResponse, InstitutionResponse } from '@/types/api/institution.types';
 import type { AlertContexType } from '@/types/ui';
+import { resolveSkillIconPreviewSrc } from '@/utils/image-compress';
 import {
   AlertCircle,
   ArrowLeft,
@@ -167,7 +168,7 @@ export function UniversityDetailSection({ state, actions }: UniversityDetailSect
             {university.logo ? (
               <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/20 p-2">
                 <img
-                  src={university.logo as string}
+                  src={resolveSkillIconPreviewSrc(university.logo as string)}
                   alt={university.name || 'Logo'}
                   className="size-full object-contain"
                 />
