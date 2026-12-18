@@ -18,9 +18,9 @@
  * Referensi: docs/08-implementation-plan-missing-modules.md §4,
  *            docs/03. erd.sql, docs/07-api-specification.md §33.
  */
-import bcryptjs from "bcryptjs";
-import { DEFAULT_ATTENDANCE_TIME_DATES } from "../src/constants/attendance.constants";
-import prisma, { pool } from "./client";
+import bcryptjs from 'bcryptjs';
+import { DEFAULT_ATTENDANCE_TIME_DATES } from '../src/constants/attendance.constants';
+import prisma, { pool } from './client';
 
 // ─── Helper idempoten ─────────────────────────────────────────────
 async function findOrCreate<T extends { id: string }>(
@@ -37,432 +37,430 @@ async function findOrCreate<T extends { id: string }>(
 // ─── 1. Roles ─────────────────────────────────────────────────────
 const ROLES = [
   {
-    code: "intern",
-    name: "Intern",
-    description:
-      "Mahasiswa magang yang mengajukan lamaran dan melakukan aktivitas harian.",
+    code: 'intern',
+    name: 'Intern',
+    description: 'Mahasiswa magang yang mengajukan lamaran dan melakukan aktivitas harian.',
   },
   {
-    code: "hr_admin",
-    name: "HR Admin",
-    description:
-      "Admin HR yang menyetujui lamaran, mengelola internship, dan master data.",
+    code: 'hr_admin',
+    name: 'HR Admin',
+    description: 'Admin HR yang menyetujui lamaran, mengelola internship, dan master data.',
   },
   {
-    code: "supervisor",
-    name: "Supervisor",
-    description:
-      "Pembimbing lapangan yang memantau kehadiran dan menilai intern.",
+    code: 'supervisor',
+    name: 'Supervisor',
+    description: 'Pembimbing lapangan yang memantau kehadiran dan menilai intern.',
   },
   {
-    code: "receptionist",
-    name: "Receptionist",
-    description:
-      "Petugas resepsionis yang dapat melihat kehadiran harian intern.",
+    code: 'receptionist',
+    name: 'Receptionist',
+    description: 'Petugas resepsionis yang dapat melihat kehadiran harian intern.',
   },
 ] as const;
 // ─── 2. Master data lain ──────────────────────────────────────────
 const EDUCATION_LEVELS = [
-  { code: "SMA", name: "Sekolah Menengah Atas" },
-  { code: "SMK", name: "Sekolah Menengah Kejuruan" },
-  { code: "UNIVERSITAS", name: "Universitas" },
+  { code: 'SMA', name: 'Sekolah Menengah Atas' },
+  { code: 'SMK', name: 'Sekolah Menengah Kejuruan' },
+  { code: 'UNIVERSITAS', name: 'Universitas' },
 ] as const;
 
 // { name, shortName, province, city, educationCode, majors[] }
 const INSTITUTIONS = [
   // UNIVERSITAS
   {
-    name: "Universitas Syiah Kuala",
-    shortName: "USK",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "UNIVERSITAS",
+    name: 'Universitas Syiah Kuala',
+    shortName: 'USK',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'UNIVERSITAS',
     majors: [],
   },
   {
-    name: "Universitas Islam Negeri Ar-Raniry",
-    shortName: "UIN Ar-Raniry",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "UNIVERSITAS",
+    name: 'Universitas Islam Negeri Ar-Raniry',
+    shortName: 'UIN Ar-Raniry',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'UNIVERSITAS',
     majors: [],
   },
 
   // Madrasah Aliyah Negeri
   {
-    name: "MA Negeri 2 Banda Aceh",
-    shortName: "MAN 2 Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'MA Negeri 2 Banda Aceh',
+    shortName: 'MAN 2 Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "MA Negeri Model",
-    shortName: "MAN Model",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'MA Negeri Model',
+    shortName: 'MAN Model',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "MA Negeri Rukoh Banda Aceh",
-    shortName: "MAN Rukoh Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'MA Negeri Rukoh Banda Aceh',
+    shortName: 'MAN Rukoh Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
 
   // Madrasah Aliyah Swasta
   {
-    name: "MA Swasta Babun Najah Banda Aceh",
-    shortName: "MAS Babun Najah Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'MA Swasta Babun Najah Banda Aceh',
+    shortName: 'MAS Babun Najah Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
     name: "MA Swasta Darul 'Ulum Banda Aceh",
     shortName: "MAS Darul 'Ulum Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
     name: "MA Swasta Darussyari'ah Banda Aceh",
     shortName: "MAS Darussyari'ah Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
     name: "MA Swasta Ulumul Qur'an Banda Aceh",
     shortName: "MAS Ulumul Qur'an Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
 
   // SMA Negeri
   {
-    name: "SMA Negeri 1 Banda Aceh",
-    shortName: "SMAN 1 Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMA Negeri 1 Banda Aceh',
+    shortName: 'SMAN 1 Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMA Negeri 2 Banda Aceh",
-    shortName: "SMAN 2 Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMA Negeri 2 Banda Aceh',
+    shortName: 'SMAN 2 Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMA Negeri 3 Banda Aceh",
-    shortName: "SMAN 3 Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMA Negeri 3 Banda Aceh',
+    shortName: 'SMAN 3 Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMA Negeri 4 Banda Aceh",
-    shortName: "SMAN 4 Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMA Negeri 4 Banda Aceh',
+    shortName: 'SMAN 4 Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMA Negeri 5 Banda Aceh",
-    shortName: "SMAN 5 Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMA Negeri 5 Banda Aceh',
+    shortName: 'SMAN 5 Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMA Negeri 6 Banda Aceh",
-    shortName: "SMAN 6 Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMA Negeri 6 Banda Aceh',
+    shortName: 'SMAN 6 Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMA Negeri 7 Banda Aceh",
-    shortName: "SMAN 7 Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMA Negeri 7 Banda Aceh',
+    shortName: 'SMAN 7 Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMA Negeri 8 Banda Aceh",
-    shortName: "SMAN 8 Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMA Negeri 8 Banda Aceh',
+    shortName: 'SMAN 8 Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMA Negeri 9 Banda Aceh",
-    shortName: "SMAN 9 Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMA Negeri 9 Banda Aceh',
+    shortName: 'SMAN 9 Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMA Negeri 10 Fajar Harapan",
-    shortName: "SMAN 10 Fajar Harapan",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMA Negeri 10 Fajar Harapan',
+    shortName: 'SMAN 10 Fajar Harapan',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMA Negeri 11 Banda Aceh",
-    shortName: "SMAN 11 Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMA Negeri 11 Banda Aceh',
+    shortName: 'SMAN 11 Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMA Negeri 12 Banda Aceh",
-    shortName: "SMAN 12 Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMA Negeri 12 Banda Aceh',
+    shortName: 'SMAN 12 Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMA Negeri 13 Banda Aceh",
-    shortName: "SMAN 13 Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMA Negeri 13 Banda Aceh',
+    shortName: 'SMAN 13 Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMA Negeri 14 Banda Aceh",
-    shortName: "SMAN 14 Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMA Negeri 14 Banda Aceh',
+    shortName: 'SMAN 14 Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMA Negeri 15 Adidarma Banda Aceh",
-    shortName: "SMAN 15 Adidarma Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMA Negeri 15 Adidarma Banda Aceh',
+    shortName: 'SMAN 15 Adidarma Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMAN 16 Banda Aceh",
-    shortName: "SMAN 16 Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMAN 16 Banda Aceh',
+    shortName: 'SMAN 16 Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
 
   // SMA Swasta
   {
-    name: "SMAS Al-Mishbah",
-    shortName: "SMAS Al-Mishbah",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMAS Al-Mishbah',
+    shortName: 'SMAS Al-Mishbah',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMAS Cut Mutia Banda Aceh",
-    shortName: "SMAS Cut Mutia Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMAS Cut Mutia Banda Aceh',
+    shortName: 'SMAS Cut Mutia Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMAS Fatih Bilingual School",
-    shortName: "SMAS Fatih Bilingual School",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMAS Fatih Bilingual School',
+    shortName: 'SMAS Fatih Bilingual School',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMAS Granada PGRI Banda Aceh",
-    shortName: "SMAS Granada PGRI Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMAS Granada PGRI Banda Aceh',
+    shortName: 'SMAS Granada PGRI Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMAS Inshafuddin",
-    shortName: "SMAS Inshafuddin",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMAS Inshafuddin',
+    shortName: 'SMAS Inshafuddin',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMAS Kartika XIV Banda Aceh",
-    shortName: "SMAS Kartika XIV Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMAS Kartika XIV Banda Aceh',
+    shortName: 'SMAS Kartika XIV Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMAS Katolik",
-    shortName: "SMAS Katolik",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMAS Katolik',
+    shortName: 'SMAS Katolik',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMAS Laboratorium Unsyiah",
-    shortName: "SMAS Laboratorium Unsyiah",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMAS Laboratorium Unsyiah',
+    shortName: 'SMAS Laboratorium Unsyiah',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMAS Methodist",
-    shortName: "SMAS Methodist",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMAS Methodist',
+    shortName: 'SMAS Methodist',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMAS Muhammadiyah 1 Banda Aceh",
-    shortName: "SMAS Muhammadiyah 1 Banda Aceh",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMAS Muhammadiyah 1 Banda Aceh',
+    shortName: 'SMAS Muhammadiyah 1 Banda Aceh',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMAS Safiafuddin",
-    shortName: "SMAS Safiafuddin",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMAS Safiafuddin',
+    shortName: 'SMAS Safiafuddin',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMAS Teuku Nyak Arief",
-    shortName: "SMAS Teuku Nyak Arief",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMAS Teuku Nyak Arief',
+    shortName: 'SMAS Teuku Nyak Arief',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
   {
-    name: "SMAS Teuku Nyak Arif Fatih Bilingual School",
-    shortName: "SMAS Teuku Nyak Arif Fatih Bilingual School",
-    province: "Aceh",
-    city: "Banda Aceh",
-    educationCode: "SMA",
+    name: 'SMAS Teuku Nyak Arif Fatih Bilingual School',
+    shortName: 'SMAS Teuku Nyak Arif Fatih Bilingual School',
+    province: 'Aceh',
+    city: 'Banda Aceh',
+    educationCode: 'SMA',
     majors: [],
   },
 ] as const;
 
 const SKILLS = [
-  { name: "JavaScript", category: "Programming" },
-  { name: "TypeScript", category: "Programming" },
-  { name: "Python", category: "Programming" },
-  { name: "Java", category: "Programming" },
-  { name: "PHP", category: "Programming" },
-  { name: "React", category: "Frontend" },
-  { name: "Vue.js", category: "Frontend" },
-  { name: "Node.js", category: "Backend" },
-  { name: "Laravel", category: "Backend" },
-  { name: "PostgreSQL", category: "Database" },
-  { name: "MySQL", category: "Database" },
-  { name: "UI/UX Design", category: "Design" },
-  { name: "Figma", category: "Design" },
-  { name: "Microsoft Office", category: "Office" },
-  { name: "Data Analysis", category: "Data" },
-  { name: "Komunikasi", category: "Soft Skill" },
-  { name: "Kerja Sama Tim", category: "Soft Skill" },
-  { name: "Manajemen Waktu", category: "Soft Skill" },
+  { name: 'JavaScript', category: 'Programming' },
+  { name: 'TypeScript', category: 'Programming' },
+  { name: 'Python', category: 'Programming' },
+  { name: 'Java', category: 'Programming' },
+  { name: 'PHP', category: 'Programming' },
+  { name: 'React', category: 'Frontend' },
+  { name: 'Vue.js', category: 'Frontend' },
+  { name: 'Node.js', category: 'Backend' },
+  { name: 'Laravel', category: 'Backend' },
+  { name: 'PostgreSQL', category: 'Database' },
+  { name: 'MySQL', category: 'Database' },
+  { name: 'UI/UX Design', category: 'Design' },
+  { name: 'Figma', category: 'Design' },
+  { name: 'Microsoft Office', category: 'Office' },
+  { name: 'Data Analysis', category: 'Data' },
+  { name: 'Komunikasi', category: 'Soft Skill' },
+  { name: 'Kerja Sama Tim', category: 'Soft Skill' },
+  { name: 'Manajemen Waktu', category: 'Soft Skill' },
 ] as const;
 
 const NOTIFICATION_TYPES = [
-  { code: "APPLICATION_STATUS_CHANGED", name: "Perubahan Status Lamaran" },
-  { code: "INTERNSHIP_STARTED", name: "Internship Dimulai" },
-  { code: "INTERNSHIP_EXTENDED", name: "Internship Diperpanjang" },
-  { code: "INTERNSHIP_FINISHED", name: "Internship Selesai" },
-  { code: "SUPERVISOR_ASSIGNED", name: "Supervisor Ditugaskan" },
-  { code: "ATTENDANCE_OVERRIDDEN", name: "Kehadiran Diubah" },
-  { code: "CERTIFICATE_ISSUED", name: "Sertifikat Terbit" },
-  { code: "BROADCAST", name: "Pengumuman" },
+  { code: 'APPLICATION_STATUS_CHANGED', name: 'Perubahan Status Lamaran' },
+  { code: 'INTERNSHIP_STARTED', name: 'Internship Dimulai' },
+  { code: 'INTERNSHIP_EXTENDED', name: 'Internship Diperpanjang' },
+  { code: 'INTERNSHIP_FINISHED', name: 'Internship Selesai' },
+  { code: 'SUPERVISOR_ASSIGNED', name: 'Supervisor Ditugaskan' },
+  { code: 'ATTENDANCE_OVERRIDDEN', name: 'Kehadiran Diubah' },
+  { code: 'CERTIFICATE_ISSUED', name: 'Sertifikat Terbit' },
+  { code: 'MASTER_DATA_PROPOSED', name: 'Usulan Master Data Baru' },
+  { code: 'MASTER_DATA_CURATED', name: 'Status Verifikasi Master Data' },
+  { code: 'BROADCAST', name: 'Pengumuman' },
 ] as const;
 
 const DEPARTMENTS = [
   {
-    code: "IT",
-    name: "Teknologi Informasi",
-    description: "Pengembangan & operasional sistem informasi.",
+    code: 'IT',
+    name: 'Teknologi Informasi',
+    description: 'Pengembangan & operasional sistem informasi.',
   },
   {
-    code: "HR",
-    name: "Sumber Daya Manusia",
-    description: "Pengelolaan SDM dan program magang.",
+    code: 'HR',
+    name: 'Sumber Daya Manusia',
+    description: 'Pengelolaan SDM dan program magang.',
   },
   {
-    code: "FINANCE",
-    name: "Keuangan",
-    description: "Pengelolaan keuangan perusahaan.",
+    code: 'FINANCE',
+    name: 'Keuangan',
+    description: 'Pengelolaan keuangan perusahaan.',
   },
   {
-    code: "OPS",
-    name: "Operasional",
-    description: "Operasional harian perusahaan.",
+    code: 'OPS',
+    name: 'Operasional',
+    description: 'Operasional harian perusahaan.',
   },
 ] as const;
 
 const OFFICES = [
   {
-    name: "Kantor Pusat — Menara SIMAD",
-    address: "Jl. Sudirman No. 1, Jakarta Selatan",
+    name: 'Kantor Pusat — Menara SIMAD',
+    address: 'Jl. Sudirman No. 1, Jakarta Selatan',
     latitude: -6.2088,
     longitude: 106.8456,
     radiusMeter: 200,
     // Banyak-ke-banyak: satu kantor melayani beberapa departemen.
-    departmentCodes: ["IT", "HR", "FINANCE"],
+    departmentCodes: ['IT', 'HR', 'FINANCE'],
   },
   {
-    name: "Cabang Surabaya",
-    address: "Jl. Tunjungan No. 15, Surabaya",
+    name: 'Cabang Surabaya',
+    address: 'Jl. Tunjungan No. 15, Surabaya',
     latitude: -7.2575,
     longitude: 112.7521,
     radiusMeter: 150,
-    departmentCodes: ["OPS"],
+    departmentCodes: ['OPS'],
   },
 ] as const;
 
 // ─── Main ─────────────────────────────────────────────────────────
 async function main() {
-  console.log("🌱 Seeding master data SIMAD...");
+  console.log('🌱 Seeding master data SIMAD...');
 
   // 1. Roles
   const roleIds = new Map<string, string>();
@@ -478,9 +476,7 @@ async function main() {
     });
     roleIds.set(role.code, saved.id);
   }
-  console.log(
-    `  ✓ Role: ${ROLES.length} (INTERN, HR_ADMIN, SUPERVISOR, RECEPTIONIST)`,
-  );
+  console.log(`  ✓ Role: ${ROLES.length} (INTERN, HR_ADMIN, SUPERVISOR, RECEPTIONIST)`);
 
   // 2. EducationLevels
   const educationIds = new Map<string, string>();
@@ -507,8 +503,7 @@ async function main() {
             shortName: institution.shortName,
             province: institution.province,
             city: institution.city,
-            educationLevelId:
-              educationIds.get(institution.educationCode) ?? null,
+            educationLevelId: educationIds.get(institution.educationCode) ?? null,
           },
         }),
     );
@@ -528,9 +523,7 @@ async function main() {
       majorCount += 1;
     }
   }
-  console.log(
-    `  ✓ Institution: ${institutionCount}, InstitutionMajor: ${majorCount}`,
-  );
+  console.log(`  ✓ Institution: ${institutionCount}, InstitutionMajor: ${majorCount}`);
 
   // 4. Skills
   for (const skill of SKILLS) {
@@ -558,11 +551,11 @@ async function main() {
   const template = await findOrCreate(
     () =>
       prisma.certificateTemplate.findFirst({
-        where: { name: "Template Sertifikat SIMAD" },
+        where: { name: 'Template Sertifikat SIMAD' },
       }),
     () =>
       prisma.certificateTemplate.create({
-        data: { name: "Template Sertifikat SIMAD", isDefault: true },
+        data: { name: 'Template Sertifikat SIMAD', isDefault: true },
       }),
   );
   if (template.isDefault !== true) {
@@ -571,7 +564,7 @@ async function main() {
       data: { isDefault: true },
     });
   }
-  console.log("  ✓ CertificateTemplate: Template Sertifikat SIMAD");
+  console.log('  ✓ CertificateTemplate: Template Sertifikat SIMAD');
 
   // 7. Department + OfficeLocation + AttendanceSetting
   for (const department of DEPARTMENTS) {
@@ -644,23 +637,19 @@ async function main() {
         }),
     );
   }
-  console.log(
-    `  ✓ OfficeLocation: ${OFFICES.length}, AttendanceSetting: ${OFFICES.length}`,
-  );
+  console.log(`  ✓ OfficeLocation: ${OFFICES.length}, AttendanceSetting: ${OFFICES.length}`);
 
   // 8. Admin user (HR_ADMIN)
-  const adminEmail = (process.env.SEED_ADMIN_EMAIL ?? "admin@simad.com")
-    .toLowerCase()
-    .trim();
+  const adminEmail = (process.env.SEED_ADMIN_EMAIL ?? 'admin@simad.com').toLowerCase().trim();
 
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "Admin@12345";
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? 'Admin@12345';
   const hashedPassword = await bcryptjs.hash(adminPassword, 10);
 
   const admin = await prisma.user.upsert({
     where: { email: adminEmail },
     update: { isActive: true, emailVerified: true },
     create: {
-      fullName: "Admin SIMAD",
+      fullName: 'Admin SIMAD',
       email: adminEmail,
       password: hashedPassword,
       emailVerified: true,
@@ -669,7 +658,7 @@ async function main() {
     },
   });
 
-  const hrAdminRoleId = roleIds.get("hr_admin");
+  const hrAdminRoleId = roleIds.get('hr_admin');
   if (hrAdminRoleId) {
     await prisma.userRole.upsert({
       where: { userId_roleId: { userId: admin.id, roleId: hrAdminRoleId } },
@@ -720,8 +709,8 @@ async function main() {
 
   // 10. Multi-Office Certificate Settings (v1.0.1)
   for (const office of allOffices) {
-    const officeCode = (office.name ?? "OFFICE")
-      .replace(/[^A-Za-z0-9]/g, "")
+    const officeCode = (office.name ?? 'OFFICE')
+      .replace(/[^A-Za-z0-9]/g, '')
       .slice(0, 4)
       .toUpperCase();
 
@@ -734,8 +723,8 @@ async function main() {
         prisma.certificateSetting.create({
           data: {
             officeLocationId: office.id,
-            signerName: `Pimpinan ${office.name ?? "Kantor"}`,
-            signerRole: `Kepala ${office.name ?? "Kantor Cabang"}`,
+            signerName: `Pimpinan ${office.name ?? 'Kantor'}`,
+            signerRole: `Kepala ${office.name ?? 'Kantor Cabang'}`,
             certificateNumberFormat: `SIMAD/${officeCode}/{YEAR}/{NUM}`,
             isActive: true,
           },
@@ -747,41 +736,42 @@ async function main() {
   // 11. Guide & Tutorial Contents (v1.0.1)
   const GUIDES = [
     {
-      title: "Panduan Alur Pendaftaran & Dokumen Wajib",
-      slug: "panduan-pendaftaran-magang",
-      description: "Tata cara mendaftar magang di SIMAD dan melampirkan berkas wajib CV serta Surat Permohonan Fakultas.",
-      category: "REGISTRATION",
-      videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      title: 'Panduan Alur Pendaftaran & Dokumen Wajib',
+      slug: 'panduan-pendaftaran-magang',
+      description:
+        'Tata cara mendaftar magang di SIMAD dan melampirkan berkas wajib CV serta Surat Permohonan Fakultas.',
+      category: 'REGISTRATION',
+      videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
       content: `# Panduan Pendaftaran Magang SIMAD\n\n1. Registrasi akun dan lengkapi data profil mahasiswa.\n2. Wajib mengunggah **Curriculum Vitae (CV)** dan **Surat Permohonan dari Fakultas**.\n3. Pilih kantor dan departemen peminatan.\n4. Kirim pengajuan dan pantau status review oleh tim HR.`,
       displayOrder: 1,
       isPublished: true,
     },
     {
-      title: "Tata Tertib & Batas Waktu Absensi Masuk (Maks 08:00 WIB)",
-      slug: "tata-tertib-jam-absensi",
-      description: "Ketentuan jam masuk tepat waktu dan geofence lokasi kantor.",
-      category: "ATTENDANCE",
-      videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      title: 'Tata Tertib & Batas Waktu Absensi Masuk (Maks 08:00 WIB)',
+      slug: 'tata-tertib-jam-absensi',
+      description: 'Ketentuan jam masuk tepat waktu dan geofence lokasi kantor.',
+      category: 'ATTENDANCE',
+      videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
       content: `# Tata Tertib Absensi Harian\n\n- Absensi masuk tepat waktu maksimal adalah pukul **08:00 WIB**.\n- Check-in setelah pukul 08:00 WIB akan otomatis tercatat sebagai **Terlambat (LATE)**.\n- Pastikan izin GPS aktif dan berada di dalam radius kantor saat absen masuk dan pulang.`,
       displayOrder: 2,
       isPublished: true,
     },
     {
-      title: "Prosedur Pengajuan Koreksi Absensi",
-      slug: "prosedur-koreksi-absensi",
-      description: "Cara mengajukan permohonan koreksi absensi yang terkendala ke Supervisor.",
-      category: "CORRECTION",
-      videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      title: 'Prosedur Pengajuan Koreksi Absensi',
+      slug: 'prosedur-koreksi-absensi',
+      description: 'Cara mengajukan permohonan koreksi absensi yang terkendala ke Supervisor.',
+      category: 'CORRECTION',
+      videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
       content: `# Prosedur Koreksi Absensi\n\n1. Buka menu Riwayat Absensi dan klik tombol **Ajukan Koreksi** pada tanggal terkait.\n2. Pilih jenis koreksi (Check-in / Check-out) dan sertakan alasan serta file bukti foto kendala.\n3. Supervisor Anda akan meninjau dan memberikan persetujuan jika permohonan valid.`,
       displayOrder: 3,
       isPublished: true,
     },
     {
-      title: "Ketentuan Penilaian & Penerbitan Sertifikat Magang",
-      slug: "penilaian-dan-sertifikat-magang",
-      description: "Syarat penerbitan sertifikat magang resmi SIMAD.",
-      category: "CERTIFICATE",
-      videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      title: 'Ketentuan Penilaian & Penerbitan Sertifikat Magang',
+      slug: 'penilaian-dan-sertifikat-magang',
+      description: 'Syarat penerbitan sertifikat magang resmi SIMAD.',
+      category: 'CERTIFICATE',
+      videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
       content: `# Sertifikat Magang Digital\n\n- Sertifikat resmi hanya dapat diterbitkan setelah status magang **Selesai (COMPLETED)**.\n- Supervisor wajib memberikan **Nilai Akhir Evaluasi (FINAL)** terlebih dahulu.\n- Tim HR Admin akan melakukan persetujuan akhir sebelum PDF Sertifikat ber-QR Code dapat diunduh.`,
       displayOrder: 4,
       isPublished: true,
@@ -808,12 +798,12 @@ async function main() {
   }
   console.log(`  ✓ GuideContent: ${GUIDES.length} materi panduan & tutorial`);
 
-  console.log("✅ Seed selesai.");
+  console.log('✅ Seed selesai.');
 }
 
 main()
   .catch((error) => {
-    console.error("❌ Seed gagal:", error);
+    console.error('❌ Seed gagal:', error);
     process.exitCode = 1;
   })
   .finally(async () => {

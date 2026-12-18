@@ -1,14 +1,15 @@
-import { useCreateInstitution, useDeleteInstitution, useUpdateInstitution } from './state/mutate';
+import {
+  useCreateInstitution,
+  useDeleteInstitution,
+  useMergeInstitution,
+  useProposeInstitution,
+  useUpdateInstitution,
+  useVerifyInstitution,
+} from './state/mutate';
 import { useEducationLevelList, useInstitutionDetail, useInstitutionList } from './state/query';
 
 /**
  * Facade modul Institution — grouping layer.
- *
- * Component mengakses endpoint institution melalui:
- *   const api = useApi();
- *   api.institution.query.list();
- *   api.institution.query.educationLevels();
- *   api.institution.mutate.create();
  */
 export const useInstitution = () => {
   return {
@@ -19,7 +20,10 @@ export const useInstitution = () => {
     },
     mutate: {
       create: useCreateInstitution,
+      propose: useProposeInstitution,
       update: useUpdateInstitution,
+      verify: useVerifyInstitution,
+      merge: useMergeInstitution,
       delete: useDeleteInstitution,
     },
   };

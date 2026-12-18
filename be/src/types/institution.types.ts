@@ -3,4 +3,5 @@ export type InstitutionQuery = Partial<{
   limit: number;
   keyword: string;
   educationLevelId: string;
+  verificationStatus: string;
 }>;

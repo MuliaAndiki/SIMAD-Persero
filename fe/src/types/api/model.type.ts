@@ -69,6 +69,8 @@ export interface IEducationLevel {
   createdAt: string;
 }
 
+export type MasterDataStatusValue = 'VERIFIED' | 'PENDING' | 'REJECTED';
+
 export interface IInstitution {
   id: string;
   educationLevelId: string;
@@ -77,6 +79,8 @@ export interface IInstitution {
   province: string;
   city: string;
   logo: string;
+  verificationStatus?: MasterDataStatusValue;
+  proposedByUserId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -93,6 +97,8 @@ export interface ISkill {
   name: string;
   category: string;
   icon?: string | null;
+  verificationStatus?: MasterDataStatusValue;
+  proposedByUserId?: string | null;
   createdAt: string;
 }
 

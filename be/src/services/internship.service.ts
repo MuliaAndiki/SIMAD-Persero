@@ -19,7 +19,19 @@ import {
 } from '@/types/internship.types';
 import { createAuditLog } from '@/utils/audit.util';
 import { getWibTodayRange } from '@/utils/date.util';
-import { deleteFromR2, extractR2Key, isAllowedR2Key } from '@/utils/r2-utils';
+import {
+  MASTER_DATA_STATUS,
+  MAX_PENDING_SKILLS_PER_USER,
+  type MasterDataViewer,
+  buildMasterDataVisibilityWhere,
+  cleanupUnusedMasterAsset,
+  normalizeMasterDataName,
+  normalizeMasterImageUrl,
+  notifyHrAdminsMasterDataProposed,
+  notifyMasterDataCurated,
+  recordMasterDataAudit,
+  viewerHasRole,
+} from '@/utils/master-data.util';
 import prisma from '../../prisma/client';
 import { getLogger } from '../utils/logger';
 import archiveService from './archive.service';
@@ -1474,6 +1486,19 @@ class InternshipService {
   // ----- 15.9  Update InternProfile --------
   public async internProfile(userId: string, payload: PickMergeInternship) {
     await this.assertInternNotArchived(userId);
+    if (payload.institutionId && typeof prisma.institution?.findUnique === 'function') {
+      const institution = await prisma.institution.findUnique({
+        where: { id: payload.institutionId },
+        select: { id: true, verificationStatus: true, proposedByUserId: true },
+      });
+      if (
+        !institution ||
+        (institution.verificationStatus !== MASTER_DATA_STATUS.VERIFIED &&
+          institution.proposedByUserId !== userId)
+      ) {
+        throw new AppError(404, 'Institusi pendidikan tidak ditemukan atau belum tersedia.');
+      }
+    }
     const existingProfile = await prisma.internProfile.findUnique({
       where: { userId },
     });
@@ -1588,31 +1613,55 @@ class InternshipService {
       limit?: number;
       sortBy?: string;
       sortOrder?: 'asc' | 'desc';
+      verificationStatus?: string;
     } = {},
+    viewer?: MasterDataViewer,
   ) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 10;
     const skip = (page - 1) * limit;
+    const isCurator = viewerHasRole(viewer, ['hr_admin', 'supervisor']);
 
-    const where: Record<string, unknown> = {};
+    const andConditions: Array<Record<string, unknown>> = [];
+    if (viewer || query.verificationStatus) {
+      andConditions.push(
+        buildMasterDataVisibilityWhere({
+          viewer,
+          isCurator,
+          requestedStatus: query.verificationStatus,
+        }),
+      );
+    }
 
-    if (query.search) {
-      where.OR = [
-        { name: { contains: query.search, mode: 'insensitive' } },
-        { category: { contains: query.search, mode: 'insensitive' } },
-      ];
+    if (query.search?.trim()) {
+      const kw = query.search.trim();
+      andConditions.push({
+        OR: [
+          { name: { contains: kw, mode: 'insensitive' } },
+          { category: { contains: kw, mode: 'insensitive' } },
+        ],
+      });
     }
 
     if (query.startDate || query.endDate) {
-      where.createdAt = {};
-      if (query.startDate)
-        (where.createdAt as Record<string, unknown>).gte = new Date(query.startDate);
-      if (query.endDate) (where.createdAt as Record<string, unknown>).lte = new Date(query.endDate);
+      const createdAt: Record<string, unknown> = {};
+      if (query.startDate) createdAt.gte = new Date(query.startDate);
+      if (query.endDate) createdAt.lte = new Date(query.endDate);
+      andConditions.push({ createdAt });
     }
+
+    const where: Record<string, unknown> =
+      andConditions.length === 0
+        ? {}
+        : andConditions.length === 1
+          ? andConditions[0]
+          : { AND: andConditions };
 
     const orderBy: Record<string, unknown>[] = [];
     if (query.sortBy) {
       orderBy.push({ [query.sortBy]: query.sortOrder ?? 'asc' });
+    } else if (isCurator && query.verificationStatus === MASTER_DATA_STATUS.PENDING) {
+      orderBy.push({ createdAt: 'desc' });
     } else {
       orderBy.push({ createdAt: 'asc' });
     }
@@ -1621,6 +1670,10 @@ class InternshipService {
       prisma.skill.count({ where }),
       prisma.skill.findMany({
         where,
+        include: {
+          proposedByUser: { select: { id: true, fullName: true, email: true } },
+          _count: { select: { internProfileSkills: true } },
+        },
         orderBy,
         skip,
         take: limit,
@@ -1640,69 +1693,32 @@ class InternshipService {
   }
 
   private normalizeSkillIcon(icon?: string | null): string | null | undefined {
-    if (icon === undefined) return undefined;
-    if (icon === null) return null;
-
-    const trimmed = icon.trim();
-    if (!trimmed) return null;
-    if (trimmed.length > 500) {
-      throw new AppError(422, 'URL icon keterampilan terlalu panjang');
-    }
-
-    const lower = trimmed.toLowerCase();
-    if (
-      lower.startsWith('javascript:') ||
-      lower.startsWith('data:') ||
-      lower.startsWith('vbscript:')
-    ) {
-      throw new AppError(422, 'URL icon keterampilan tidak valid');
-    }
-
-    const isHttpUrl = lower.startsWith('https://') || lower.startsWith('http://');
-    const isRelativePath = trimmed.startsWith('/');
-    if (!isHttpUrl && !isRelativePath && !isAllowedR2Key(trimmed)) {
-      throw new AppError(422, 'URL icon keterampilan tidak valid');
-    }
-
-    return trimmed;
+    return normalizeMasterImageUrl(
+      icon,
+      'icon keterampilan',
+      (message) => new AppError(422, message),
+    );
   }
 
   private async cleanupUnusedSkillIcon(
     iconUrl: string | null | undefined,
     excludeSkillId: string,
   ): Promise<void> {
-    if (!iconUrl) return;
-    const key = extractR2Key(iconUrl);
-    if (!key.startsWith('skillImage/')) return;
-
-    try {
-      const refCount = await prisma.skill.count({
+    await cleanupUnusedMasterAsset(iconUrl, 'skillImage/', () =>
+      prisma.skill.count({
         where: { icon: iconUrl, id: { not: excludeSkillId } },
-      });
-      if (refCount > 0) return;
-
-      if (typeof prisma.file?.findFirst === 'function') {
-        const activeFile = await prisma.file.findFirst({
-          where: { url: iconUrl, deletedAt: null },
-          select: { id: true },
-        });
-        if (activeFile?.id && typeof prisma.file.update === 'function') {
-          await prisma.file.update({
-            where: { id: activeFile.id },
-            data: { deletedAt: new Date() },
-          });
-        }
-      }
-
-      await deleteFromR2(iconUrl).catch(() => {});
-    } catch {
-      // Cleanup R2 bersifat best-effort agar mutasi skill tetap andal.
-    }
+      }),
+    );
   }
 
-  public async createSkill(data: { name: string; category: string; icon?: string | null }) {
+  public async createSkill(
+    data: { name: string; category: string; icon?: string | null },
+    adminUserId?: string,
+  ) {
+    const normalizedName = normalizeMasterDataName(data.name);
+    const normalizedCategory = normalizeMasterDataName(data.category);
     const existing = await prisma.skill.findFirst({
-      where: { name: { equals: data.name, mode: 'insensitive' } },
+      where: { name: { equals: normalizedName, mode: 'insensitive' } },
     });
     if (existing) {
       throw new AppError(400, 'Skill dengan nama tersebut sudah ada');
@@ -1710,11 +1726,153 @@ class InternshipService {
     const normalizedIcon = this.normalizeSkillIcon(data.icon);
     return await prisma.skill.create({
       data: {
-        name: data.name,
-        category: data.category,
+        name: normalizedName,
+        category: normalizedCategory,
         ...(normalizedIcon !== undefined && { icon: normalizedIcon }),
+        ...(adminUserId && {
+          verificationStatus: MASTER_DATA_STATUS.VERIFIED,
+          verifiedByUserId: adminUserId,
+          verifiedAt: new Date(),
+        }),
       },
     });
+  }
+
+  public async proposeSkill(
+    userId: string,
+    data: {
+      name: string;
+      category: string;
+      proficiency?: string;
+      attachToProfile?: boolean;
+    },
+  ) {
+    await this.assertInternNotArchived(userId);
+    const normalizedName = normalizeMasterDataName(data.name);
+    const normalizedCategory = normalizeMasterDataName(data.category) || 'Lainnya';
+
+    if (normalizedName.length < 2) {
+      throw new AppError(422, 'Nama keterampilan minimal 2 karakter');
+    }
+
+    const shouldAttach = data.attachToProfile !== false;
+    const proficiency = data.proficiency || 'BEGINNER';
+
+    const attachIfProfileExists = async (skillId: string) => {
+      if (!shouldAttach || typeof prisma.internProfile?.findUnique !== 'function') {
+        return false;
+      }
+      const profile = await prisma.internProfile.findUnique({
+        where: { userId },
+        select: { id: true },
+      });
+      if (!profile?.id) return false;
+
+      if (typeof prisma.internProfileSkill?.upsert === 'function') {
+        await prisma.internProfileSkill.upsert({
+          where: {
+            internProfileId_skillId: {
+              internProfileId: profile.id,
+              skillId,
+            },
+          },
+          update: { proficiency },
+          create: {
+            internProfileId: profile.id,
+            skillId,
+            proficiency,
+          },
+        });
+      } else if (typeof prisma.internProfileSkill?.createMany === 'function') {
+        await prisma.internProfileSkill.createMany({
+          data: [{ internProfileId: profile.id, skillId, proficiency }],
+          skipDuplicates: true,
+        });
+      }
+      return true;
+    };
+
+    // 1. Cek kecocokan terhadap skill VERIFIED
+    const verifiedMatch = await prisma.skill.findFirst({
+      where: {
+        verificationStatus: MASTER_DATA_STATUS.VERIFIED,
+        name: { equals: normalizedName, mode: 'insensitive' },
+      },
+    });
+    if (verifiedMatch) {
+      const attached = await attachIfProfileExists(verifiedMatch.id);
+      return {
+        skill: verifiedMatch,
+        outcome: 'ALREADY_VERIFIED' as const,
+        created: false,
+        attached,
+      };
+    }
+
+    // 2. Cek kecocokan terhadap usulan PENDING milik user ini sendiri
+    const ownPendingMatch = await prisma.skill.findFirst({
+      where: {
+        verificationStatus: MASTER_DATA_STATUS.PENDING,
+        proposedByUserId: userId,
+        name: { equals: normalizedName, mode: 'insensitive' },
+      },
+    });
+    if (ownPendingMatch) {
+      const attached = await attachIfProfileExists(ownPendingMatch.id);
+      return {
+        skill: ownPendingMatch,
+        outcome: 'ALREADY_PROPOSED' as const,
+        created: false,
+        attached,
+      };
+    }
+
+    // 3. Anti-spam: batasi usulan skill PENDING per akun
+    const pendingCount = await prisma.skill.count({
+      where: {
+        verificationStatus: MASTER_DATA_STATUS.PENDING,
+        proposedByUserId: userId,
+      },
+    });
+    if (pendingCount >= MAX_PENDING_SKILLS_PER_USER) {
+      throw new AppError(
+        422,
+        `Batas maksimal ${MAX_PENDING_SKILLS_PER_USER} usulan keterampilan yang menunggu verifikasi telah tercapai.`,
+      );
+    }
+
+    const created = await prisma.skill.create({
+      data: {
+        name: normalizedName,
+        category: normalizedCategory,
+        verificationStatus: MASTER_DATA_STATUS.PENDING,
+        proposedByUserId: userId,
+      },
+    });
+
+    const attached = await attachIfProfileExists(created.id);
+
+    await recordMasterDataAudit({
+      userId,
+      module: 'SKILL',
+      action: 'PROPOSE_SKILL',
+      tableName: 'skills',
+      recordId: created.id,
+      newData: created,
+    });
+
+    await notifyHrAdminsMasterDataProposed({
+      proposerUserId: userId,
+      title: 'Usulan Keterampilan Baru Menunggu Verifikasi',
+      message: `Peserta mengusulkan keterampilan "${normalizedName}" (Kategori: ${normalizedCategory}). Tinjau di menu Keterampilan untuk verifikasi atau penggabungan.`,
+    });
+
+    return {
+      skill: created,
+      outcome: 'PROPOSED' as const,
+      created: true,
+      attached,
+    };
   }
 
   public async updateSkill(
@@ -1725,9 +1883,18 @@ class InternshipService {
     if (!existing) {
       throw new AppError(404, 'Skill tidak ditemukan');
     }
-    if (data.name && existing.name && data.name.toLowerCase() !== existing.name.toLowerCase()) {
+    const normalizedName = data.name !== undefined ? normalizeMasterDataName(data.name) : undefined;
+    if (
+      normalizedName &&
+      existing.name &&
+      normalizedName.toLowerCase() !== existing.name.toLowerCase()
+    ) {
       const duplicate = await prisma.skill.findFirst({
-        where: { name: { equals: data.name, mode: 'insensitive' } },
+        where: {
+          id: { not: id },
+          verificationStatus: MASTER_DATA_STATUS.VERIFIED,
+          name: { equals: normalizedName, mode: 'insensitive' },
+        },
       });
       if (duplicate) {
         throw new AppError(400, 'Skill dengan nama tersebut sudah ada');
@@ -1737,8 +1904,8 @@ class InternshipService {
     const updated = await prisma.skill.update({
       where: { id },
       data: {
-        ...(data.name !== undefined && { name: data.name }),
-        ...(data.category !== undefined && { category: data.category }),
+        ...(normalizedName !== undefined && { name: normalizedName }),
+        ...(data.category !== undefined && { category: normalizeMasterDataName(data.category) }),
         ...(normalizedIcon !== undefined && { icon: normalizedIcon }),
       },
     });
@@ -1748,6 +1915,148 @@ class InternshipService {
     }
 
     return updated;
+  }
+
+  public async verifySkill(
+    id: string,
+    adminUserId: string,
+    data: { name?: string; category?: string; icon?: string | null } = {},
+  ) {
+    const existing = await prisma.skill.findUnique({ where: { id } });
+    if (!existing) {
+      throw new AppError(404, 'Skill tidak ditemukan');
+    }
+
+    const normalizedName = data.name !== undefined ? normalizeMasterDataName(data.name) : undefined;
+    const targetName = normalizedName ?? existing.name ?? '';
+
+    if (targetName) {
+      const duplicate = await prisma.skill.findFirst({
+        where: {
+          id: { not: id },
+          verificationStatus: MASTER_DATA_STATUS.VERIFIED,
+          name: { equals: targetName, mode: 'insensitive' },
+        },
+      });
+      if (duplicate) {
+        throw new AppError(
+          409,
+          'Skill terverifikasi dengan nama ini sudah ada. Gunakan fitur Gabungkan (Merge).',
+        );
+      }
+    }
+
+    const normalizedIcon = this.normalizeSkillIcon(data.icon);
+    const verified = await prisma.skill.update({
+      where: { id },
+      data: {
+        ...(normalizedName !== undefined && { name: normalizedName }),
+        ...(data.category !== undefined && { category: normalizeMasterDataName(data.category) }),
+        ...(normalizedIcon !== undefined && { icon: normalizedIcon }),
+        verificationStatus: MASTER_DATA_STATUS.VERIFIED,
+        verifiedByUserId: adminUserId,
+        verifiedAt: new Date(),
+      },
+    });
+
+    if (normalizedIcon !== undefined && existing.icon && existing.icon !== verified.icon) {
+      await this.cleanupUnusedSkillIcon(existing.icon, id);
+    }
+
+    await recordMasterDataAudit({
+      userId: adminUserId,
+      module: 'SKILL',
+      action: 'VERIFY_SKILL',
+      tableName: 'skills',
+      recordId: id,
+      oldData: existing,
+      newData: verified,
+    });
+
+    await notifyMasterDataCurated({
+      adminUserId,
+      proposerUserId: existing.proposedByUserId,
+      title: 'Usulan Keterampilan Disetujui',
+      message: `Keterampilan "${verified.name ?? 'Usulan Anda'}" telah diverifikasi dan masuk ke katalog resmi SIMAD.`,
+    });
+
+    return verified;
+  }
+
+  public async mergeSkill(sourceId: string, targetSkillId: string, adminUserId: string) {
+    if (sourceId === targetSkillId) {
+      throw new AppError(400, 'Keterampilan asal dan tujuan penggabungan tidak boleh sama.');
+    }
+
+    const { source, target } = await prisma.$transaction(async (tx) => {
+      const src = await tx.skill.findUnique({ where: { id: sourceId } });
+      if (!src) {
+        throw new AppError(404, 'Keterampilan asal tidak ditemukan');
+      }
+      const tgt = await tx.skill.findUnique({ where: { id: targetSkillId } });
+      if (!tgt) {
+        throw new AppError(404, 'Keterampilan tujuan tidak ditemukan');
+      }
+      if (tgt.verificationStatus !== MASTER_DATA_STATUS.VERIFIED) {
+        throw new AppError(400, 'Keterampilan tujuan penggabungan harus berstatus terverifikasi.');
+      }
+
+      const sourceLinks = await tx.internProfileSkill.findMany({
+        where: { skillId: sourceId },
+      });
+
+      for (const link of sourceLinks) {
+        const existingTargetLink = await tx.internProfileSkill.findUnique({
+          where: {
+            internProfileId_skillId: {
+              internProfileId: link.internProfileId,
+              skillId: targetSkillId,
+            },
+          },
+        });
+        if (!existingTargetLink) {
+          await tx.internProfileSkill.create({
+            data: {
+              internProfileId: link.internProfileId,
+              skillId: targetSkillId,
+              proficiency: link.proficiency,
+            },
+          });
+        }
+      }
+
+      await tx.internProfileSkill.deleteMany({ where: { skillId: sourceId } });
+      await tx.skill.delete({ where: { id: sourceId } });
+
+      return { source: src, target: tgt };
+    });
+
+    if (source.icon && source.icon !== target.icon) {
+      await this.cleanupUnusedSkillIcon(source.icon, sourceId);
+    }
+
+    await recordMasterDataAudit({
+      userId: adminUserId,
+      module: 'SKILL',
+      action: 'MERGE_SKILL',
+      tableName: 'skills',
+      recordId: targetSkillId,
+      oldData: { id: source.id, name: source.name },
+      newData: { mergedFromId: source.id, targetSkillId: target.id, targetName: target.name },
+    });
+
+    await notifyMasterDataCurated({
+      adminUserId,
+      proposerUserId: source.proposedByUserId,
+      title: 'Usulan Keterampilan Diselaraskan',
+      message: `Keterampilan "${source.name ?? 'Usulan'}" digabungkan ke "${target.name ?? 'Keterampilan Resmi'}" dan profil Anda otomatis diperbarui.`,
+    });
+
+    return {
+      mergedFromId: source.id,
+      targetSkillId: target.id,
+      targetSkill: target,
+    };
   }
 
   public async deleteSkill(id: string) {
@@ -1767,14 +2076,34 @@ class InternshipService {
     return deleted;
   }
 
-  public async AddSkillInternShip(input: AddSkillsBody) {
+  public async AddSkillInternShip(input: AddSkillsBody, callerUserId?: string) {
     if (typeof prisma.internProfile?.findUnique === 'function') {
       const prof = await prisma.internProfile.findUnique({
         where: { id: input.internProfileId },
         select: { userId: true },
       });
+      if (callerUserId && prof?.userId && prof.userId !== callerUserId) {
+        throw new AppError(403, 'Anda tidak memiliki izin mengubah keterampilan profil lain.');
+      }
       if (prof?.userId) {
         await this.assertInternNotArchived(prof.userId);
+      }
+    }
+
+    const skillIds = Array.from(new Set(input.skills.map((s) => s.skillId)));
+    if (callerUserId && typeof prisma.skill?.findMany === 'function') {
+      const validSkills = await prisma.skill.findMany({
+        where: {
+          id: { in: skillIds },
+          OR: [
+            { verificationStatus: MASTER_DATA_STATUS.VERIFIED },
+            { verificationStatus: MASTER_DATA_STATUS.PENDING, proposedByUserId: callerUserId },
+          ],
+        },
+        select: { id: true },
+      });
+      if (validSkills.length !== skillIds.length) {
+        throw new AppError(400, 'Terdapat keterampilan yang tidak valid atau belum tersedia.');
       }
     }
 

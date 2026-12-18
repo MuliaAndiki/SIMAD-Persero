@@ -11,12 +11,17 @@ import type {
   ExtendInternshipBody,
   InternshipParams,
   InternshipResponse,
+  MergeSkillBody,
+  MergeSkillResult,
   PickMergeInternship,
+  ProposeSkillBody,
+  ProposeSkillResult,
   RemoveSkillParams,
   RemoveSkillResponse,
   RescheduleStartDateBody,
   SkillResponse,
   UpdateSkillBody,
+  VerifySkillBody,
 } from '@/types/api/internship.types';
 import {
   type InternshipCacheContext,
@@ -149,9 +154,43 @@ export function useCreateSkill() {
   });
 }
 
+export function useProposeSkill() {
+  return useAppMutation<ProposeSkillResult, ProposeSkillBody>({
+    mutationFn: (body) => Api.Internship.ProposeSkill(body),
+    invalidateKeys: [
+      queryKey.internship.skillsRoot(),
+      queryKey.internship.profile(),
+      queryKey.internshipRoot(),
+      queryKey.applicationRoot(),
+    ],
+  });
+}
+
 export function useUpdateSkill() {
   return useAppMutation<SkillResponse, { params: { id: string }; body: UpdateSkillBody }>({
     mutationFn: ({ params, body }) => Api.Internship.UpdateSkill(params, body),
+    invalidateKeys: [
+      queryKey.internship.skillsRoot(),
+      queryKey.internship.profile(),
+      queryKey.applicationRoot(),
+    ],
+  });
+}
+
+export function useVerifySkill() {
+  return useAppMutation<SkillResponse, { params: { id: string }; body?: VerifySkillBody }>({
+    mutationFn: ({ params, body }) => Api.Internship.VerifySkill(params, body),
+    invalidateKeys: [
+      queryKey.internship.skillsRoot(),
+      queryKey.internship.profile(),
+      queryKey.applicationRoot(),
+    ],
+  });
+}
+
+export function useMergeSkill() {
+  return useAppMutation<MergeSkillResult, { params: { id: string }; body: MergeSkillBody }>({
+    mutationFn: ({ params, body }) => Api.Internship.MergeSkill(params, body),
     invalidateKeys: [
       queryKey.internship.skillsRoot(),
       queryKey.internship.profile(),

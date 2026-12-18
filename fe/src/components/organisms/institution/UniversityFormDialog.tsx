@@ -35,9 +35,12 @@ export interface UniversityFormState {
 
 export type UniversityFormField = keyof UniversityFormState;
 
+export type UniversityFormMode = 'admin' | 'propose' | 'verify';
+
 export interface UniversityFormDialogProps {
   open: boolean;
   editing: InstitutionResponse | null;
+  mode?: UniversityFormMode;
   form: UniversityFormState;
   educationLevels: EducationLevelResponse[];
   isSaving: boolean;
@@ -49,6 +52,7 @@ export interface UniversityFormDialogProps {
 export function UniversityFormDialog({
   open,
   editing,
+  mode = 'admin',
   form,
   educationLevels,
   isSaving,
@@ -129,21 +133,47 @@ export function UniversityFormDialog({
   const resolvedLogoSrc = resolveSkillIconPreviewSrc(form.logo);
   const canRenderLogo = Boolean(resolvedLogoSrc) && failedLogoSrc !== resolvedLogoSrc;
 
+  const isProposeMode = mode === 'propose';
+  const isVerifyMode = mode === 'verify';
+  const title = isProposeMode
+    ? 'Daftarkan Institusi Baru'
+    : isVerifyMode
+      ? 'Verifikasi Usulan Institusi'
+      : editing
+        ? 'Edit Universitas / Institusi'
+        : 'Tambah Universitas / Institusi';
+  const description = isProposeMode
+    ? 'Lengkapi nama & jenjang institusi asal Anda. Data langsung dapat digunakan untuk melengkapi profil sementara menunggu verifikasi HR Admin.'
+    : isVerifyMode
+      ? 'Tinjau, rapikan nama atau lokasi, lalu lengkapi logo resmi sebelum menyetujui institusi ke katalog publik.'
+      : 'Lengkapi informasi institusi pendidikan untuk pendaftaran peserta magang.';
+  const submitLabel = isProposeMode
+    ? 'Daftarkan & Gunakan'
+    : isVerifyMode
+      ? 'Verifikasi & Setujui'
+      : undefined;
+  const canSubmit = isProposeMode
+    ? Boolean(form.name.trim().length >= 3 && form.educationLevelId) && !isUploading
+    : Boolean(form.name.trim()) && !isUploading;
+
   return (
     <FormDialogShell
       open={open}
-      title={editing ? 'Edit Universitas / Institusi' : 'Tambah Universitas / Institusi'}
-      description="Lengkapi informasi institusi pendidikan untuk pendaftaran peserta magang."
-      isEdit={Boolean(editing)}
+      title={title}
+      description={description}
+      isEdit={Boolean(editing) && !isProposeMode && !isVerifyMode}
       isSaving={isSaving}
-      canSubmit={Boolean(form.name.trim()) && !isUploading}
+      canSubmit={canSubmit}
+      submitLabel={submitLabel}
       onClose={handleCancelClose}
       onSubmit={handleSaveSubmit}
       maxWidthClass="sm:max-w-lg"
     >
       {/* Logo Field */}
       <div className="flex flex-col gap-1.5">
-        <div className="text-xs font-medium text-muted-foreground">Logo Universitas</div>
+        <div className="text-xs font-medium text-muted-foreground">
+          Logo Universitas / Sekolah {isProposeMode ? '(opsional)' : ''}
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/30">
             {canRenderLogo ? (
@@ -245,7 +275,7 @@ export function UniversityFormDialog({
             htmlFor="university-education-level"
             className="text-xs font-medium text-muted-foreground"
           >
-            Tingkat Pendidikan
+            Tingkat Pendidikan {isProposeMode ? <span className="text-destructive">*</span> : null}
           </Label>
           <Select
             value={form.educationLevelId || '__none__'}

@@ -7,6 +7,7 @@
  */
 
 import type {
+  IDepartment,
   IInstitution,
   IInstitutionMajor,
   IInternProfile,
@@ -14,6 +15,7 @@ import type {
   IInternship,
   ISkill,
   IUser,
+  MasterDataStatusValue,
 } from './model.type';
 
 // ---------- Payload (request body / query / path params) ----------
@@ -201,6 +203,7 @@ export interface SkillQuery {
   search?: string;
   page?: number;
   limit?: number;
+  verificationStatus?: string;
 }
 
 /** Data satu skill dari GET /internships/skill (field nullable mengikuti Prisma String?). */
@@ -208,6 +211,16 @@ export interface SkillResponse extends Pick<ISkill, 'id'> {
   name: string | null;
   category: string | null;
   icon?: string | null;
+  verificationStatus?: MasterDataStatusValue;
+  proposedByUserId?: string | null;
+  proposedByUser?: {
+    id: string;
+    fullName: string;
+    email: string;
+  } | null;
+  _count?: {
+    internProfileSkills: number;
+  };
   createdAt: string | null;
 }
 
@@ -217,10 +230,36 @@ export interface CreateSkillBody {
   icon?: string | null;
 }
 
+export interface ProposeSkillBody {
+  name: string;
+  category: string;
+  proficiency?: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+  attachToProfile?: boolean;
+}
+
+export interface ProposeSkillResult {
+  skill: SkillResponse;
+  outcome: 'PROPOSED' | 'ALREADY_VERIFIED' | 'ALREADY_PROPOSED';
+  created: boolean;
+  attached: boolean;
+}
+
 export interface UpdateSkillBody {
   name?: string;
   category?: string;
   icon?: string | null;
+}
+
+export type VerifySkillBody = UpdateSkillBody;
+
+export interface MergeSkillBody {
+  targetSkillId: string;
+}
+
+export interface MergeSkillResult {
+  mergedFromId: string;
+  targetSkillId: string;
+  targetSkill: SkillResponse;
 }
 
 /** Satu item skill di dalam body POST /internships/add-skills. */
