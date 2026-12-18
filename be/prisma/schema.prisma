@@ -49,6 +49,10 @@ model User {
   supervisedEvaluations     InternshipEvaluation[]        @relation("EvaluationSupervisor")
   createdGuides             GuideContent[]                @relation("GuideCreatedBy")
   pushSubscriptions         PushSubscription[]
+  proposedInstitutions      Institution[]                 @relation("InstitutionProposedBy")
+  verifiedInstitutions      Institution[]                 @relation("InstitutionVerifiedBy")
+  proposedSkills            Skill[]                       @relation("SkillProposedBy")
+  verifiedSkills            Skill[]                       @relation("SkillVerifiedBy")
 
   @@index([avatarFileId])
   @@index([lastActiveAt])
@@ -109,20 +113,29 @@ model EducationLevel {
 }
 
 model Institution {
-  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  educationLevelId  String?            @map("education_level_id") @db.Uuid
-  name              String?            @db.VarChar(200)
-  shortName         String?            @map("short_name") @db.VarChar(100)
-  province          String?            @db.VarChar(100)
-  logo              String?            @map("logo")
-  city              String?            @db.VarChar(100)
-  createdAt         DateTime?          @default(now()) @map("created_at") @db.Timestamp(6)
-  updatedAt         DateTime?          @updatedAt @map("updated_at") @db.Timestamp(6)
-  institutionMajors InstitutionMajor[]
-  educationLevel    EducationLevel?    @relation(fields: [educationLevelId], references: [id], onDelete: Restrict)
-  internProfiles    InternProfile[]
+  id                 String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  educationLevelId   String?            @map("education_level_id") @db.Uuid
+  name               String?            @db.VarChar(200)
+  shortName          String?            @map("short_name") @db.VarChar(100)
+  province           String?            @db.VarChar(100)
+  logo               String?            @map("logo")
+  city               String?            @db.VarChar(100)
+  /// Status kurasi master data — VERIFIED | PENDING | REJECTED
+  verificationStatus String             @default("VERIFIED") @map("verification_status") @db.VarChar(30)
+  proposedByUserId   String?            @map("proposed_by_user_id") @db.Uuid
+  verifiedByUserId   String?            @map("verified_by_user_id") @db.Uuid
+  verifiedAt         DateTime?          @map("verified_at") @db.Timestamp(6)
+  createdAt          DateTime?          @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt          DateTime?          @updatedAt @map("updated_at") @db.Timestamp(6)
+  institutionMajors  InstitutionMajor[]
+  educationLevel     EducationLevel?    @relation(fields: [educationLevelId], references: [id], onDelete: Restrict)
+  proposedByUser     User?              @relation("InstitutionProposedBy", fields: [proposedByUserId], references: [id], onDelete: SetNull)
+  verifiedByUser     User?              @relation("InstitutionVerifiedBy", fields: [verifiedByUserId], references: [id], onDelete: SetNull)
+  internProfiles     InternProfile[]
 
   @@index([educationLevelId])
+  @@index([verificationStatus])
+  @@index([proposedByUserId])
   @@map("institutions")
 }
 
@@ -143,9 +156,18 @@ model Skill {
   name                String?              @db.VarChar(100)
   category            String?              @db.VarChar(100)
   icon                String?              @map("icon")
+  /// Status kurasi master data — VERIFIED | PENDING | REJECTED
+  verificationStatus  String               @default("VERIFIED") @map("verification_status") @db.VarChar(30)
+  proposedByUserId    String?              @map("proposed_by_user_id") @db.Uuid
+  verifiedByUserId    String?              @map("verified_by_user_id") @db.Uuid
+  verifiedAt          DateTime?            @map("verified_at") @db.Timestamp(6)
   createdAt           DateTime?            @default(now()) @map("created_at") @db.Timestamp(6)
+  proposedByUser      User?                @relation("SkillProposedBy", fields: [proposedByUserId], references: [id], onDelete: SetNull)
+  verifiedByUser      User?                @relation("SkillVerifiedBy", fields: [verifiedByUserId], references: [id], onDelete: SetNull)
   internProfileSkills InternProfileSkill[]
 
+  @@index([verificationStatus])
+  @@index([proposedByUserId])
   @@map("skills")
 }
 

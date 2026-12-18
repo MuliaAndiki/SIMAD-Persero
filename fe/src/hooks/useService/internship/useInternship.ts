@@ -8,10 +8,13 @@ import {
   useDeleteSkill,
   useExtendInternship,
   useFinishInternship,
+  useMergeSkill,
+  useProposeSkill,
   useRemoveSkillFromIntern,
   useRescheduleStartDateInternship,
   useStartInternship,
   useUpdateSkill,
+  useVerifySkill,
 } from './state/mutate';
 import {
   useInternshipDetail,
@@ -42,7 +45,10 @@ export const useInternship = () => {
       addSkill: useAddSkillToIntern,
       removeSkill: useRemoveSkillFromIntern,
       createSkill: useCreateSkill,
+      proposeSkill: useProposeSkill,
       updateSkill: useUpdateSkill,
+      verifySkill: useVerifySkill,
+      mergeSkill: useMergeSkill,
       deleteSkill: useDeleteSkill,
     },
   };

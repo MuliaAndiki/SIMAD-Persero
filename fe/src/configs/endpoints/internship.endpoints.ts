@@ -38,8 +38,14 @@ export const INTERNSHIP_ENDPOINTS = {
   SKILLS: '/internships/skill',
   /** POST /internships/skill — Buat skill baru (HR_ADMIN) */
   CREATE_SKILL: '/internships/skill',
+  /** POST /internships/propose-skill — Usulkan skill baru (INTERN) */
+  PROPOSE_SKILL: '/internships/propose-skill',
   /** PUT /internships/skill/:id — Update skill (HR_ADMIN) */
   UPDATE_SKILL: (id: string) => `/internships/skill/${id}`,
+  /** PATCH /internships/skill/:id/verify — Verifikasi usulan skill (HR_ADMIN/SUPERVISOR) */
+  VERIFY_SKILL: (id: string) => `/internships/skill/${id}/verify`,
+  /** POST /internships/skill/:id/merge — Gabungkan skill duplikat (HR_ADMIN/SUPERVISOR) */
+  MERGE_SKILL: (id: string) => `/internships/skill/${id}/merge`,
   /** DELETE /internships/skill/:id — Hapus skill (HR_ADMIN) */
   DELETE_SKILL: (id: string) => `/internships/skill/${id}`,
   /** POST /internships/add-skills — Tambahkan skill ke profil magang (INTERN) */

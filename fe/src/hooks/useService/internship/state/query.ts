@@ -50,12 +50,13 @@ export function useMyInternProfile(options?: { enabled?: boolean }) {
   });
 }
 
-export function useSkills(query: SkillQuery = {}) {
+export function useSkills(query: SkillQuery = {}, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKey.internship.skills(query),
     queryFn: async () => {
       const res = await Api.Internship.GetSkills(query);
       return res.data ?? [];
     },
+    enabled: options?.enabled,
   });
 }

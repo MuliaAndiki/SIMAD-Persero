@@ -1,7 +1,7 @@
 import type { AppContext } from '@/contex';
 import { HttpResponse, handleAppError } from '@/http';
 import internshipService from '@/services/internship.service';
-import type { JwtPayload } from '@/types/auth.types';
+import type { AuthUser, JwtPayload } from '@/types/auth.types';
 import type {
   AddSkillsBody,
   AssignSupervisorBody,
@@ -236,12 +236,18 @@ class InternshipController {
 
       if (authRespone) return authRespone;
 
-      const { search, page, limit } = c.query;
-      const query = await internshipService.getSkillAll({
-        search: typeof search === 'string' ? search : undefined,
-        page: typeof page === 'string' ? Number(page) : undefined,
-        limit: typeof limit === 'string' ? Number(limit) : undefined,
-      });
+      const authUser = c.user as AuthUser;
+      const { search, page, limit, verificationStatus } = c.query;
+      const query = await internshipService.getSkillAll(
+        {
+          search: typeof search === 'string' ? search : undefined,
+          page: typeof page === 'string' ? Number(page) : undefined,
+          limit: typeof limit === 'string' ? Number(limit) : undefined,
+          verificationStatus:
+            typeof verificationStatus === 'string' ? verificationStatus : undefined,
+        },
+        { userId: authUser.id, roles: authUser.roles },
+      );
 
       if (!query) {
         return HttpResponse(c).badRequest();
@@ -258,8 +264,35 @@ class InternshipController {
       const authRespone = await unauthorizedValidate(user, c);
       if (authRespone) return authRespone;
       const body = c.body as { name: string; category: string; icon?: string | null };
-      const result = await internshipService.createSkill(body);
+      const result = await internshipService.createSkill(body, user.id);
       return HttpResponse(c).created(result, 'Berhasil membuat skill');
+    } catch (error) {
+      return this.handleError(c, error);
+    }
+  }
+
+  public async proposeSkill(c: AppContext) {
+    try {
+      const user = c.user as JwtPayload;
+      const authRespone = await unauthorizedValidate(user, c);
+      if (authRespone) return authRespone;
+      const body = c.body as {
+        name: string;
+        category: string;
+        proficiency?: string;
+        attachToProfile?: boolean;
+      };
+      const result = await internshipService.proposeSkill(user.id, body);
+      const message =
+        result.outcome === 'ALREADY_VERIFIED'
+          ? 'Keterampilan sudah terdaftar dan langsung dipilih.'
+          : result.outcome === 'ALREADY_PROPOSED'
+            ? 'Usulan keterampilan Anda sebelumnya langsung dipilih.'
+            : 'Keterampilan baru berhasil diajukan dan langsung dapat digunakan.';
+
+      return result.created
+        ? HttpResponse(c).created(result, message)
+        : HttpResponse(c).ok(result, message);
     } catch (error) {
       return this.handleError(c, error);
     }
@@ -274,6 +307,34 @@ class InternshipController {
       const body = c.body as { name?: string; category?: string; icon?: string | null };
       const result = await internshipService.updateSkill(params.id, body);
       return HttpResponse(c).ok(result, 'Berhasil memperbarui skill');
+    } catch (error) {
+      return this.handleError(c, error);
+    }
+  }
+
+  public async verifySkill(c: AppContext) {
+    try {
+      const user = c.user as JwtPayload;
+      const authRespone = await unauthorizedValidate(user, c);
+      if (authRespone) return authRespone;
+      const params = c.params as { id: string };
+      const body = (c.body ?? {}) as { name?: string; category?: string; icon?: string | null };
+      const result = await internshipService.verifySkill(params.id, user.id, body);
+      return HttpResponse(c).ok(result, 'Keterampilan berhasil diverifikasi');
+    } catch (error) {
+      return this.handleError(c, error);
+    }
+  }
+
+  public async mergeSkill(c: AppContext) {
+    try {
+      const user = c.user as JwtPayload;
+      const authRespone = await unauthorizedValidate(user, c);
+      if (authRespone) return authRespone;
+      const params = c.params as { id: string };
+      const body = c.body as { targetSkillId: string };
+      const result = await internshipService.mergeSkill(params.id, body.targetSkillId, user.id);
+      return HttpResponse(c).ok(result, 'Keterampilan berhasil digabungkan');
     } catch (error) {
       return this.handleError(c, error);
     }
@@ -305,7 +366,7 @@ class InternshipController {
 
       if (authRespone) return authRespone;
 
-      const query = await internshipService.AddSkillInternShip(body);
+      const query = await internshipService.AddSkillInternShip(body, user.id);
 
       if (!query) {
         return HttpResponse(c).badRequest();

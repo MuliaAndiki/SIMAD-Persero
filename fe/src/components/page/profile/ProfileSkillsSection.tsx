@@ -1,5 +1,6 @@
 import { PhantomSkeleton } from '@/components/atoms/PhantomSkeleton';
 import { SkillIcon } from '@/components/atoms/SkillIcon';
+import { VerificationStatusBadge } from '@/components/atoms/VerificationStatusBadge';
 import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
@@ -11,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/atoms/select';
+import { ProposeSkillDialog } from '@/components/organisms/skill/ProposeSkillDialog';
 import type { SkillResponse } from '@/types/api/internship.types';
 import {
   AlertCircle,
@@ -18,6 +20,7 @@ import {
   Check,
   Loader2,
   Plus,
+  PlusCircle,
   RotateCcw,
   Save,
   Search,
@@ -26,6 +29,7 @@ import {
 } from 'lucide-react';
 import type { AppRouterInstance } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import Link from 'next/link';
+import { useState } from 'react';
 
 export type ProficiencyValue = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
 
@@ -56,6 +60,7 @@ export interface SavedProfileSkillItem {
     name?: string | null;
     category?: string | null;
     icon?: string | null;
+    verificationStatus?: string | null;
   } | null;
 }
 
@@ -76,6 +81,7 @@ export interface ProfileSkillsSectionProps {
     hasProfile: boolean;
     selectedSkills: SelectedSkill[];
     isSubmitting: boolean;
+    isProposingSkill?: boolean;
     router?: AppRouterInstance;
   };
   service: {
@@ -85,6 +91,11 @@ export interface ProfileSkillsSectionProps {
     onRemoveSelected: (skillId: string) => void;
     onRemoveSkill: (skillId: string) => void;
     onSubmit: () => void;
+    onProposeSkill?: (data: {
+      name: string;
+      category: string;
+      proficiency: ProficiencyValue;
+    }) => Promise<boolean>;
     onRetry?: () => void;
   };
 }
@@ -105,6 +116,8 @@ export function ProfileSkillsSection({
   state,
   service,
 }: ProfileSkillsSectionProps) {
+  const [proposeOpen, setProposeOpen] = useState(false);
+
   if (state.isProfileLoading) {
     return (
       <PhantomSkeleton loading>
@@ -116,6 +129,25 @@ export function ProfileSkillsSection({
   const isSelected = (skillId: string) =>
     state.selectedSkills.some((item) => item.skill.id === skillId);
   const savedSkills = state.savedSkills ?? [];
+  const trimmedSearch = state.search.trim();
+  const hasExactSkillMatch =
+    !trimmedSearch ||
+    state.skills.some((s) => (s.name ?? '').trim().toLowerCase() === trimmedSearch.toLowerCase()) ||
+    savedSkills.some(
+      (s) => (s.skill?.name ?? '').trim().toLowerCase() === trimmedSearch.toLowerCase(),
+    );
+
+  const handleConfirmProposeSkill = async (data: {
+    name: string;
+    category: string;
+    proficiency: ProficiencyValue;
+  }) => {
+    if (!service.onProposeSkill) return;
+    const ok = await service.onProposeSkill(data);
+    if (ok) {
+      setProposeOpen(false);
+    }
+  };
 
   return (
     <section id="skills" className="flex flex-col gap-6 scroll-mt-20">
@@ -205,6 +237,7 @@ export function ProfileSkillsSection({
                     <span className="min-w-0 break-words font-medium text-foreground">
                       {item.skill?.name || 'Keterampilan'}
                     </span>
+                    <VerificationStatusBadge status={item.skill?.verificationStatus} />
                     {level && (
                       <Badge variant="secondary" className="text-xs">
                         {level}
@@ -303,70 +336,112 @@ export function ProfileSkillsSection({
               )}
             </div>
           ) : state.skills.length === 0 ? (
-            <p className="rounded-lg border border-dashed bg-muted/40 p-4 text-center text-sm text-muted-foreground">
-              Keterampilan tidak ditemukan. Coba kata kunci lain.
-            </p>
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed bg-muted/40 p-5 text-center text-sm text-muted-foreground">
+              <p>
+                {trimmedSearch
+                  ? `Keterampilan "${trimmedSearch}" tidak ditemukan di katalog.`
+                  : 'Belum ada keterampilan yang sesuai.'}
+              </p>
+              {service.onProposeSkill && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setProposeOpen(true)}
+                  className="min-h-9 pointer-coarse:min-h-11 gap-1.5 text-primary border-primary/30 hover:bg-primary/10"
+                >
+                  <PlusCircle className="size-4" />
+                  <span>
+                    {trimmedSearch.length >= 2
+                      ? `Tambahkan "${trimmedSearch}" sebagai Keterampilan Baru`
+                      : 'Usulkan Keterampilan Baru'}
+                  </span>
+                </Button>
+              )}
+            </div>
           ) : (
-            <ul className="max-h-[420px] divide-y overflow-y-auto pr-1">
-              {state.skills.map((skill) => {
-                const isAdded = state.addedSkillIds.has(skill.id);
-                const selected = isSelected(skill.id);
-                const isRemoving = state.removingSkillIds.has(skill.id);
-                return (
-                  <li
-                    key={skill.id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-3"
-                  >
-                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                      <SkillIcon icon={skill.icon} size="sm" decorative />
-                      <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
-                        <span className="min-w-0 break-words text-sm font-medium text-foreground">
-                          {skill.name || 'Tanpa nama'}
-                        </span>
-                        {skill.category ? (
-                          <Badge variant="secondary">{skill.category}</Badge>
-                        ) : null}
+            <div className="flex flex-col gap-3">
+              <ul className="max-h-[420px] divide-y overflow-y-auto pr-1">
+                {state.skills.map((skill) => {
+                  const isAdded = state.addedSkillIds.has(skill.id);
+                  const selected = isSelected(skill.id);
+                  const isRemoving = state.removingSkillIds.has(skill.id);
+                  return (
+                    <li
+                      key={skill.id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3"
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <SkillIcon icon={skill.icon} size="sm" decorative />
+                        <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="min-w-0 break-words text-sm font-medium text-foreground">
+                              {skill.name || 'Tanpa nama'}
+                            </span>
+                            <VerificationStatusBadge status={skill.verificationStatus} />
+                          </div>
+                          {skill.category ? (
+                            <Badge variant="secondary">{skill.category}</Badge>
+                          ) : null}
+                        </div>
                       </div>
-                    </div>
-                    {isAdded ? (
-                      <div className="flex items-center gap-1.5">
-                        <Badge variant="outline" className="gap-1">
-                          <Check className="size-3" />
-                          Ditambahkan
-                        </Badge>
+                      {isAdded ? (
+                        <div className="flex items-center gap-1.5">
+                          <Badge variant="outline" className="gap-1">
+                            <Check className="size-3" />
+                            Ditambahkan
+                          </Badge>
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            aria-label={`Hapus ${skill.name || 'keterampilan'} dari profil`}
+                            disabled={isRemoving}
+                            onClick={() => service.onRemoveSkill(skill.id)}
+                            className="size-9 pointer-coarse:size-11"
+                          >
+                            {isRemoving ? (
+                              <Loader2 className="size-4 animate-spin" />
+                            ) : (
+                              <Trash2 className="size-4" />
+                            )}
+                          </Button>
+                        </div>
+                      ) : (
                         <Button
                           type="button"
-                          size="icon"
-                          variant="ghost"
-                          aria-label={`Hapus ${skill.name || 'keterampilan'} dari profil`}
-                          disabled={isRemoving}
-                          onClick={() => service.onRemoveSkill(skill.id)}
-                          className="size-9 pointer-coarse:size-11"
+                          size="sm"
+                          variant={selected ? 'default' : 'outline'}
+                          disabled={!state.hasProfile}
+                          onClick={() => service.onToggleSelect(skill)}
+                          className="min-h-9 pointer-coarse:min-h-11 shrink-0"
                         >
-                          {isRemoving ? (
-                            <Loader2 className="size-4 animate-spin" />
-                          ) : (
-                            <Trash2 className="size-4" />
-                          )}
+                          {selected ? <Check className="size-4" /> : <Plus className="size-4" />}
+                          {selected ? 'Dipilih' : 'Pilih'}
                         </Button>
-                      </div>
-                    ) : (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant={selected ? 'default' : 'outline'}
-                        disabled={!state.hasProfile}
-                        onClick={() => service.onToggleSelect(skill)}
-                        className="min-h-9 pointer-coarse:min-h-11 shrink-0"
-                      >
-                        {selected ? <Check className="size-4" /> : <Plus className="size-4" />}
-                        {selected ? 'Dipilih' : 'Pilih'}
-                      </Button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+              {service.onProposeSkill && !hasExactSkillMatch && trimmedSearch.length >= 2 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed bg-muted/25 px-3 py-2.5 text-xs">
+                  <span className="text-muted-foreground">
+                    Keterampilan spesifik Anda belum ada?
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setProposeOpen(true)}
+                    className="min-h-9 pointer-coarse:min-h-11 gap-1.5 text-xs font-medium text-primary hover:bg-primary/10 hover:text-primary"
+                  >
+                    <PlusCircle className="size-3.5" />
+                    <span>Usulkan &ldquo;{trimmedSearch}&rdquo;</span>
+                  </Button>
+                </div>
+              )}
+            </div>
           )}
         </CardContent>
       </Card>
@@ -455,6 +530,18 @@ export function ProfileSkillsSection({
             <span>{state.isSubmitting ? 'Menyimpan…' : 'Simpan'}</span>
           </Button>
         </div>
+      )}
+      {service.onProposeSkill && (
+        <ProposeSkillDialog
+          open={proposeOpen}
+          initialName={trimmedSearch}
+          initialProficiency={state.proficiency}
+          isSubmitting={Boolean(state.isProposingSkill)}
+          onClose={() => {
+            if (!state.isProposingSkill) setProposeOpen(false);
+          }}
+          onSubmit={handleConfirmProposeSkill}
+        />
       )}
     </section>
   );

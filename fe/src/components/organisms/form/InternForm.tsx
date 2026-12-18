@@ -23,6 +23,11 @@ interface InternProfileFormProps {
   setFormApplication: React.Dispatch<React.SetStateAction<PickMergeInternship>>;
   handleSubmit: (e: FormEvent<HTMLFormElement>) => void;
   institutions: InstitutionResponse[];
+  selectedInstitution?: InstitutionResponse | null;
+  institutionSearch?: string;
+  onInstitutionSearchChange?: (keyword: string) => void;
+  isSearchingInstitutions?: boolean;
+  onProposeInstitution?: (prefillName: string) => void;
   isPending: boolean;
   institutionId: string;
   setInstitutionId: React.Dispatch<React.SetStateAction<string>>;
@@ -39,6 +44,11 @@ const InternProfileForm: React.FC<InternProfileFormProps> = ({
   institutionId,
   setInstitutionId,
   institutions,
+  selectedInstitution,
+  institutionSearch,
+  onInstitutionSearchChange,
+  isSearchingInstitutions,
+  onProposeInstitution,
   isPending,
 }) => {
   return (
@@ -58,6 +68,11 @@ const InternProfileForm: React.FC<InternProfileFormProps> = ({
             <span className="text-sm font-medium">Institusi Pendidikan *</span>
             <InstitutionCombobox
               institutions={institutions}
+              selectedInstitution={selectedInstitution}
+              searchValue={institutionSearch}
+              onSearchChange={onInstitutionSearchChange}
+              isSearching={isSearchingInstitutions}
+              onProposeClick={onProposeInstitution}
               value={institutionId}
               onChange={setInstitutionId}
             />

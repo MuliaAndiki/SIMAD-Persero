@@ -8,13 +8,14 @@ import type {
 } from '@/types/api/institution.types';
 import { useQuery } from '@tanstack/react-query';
 
-export function useInstitutionList(query?: InstitutionQuery) {
+export function useInstitutionList(query?: InstitutionQuery, options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKey.institution.list(query),
     queryFn: async () => {
       const res = await Api.Institution.List(query);
       return res;
     },
+    enabled: options?.enabled,
   });
 }
 

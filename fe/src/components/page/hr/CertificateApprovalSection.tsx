@@ -16,7 +16,6 @@ import { TableLoader } from '@/components/atoms/loading';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/atoms/tabs';
 import { Textarea } from '@/components/atoms/textarea';
 import { CertificateRetentionCountdown } from '@/components/organisms/certificate/CertificateRetentionCountdown';
-import { EvaluationFormDialog } from '@/components/organisms/evaluation/EvaluationFormDialog';
 import { DataCard } from '@/components/organisms/table/DataCard';
 import { DataTableCard } from '@/components/organisms/table/DataTableCard';
 import { ResponsiveDataView } from '@/components/organisms/table/ResponsiveDataView';
@@ -72,7 +71,6 @@ const PAGE_SIZE = 10;
 export function CertificateApprovalSection({ state, actions }: CertificateApprovalSectionProps) {
   const [activeTab, setActiveTab] = useState('pending');
   const [selectedCert, setSelectedCert] = useState<any | null>(null);
-  const [previewInternship, setPreviewInternship] = useState<any | null>(null);
   const [rejectModalOpen, setRejectModalOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
   const [page, setPage] = useState(1);
@@ -354,16 +352,19 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
                         </td>
                         <td className="px-4 py-3.5 text-right">
                           <div className="flex flex-wrap items-center justify-end gap-2">
-                            {evaluation && (
+                            {evaluation && internship?.id && (
                               <Button
-                                type="button"
+                                asChild
                                 variant="outline"
                                 size="sm"
-                                onClick={() => setPreviewInternship(internship)}
                                 className="min-h-9 gap-1.5 pointer-coarse:min-h-11"
                               >
-                                <Eye className="size-3.5" aria-hidden="true" />
-                                Rincian
+                                <Link
+                                  href={`/hr_admin/evaluations/${internship.id}?from=certificates`}
+                                >
+                                  <Eye className="size-3.5" aria-hidden="true" />
+                                  Rincian
+                                </Link>
                               </Button>
                             )}
                             <Button
@@ -453,16 +454,17 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
                             Tolak
                           </Button>
                         </div>
-                        {evaluation && (
+                        {evaluation && internship?.id && (
                           <Button
-                            type="button"
+                            asChild
                             variant="outline"
                             size="sm"
-                            onClick={() => setPreviewInternship(internship)}
                             className="min-h-9 w-full gap-1.5 pointer-coarse:min-h-11"
                           >
-                            <Eye className="size-3.5" aria-hidden="true" />
-                            Lihat Rincian Nilai
+                            <Link href={`/hr_admin/evaluations/${internship.id}?from=certificates`}>
+                              <Eye className="size-3.5" aria-hidden="true" />
+                              Lihat Rincian Nilai
+                            </Link>
                           </Button>
                         )}
                       </div>
@@ -762,19 +764,6 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
           )}
         </TabsContent>
       </Tabs>
-
-      <EvaluationFormDialog
-        open={Boolean(previewInternship)}
-        mode="readonly"
-        internship={previewInternship}
-        existingEvaluation={previewInternship?.evaluation ?? null}
-        attendanceSummary={
-          previewInternship?.evaluation?.attendanceSummary ??
-          previewInternship?.attendanceSummary ??
-          null
-        }
-        onClose={() => setPreviewInternship(null)}
-      />
 
       <Dialog open={rejectModalOpen} onOpenChange={setRejectModalOpen}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[450px]">

@@ -12,7 +12,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/atoms/select';
-import { EvaluationFormDialog } from '@/components/organisms/evaluation/EvaluationFormDialog';
 import { DataCard } from '@/components/organisms/table/DataCard';
 import { DataTableCard } from '@/components/organisms/table/DataTableCard';
 import { ResponsiveDataView } from '@/components/organisms/table/ResponsiveDataView';
@@ -31,6 +30,7 @@ import {
   Search,
   X,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
 export interface EvaluationsOverviewSectionProps {
@@ -50,7 +50,6 @@ export function EvaluationsOverviewSection({
   errorMessage,
   onRetry,
 }: EvaluationsOverviewSectionProps) {
-  const [selectedEvaluation, setSelectedEvaluation] = useState<EvaluationItem | null>(null);
   const [keyword, setKeyword] = useState('');
   const [gradeFilter, setGradeFilter] = useState('ALL');
   const [page, setPage] = useState(1);
@@ -388,15 +387,18 @@ export function EvaluationsOverviewSection({
                   </td>
                   <td className="px-4 py-3.5 text-right">
                     <Button
-                      type="button"
+                      asChild
                       variant="outline"
                       size="sm"
-                      onClick={() => setSelectedEvaluation(ev)}
-                      aria-label={`Lihat rincian penilaian ${ev.internship?.internProfile?.user?.fullName ?? 'peserta'}`}
                       className="min-h-9 pointer-coarse:min-h-11"
                     >
-                      <Eye className="mr-1.5 size-3.5" aria-hidden="true" />
-                      Lihat Rincian
+                      <Link
+                        href={`/hr_admin/evaluations/${ev.internshipId}`}
+                        aria-label={`Lihat rincian penilaian ${ev.internship?.internProfile?.user?.fullName ?? 'peserta'}`}
+                      >
+                        <Eye className="mr-1.5 size-3.5" aria-hidden="true" />
+                        Lihat Rincian
+                      </Link>
                     </Button>
                   </td>
                 </tr>
@@ -432,14 +434,15 @@ export function EvaluationsOverviewSection({
               ]}
               primaryAction={
                 <Button
-                  type="button"
+                  asChild
                   variant="outline"
                   size="sm"
-                  onClick={() => setSelectedEvaluation(ev)}
                   className="min-h-9 w-full pointer-coarse:min-h-11"
                 >
-                  <Eye className="mr-1.5 size-3.5" aria-hidden="true" />
-                  Lihat Rincian Nilai
+                  <Link href={`/hr_admin/evaluations/${ev.internshipId}`}>
+                    <Eye className="mr-1.5 size-3.5" aria-hidden="true" />
+                    Lihat Rincian Nilai
+                  </Link>
                 </Button>
               }
             />
@@ -454,15 +457,6 @@ export function EvaluationsOverviewSection({
           }
         />
       )}
-
-      <EvaluationFormDialog
-        open={Boolean(selectedEvaluation)}
-        mode="readonly"
-        internship={selectedEvaluation?.internship ?? null}
-        existingEvaluation={selectedEvaluation}
-        attendanceSummary={selectedEvaluation?.attendanceSummary ?? null}
-        onClose={() => setSelectedEvaluation(null)}
-      />
     </section>
   );
 }

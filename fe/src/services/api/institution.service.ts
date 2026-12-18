@@ -6,6 +6,11 @@ import type {
   InstitutionParams,
   InstitutionQuery,
   InstitutionResponse,
+  MergeInstitutionBody,
+  MergeInstitutionResult,
+  ProposeInstitutionBody,
+  ProposeInstitutionResult,
+  VerifyInstitutionBody,
 } from '@/types/api/institution.types';
 import { buildQueryString } from '@/utils/query-string';
 import { toServiceResponse } from '@/utils/service-response';
@@ -97,6 +102,56 @@ class InstitutionService {
     );
     return toServiceResponse(res, {
       message: 'Institusi berhasil diperbarui',
+    });
+  }
+
+  /**
+   * POST /institutions/propose
+   * Mengusulkan institusi baru oleh peserta magang (status PENDING).
+   */
+  public async Propose(
+    payload: ProposeInstitutionBody,
+  ): Promise<TResponse<ProposeInstitutionResult>> {
+    const res = await client.PostResponse<ProposeInstitutionResult>(
+      INSTITUTION_ENDPOINTS.PROPOSE,
+      payload,
+    );
+    return toServiceResponse(res, {
+      message: 'Usulan institusi berhasil diproses',
+    });
+  }
+
+  /**
+   * PATCH /institutions/:institutionId/verify
+   * Memverifikasi usulan institusi menjadi resmi (HR_ADMIN).
+   */
+  public async Verify(
+    params: Pick<InstitutionParams, 'institutionId'>,
+    payload: VerifyInstitutionBody = {},
+  ): Promise<TResponse<InstitutionResponse>> {
+    const res = await client.PatchResponse<InstitutionResponse>(
+      INSTITUTION_ENDPOINTS.VERIFY(params.institutionId),
+      payload,
+    );
+    return toServiceResponse(res, {
+      message: 'Institusi berhasil diverifikasi',
+    });
+  }
+
+  /**
+   * POST /institutions/:institutionId/merge
+   * Menggabungkan institusi duplikat ke institusi terverifikasi (HR_ADMIN).
+   */
+  public async Merge(
+    params: Pick<InstitutionParams, 'institutionId'>,
+    payload: MergeInstitutionBody,
+  ): Promise<TResponse<MergeInstitutionResult>> {
+    const res = await client.PostResponse<MergeInstitutionResult>(
+      INSTITUTION_ENDPOINTS.MERGE(params.institutionId),
+      payload,
+    );
+    return toServiceResponse(res, {
+      message: 'Institusi berhasil digabungkan',
     });
   }
 

@@ -1,6 +1,10 @@
 'use client';
 
 import { ArchivedAlumniNoticeCard } from '@/components/organisms/dashboard/ArchivedAlumniNoticeCard';
+import type {
+  UniversityFormField,
+  UniversityFormState,
+} from '@/components/organisms/institution/UniversityFormDialog';
 import { InternProfileSection } from '@/components/page/profile/InternProfileSection';
 import type {
   ProficiencyValue,
@@ -9,24 +13,50 @@ import type {
 import { useDebounce } from '@/hooks/useDebounce';
 import { useInternAccess } from '@/hooks/useInternAccess';
 import { useApi } from '@/hooks/useService/useApi';
+import type { InstitutionResponse } from '@/types/api/institution.types';
 import type { PickMergeInternship } from '@/types/api/internship.types';
 import { useEffect, useMemo, useState } from 'react';
+
+const EMPTY_PROPOSE_INSTITUTION: UniversityFormState = {
+  name: '',
+  shortName: '',
+  educationLevelId: '',
+  province: '',
+  city: '',
+  logo: '',
+};
 
 /**
  * Container halaman terpadu Profil Magang & Keterampilan (`/intern/profile/intern`).
  * Menyatukan Langkah 1 (POST /internships/profile) dan Langkah 2 (POST /internships/add-skills)
- * agar intern baru dapat melengkapi seluruh prasyarat pengajuan dalam 1 halaman.
+ * serta mendukung usulan institusi & keterampilan baru bila belum tersedia di master data.
  */
 export default function InternProfileContainer() {
   const api = useApi();
   const { isArchived, internship, isChecking } = useInternAccess();
 
   const me = api.auth.query.me();
-  const institutions = api.institution.query.list({ page: 1, limit: 100 });
   const myProfile = api.internship.query.myProfile();
   const createProfile = api.internship.mutate.createProfile();
+  const educationLevelsQuery = api.institution.query.educationLevels();
+  const proposeInstitution = api.institution.mutate.propose();
+  const proposeSkill = api.internship.mutate.proposeSkill();
   const userId = me.data?.id;
+
   const [institutionId, setInstitutionId] = useState<string>('');
+  const [institutionSearch, setInstitutionSearch] = useState('');
+  const debouncedInstitutionSearch = useDebounce(institutionSearch, 300);
+  const [selectedInstitutionCache, setSelectedInstitutionCache] =
+    useState<InstitutionResponse | null>(null);
+
+  const [proposeOpen, setProposeOpen] = useState(false);
+  const [proposeForm, setProposeForm] = useState<UniversityFormState>(EMPTY_PROPOSE_INSTITUTION);
+
+  const institutions = api.institution.query.list({
+    page: 1,
+    limit: 30,
+    keyword: debouncedInstitutionSearch.trim() || undefined,
+  });
 
   const [formApplication, setFormApplication] = useState<PickMergeInternship>({
     address: '',
@@ -78,6 +108,9 @@ export default function InternProfileContainer() {
       userId: profile.userId ?? prev.userId,
     }));
     setInstitutionId(profile.institutionId ?? '');
+    if (profile.institution) {
+      setSelectedInstitutionCache(profile.institution as InstitutionResponse);
+    }
   }, [myProfile.data]);
 
   const savedSkills = myProfile.data?.profileSkills ?? [];
@@ -97,6 +130,46 @@ export default function InternProfileContainer() {
     if (!removeSkill.isPending || !removeSkill.variables) return new Set<string>();
     return new Set([removeSkill.variables.skillId]);
   }, [removeSkill.isPending, removeSkill.variables]);
+
+  const handleOpenProposeInstitution = (prefillName: string) => {
+    setProposeForm({
+      ...EMPTY_PROPOSE_INSTITUTION,
+      name: prefillName,
+    });
+    setProposeOpen(true);
+  };
+
+  const handleCloseProposeInstitution = () => {
+    if (proposeInstitution.isPending) return;
+    setProposeOpen(false);
+  };
+
+  const handleProposeFieldChange = (field: UniversityFormField, value: string) => {
+    setProposeForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleSubmitProposeInstitution = async () => {
+    if (!proposeForm.name.trim() || !proposeForm.educationLevelId) return;
+    try {
+      const res = await proposeInstitution.mutateAsync({
+        name: proposeForm.name.trim(),
+        shortName: proposeForm.shortName.trim() || undefined,
+        educationLevelId: proposeForm.educationLevelId,
+        province: proposeForm.province.trim() || undefined,
+        city: proposeForm.city.trim() || undefined,
+        logo: proposeForm.logo.trim() || undefined,
+      });
+      const chosen = res.data?.institution;
+      if (chosen?.id) {
+        setInstitutionId(chosen.id);
+        setSelectedInstitutionCache(chosen);
+      }
+      setProposeOpen(false);
+      setProposeForm(EMPTY_PROPOSE_INSTITUTION);
+    } catch {
+      // Toast error otomatis ditangani useAppMutation
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -154,7 +227,36 @@ export default function InternProfileContainer() {
     );
   };
 
-  const isSearching = skills.isFetching || search !== debouncedSearch;
+  const handleProposeSkill = async (data: {
+    name: string;
+    category: string;
+    proficiency: ProficiencyValue;
+  }): Promise<boolean> => {
+    try {
+      const res = await proposeSkill.mutateAsync({
+        name: data.name,
+        category: data.category,
+        proficiency: data.proficiency,
+        attachToProfile: hasInternProfile,
+      });
+      const resultSkill = res.data?.skill;
+      if (resultSkill && !res.data?.attached) {
+        setSelectedSkills((prev) =>
+          prev.some((s) => s.skill.id === resultSkill.id)
+            ? prev
+            : [...prev, { skill: resultSkill, proficiency: data.proficiency }],
+        );
+      }
+      setSearch('');
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const isSearchingSkills = skills.isFetching || search !== debouncedSearch;
+  const isSearchingInstitutions =
+    institutions.isFetching || institutionSearch !== debouncedInstitutionSearch;
 
   if (!isChecking && isArchived) {
     return <ArchivedAlumniNoticeCard section="profile" archivedAt={internship?.archivedAt} />;
@@ -163,10 +265,20 @@ export default function InternProfileContainer() {
   return (
     <InternProfileSection
       state={{
-        isPending: me.isPending || institutions.isPending || myProfile.isPending,
+        isPending: me.isPending || myProfile.isPending,
         isError: Boolean(me.isError || institutions.isError),
         errorMessage: institutions.error?.message ?? me.error?.message,
         institutions: institutions.data?.data ?? [],
+        selectedInstitution:
+          selectedInstitutionCache ??
+          (myProfile.data?.institution as InstitutionResponse | null | undefined) ??
+          null,
+        institutionSearch,
+        isSearchingInstitutions,
+        educationLevels: educationLevelsQuery.data ?? [],
+        proposeOpen,
+        proposeForm,
+        isProposingInstitution: proposeInstitution.isPending,
         formApplication,
         setFormApplication,
         institutionId,
@@ -181,7 +293,7 @@ export default function InternProfileContainer() {
           skills: skills.data ?? [],
           savedSkills,
           isLoading: skills.isLoading,
-          isSearching,
+          isSearching: isSearchingSkills,
           isError: skills.isError,
           errorMessage: (skills.error as Error | undefined)?.message,
           addedSkillIds,
@@ -190,10 +302,16 @@ export default function InternProfileContainer() {
           hasProfile: hasInternProfile,
           selectedSkills,
           isSubmitting: addSkill.isPending,
+          isProposingSkill: proposeSkill.isPending,
         },
       }}
       service={{
         handleSubmit,
+        onInstitutionSearchChange: setInstitutionSearch,
+        onOpenProposeInstitution: handleOpenProposeInstitution,
+        onCloseProposeInstitution: handleCloseProposeInstitution,
+        onProposeFieldChange: handleProposeFieldChange,
+        onSubmitProposeInstitution: handleSubmitProposeInstitution,
         onRetry: () => {
           void me.refetch();
           void institutions.refetch();
@@ -206,6 +324,7 @@ export default function InternProfileContainer() {
           onRemoveSelected: handleRemoveSelected,
           onRemoveSkill: handleRemoveSkill,
           onSubmit: handleSubmitSkills,
+          onProposeSkill: handleProposeSkill,
         },
       }}
     />
