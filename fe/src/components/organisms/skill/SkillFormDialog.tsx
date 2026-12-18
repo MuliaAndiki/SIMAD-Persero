@@ -1,17 +1,14 @@
-"use client";
+'use client';
 
-import { SkillIcon } from "@/components/atoms/SkillIcon";
-import { Button } from "@/components/atoms/button";
-import { Input } from "@/components/atoms/input";
-import { Label } from "@/components/atoms/label";
-import { FormDialogShell } from "@/components/wrapper/FormDialogShell";
-import {
-  type UploadedSessionImageResult,
-  useFormImageUpload,
-} from "@/hooks/useFormImageUpload";
-import type { SkillResponse } from "@/types/api/internship.types";
-import { SKILL_ICON_RAW_MAX_BYTES } from "@/utils/image-compress";
-import { ImagePlus, Loader2 } from "lucide-react";
+import { SkillIcon } from '@/components/atoms/SkillIcon';
+import { Button } from '@/components/atoms/button';
+import { Input } from '@/components/atoms/input';
+import { Label } from '@/components/atoms/label';
+import { FormDialogShell } from '@/components/wrapper/FormDialogShell';
+import { type UploadedSessionImageResult, useFormImageUpload } from '@/hooks/useFormImageUpload';
+import type { SkillResponse } from '@/types/api/internship.types';
+import { SKILL_ICON_RAW_MAX_BYTES } from '@/utils/image-compress';
+import { ImagePlus, Loader2 } from 'lucide-react';
 
 export interface SkillFormState {
   name: string;
@@ -23,7 +20,8 @@ export type UploadedSkillIconResult = UploadedSessionImageResult;
 
 export interface SkillFormDialogProps {
   open: boolean;
-  editing: SkillResponse | "new" | null;
+  editing: SkillResponse | 'new' | null;
+  mode?: 'admin' | 'verify';
   form: SkillFormState;
   isSaving: boolean;
   onFieldChange: (field: keyof SkillFormState, value: string) => void;
@@ -34,12 +32,13 @@ export interface SkillFormDialogProps {
 }
 
 /**
- * Dialog tambah & ubah keterampilan lengkap dengan unggah foto icon
+ * Dialog tambah, ubah, dan verifikasi keterampilan lengkap dengan unggah foto icon
  * yang langsung dikompresi ke `.webp` persis pola `UniversityFormDialog`.
  */
 export function SkillFormDialog({
   open,
   editing,
+  mode = 'admin',
   form,
   isSaving,
   onFieldChange,
@@ -58,37 +57,46 @@ export function SkillFormDialog({
     handleSaveSubmit,
   } = useFormImageUpload({
     open,
-    label: "icon keterampilan",
+    label: 'icon keterampilan',
     maxSizeBytes: SKILL_ICON_RAW_MAX_BYTES,
-    invalidTypeMessage: "Format icon harus PNG, JPG, JPEG, atau WebP.",
-    defaultErrorMessage: "Gagal mengunggah icon keterampilan.",
+    invalidTypeMessage: 'Format icon harus PNG, JPG, JPEG, atau WebP.',
+    defaultErrorMessage: 'Gagal mengunggah icon keterampilan.',
     currentUrl: form.icon,
     isSaving,
-    onChangeUrl: (url) => onFieldChange("icon", url),
+    onChangeUrl: (url) => onFieldChange('icon', url),
     onUpload: onUploadIcon,
     onDiscardUploadedFile: onDiscardUploadedIcon,
     onClose,
     onSubmit,
   });
 
+  const isVerifyMode = mode === 'verify';
+
   return (
     <FormDialogShell
       open={open}
-      title={editing === "new" ? "Tambah Keterampilan" : "Ubah Keterampilan"}
-      description="Masukkan nama, kategori, dan foto icon keterampilan."
-      isEdit={editing !== "new" && editing !== null}
-      isSaving={isSaving}
-      canSubmit={
-        Boolean(form.name.trim() && form.category.trim()) && !isUploading
+      title={
+        isVerifyMode
+          ? 'Verifikasi Usulan Keterampilan'
+          : editing === 'new'
+            ? 'Tambah Keterampilan'
+            : 'Ubah Keterampilan'
       }
+      description={
+        isVerifyMode
+          ? 'Periksa penamaan, kategori, dan lengkapi icon sebelum menerbitkan keterampilan ini ke katalog resmi.'
+          : 'Masukkan nama, kategori, dan foto icon keterampilan.'
+      }
+      isEdit={editing !== 'new' && editing !== null && !isVerifyMode}
+      submitLabel={isVerifyMode ? 'Verifikasi & Setujui' : undefined}
+      isSaving={isSaving}
+      canSubmit={Boolean(form.name.trim() && form.category.trim()) && !isUploading}
       onClose={handleCancelClose}
       onSubmit={handleSaveSubmit}
     >
       {/* Icon Upload Field (mengikuti pola Logo Universitas + kompresi .webp) */}
       <div className="flex flex-col gap-1.5">
-        <div className="text-xs font-medium text-muted-foreground">
-          Icon Keterampilan
-        </div>
+        <div className="text-xs font-medium text-muted-foreground">Icon Keterampilan</div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex size-14 shrink-0 items-center justify-center">
             <SkillIcon
@@ -111,12 +119,12 @@ export function SkillFormDialog({
                 htmlFor="skill-icon-input"
                 className={`min-h-9 pointer-coarse:min-h-11 inline-flex items-center gap-1.5 rounded-md border border-input bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 ${
                   isUploading || isSaving
-                    ? "cursor-not-allowed opacity-60"
-                    : "cursor-pointer hover:bg-accent hover:text-accent-foreground"
+                    ? 'cursor-not-allowed opacity-60'
+                    : 'cursor-pointer hover:bg-accent hover:text-accent-foreground'
                 }`}
               >
                 <ImagePlus className="size-3.5" aria-hidden="true" />
-                <span>{form.icon ? "Ganti Icon" : "Upload Icon"}</span>
+                <span>{form.icon ? 'Ganti Icon' : 'Upload Icon'}</span>
                 <input
                   id="skill-icon-input"
                   type="file"
@@ -149,11 +157,7 @@ export function SkillFormDialog({
                 {compressionSummary}
               </span>
             )}
-            {uploadError && (
-              <span className="text-[11px] text-destructive">
-                {uploadError}
-              </span>
-            )}
+            {uploadError && <span className="text-[11px] text-destructive">{uploadError}</span>}
           </div>
         </div>
       </div>
@@ -164,7 +168,7 @@ export function SkillFormDialog({
           id="skill-name"
           autoFocus
           value={form.name}
-          onChange={(e) => onFieldChange("name", e.target.value)}
+          onChange={(e) => onFieldChange('name', e.target.value)}
           placeholder="Contoh: JavaScript"
           className="h-9 text-base pointer-coarse:h-11 md:text-sm"
           required
@@ -176,7 +180,7 @@ export function SkillFormDialog({
         <Input
           id="skill-category"
           value={form.category}
-          onChange={(e) => onFieldChange("category", e.target.value)}
+          onChange={(e) => onFieldChange('category', e.target.value)}
           placeholder="Contoh: Programming"
           className="h-9 text-base pointer-coarse:h-11 md:text-sm"
           required

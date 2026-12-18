@@ -13,14 +13,19 @@ import type {
   InternshipParams,
   InternshipQuery,
   InternshipResponse,
+  MergeSkillBody,
+  MergeSkillResult,
   MyInternProfileResponse,
   PickMergeInternship,
+  ProposeSkillBody,
+  ProposeSkillResult,
   RemoveSkillParams,
   RemoveSkillResponse,
   RescheduleStartDateBody,
   SkillQuery,
   SkillResponse,
   UpdateSkillBody,
+  VerifySkillBody,
 } from '@/types/api/internship.types';
 import { buildQueryString } from '@/utils/query-string';
 import { toServiceResponse } from '@/utils/service-response';
@@ -216,6 +221,16 @@ class InternshipService {
     });
   }
 
+  public async ProposeSkill(body: ProposeSkillBody): Promise<TResponse<ProposeSkillResult>> {
+    const res = await client.PostResponse<ProposeSkillResult>(
+      INTERNSHIP_ENDPOINTS.PROPOSE_SKILL,
+      body,
+    );
+    return toServiceResponse(res, {
+      message: 'Usulan keterampilan berhasil diproses',
+    });
+  }
+
   public async UpdateSkill(
     params: { id: string },
     body: UpdateSkillBody,
@@ -225,6 +240,28 @@ class InternshipService {
       body,
     );
     return toServiceResponse(res, { message: 'Keterampilan berhasil diperbarui' });
+  }
+
+  public async VerifySkill(
+    params: { id: string },
+    body: VerifySkillBody = {},
+  ): Promise<TResponse<SkillResponse>> {
+    const res = await client.PatchResponse<SkillResponse>(
+      INTERNSHIP_ENDPOINTS.VERIFY_SKILL(params.id),
+      body,
+    );
+    return toServiceResponse(res, { message: 'Keterampilan berhasil diverifikasi' });
+  }
+
+  public async MergeSkill(
+    params: { id: string },
+    body: MergeSkillBody,
+  ): Promise<TResponse<MergeSkillResult>> {
+    const res = await client.PostResponse<MergeSkillResult>(
+      INTERNSHIP_ENDPOINTS.MERGE_SKILL(params.id),
+      body,
+    );
+    return toServiceResponse(res, { message: 'Keterampilan berhasil digabungkan' });
   }
 
   public async DeleteSkill(params: { id: string }): Promise<TResponse<null>> {

@@ -4,10 +4,15 @@ import { Button } from '@/components/atoms/button';
 import { Card, CardContent } from '@/components/atoms/card';
 import InternProfileForm from '@/components/organisms/form/InternForm';
 import {
+  UniversityFormDialog,
+  type UniversityFormField,
+  type UniversityFormState,
+} from '@/components/organisms/institution/UniversityFormDialog';
+import {
   ProfileSkillsSection,
   type ProfileSkillsSectionProps,
 } from '@/components/page/profile/ProfileSkillsSection';
-import type { InstitutionResponse } from '@/types/api/institution.types';
+import type { EducationLevelResponse, InstitutionResponse } from '@/types/api/institution.types';
 import type { PickMergeInternship } from '@/types/api/internship.types';
 import { AlertCircle, ArrowRight, CheckCircle2, CircleDashed, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
@@ -19,6 +24,13 @@ export interface InternProfileSectionProps {
     isError: boolean;
     errorMessage?: string;
     institutions: InstitutionResponse[];
+    selectedInstitution?: InstitutionResponse | null;
+    institutionSearch: string;
+    isSearchingInstitutions: boolean;
+    educationLevels: EducationLevelResponse[];
+    proposeOpen: boolean;
+    proposeForm: UniversityFormState;
+    isProposingInstitution: boolean;
     isSubmitting: boolean;
     formApplication: PickMergeInternship;
     setFormApplication: React.Dispatch<React.SetStateAction<PickMergeInternship>>;
@@ -31,6 +43,11 @@ export interface InternProfileSectionProps {
   };
   service: {
     handleSubmit: (e: FormEvent<HTMLFormElement>) => void;
+    onInstitutionSearchChange: (keyword: string) => void;
+    onOpenProposeInstitution: (prefillName: string) => void;
+    onCloseProposeInstitution: () => void;
+    onProposeFieldChange: (field: UniversityFormField, value: string) => void;
+    onSubmitProposeInstitution: () => void | Promise<void>;
     onRetry?: () => void;
     skillsService: ProfileSkillsSectionProps['service'];
   };
@@ -177,6 +194,11 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
         <h2 className="text-lg font-bold text-foreground">Langkah 1: Data Profil Magang</h2>
         <InternProfileForm
           institutions={state.institutions}
+          selectedInstitution={state.selectedInstitution}
+          institutionSearch={state.institutionSearch}
+          onInstitutionSearchChange={service.onInstitutionSearchChange}
+          isSearchingInstitutions={state.isSearchingInstitutions}
+          onProposeInstitution={service.onOpenProposeInstitution}
           isPending={state.isSubmitting}
           handleSubmit={service.handleSubmit}
           formApplication={state.formApplication}
@@ -188,6 +210,18 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
 
       {/* Langkah 2: Kelola Keterampilan langsung di halaman yang sama */}
       <ProfileSkillsSection embedded state={state.skillsState} service={service.skillsService} />
+
+      <UniversityFormDialog
+        open={state.proposeOpen}
+        editing={null}
+        mode="propose"
+        form={state.proposeForm}
+        educationLevels={state.educationLevels}
+        isSaving={state.isProposingInstitution}
+        onFieldChange={service.onProposeFieldChange}
+        onClose={service.onCloseProposeInstitution}
+        onSubmit={service.onSubmitProposeInstitution}
+      />
     </section>
   );
 }

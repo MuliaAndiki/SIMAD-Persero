@@ -72,16 +72,39 @@ export const CreateProfileInternDto = t.Object({
 
 /** POST /internships/skill */
 export const CreateSkillDto = t.Object({
-  name: t.String({ minLength: 1, error: 'Nama skill wajib diisi' }),
-  category: t.String({ minLength: 1, error: 'Kategori skill wajib diisi' }),
+  name: t.String({ minLength: 1, maxLength: 100, error: 'Nama skill wajib diisi' }),
+  category: t.String({ minLength: 1, maxLength: 100, error: 'Kategori skill wajib diisi' }),
   icon: t.Optional(t.Union([t.String({ maxLength: 500 }), t.Null()])),
+});
+
+/** POST /internships/propose-skill (INTERN) */
+export const ProposeSkillDto = t.Object({
+  name: t.String({ minLength: 2, maxLength: 100, error: 'Nama keterampilan minimal 2 karakter' }),
+  category: t.String({ minLength: 1, maxLength: 100, error: 'Kategori keterampilan wajib diisi' }),
+  proficiency: t.Optional(
+    t.UnionEnum(['BEGINNER', 'INTERMEDIATE', 'ADVANCED'], {
+      error: 'Tingkat keahlian harus BEGINNER, INTERMEDIATE, atau ADVANCED',
+    }),
+  ),
+  attachToProfile: t.Optional(t.Boolean()),
 });
 
 /** PUT /internships/skill/:id */
 export const UpdateSkillDto = t.Object({
-  name: t.Optional(t.String({ minLength: 1 })),
-  category: t.Optional(t.String({ minLength: 1 })),
+  name: t.Optional(t.String({ minLength: 1, maxLength: 100 })),
+  category: t.Optional(t.String({ minLength: 1, maxLength: 100 })),
   icon: t.Optional(t.Union([t.String({ maxLength: 500 }), t.Null()])),
+});
+
+/** PATCH /internships/skill/:id/verify */
+export const VerifySkillDto = UpdateSkillDto;
+
+/** POST /internships/skill/:id/merge */
+export const MergeSkillDto = t.Object({
+  targetSkillId: t.String({
+    format: 'uuid',
+    error: 'ID keterampilan tujuan penggabungan wajib valid',
+  }),
 });
 
 /** GET /internships query */
