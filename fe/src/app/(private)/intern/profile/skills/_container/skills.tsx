@@ -37,6 +37,7 @@ export default function ProfileSkillsContainer() {
     limit: 50,
   });
   const addSkill = api.internship.mutate.addSkill();
+  const proposeSkill = api.internship.mutate.proposeSkill();
   const removeSkill = api.internship.mutate.removeSkill();
 
   const isSearching = skills.isFetching || search !== debouncedSearch;
@@ -83,6 +84,25 @@ export default function ProfileSkillsContainer() {
     );
   };
 
+  const handleProposeSkill = async (data: {
+    name: string;
+    category: string;
+    proficiency: ProficiencyValue;
+  }): Promise<boolean> => {
+    try {
+      await proposeSkill.mutateAsync({
+        name: data.name,
+        category: data.category,
+        proficiency: data.proficiency,
+        attachToProfile: Boolean(myProfile.data?.id),
+      });
+      setSearch('');
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   if (!isChecking && isArchived) {
     return <ArchivedAlumniNoticeCard section="skills" archivedAt={internship?.archivedAt} />;
   }
@@ -104,6 +124,7 @@ export default function ProfileSkillsContainer() {
         hasProfile: Boolean(myProfile.data?.id),
         selectedSkills,
         isSubmitting: addSkill.isPending,
+        isProposingSkill: proposeSkill.isPending,
         router: ns.router,
       }}
       service={{
@@ -113,6 +134,7 @@ export default function ProfileSkillsContainer() {
         onRemoveSelected: handleRemoveSelected,
         onRemoveSkill: handleRemoveSkill,
         onSubmit: handleSubmit,
+        onProposeSkill: handleProposeSkill,
         onRetry: () => {
           void skills.refetch();
           void myProfile.refetch();

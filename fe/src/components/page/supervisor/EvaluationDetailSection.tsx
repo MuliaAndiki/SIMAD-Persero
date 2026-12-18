@@ -8,6 +8,7 @@ import { Label } from '@/components/atoms/label';
 import { TableLoader } from '@/components/atoms/loading';
 import { Textarea } from '@/components/atoms/textarea';
 import type { EvaluationItem, SaveEvaluationBody } from '@/types/api/evaluation.types';
+import { cn } from '@/utils/classname';
 import {
   EVALUATION_ASPECTS,
   EVALUATION_GRADE_SCALE,
@@ -51,10 +52,13 @@ export interface EvaluationDetailSectionProps {
   isPending: boolean;
   isError: boolean;
   errorMessage?: string;
-  isSaving: boolean;
+  isSaving?: boolean;
+  mode?: 'edit' | 'readonly';
+  backHref?: string;
+  backLabel?: string;
   onRetry: () => void;
-  onSaveDraft: (body: SaveEvaluationBody) => Promise<void>;
-  onSubmitFinal: (body: SaveEvaluationBody) => Promise<void>;
+  onSaveDraft?: (body: SaveEvaluationBody) => Promise<void>;
+  onSubmitFinal?: (body: SaveEvaluationBody) => Promise<void>;
 }
 
 function parseScoreInput(raw: string): { valid: boolean; value: number; error?: string } {
@@ -78,7 +82,10 @@ export function EvaluationDetailSection({
   isPending,
   isError,
   errorMessage,
-  isSaving,
+  isSaving = false,
+  mode = 'edit',
+  backHref = '/supervisor/evaluations',
+  backLabel = 'Kembali ke Daftar Penilaian',
   onRetry,
   onSaveDraft,
   onSubmitFinal,
@@ -94,6 +101,8 @@ export function EvaluationDetailSection({
 
   const hasSavedEvaluation = Boolean(evaluation?.id);
   const isFinal = evaluation?.status === 'FINAL';
+  const isReadOnlyMode = mode === 'readonly';
+  const isLocked = isReadOnlyMode || isFinal;
   const attendanceSummary = evaluation?.attendanceSummary ?? null;
   const internship = evaluation?.internship ?? null;
 
@@ -187,10 +196,12 @@ export function EvaluationDetailSection({
   });
 
   const handleManualChange = (key: ManualAspectKey, rawValue: string) => {
+    if (isLocked) return;
     setManualInputs((prev) => ({ ...prev, [key]: rawValue }));
   };
 
   const handleManualBlur = (key: ManualAspectKey) => {
+    if (isLocked) return;
     const raw = manualInputs[key].trim();
     if (raw === '') return;
     const numeric = Number(raw);
@@ -200,12 +211,12 @@ export function EvaluationDetailSection({
   };
 
   const handleSaveDraftClick = async () => {
-    if (hasValidationError || isFinal) return;
+    if (hasValidationError || isLocked || !onSaveDraft) return;
     await onSaveDraft(buildPayload());
   };
 
   const handleSubmitFinalClick = async () => {
-    if (hasValidationError || isFinal) return;
+    if (hasValidationError || isLocked || !onSubmitFinal) return;
     await onSubmitFinal(buildPayload());
   };
 
@@ -217,6 +228,7 @@ export function EvaluationDetailSection({
   const majorName = internProfile?.major?.name ?? '-';
   const departmentName = internship?.department?.name ?? '-';
   const officeName = internship?.officeLocation?.name ?? '-';
+  const supervisorName = evaluation?.supervisor?.fullName ?? null;
   const startDate = internship?.actualStartDate ?? null;
   const endDate = internship?.actualEndDate ?? null;
 
@@ -246,9 +258,9 @@ export function EvaluationDetailSection({
             size="sm"
             className="-ml-2.5 min-h-11 md:min-h-9 text-muted-foreground hover:text-foreground"
           >
-            <Link href="/supervisor/evaluations">
+            <Link href={backHref}>
               <ArrowLeft className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              Kembali ke Daftar Penilaian
+              {backLabel}
             </Link>
           </Button>
         </div>
@@ -258,12 +270,17 @@ export function EvaluationDetailSection({
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
               <ClipboardCheck className="h-6 w-6 text-primary shrink-0" aria-hidden="true" />
               <span>
-                {isFinal ? 'Hasil Penilaian Peserta Magang' : 'Form Penilaian Peserta Magang'}
+                {isReadOnlyMode
+                  ? 'Rincian Penilaian Evaluasi Magang'
+                  : isFinal
+                    ? 'Hasil Penilaian Peserta Magang'
+                    : 'Form Penilaian Peserta Magang'}
               </span>
             </h1>
             <p className="text-sm text-muted-foreground">
-              Nilai 5 aspek kompetensi manual pada skala 0 sampai 100. Aspek Kedisiplinan &
-              Kehadiran dihitung otomatis dari rekap absensi dan terkunci di server.
+              {isReadOnlyMode
+                ? 'Rincian nilai 6 aspek kompetensi (bobot merata 16,67% per aspek, skala 0 sampai 100) beserta rekap kehadiran peserta.'
+                : 'Nilai 5 aspek kompetensi manual pada skala 0 sampai 100. Aspek Kedisiplinan & Kehadiran dihitung otomatis dari rekap absensi dan terkunci di server.'}
             </p>
           </div>
 
@@ -309,7 +326,7 @@ export function EvaluationDetailSection({
                 Coba Lagi
               </Button>
               <Button asChild variant="ghost" size="sm" className="min-h-11 sm:min-h-9">
-                <Link href="/supervisor/evaluations">Kembali ke Daftar</Link>
+                <Link href={backHref}>Kembali ke Daftar</Link>
               </Button>
             </div>
           </div>
@@ -318,7 +335,7 @@ export function EvaluationDetailSection({
         <Card className="items-center gap-3 p-6 text-center">
           <p className="text-sm font-medium text-foreground">Data penilaian tidak tersedia.</p>
           <Button asChild variant="outline" size="sm" className="min-h-11 sm:min-h-9">
-            <Link href="/supervisor/evaluations">Kembali ke Daftar Penilaian</Link>
+            <Link href={backHref}>{backLabel}</Link>
           </Button>
         </Card>
       ) : (
@@ -350,7 +367,7 @@ export function EvaluationDetailSection({
                 <CardHeader>
                   <CardTitle className="text-base flex items-center gap-2">
                     <User className="h-4 w-4 text-primary" aria-hidden="true" />
-                    Identitas Peserta Bimbingan
+                    {isReadOnlyMode ? 'Identitas Peserta Magang' : 'Identitas Peserta Bimbingan'}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="grid grid-cols-2 gap-3 sm:gap-4 text-sm @3xl/main:grid-cols-3">
@@ -391,7 +408,7 @@ export function EvaluationDetailSection({
                       {officeName}
                     </span>
                   </div>
-                  <div className="col-span-2 min-w-0">
+                  <div className="min-w-0">
                     <span className="text-xs text-muted-foreground flex items-center gap-1">
                       <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       Periode Magang
@@ -401,6 +418,14 @@ export function EvaluationDetailSection({
                       {endDate ? formatDate(endDate) : '-'}
                     </span>
                   </div>
+                  {supervisorName && (
+                    <div className="min-w-0">
+                      <span className="block text-xs text-muted-foreground">Mentor Pembimbing</span>
+                      <span className="font-medium text-foreground break-words">
+                        {supervisorName}
+                      </span>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
@@ -551,13 +576,17 @@ export function EvaluationDetailSection({
                             value={manualInputs[key]}
                             onChange={(e) => handleManualChange(key, e.target.value)}
                             onBlur={() => handleManualBlur(key)}
-                            disabled={isFinal || isSaving}
-                            readOnly={isFinal}
+                            disabled={isSaving}
+                            readOnly={isLocked}
+                            aria-readonly={isLocked}
                             aria-invalid={!fieldState.valid}
                             aria-describedby={descId}
-                            className="h-11 font-mono font-semibold text-base"
+                            className={cn(
+                              'h-11 font-mono font-semibold text-base',
+                              isLocked && 'cursor-default bg-muted/35 text-foreground',
+                            )}
                           />
-                          {!fieldState.valid && !isFinal && (
+                          {!fieldState.valid && !isLocked && (
                             <p className="text-xs text-destructive" role="alert">
                               {fieldState.error}
                             </p>
@@ -585,14 +614,20 @@ export function EvaluationDetailSection({
                     id="detail-evaluation-comments"
                     rows={4}
                     placeholder={
-                      isFinal
+                      isLocked
                         ? 'Tidak ada catatan tambahan dari mentor.'
                         : 'Contoh: Peserta cepat memahami alur kerja lapangan dan aktif berkoordinasi dengan tim...'
                     }
                     value={comments}
-                    onChange={(e) => setComments(e.target.value)}
-                    disabled={isFinal || isSaving}
-                    readOnly={isFinal}
+                    onChange={(e) => {
+                      if (!isLocked) setComments(e.target.value);
+                    }}
+                    disabled={isSaving}
+                    readOnly={isLocked}
+                    aria-readonly={isLocked}
+                    className={cn(
+                      isLocked && 'cursor-default bg-muted/35 text-foreground resize-none',
+                    )}
                   />
                 </CardContent>
               </Card>
@@ -655,7 +690,7 @@ export function EvaluationDetailSection({
                     ))}
                   </dl>
 
-                  {/* Tombol Aksi */}
+                  {/* Tombol Aksi / Info Status */}
                   {isFinal ? (
                     <div className="rounded-lg border border-emerald-600/30 bg-emerald-600/10 p-3 text-xs text-foreground space-y-1">
                       <p className="font-semibold flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300">
@@ -666,6 +701,17 @@ export function EvaluationDetailSection({
                         {evaluation.submittedAt
                           ? `Difinalisasi pada ${formatDate(evaluation.submittedAt)}. Nilai terkunci permanen.`
                           : 'Nilai sudah terkunci permanen dan diteruskan ke antrean sertifikat HR Admin.'}
+                      </p>
+                    </div>
+                  ) : isReadOnlyMode ? (
+                    <div className="rounded-lg border border-amber-500/35 bg-amber-500/10 p-3 text-xs text-foreground space-y-1">
+                      <p className="font-semibold flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
+                        <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        Masih Berstatus Draf
+                      </p>
+                      <p className="text-muted-foreground">
+                        Nilai aspek kompetensi masih dapat diperbarui oleh Mentor pembimbing hingga
+                        difinalisasi.
                       </p>
                     </div>
                   ) : (

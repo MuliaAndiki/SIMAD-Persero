@@ -4,7 +4,10 @@ import {
   CreateInstitutionDto,
   InstitutionParamsDto,
   InstitutionQueryDto,
+  MergeInstitutionDto,
+  ProposeInstitutionDto,
   UpdateInstitutionDto,
+  VerifyInstitutionDto,
 } from '@/dtos/institution.dto';
 import { requireRole, verifyToken } from '@/middlewares/auth';
 import Elysia from 'elysia';
@@ -12,8 +15,9 @@ import Elysia from 'elysia';
 /**
  * Routes modul Institution.
  * Base URL: /institutions
- * - GET (list/detail) : semua role terautentikasi (dipakai INTERN untuk form profil)
- * - POST / PUT / DELETE : role hr_admin
+ * - GET (list/detail) : semua role terautentikasi (non-admin hanya melihat VERIFIED + PENDING miliknya)
+ * - POST /propose : role intern
+ * - POST / PUT / PATCH /verify / POST /merge / DELETE : role hr_admin
  */
 class InstitutionRouter {
   public institutionRouter;
@@ -31,7 +35,7 @@ class InstitutionRouter {
       detail: {
         summary: 'Daftar institusi',
         description:
-          'Mengembalikan daftar institusi (kampus/sekolah) dengan dukungan pagination dan pencarian.',
+          'Mengembalikan daftar institusi (kampus/sekolah) dengan dukungan pagination, pencarian, dan kurasi.',
         tags: ['Institution'],
       },
     });
@@ -48,6 +52,16 @@ class InstitutionRouter {
         },
       },
     );
+
+    // POST /institutions/propose (INTERN)
+    this.institutionRouter.post('/propose', (c: AppContext) => InstitutionController.propose(c), {
+      body: ProposeInstitutionDto,
+      beforeHandle: [verifyToken().beforeHandle, requireRole(['intern']).beforeHandle],
+      detail: {
+        summary: 'Usulkan institusi baru oleh peserta magang (PENDING verifikasi HR)',
+        tags: ['Institution'],
+      },
+    });
 
     // GET /institutions/:institutionId
     this.institutionRouter.get(
@@ -84,6 +98,36 @@ class InstitutionRouter {
         beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
         detail: {
           summary: 'Update institusi',
+          tags: ['Institution'],
+        },
+      },
+    );
+
+    // PATCH /institutions/:institutionId/verify (HR_ADMIN)
+    this.institutionRouter.patch(
+      '/:institutionId/verify',
+      (c: AppContext) => InstitutionController.verify(c),
+      {
+        params: InstitutionParamsDto,
+        body: VerifyInstitutionDto,
+        beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
+        detail: {
+          summary: 'Verifikasi usulan institusi menjadi resmi (VERIFIED)',
+          tags: ['Institution'],
+        },
+      },
+    );
+
+    // POST /institutions/:institutionId/merge (HR_ADMIN)
+    this.institutionRouter.post(
+      '/:institutionId/merge',
+      (c: AppContext) => InstitutionController.merge(c),
+      {
+        params: InstitutionParamsDto,
+        body: MergeInstitutionDto,
+        beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
+        detail: {
+          summary: 'Gabungkan institusi duplikat ke entri resmi terverifikasi',
           tags: ['Institution'],
         },
       },

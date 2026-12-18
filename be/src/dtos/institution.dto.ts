@@ -12,6 +12,11 @@ export const InstitutionQueryDto = t.Object({
   ),
   keyword: t.Optional(t.String({ description: 'Kata kunci pencarian' })),
   educationLevelId: t.Optional(t.String({ description: 'Filter ID Tingkat Pendidikan' })),
+  verificationStatus: t.Optional(
+    t.String({
+      description: 'Filter status verifikasi (khusus HR Admin): VERIFIED | PENDING | REJECTED',
+    }),
+  ),
 });
 
 // GET /institutions/:institutionId
@@ -21,13 +26,34 @@ export const InstitutionParamsDto = t.Object({
 
 // POST /institutions
 export const CreateInstitutionDto = t.Object({
-  name: t.String({ minLength: 2, description: 'Nama universitas / sekolah' }),
-  shortName: t.Optional(t.String({ description: 'Singkatan / akronim' })),
+  name: t.String({ minLength: 2, maxLength: 200, description: 'Nama universitas / sekolah' }),
+  shortName: t.Optional(t.String({ maxLength: 100, description: 'Singkatan / akronim' })),
   educationLevelId: t.Optional(t.String({ description: 'ID Tingkat Pendidikan' })),
-  province: t.Optional(t.String({ description: 'Provinsi' })),
-  city: t.Optional(t.String({ description: 'Kota / Kabupaten' })),
-  logo: t.Optional(t.String({ description: 'URL Logo Institusi' })),
+  province: t.Optional(t.String({ maxLength: 100, description: 'Provinsi' })),
+  city: t.Optional(t.String({ maxLength: 100, description: 'Kota / Kabupaten' })),
+  logo: t.Optional(t.String({ maxLength: 500, description: 'URL Logo Institusi' })),
+});
+
+// POST /institutions/propose (INTERN)
+export const ProposeInstitutionDto = t.Object({
+  name: t.String({ minLength: 3, maxLength: 200, description: 'Nama lengkap kampus / sekolah' }),
+  shortName: t.Optional(t.String({ maxLength: 100, description: 'Singkatan / akronim' })),
+  educationLevelId: t.String({ format: 'uuid', description: 'ID Tingkat Pendidikan (wajib)' }),
+  province: t.Optional(t.String({ maxLength: 100, description: 'Provinsi' })),
+  city: t.Optional(t.String({ maxLength: 100, description: 'Kota / Kabupaten' })),
+  logo: t.Optional(t.String({ maxLength: 500, description: 'URL Logo Institusi (.webp)' })),
 });
 
 // PUT /institutions/:institutionId
 export const UpdateInstitutionDto = t.Partial(CreateInstitutionDto);
+
+// PATCH /institutions/:institutionId/verify (HR_ADMIN)
+export const VerifyInstitutionDto = t.Partial(CreateInstitutionDto);
+
+// POST /institutions/:institutionId/merge (HR_ADMIN)
+export const MergeInstitutionDto = t.Object({
+  targetInstitutionId: t.String({
+    format: 'uuid',
+    description: 'ID institusi tujuan terverifikasi untuk penggabungan data',
+  }),
+});

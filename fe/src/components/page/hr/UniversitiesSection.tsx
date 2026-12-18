@@ -1,5 +1,6 @@
 'use client';
 
+import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Card } from '@/components/atoms/card';
 import { Input } from '@/components/atoms/input';
@@ -11,9 +12,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/atoms/select';
+import { MergeMasterDataDialog } from '@/components/organisms/common/MergeMasterDataDialog';
 import {
   UniversityFormDialog,
   type UniversityFormField,
+  type UniversityFormMode,
   type UniversityFormState,
 } from '@/components/organisms/institution/UniversityFormDialog';
 import { UniversityTable } from '@/components/organisms/institution/UniversityTable';
@@ -21,6 +24,8 @@ import type { EducationLevelResponse, InstitutionResponse } from '@/types/api/in
 import type { AlertContexType } from '@/types/ui';
 import { AlertCircle, Loader2, Plus, RotateCcw, Search } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
+
+export type MasterDataStatusFilter = '' | 'VERIFIED' | 'PENDING';
 
 export interface UniversitiesSectionState {
   isPending: boolean;
@@ -30,23 +35,39 @@ export interface UniversitiesSectionState {
   universities: InstitutionResponse[];
   educationLevels: EducationLevelResponse[];
   selectedEducationLevelId: string;
+  verificationFilter: MasterDataStatusFilter;
+  pendingCount: number;
   keyword: string;
   page: number;
   totalPages: number;
   total: number;
   formOpen: boolean;
+  formMode: UniversityFormMode;
   editing: InstitutionResponse | null;
   form: UniversityFormState;
   isSaving: boolean;
+  mergeSource: InstitutionResponse | null;
+  mergeSearch: string;
+  mergeIsSearching: boolean;
+  mergeCandidates: InstitutionResponse[];
+  mergeTargetId: string;
+  isMerging: boolean;
   alert: AlertContexType;
 }
 
 export interface UniversitiesSectionActions {
   onKeywordChange: (keyword: string) => void;
   onEducationLevelChange: (id: string) => void;
+  onVerificationFilterChange: (status: MasterDataStatusFilter) => void;
   onSearch: () => void;
   onPageChange: (page: number) => void;
   onOpenCreate: () => void;
+  onOpenVerify: (institution: InstitutionResponse) => void;
+  onOpenMerge: (institution: InstitutionResponse) => void;
+  onCloseMerge: () => void;
+  onMergeSearchChange: (value: string) => void;
+  onMergeTargetChange: (targetId: string) => void;
+  onConfirmMerge: () => void | Promise<void>;
   onCloseForm: () => void;
   onFieldChange: (field: UniversityFormField, value: string) => void;
   onSubmit: () => void | Promise<void>;
@@ -59,6 +80,12 @@ export interface UniversitiesSectionProps {
   state: UniversitiesSectionState;
   actions: UniversitiesSectionActions;
 }
+
+const FILTER_TABS: Array<{ value: MasterDataStatusFilter; label: string }> = [
+  { value: '', label: 'Semua' },
+  { value: 'VERIFIED', label: 'Terverifikasi' },
+  { value: 'PENDING', label: 'Menunggu Verifikasi' },
+];
 
 export function UniversitiesSection({ state, actions }: UniversitiesSectionProps) {
   const [query, setQuery] = useState(state.keyword);
@@ -78,7 +105,7 @@ export function UniversitiesSection({ state, actions }: UniversitiesSectionProps
             Universitas &amp; Perguruan Tinggi
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground">
-            Kelola master data perguruan tinggi / institusi asal peserta magang.
+            Kelola master data perguruan tinggi / sekolah serta verifikasi usulan peserta magang.
           </p>
         </div>
         <Button
@@ -90,6 +117,33 @@ export function UniversitiesSection({ state, actions }: UniversitiesSectionProps
           <span className="hidden sm:inline">Tambah Universitas</span>
         </Button>
       </header>
+
+      {/* Filter Status Kurasi */}
+      <div className="flex flex-wrap items-center gap-2">
+        {FILTER_TABS.map((tab) => {
+          const active = state.verificationFilter === tab.value;
+          return (
+            <Button
+              key={tab.value || 'all'}
+              type="button"
+              size="sm"
+              variant={active ? 'default' : 'outline'}
+              onClick={() => actions.onVerificationFilterChange(tab.value)}
+              className="min-h-9 pointer-coarse:min-h-11 gap-1.5"
+            >
+              <span>{tab.label}</span>
+              {tab.value === 'PENDING' && state.pendingCount > 0 && (
+                <Badge
+                  variant={active ? 'secondary' : 'outline'}
+                  className="px-1.5 py-0 text-[11px] font-semibold"
+                >
+                  {state.pendingCount}
+                </Badge>
+              )}
+            </Button>
+          );
+        })}
+      </div>
 
       <form
         onSubmit={handleSubmitSearch}
@@ -163,6 +217,8 @@ export function UniversitiesSection({ state, actions }: UniversitiesSectionProps
           page={state.page}
           totalPages={state.totalPages}
           onPageChange={actions.onPageChange}
+          onVerify={actions.onOpenVerify}
+          onMerge={actions.onOpenMerge}
           onEdit={actions.onEdit}
           onDelete={actions.onDelete}
         />
@@ -172,11 +228,40 @@ export function UniversitiesSection({ state, actions }: UniversitiesSectionProps
         form={state.form}
         onFieldChange={actions.onFieldChange}
         editing={state.editing}
+        mode={state.formMode}
         educationLevels={state.educationLevels}
         isSaving={state.isSaving}
         onClose={actions.onCloseForm}
         onSubmit={actions.onSubmit}
         open={state.formOpen}
+      />
+
+      <MergeMasterDataDialog
+        open={Boolean(state.mergeSource)}
+        title="Gabungkan Institusi ke Entri Resmi"
+        description="Pilih institusi resmi terverifikasi sebagai tujuan penggabungan data profil dan jurusan peserta."
+        sourceName={state.mergeSource?.name ?? ''}
+        sourceUsageLabel={
+          state.mergeSource?._count?.internProfiles
+            ? `${state.mergeSource._count.internProfiles} profil peserta terkait`
+            : undefined
+        }
+        searchPlaceholder="Cari nama atau akronim institusi resmi…"
+        searchValue={state.mergeSearch}
+        isSearching={state.mergeIsSearching}
+        options={state.mergeCandidates
+          .filter((item) => item.id !== state.mergeSource?.id)
+          .map((item) => ({
+            id: item.id,
+            label: item.name ?? '-',
+            subLabel: [item.shortName, item.city, item.province].filter(Boolean).join(' · '),
+          }))}
+        selectedTargetId={state.mergeTargetId}
+        isSubmitting={state.isMerging}
+        onSearchChange={actions.onMergeSearchChange}
+        onSelectTarget={actions.onMergeTargetChange}
+        onClose={actions.onCloseMerge}
+        onConfirm={actions.onConfirmMerge}
       />
     </section>
   );

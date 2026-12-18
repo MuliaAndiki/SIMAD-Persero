@@ -1,7 +1,15 @@
 import { queryKey } from '@/configs/query-key';
 import { useAppMutation } from '@/hooks/useService/_shared/useAppMutation';
 import Api from '@/services/props.service';
-import type { InstitutionParams, InstitutionResponse } from '@/types/api/institution.types';
+import type {
+  InstitutionParams,
+  InstitutionResponse,
+  MergeInstitutionBody,
+  MergeInstitutionResult,
+  ProposeInstitutionBody,
+  ProposeInstitutionResult,
+  VerifyInstitutionBody,
+} from '@/types/api/institution.types';
 
 export function useCreateInstitution() {
   return useAppMutation<
@@ -17,6 +25,13 @@ export function useCreateInstitution() {
   >({
     mutationFn: (payload) => Api.Institution.Create(payload),
     invalidateKeys: [queryKey.institutionRoot()],
+  });
+}
+
+export function useProposeInstitution() {
+  return useAppMutation<ProposeInstitutionResult, ProposeInstitutionBody>({
+    mutationFn: (payload) => Api.Institution.Propose(payload),
+    invalidateKeys: [queryKey.institutionRoot(), queryKey.internship.profile()],
   });
 }
 
@@ -36,7 +51,48 @@ export function useUpdateInstitution() {
     }
   >({
     mutationFn: ({ params, body }) => Api.Institution.Update(params, body),
-    invalidateKeys: [queryKey.institutionRoot(), queryKey.idCardRoot()],
+    invalidateKeys: [
+      queryKey.institutionRoot(),
+      queryKey.idCardRoot(),
+      queryKey.internship.profile(),
+    ],
+  });
+}
+
+export function useVerifyInstitution() {
+  return useAppMutation<
+    InstitutionResponse,
+    {
+      params: Pick<InstitutionParams, 'institutionId'>;
+      body?: VerifyInstitutionBody;
+    }
+  >({
+    mutationFn: ({ params, body }) => Api.Institution.Verify(params, body),
+    invalidateKeys: [
+      queryKey.institutionRoot(),
+      queryKey.idCardRoot(),
+      queryKey.internship.profile(),
+      queryKey.applicationRoot(),
+    ],
+  });
+}
+
+export function useMergeInstitution() {
+  return useAppMutation<
+    MergeInstitutionResult,
+    {
+      params: Pick<InstitutionParams, 'institutionId'>;
+      body: MergeInstitutionBody;
+    }
+  >({
+    mutationFn: ({ params, body }) => Api.Institution.Merge(params, body),
+    invalidateKeys: [
+      queryKey.institutionRoot(),
+      queryKey.idCardRoot(),
+      queryKey.internship.profile(),
+      queryKey.internshipRoot(),
+      queryKey.applicationRoot(),
+    ],
   });
 }
 
