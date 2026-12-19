@@ -1,26 +1,20 @@
 import { BadRequestError, ForbiddenError, NotFoundError } from '@/http/error';
+import { sendEvaluationFinalizedEmail } from '@/services/email.service';
 import notificationService from '@/services/notification.service';
 import {
   type AttendanceScoreBreakdown,
   EVALUATION_GRADE_SCALE,
-  EvaluationStatus,
   type EvaluationQuery,
+  EvaluationStatus,
   type SaveEvaluationBody,
 } from '@/types/evaluation.types';
 import { getWibTodayDate } from '@/utils/date.util';
+import { findActiveHrAdmins } from '@/utils/master-data.util';
 import prisma from '../../prisma/client';
 
-const FINALIZED_INTERNSHIP_STATUSES = new Set([
-  'COMPLETED',
-  'CERTIFICATE_GENERATED',
-  'ARCHIVED',
-]);
+const FINALIZED_INTERNSHIP_STATUSES = new Set(['COMPLETED', 'CERTIFICATE_GENERATED', 'ARCHIVED']);
 
-const NON_EVALUABLE_INTERNSHIP_STATUSES = new Set([
-  'PENDING',
-  'ARCHIVED',
-  'CANCELLED',
-]);
+const NON_EVALUABLE_INTERNSHIP_STATUSES = new Set(['PENDING', 'ARCHIVED', 'CANCELLED']);
 
 const ATTENDANCE_FORMULA_DESCRIPTION =
   'Hadir tepat waktu 100%, Terlambat 75%, Tidak hadir / Invalid / Menunggu Review 0% (hari kerja di luar akhir pekan dan hari libur)';
@@ -90,13 +84,10 @@ class EvaluationService {
       }
     }
 
-    const totalWorkdays =
-      onTimeCount + lateCount + absentCount + invalidCount + pendingReviewCount;
+    const totalWorkdays = onTimeCount + lateCount + absentCount + invalidCount + pendingReviewCount;
 
     const rawScore =
-      totalWorkdays === 0
-        ? 0
-        : ((onTimeCount * 1.0 + lateCount * 0.75) / totalWorkdays) * 100;
+      totalWorkdays === 0 ? 0 : ((onTimeCount * 1.0 + lateCount * 0.75) / totalWorkdays) * 100;
 
     const disciplineScore = Number(Math.min(100, Math.max(0, rawScore)).toFixed(2));
 
@@ -163,8 +154,7 @@ class EvaluationService {
       { id: internshipId, status: internshipStatus },
     ]);
     return (
-      map.get(internshipId) ??
-      this.computeDisciplineScoreFromAttendances([], { cutoffDate: null })
+      map.get(internshipId) ?? this.computeDisciplineScoreFromAttendances([], { cutoffDate: null })
     );
   }
 
@@ -311,11 +301,7 @@ class EvaluationService {
   /**
    * Mengambil data penilaian berdasarkan ID Internship.
    */
-  public async getByInternshipId(
-    internshipId: string,
-    userId?: string,
-    roles: string[] = [],
-  ) {
+  public async getByInternshipId(internshipId: string, userId?: string, roles: string[] = []) {
     const normalizedRoles = roles.map((r) => r.toLowerCase());
     const isHrAdmin = normalizedRoles.includes('hr_admin');
     const isSupervisor = normalizedRoles.includes('supervisor');
@@ -360,7 +346,9 @@ class EvaluationService {
           (sa) => sa.supervisorId === userId,
         );
         if (!isAssigned) {
-          throw new ForbiddenError('Anda bukan supervisor yang ditugaskan untuk peserta magang ini');
+          throw new ForbiddenError(
+            'Anda bukan supervisor yang ditugaskan untuk peserta magang ini',
+          );
         }
       }
 
@@ -432,11 +420,7 @@ class EvaluationService {
    * Supervisor menyimpan / memperbarui draf nilai evaluasi magang.
    * Aspek 1 (disciplineScore) selalu dihitung otomatis dari absensi dan terkunci di server.
    */
-  public async saveDraft(
-    internshipId: string,
-    supervisorUserId: string,
-    body: SaveEvaluationBody,
-  ) {
+  public async saveDraft(internshipId: string, supervisorUserId: string, body: SaveEvaluationBody) {
     const internship = await prisma.internship.findUnique({
       where: { id: internshipId },
       include: {
@@ -512,17 +496,14 @@ class EvaluationService {
    * Supervisor memfinalisasi / submit nilai magang (Status: FINAL).
    * Aspek 1 (disciplineScore) selalu dihitung otomatis dari absensi dan terkunci permanen setelah FINAL.
    */
-  public async submit(
-    internshipId: string,
-    supervisorUserId: string,
-    body: SaveEvaluationBody,
-  ) {
+  public async submit(internshipId: string, supervisorUserId: string, body: SaveEvaluationBody) {
     const internship = await prisma.internship.findUnique({
       where: { id: internshipId },
       include: {
+        department: { select: { name: true } },
         internProfile: {
           select: {
-            user: { select: { id: true, fullName: true } },
+            user: { select: { id: true, fullName: true, email: true } },
           },
         },
         supervisorAssignments: {
@@ -610,16 +591,76 @@ class EvaluationService {
       return res;
     });
 
-    // 3. Buat notifikasi untuk intern di luar transaction
-    if (internship.internProfile?.user?.id) {
-      await notificationService
-        .send(supervisorUserId, {
-          userIds: [internship.internProfile.user.id],
-          typeCode: 'EVALUATION_SUBMITTED',
-          title: 'Penilaian Magang Selesai',
-          message: `Supervisor telah menyelesaikan penilaian magang Anda dengan Grade ${grade} (${gradePredicate}, skor ${finalScore}).`,
-        })
-        .catch(() => null);
+    // 3. Notifikasi & email ke intern dan tim HR Admin di luar transaction
+    const internUser = internship.internProfile?.user;
+    const internName = internUser?.fullName ?? 'Peserta Magang';
+    const evalNotifyTasks: Promise<unknown>[] = [];
+
+    if (internUser?.id && typeof notificationService?.send === 'function') {
+      evalNotifyTasks.push(
+        notificationService
+          .send(supervisorUserId, {
+            userIds: [internUser.id],
+            typeCode: 'EVALUATION_SUBMITTED',
+            title: 'Penilaian Magang Selesai',
+            message: `Supervisor telah menyelesaikan penilaian magang Anda dengan Grade ${grade} (${gradePredicate}, skor ${finalScore}).`,
+          })
+          .catch(() => null),
+      );
+    }
+    if (internUser?.email) {
+      evalNotifyTasks.push(
+        sendEvaluationFinalizedEmail({
+          to: internUser.email,
+          recipientName: internName,
+          target: 'INTERN',
+          internName,
+          finalScore,
+          grade,
+          gradePredicate,
+          departmentName: (internship as { department?: { name?: string | null } }).department
+            ?.name,
+        }).catch(() => null),
+      );
+    }
+
+    const hrAdmins = await findActiveHrAdmins(
+      (internship as { officeLocationId?: string | null }).officeLocationId,
+    );
+    if (hrAdmins.length > 0) {
+      const hrUserIds = hrAdmins.map((u) => u.id).filter(Boolean);
+      if (hrUserIds.length > 0 && typeof notificationService?.send === 'function') {
+        evalNotifyTasks.push(
+          notificationService
+            .send(supervisorUserId, {
+              userIds: hrUserIds,
+              typeCode: 'EVALUATION_SUBMITTED',
+              title: 'Evaluasi Selesai — Siap Persetujuan Sertifikat',
+              message: `Mentor telah mengunci nilai akhir ${internName} (Grade ${grade}, skor ${finalScore}). Silakan proses di Persetujuan Sertifikat.`,
+            })
+            .catch(() => null),
+        );
+      }
+      for (const hr of hrAdmins) {
+        if (!hr.email) continue;
+        evalNotifyTasks.push(
+          sendEvaluationFinalizedEmail({
+            to: hr.email,
+            recipientName: hr.fullName,
+            target: 'HR_ADMIN',
+            internName,
+            finalScore,
+            grade,
+            gradePredicate,
+            departmentName: (internship as { department?: { name?: string | null } }).department
+              ?.name,
+          }).catch(() => null),
+        );
+      }
+    }
+
+    if (evalNotifyTasks.length > 0) {
+      await Promise.allSettled(evalNotifyTasks);
     }
 
     return this.serializeEvaluation(evaluation, attendanceSummary, false);

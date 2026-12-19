@@ -1,5 +1,6 @@
 export const GUIDE_ENDPOINTS = {
   LIST: '/guides',
+  FEEDBACK: '/guides/feedback',
   DETAIL: (slug: string) => `/guides/${slug}`,
   CREATE: '/guides',
   UPDATE: (id: string) => `/guides/${id}`,

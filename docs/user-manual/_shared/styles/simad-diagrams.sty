@@ -1,0 +1,201 @@
+% simad-diagrams.sty — Diagram alur vektor TikZ dalam Bahasa Indonesia yang mudah dipahami
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{simad-diagrams}[2026/12/19 SIMAD TikZ Workflow Diagrams]
+
+\tikzset{
+  simadbox/.style={
+    rectangle,
+    rounded corners=4pt,
+    draw=simadblue,
+    line width=0.8pt,
+    fill=simadice,
+    text=simadnavy,
+    minimum width=25mm,
+    minimum height=11.5mm,
+    align=center,
+    font=\fontsize{7.4}{9.5}\selectfont\headingfont
+  },
+  simadboxnavy/.style={
+    simadbox,
+    fill=simadnavy,
+    draw=simadnavy,
+    text=white
+  },
+  simadboxgold/.style={
+    simadbox,
+    fill=simadamberbg,
+    draw=simadgold!90!simadamber,
+    text=simadink
+  },
+  simadboxgreen/.style={
+    simadbox,
+    fill=simadgreenbg,
+    draw=simadgreen,
+    text=simadink
+  },
+  simadboxred/.style={
+    simadbox,
+    fill=simadredbg,
+    draw=simadred,
+    text=simadink
+  },
+  simadarrow/.style={
+    -{Stealth[length=2.2mm,width=1.8mm]},
+    line width=0.9pt,
+    draw=simadblue
+  }
+}
+
+% 1. Siklus Hidup Magang
+\newcommand{\diagramInternshipLifecycle}{%
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=5mm]
+  \node[simadbox] (draft) {Draf\\{\tiny Belum dikirim}};
+  \node[simadbox, right=of draft] (sub) {Diajukan\\{\tiny Masuk ke HR}};
+  \node[simadboxgold, right=of sub] (rev) {Ditinjau HR\\{\tiny Cek Berkas \& Kuota}};
+  \node[simadboxgreen, right=of rev] (app) {Disetujui\\{\tiny Penempatan Siap}};
+  \node[simadboxred, below=6mm of rev] (rej) {Ditolak\\{\tiny Perlu Daftar Ulang}};
+
+  \node[simadbox, below=19mm of draft] (pend) {Menunggu Mulai\\{\tiny Bisa Unduh ID Card}};
+  \node[simadboxnavy, right=of pend] (act) {Aktif\\{\tiny Absen Harian}};
+  \node[simadboxgold, right=of act] (comp) {Selesai\\{\tiny Penilaian Mentor}};
+  \node[simadboxgreen, right=of comp] (cert) {Sertifikat\\{\tiny Resmi Terbit}};
+  \node[simadbox, right=of cert, draw=simadslate, text=simadslate] (arch) {Arsip Alumni\\{\tiny Setelah 60 Hari}};
+
+  \draw[simadarrow] (draft) -- (sub);
+  \draw[simadarrow] (sub) -- (rev);
+  \draw[simadarrow] (rev) -- (app);
+  \draw[simadarrow, draw=simadred] (rev) -- (rej);
+  \draw[simadarrow, rounded corners=4pt] (app.south) -- ++(0,-4mm) -| (pend.north);
+  \draw[simadarrow] (pend) -- (act);
+  \draw[simadarrow] (act) -- (comp);
+  \draw[simadarrow] (comp) -- (cert);
+  \draw[simadarrow] (cert) -- (arch);
+  \draw[simadarrow, dashed, rounded corners=4pt, draw=simadslate] (comp.south) -- ++(0,-5mm) -| (arch.south);
+\end{tikzpicture}%
+}
+\caption{Tahapan perjalanan pendaftaran dan masa magang peserta di SIMAD.}
+\end{figure}
+}
+
+% 2. Alur Koreksi Absensi vs Penyesuaian Mentor
+\newcommand{\diagramAttendanceCorrection}{%
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=6mm]
+  \node[simadboxred] (issue) {Absen Bermasalah\\{\tiny Tidak Hadir / Tidak Valid}};
+  \node[simadbox, right=of issue] (req) {Peserta Ajukan\\Koreksi di Menu Riwayat};
+  \node[simadboxgold, right=of req] (mentor) {Diperiksa Mentor\\{\tiny Menunggu Keputusan}};
+  \node[simadboxgreen, above right=0.5mm and 7mm of mentor] (ok) {Disetujui\\{\tiny Jam Kerja Dihitung Ulang}};
+  \node[simadboxred, below right=0.5mm and 7mm of mentor] (no) {Ditolak\\{\tiny Wajib Tulis Alasan}};
+  \node[simadboxnavy, below=9mm of issue] (ovr) {Ubah Langsung\\oleh Mentor};
+  \node[simadbox, right=of ovr, draw=simadslate] (ovrn) {Jam Masuk, Pulang,\\atau Tidak Valid\\{\tiny Tanpa hitung ulang durasi}};
+
+  \draw[simadarrow] (issue) -- (req);
+  \draw[simadarrow] (req) -- (mentor);
+  \draw[simadarrow, draw=simadgreen] (mentor.east) -- ++(3mm,0) |- (ok.west);
+  \draw[simadarrow, draw=simadred] (mentor.east) -- ++(3mm,0) |- (no.west);
+  \draw[simadarrow] (issue) -- (ovr);
+  \draw[simadarrow] (ovr) -- (ovrn);
+\end{tikzpicture}%
+}
+\caption{Perbandingan alur pengajuan koreksi oleh peserta dan ubah status langsung oleh mentor.}
+\end{figure}
+}
+
+% 3. Alur Penilaian 6 Aspek -> Sertifikat
+\newcommand{\diagramEvaluationFlow}{%
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=5.5mm]
+  \node[simadboxnavy] (att) {Catatan Absen\\Hari Kerja};
+  \node[simadbox, right=of att] (lock) {Nilai Disiplin Otomatis\\{\tiny Tepat 100\% / Telat 75\%}};
+  \node[simadbox, right=of lock] (man) {Isi 5 Aspek Lain\\{\tiny Nilai 0--100}};
+  \node[simadboxgold, right=of man] (draft) {Simpan Draf\\{\tiny Masih Bisa Diubah}};
+  \node[simadboxgreen, right=of draft] (final) {Finalisasi\\{\tiny Terkunci Permanen}};
+  \node[simadboxnavy, right=of final] (q) {Masuk Antrean\\Sertifikat Admin HR};
+
+  \draw[simadarrow] (att) -- (lock);
+  \draw[simadarrow] (lock) -- (man);
+  \draw[simadarrow] (man) -- (draft);
+  \draw[simadarrow] (draft) -- (final);
+  \draw[simadarrow] (final) -- (q);
+\end{tikzpicture}%
+}
+\caption{Alur pengisian penilaian 6 aspek berbobot sama hingga proses penerbitan sertifikat.}
+\end{figure}
+}
+
+% 4. Alur Sertifikat QR & Retensi 15 Hari
+\newcommand{\diagramCertificateRetention}{%
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=5.5mm]
+  \node[simadboxgold] (wait) {Menunggu\\Persetujuan HR};
+  \node[simadboxnavy, right=of wait] (gen) {Disetujui \& Terbit\\{\tiny Dapat Kode QR Unik}};
+  \node[simadboxgreen, right=of gen] (d1) {Hari ke-1 s.d. 15\\{\tiny File PDF Bisa Diunduh}};
+  \node[simadboxgold, right=of d1] (h3) {Pengingat H-3\\{\tiny Notifikasi Otomatis}};
+  \node[simadboxred, right=of h3] (exp) {Lewat 15 Hari\\{\tiny File PDF Dihapus Otomatis}};
+  \node[simadboxgreen, below=6mm of gen, minimum width=56mm] (qr) {Cek Keaslian QR (Menu Verifikasi) — BERLAKU SELAMANYA};
+
+  \draw[simadarrow] (wait) -- (gen);
+  \draw[simadarrow] (gen) -- (d1);
+  \draw[simadarrow] (d1) -- (h3);
+  \draw[simadarrow] (h3) -- (exp);
+  \draw[simadarrow, draw=simadgreen] (gen.south) -- (qr.north);
+\end{tikzpicture}%
+}
+\caption{Alur penerbitan sertifikat dengan pengesahan QR dan masa simpan file PDF selama 15 hari.}
+\end{figure}
+}
+
+% 5. Alur Arsip Alumni 60 Hari
+\newcommand{\diagramAlumniArchive}{%
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=6mm]
+  \node[simadbox] (end) {Magang Selesai /\\Sertifikat Terbit};
+  \node[simadboxgold, right=of end] (idle) {Tidak Login 60 Hari\\{\tiny Dicek Tiap Pukul 04:00 WIB}};
+  \node[simadboxnavy, right=of idle] (sum) {Ringkasan Disimpan\\{\tiny Kampus, Nilai \& Rekap}};
+  \node[simadboxred, right=of sum] (purge) {Rincian Lama Dihapus\\{\tiny Absen Harian \& Berkas}};
+  \node[simadboxgreen, right=of purge] (done) {Arsip Alumni\\{\tiny Statistik \& QR Tetap Ada}};
+
+  \draw[simadarrow] (end) -- (idle);
+  \draw[simadarrow] (idle) -- (sum);
+  \draw[simadarrow] (sum) -- (purge);
+  \draw[simadarrow] (purge) -- (done);
+\end{tikzpicture}%
+}
+\caption{Cara kerja pengarsipan akun alumni otomatis setelah 60 hari tidak dibuka.}
+\end{figure}
+}
+
+% 6. Alur Kurasi Data Master
+\newcommand{\diagramMasterDataCuration}{%
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[node distance=6mm]
+  \node[simadbox] (prop) {Peserta Usulkan Data\\{\tiny Maks 3 Kampus / 5 Keahlian}};
+  \node[simadboxgold, right=of prop] (pend) {Menunggu Tinjauan\\{\tiny Antrean Admin HR}};
+  \node[simadboxgreen, above right=0.5mm and 7mm of pend] (ver) {Setujui (Terverifikasi)};
+  \node[simadboxnavy, right=7mm of pend] (mrg) {Gabungkan ke Data Resmi};
+  \node[simadboxred, below right=0.5mm and 7mm of pend] (rej) {Tolak Usulan};
+
+  \draw[simadarrow] (prop) -- (pend);
+  \draw[simadarrow, draw=simadgreen] (pend.east) -- ++(3mm,0) |- (ver.west);
+  \draw[simadarrow] (pend) -- (mrg);
+  \draw[simadarrow, draw=simadred] (pend.east) -- ++(3mm,0) |- (rej.west);
+\end{tikzpicture}%
+}
+\caption{Alur pemeriksaan usulan nama kampus/SMK dan keterampilan baru oleh Admin HR.}
+\end{figure}
+}
+
+\endinput

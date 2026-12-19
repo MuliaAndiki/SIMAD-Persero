@@ -1,0 +1,74 @@
+\sectiondivider{06}{Penilaian Magang (6 Aspek)}{Panduan mengisi formulir nilai akhir peserta pada halaman penuh Penilaian Magang, cara kerja skor kehadiran otomatis, batas huruf mutu, dan penguncian nilai.}{\faAward}
+
+\chapterintro{Penilaian Mentor menjadi syarat penerbitan sertifikat peserta. Pengisian dilakukan langsung di halaman penuh pada menu \textbf{Penilaian Magang} (tidak memakai jendela pop-up).}{Estimasi baca: 5 menit \textbullet\ Lokasi Menu: Bilah Kiri $\rightarrow$ Penilaian Magang}
+
+\section{Daftar Peserta yang Siap Dinilai}
+
+Buka menu \textbf{Penilaian Magang} di bilah kiri, lalu tekan tombol penilaian langsung pada baris nama peserta untuk membuka formulir penilaian lengkap. Status nilai yang tersedia adalah \statuspill[simadamberbg]{Draf} (masih bisa diedit) dan \statuspill[simadgreenbg]{Nilai Akhir / Final} (terkunci permanen).
+
+\screenshotfigure{assets/screenshots/08-evaluations-list.png}{Daftar peserta bimbingan pada menu Penilaian Magang beserta tombol untuk membuka formulir nilai.}{0.94\textwidth}
+
+\section{Enam Aspek Penilaian dengan Bobot Seimbang}
+
+Keenam aspek memiliki porsi nilai yang sama rata (\textbf{16,67\%} per aspek), dinilai pada skala \textbf{0 sampai 100} dengan kelipatan \textbf{0,5} (angka bawaan awal pada aspek manual adalah \textbf{80}):
+
+\begin{tblr}{
+  width=\textwidth,
+  colspec={X[0.4,c] X[2.0,l] X[1.0,c] X[2.2,l]},
+  rowhead=1,
+  row{1}={bg=simadnavy,fg=white,font=\headingfont\fontsize{8.5}{11}\selectfont},
+  row{even}={bg=simadice},
+  hline{1,Z}={0.8pt,simadnavy},
+  hline{2-Y}={0.35pt,simadline},
+  row{2-Z}={font=\fontsize{8.5}{12}\selectfont}
+}
+No & Aspek Penilaian & Pengisian & Keterangan Penilaian \\
+1 & Kedisiplinan \& Kehadiran & \textbf{Otomatis} & Dihitung langsung dari catatan absen hari kerja; tidak bisa diubah dari formulir Mentor. \\
+2 & Tanggung Jawab \& Integritas & Diisi Mentor & Ketepatan menyelesaikan tugas, kejujuran, dan sikap amanah selama magang. \\
+3 & Kerjasama \& Hubungan Tim & Diisi Mentor & Kemampuan bekerja sama dengan pembimbing dan rekan satu bidang. \\
+4 & Komunikasi \& Etika & Diisi Mentor & Kesopanan, kejelasan berkomunikasi, serta sikap kerja profesional. \\
+5 & Kemampuan Teknis / Keterampilan & Diisi Mentor & Penguasaan tugas lapangan dan keterampilan sesuai bidang penempatan. \\
+6 & Inisiatif \& Keaktifan & Diisi Mentor & Keaktifan bertanya, kemandirian belajar, dan kemauan memberi ide perbaikan. \\
+\end{tblr}
+
+\begin{infobox}[Cara Sistem Menghitung Nilai Kedisiplinan \& Nilai Akhir]
+\textbf{Hari yang dihitung:} seluruh hari kerja selama magang (hari Sabtu, Minggu, dan libur nasional dikecualikan).\\
+\textbullet\ Hadir \textbf{Tepat Waktu} dihitung penuh (\textbf{100\%}); hadir \textbf{Terlambat} dihitung \textbf{75\%}; tidak hadir tanpa keterangan, tidak valid, atau belum ditinjau dihitung \textbf{0\%}.\\
+\textbullet\ \textbf{Nilai Kedisiplinan} = rata-rata persentase kehadiran tersebut dalam skala 0--100 (dibulatkan dua angka di belakang koma).\\
+\textbullet\ \textbf{Nilai Akhir} = jumlah nilai keenam aspek dibagi \textbf{6} (dibulatkan dua angka di belakang koma).
+\end{infobox}
+
+\section{Acuan Huruf Mutu (Grade)}
+
+\begin{tblr}{
+  width=\textwidth,
+  colspec={X[0.6,c] X[1.2,c] X[1.8,l] X[2.4,l]},
+  rowhead=1,
+  row{1}={bg=simadnavy,fg=white,font=\headingfont\fontsize{8.5}{11}\selectfont},
+  hline{1,Z}={0.8pt,simadnavy},
+  hline{2-Y}={0.35pt,simadline},
+  row{2-Z}={font=\fontsize{8.5}{12}\selectfont}
+}
+Grade & Rentang Nilai & Predikat & Arti Singkat \\
+\textbf{A} & 85 -- 100 & Sangat Kompeten & Hasil kerja sangat memuaskan dan kedisiplinan sangat baik. \\
+\textbf{B} & 75 -- 84,99 & Kompeten & Memenuhi seluruh tugas dan standar kerja dengan baik. \\
+\textbf{C} & 60 -- 74,99 & Cukup Kompeten & Memenuhi standar minimal dan masih perlu penguatan di beberapa hal. \\
+\textbf{D} & 50 -- 59,99 & Kurang Kompeten & Memerlukan bimbingan lebih lanjut pada sisi disiplin maupun teknis. \\
+\textbf{E} & $<$ 50 & Tidak Kompeten & Belum memenuhi syarat ketuntasan dasar program magang. \\
+\end{tblr}
+
+\section{Menyimpan Draf \& Mengunci Nilai Akhir}
+
+\begin{steps}
+  \stepbox{Periksa Nilai Kedisiplinan Terkunci}{Pastikan seluruh pengajuan koreksi absensi peserta sudah selesai Anda tinjau sebelum menilai, agar angka kedisiplinan otomatis sudah mencerminkan kehadiran sebenarnya.}
+  \stepbox{Isi 5 Aspek Lain \& Catatan Mentor}{Masukkan skor 0--100 untuk kelima aspek dan tuliskan catatan kesan atau masukan yang membangun bagi peserta.}
+  \stepbox{Pilih Simpan Draf atau Finalisasi Nilai}{Gunakan \textbf{Simpan Draf} jika Anda masih ingin meninjau ulang di lain waktu. Setelah semua nilai dipastikan tepat, tekan \textbf{Finalisasi Nilai} agar status terkunci dan nama peserta langsung masuk ke antrean penerbitan sertifikat Admin HR. Sistem otomatis mengirim \textbf{email dan notifikasi} ringkasan nilai ke peserta serta kabar antrean sertifikat ke Admin HR. Apabila Admin HR menolak penerbitan sertifikat di tahap berikutnya, Anda bersama peserta turut menerima pemberitahuan alasannya via email dan lonceng notifikasi.}
+\end{steps}
+
+\screenshotfigure{assets/screenshots/09-evaluation-form.png}{Formulir penilaian penuh Mentor dengan nilai Kedisiplinan \& Kehadiran terkunci otomatis serta ringkasan nilai akhir di panel kanan.}{0.94\textwidth}
+
+\begin{importantbox}[Nilai Final Tidak Dapat Diubah Lagi]
+Setelah tombol \textbf{Finalisasi Nilai} ditekan, nilai langsung terkunci permanen dan diteruskan ke Admin HR untuk persetujuan sertifikat. Saat ini tidak tersedia mekanisme pembukaan ulang atau permintaan revisi nilai dari HR, sehingga periksa kembali seluruh skor dan komentar Anda sebelum mengunci penilaian.
+\end{importantbox}
+
+\diagramEvaluationFlow

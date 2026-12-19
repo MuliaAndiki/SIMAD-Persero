@@ -6,7 +6,7 @@ export interface EmailDetailRow {
 
 export interface EmailBadge {
   text: string;
-  tone?: 'info' | 'success' | 'warning';
+  tone?: 'info' | 'success' | 'warning' | 'danger';
 }
 
 export interface EmailTemplateOptions {
@@ -26,6 +26,7 @@ const BADGE_STYLES: Record<NonNullable<EmailBadge['tone']>, { bg: string; color:
   info: { bg: '#dbeafe', color: '#1d4ed8' },
   success: { bg: '#d1fae5', color: '#047857' },
   warning: { bg: '#fef3c7', color: '#b45309' },
+  danger: { bg: '#fee2e2', color: '#b91c1c' },
 };
 
 function escapeHtml(text: string): string {
@@ -177,7 +178,7 @@ export function generateEmailHtml(options: EmailTemplateOptions): string {
           <tr>
             <td style="background-color: #f8fafc; padding: 20px 32px; border-top: 1px solid #e2e8f0; text-align: center; font-size: 12px; color: #94a3b8;">
               <p style="margin: 0 0 4px 0;">
-                <strong>SIMAD</strong> &bull; Perusahaan Perseroan
+                <strong>SIMAD</strong> &bull; PT PLN (Persero)
               </p>
               <p style="margin: 0;">
                 Email ini dikirim secara otomatis. Mohon untuk tidak membalas email ini.

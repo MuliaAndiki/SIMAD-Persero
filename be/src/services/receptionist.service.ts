@@ -1,12 +1,13 @@
 import { AppError } from '@/http/error';
 import { invalidateAuthUserCache } from '@/middlewares/auth';
+import authService from '@/services/auth.service';
+import { sendStaffAccountWelcomeEmail } from '@/services/email.service';
 import type {
   CreateReceptionistBody,
   ReceptionistQuery,
   ReceptionistResponse,
   UpdateReceptionistBody,
 } from '@/types/receptionist.types';
-import authService from '@/services/auth.service';
 import { createAuditLog } from '@/utils/audit.util';
 import { validatePasswordPolicy } from '@/utils/auth.util';
 import { getLogger } from '@/utils/logger';
@@ -173,6 +174,24 @@ class ReceptionistService {
           '[ReceptionistService] Gagal mengirim email verifikasi akun resepsionis baru',
         );
       }
+    } else if (created.email) {
+      const office = input.officeId
+        ? await prisma.officeLocation.findUnique({
+            where: { id: input.officeId },
+            select: { name: true },
+          })
+        : null;
+      await sendStaffAccountWelcomeEmail({
+        to: created.email,
+        fullName: created.fullName,
+        roleLabel: 'Resepsionis Unit Kantor',
+        officeName: office?.name ?? null,
+      }).catch((err) => {
+        getLogger().warn(
+          { err, userId: created.id, email: created.email },
+          '[ReceptionistService] Gagal mengirim email penyambutan akun resepsionis baru',
+        );
+      });
     }
 
     return created;
@@ -192,7 +211,8 @@ class ReceptionistService {
       }
     }
 
-    const normalizedEmail = input.email !== undefined ? input.email.toLowerCase().trim() : undefined;
+    const normalizedEmail =
+      input.email !== undefined ? input.email.toLowerCase().trim() : undefined;
     // Hash password di luar transaksi (OPT-021)
     const hashedPassword = input.password ? await bcryptjs.hash(input.password, 10) : undefined;
 

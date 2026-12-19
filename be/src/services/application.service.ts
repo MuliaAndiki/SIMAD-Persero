@@ -2,11 +2,14 @@ import { DEFAULT_ATTENDANCE_HOURS } from '@/constants/attendance.constants';
 import { AppError } from '@/http/error';
 import {
   formatTimeWib,
+  sendApplicationRejectedEmail,
   sendApplicationSubmittedEmail,
+  sendNewApplicationHrEmail,
   sendStartDateEmail,
   sendSupervisorAssignmentEmail,
 } from '@/services/email.service';
 import FileService from '@/services/file.service';
+import notificationService from '@/services/notification.service';
 import {
   ACTIVE_APPLICATION_STATUSES,
   ApplicationDocumentType,
@@ -20,7 +23,7 @@ import {
 import type { AuthUser } from '@/types/auth.types';
 import { InternshipStatus } from '@/types/internship.types';
 import { calculateLockedEndDate, parseIsoDateUtc } from '@/utils/duration.util';
-import { MASTER_DATA_STATUS } from '@/utils/master-data.util';
+import { MASTER_DATA_STATUS, findActiveHrAdmins } from '@/utils/master-data.util';
 import prisma from '../../prisma/client';
 import { getLogger } from '../utils/logger';
 
@@ -529,6 +532,7 @@ class ApplicationService {
           },
           internProfile: {
             select: {
+              institution: { select: { name: true } },
               user: { select: { id: true, fullName: true, email: true } },
             },
           },
@@ -537,22 +541,69 @@ class ApplicationService {
       });
     });
 
-    // Kirim email terima kasih & konfirmasi submit ke calon peserta (best-effort).
+    // Kirim email terima kasih ke calon peserta + kabari HR Admin unit (best-effort).
     const internUser = updated.internProfile?.user;
+    const submitNotifyTasks: Promise<unknown>[] = [];
+
     if (internUser?.email) {
-      await sendApplicationSubmittedEmail({
-        to: internUser.email,
-        fullName: internUser.fullName,
-        applicationNumber: updated.applicationNumber,
-        officeName: updated.officeLocation?.name ?? null,
-        requestedStartDate: updated.requestedStartDate,
-        requestedEndDate: updated.requestedEndDate,
-      }).catch((err) => {
-        getLogger().warn(
-          { err, applicationId: id },
-          '[submit] Gagal mengirim email konfirmasi pengajuan magang',
+      submitNotifyTasks.push(
+        sendApplicationSubmittedEmail({
+          to: internUser.email,
+          fullName: internUser.fullName,
+          applicationNumber: updated.applicationNumber,
+          officeName: updated.officeLocation?.name ?? null,
+          requestedStartDate: updated.requestedStartDate,
+          requestedEndDate: updated.requestedEndDate,
+        }).catch((err) => {
+          getLogger().warn(
+            { err, applicationId: id },
+            '[submit] Gagal mengirim email konfirmasi pengajuan magang',
+          );
+        }),
+      );
+    }
+
+    const hrAdmins = await findActiveHrAdmins(
+      updated.officeLocation?.id ?? updated.officeLocationId,
+    );
+    if (hrAdmins.length > 0) {
+      const hrUserIds = hrAdmins.map((u) => u.id).filter(Boolean);
+      if (hrUserIds.length > 0 && typeof notificationService?.send === 'function') {
+        submitNotifyTasks.push(
+          notificationService
+            .send(userId, {
+              userIds: hrUserIds,
+              typeCode: 'APPLICATION_SUBMITTED',
+              title: 'Pengajuan Magang Baru Masuk',
+              message: `${internUser?.fullName ?? 'Calon peserta'} mengajukan permohonan magang (${updated.applicationNumber ?? '-'}).`,
+            })
+            .catch(() => null),
         );
-      });
+      }
+      for (const hr of hrAdmins) {
+        if (!hr.email) continue;
+        submitNotifyTasks.push(
+          sendNewApplicationHrEmail({
+            to: hr.email,
+            hrName: hr.fullName,
+            applicantName: internUser?.fullName ?? 'Calon Peserta',
+            applicationNumber: updated.applicationNumber,
+            officeName: updated.officeLocation?.name ?? null,
+            institutionName: updated.internProfile?.institution?.name ?? null,
+            requestedStartDate: updated.requestedStartDate,
+            requestedEndDate: updated.requestedEndDate,
+          }).catch((err) => {
+            getLogger().warn(
+              { err, applicationId: id, hrId: hr.id },
+              '[submit] Gagal mengirim email pengajuan baru ke HR Admin',
+            );
+          }),
+        );
+      }
+    }
+
+    if (submitNotifyTasks.length > 0) {
+      await Promise.allSettled(submitNotifyTasks);
     }
 
     const { internProfile: _ip, officeLocation: _ol, ...responseApp } = updated;
@@ -1095,6 +1146,32 @@ class ApplicationService {
       );
     }
 
+    if (internUser?.id && typeof notificationService?.send === 'function') {
+      mailTasks.push(
+        notificationService
+          .send(reviewerId, {
+            userIds: [internUser.id],
+            typeCode: 'APPLICATION_APPROVED',
+            title: 'Pengajuan Magang Disetujui',
+            message: `Selamat! Pengajuan magang (${app.applicationNumber ?? '-'}) disetujui untuk penempatan di ${department.name}.`,
+          })
+          .catch(() => null),
+      );
+    }
+
+    if (supervisorUser.id && typeof notificationService?.send === 'function') {
+      mailTasks.push(
+        notificationService
+          .send(reviewerId, {
+            userIds: [supervisorUser.id],
+            typeCode: 'SUPERVISOR_ASSIGNED',
+            title: 'Penunjukan Mentor Pembimbing Baru',
+            message: `Anda ditunjuk membimbing peserta magang ${internUser?.fullName ?? '-'} di ${department.name}.`,
+          })
+          .catch(() => null),
+      );
+    }
+
     if (mailTasks.length > 0) {
       await Promise.allSettled(mailTasks);
     }
@@ -1107,6 +1184,14 @@ class ApplicationService {
   public async reject(id: string, reviewerId: string, input: RejectApplicationBody) {
     const app = await prisma.internshipApplication.findUnique({
       where: { id },
+      include: {
+        internProfile: {
+          select: {
+            user: { select: { id: true, fullName: true, email: true } },
+          },
+        },
+        officeLocation: { select: { name: true } },
+      },
     });
     if (!app) {
       throw new AppError(404, 'Application not found');
@@ -1119,7 +1204,8 @@ class ApplicationService {
       throw new AppError(400, 'Only SUBMITTED or UNDER_REVIEW applications can be rejected');
     }
 
-    return prisma.$transaction(async (tx) => {
+    const reasonTrimmed = input.reason.trim();
+    const updated = await prisma.$transaction(async (tx) => {
       const transition = await tx.internshipApplication.updateMany({
         where: {
           id,
@@ -1129,7 +1215,7 @@ class ApplicationService {
           status: ApplicationStatus.REJECTED,
           reviewedById: reviewerId,
           reviewedAt: new Date(),
-          rejectionReason: input.reason.trim(),
+          rejectionReason: reasonTrimmed,
         },
       });
       if (transition.count === 0) {
@@ -1140,6 +1226,42 @@ class ApplicationService {
       }
       return tx.internshipApplication.findUniqueOrThrow({ where: { id } });
     });
+
+    const internUser = app.internProfile?.user;
+    const rejectNotifyTasks: Promise<unknown>[] = [];
+    if (internUser?.id && typeof notificationService?.send === 'function') {
+      rejectNotifyTasks.push(
+        notificationService
+          .send(reviewerId, {
+            userIds: [internUser.id],
+            typeCode: 'APPLICATION_REJECTED',
+            title: 'Pengajuan Magang Ditolak',
+            message: `Pengajuan (${app.applicationNumber ?? '-'}) belum disetujui. Alasan: ${reasonTrimmed}`,
+          })
+          .catch(() => null),
+      );
+    }
+    if (internUser?.email) {
+      rejectNotifyTasks.push(
+        sendApplicationRejectedEmail({
+          to: internUser.email,
+          fullName: internUser.fullName,
+          applicationNumber: app.applicationNumber,
+          officeName: app.officeLocation?.name ?? null,
+          reason: reasonTrimmed,
+        }).catch((err) => {
+          getLogger().warn(
+            { err, applicationId: id },
+            '[reject] Gagal mengirim email penolakan pengajuan magang',
+          );
+        }),
+      );
+    }
+    if (rejectNotifyTasks.length > 0) {
+      await Promise.allSettled(rejectNotifyTasks);
+    }
+
+    return updated;
   }
 
   // ─── 14.10 Delete Draft Application ─────────────────────────

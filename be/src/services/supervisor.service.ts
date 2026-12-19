@@ -1,5 +1,13 @@
 import { AppError } from '@/http/error';
 import { invalidateAuthUserCache } from '@/middlewares/auth';
+import authService from '@/services/auth.service';
+import {
+  sendInternshipLifecycleEmail,
+  sendStaffAccountWelcomeEmail,
+  sendSupervisorAssignmentEmail,
+} from '@/services/email.service';
+import evaluationService from '@/services/evaluation.service';
+import notificationService from '@/services/notification.service';
 import { InternshipStatus } from '@/types/internship.types';
 import type {
   AssignInternBody,
@@ -10,8 +18,6 @@ import type {
   SupervisorResponse,
   UpdateSupervisorBody,
 } from '@/types/supervisor.types';
-import authService from '@/services/auth.service';
-import evaluationService from '@/services/evaluation.service';
 import { createAuditLog } from '@/utils/audit.util';
 import { validatePasswordPolicy } from '@/utils/auth.util';
 import { getLogger } from '@/utils/logger';
@@ -204,21 +210,31 @@ class SupervisorService {
       select: {
         id: true,
         status: true,
-        internProfile: { select: { id: true } },
+        actualStartDate: true,
+        actualEndDate: true,
+        department: { select: { name: true, code: true } },
+        officeLocation: { select: { name: true } },
+        application: { select: { applicationNumber: true } },
+        internProfile: {
+          select: {
+            id: true,
+            user: { select: { id: true, fullName: true, email: true } },
+          },
+        },
       },
     });
     if (!internship) {
       throw new AppError(404, 'Internship not found');
     }
 
-    return prisma.$transaction(async (tx) => {
+    const assignment = await prisma.$transaction(async (tx) => {
       // Nonaktifkan assignment aktif sebelumnya untuk internship yang sama.
       await tx.supervisorAssignment.updateMany({
         where: { internshipId: internship.id, isActive: true },
         data: { isActive: false, endedAt: new Date() },
       });
 
-      const assignment = await tx.supervisorAssignment.create({
+      const createdAssignment = await tx.supervisorAssignment.create({
         data: {
           internshipId: internship.id,
           supervisorId: supervisor.id,
@@ -234,15 +250,74 @@ class SupervisorService {
         module: 'SUPERVISOR',
         action: 'ASSIGN',
         tableName: 'supervisor_assignments',
-        recordId: assignment.id,
+        recordId: createdAssignment.id,
         newData: {
           internshipId: internship.id,
           supervisorId: supervisor.id,
         },
       });
 
-      return assignment;
+      return createdAssignment;
     });
+
+    const internUser = internship.internProfile?.user;
+    const tasks: Promise<unknown>[] = [];
+    if (supervisor.id && typeof notificationService?.send === 'function') {
+      tasks.push(
+        notificationService
+          .send(userId, {
+            userIds: [supervisor.id],
+            typeCode: 'SUPERVISOR_ASSIGNED',
+            title: 'Penunjukan Mentor Pembimbing',
+            message: `Anda ditunjuk membimbing ${internUser?.fullName ?? 'peserta magang'} di ${internship.department?.name ?? 'unit penempatan'}.`,
+          })
+          .catch(() => null),
+      );
+    }
+    if (supervisor.email && internship.actualStartDate && internship.actualEndDate) {
+      tasks.push(
+        sendSupervisorAssignmentEmail({
+          to: supervisor.email,
+          supervisorName: supervisor.fullName,
+          internName: internUser?.fullName ?? '-',
+          applicationNumber: internship.application?.applicationNumber,
+          departmentName: internship.department?.name ?? null,
+          officeName: internship.officeLocation?.name ?? null,
+          startDate: internship.actualStartDate,
+          endDate: internship.actualEndDate,
+        }).catch(() => null),
+      );
+    }
+    if (internUser?.id && typeof notificationService?.send === 'function') {
+      tasks.push(
+        notificationService
+          .send(userId, {
+            userIds: [internUser.id],
+            typeCode: 'SUPERVISOR_CHANGED',
+            title: 'Pembaruan Mentor Pembimbing',
+            message: `Mentor pembimbing magang Anda kini dijabat oleh ${supervisor.fullName}.`,
+          })
+          .catch(() => null),
+      );
+    }
+    if (internUser?.email) {
+      tasks.push(
+        sendInternshipLifecycleEmail({
+          to: internUser.email,
+          recipientName: internUser.fullName,
+          variant: 'SUPERVISOR_CHANGED',
+          supervisorName: supervisor.fullName,
+          departmentName: internship.department?.name ?? null,
+          departmentCode: internship.department?.code ?? null,
+          officeName: internship.officeLocation?.name ?? null,
+        }).catch(() => null),
+      );
+    }
+    if (tasks.length > 0) {
+      await Promise.allSettled(tasks);
+    }
+
+    return assignment;
   }
 
   // ─── 24.4 Remove Assignment (HR_ADMIN) ──────────────────────────
@@ -398,6 +473,33 @@ class SupervisorService {
           '[SupervisorService] Gagal mengirim email verifikasi akun mentor baru',
         );
       }
+    } else if (created.email) {
+      const [dept, office] = await Promise.all([
+        input.departmentId
+          ? prisma.department.findUnique({
+              where: { id: input.departmentId },
+              select: { name: true },
+            })
+          : Promise.resolve(null),
+        input.officeId
+          ? prisma.officeLocation.findUnique({
+              where: { id: input.officeId },
+              select: { name: true },
+            })
+          : Promise.resolve(null),
+      ]);
+      await sendStaffAccountWelcomeEmail({
+        to: created.email,
+        fullName: created.fullName,
+        roleLabel: 'Mentor / Pembimbing',
+        departmentName: dept?.name ?? null,
+        officeName: office?.name ?? null,
+      }).catch((err) => {
+        getLogger().warn(
+          { err, userId: created.id, email: created.email },
+          '[SupervisorService] Gagal mengirim email penyambutan akun mentor baru',
+        );
+      });
     }
 
     return created;
@@ -418,7 +520,8 @@ class SupervisorService {
       }
     }
 
-    const normalizedEmail = input.email !== undefined ? input.email.toLowerCase().trim() : undefined;
+    const normalizedEmail =
+      input.email !== undefined ? input.email.toLowerCase().trim() : undefined;
     // Hash password di luar transaksi (OPT-021)
     const hashedPassword = input.password ? await bcryptjs.hash(input.password, 10) : undefined;
 
@@ -596,9 +699,8 @@ class SupervisorService {
       .filter((item): item is NonNullable<typeof item> => Boolean(item?.id))
       .map((item) => ({ id: item.id, status: item.status }));
 
-    const breakdownMap = await evaluationService.getAttendanceBreakdownsByInternshipIds(
-      internshipRefs,
-    );
+    const breakdownMap =
+      await evaluationService.getAttendanceBreakdownsByInternshipIds(internshipRefs);
 
     const intern = rawIntern.map((row) => {
       if (!row.internship) return row;

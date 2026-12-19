@@ -1,0 +1,31 @@
+\sectiondivider{05}{Pengelolaan Masa Aktif Peserta Magang}{Daftar tindakan admin untuk mengelola perjalanan peserta: memulai magang, mengubah tanggal masuk, memperpanjang, memindah bidang, hingga mengarsipkan.}{\faUserClock}
+
+\chapterintro{Menu \textbf{Operasional $\rightarrow$ Magang} menjadi pusat pengelolaan seluruh peserta dari status menunggu masuk hingga selesai dan diarsipkan.}{Estimasi baca: 4 menit \textbullet\ Lokasi Menu: Operasional $\rightarrow$ Magang}
+
+\section{Tindakan yang Tersedia pada Masa Magang}
+
+\begin{tblr}{
+  width=\textwidth,
+  colspec={X[1.5,l] X[1.3,c] X[2.6,l]},
+  rowhead=1,
+  row{1}={bg=simadnavy,fg=white,font=\headingfont\fontsize{8.5}{11}\selectfont},
+  row{even}={bg=simadice},
+  hline{1,Z}={0.8pt,simadnavy},
+  hline{2-Y}={0.35pt,simadline},
+  row{2-Z}={font=\fontsize{8.4}{11.8}\selectfont}
+}
+Tindakan Admin & Status Awal & Perubahan di Aplikasi \\
+\textbf{Mulai Magang} & \textbf{Menunggu} & Status berubah menjadi \textbf{Aktif}, masa orientasi selesai, menu Absensi terbuka, serta peserta menerima email dan notifikasi resmi. \\
+\textbf{Ubah Tanggal Masuk} & \textbf{Menunggu} & Memperbarui tanggal mulai masuk kantor sebelum peserta aktif disertai pengiriman email jadwal baru. \\
+\textbf{Perpanjang Magang} & \textbf{Aktif} & Menambah tanggal akhir magang dan mengirim pemberitahuan email serta notifikasi otomatis ke peserta dan Mentor. \\
+\textbf{Pindah Bidang \& Mentor} & \textbf{Menunggu}/\textbf{Aktif} & Memindahkan peserta ke bidang baru beserta Mentor pendamping, diikuti email pembaruan ke peserta dan Mentor baru. \\
+\textbf{Selesaikan Magang} & \textbf{Aktif} & Mengubah status ke \textbf{Selesai} lalu mengirim email pengingat penilaian akhir ke Mentor dan kabar kelulusan ke peserta. \\
+\textbf{Terbitkan Sertifikat} & \textbf{Selesai} & Membuka proses pengesahan sertifikat setelah nilai evaluasi dikunci oleh Mentor. \\
+\textbf{Arsipkan Manual} & \textbf{Selesai}/\textbf{Bersertifikat} & Mengarsipkan data peserta lebih awal ke daftar arsip alumni sambil menyimpan ringkasan riwayat magang. \\
+\end{tblr}
+
+\screenshotfigure{assets/screenshots/06-internships.png}{Halaman daftar dan tindakan pengelolaan masa aktif peserta di menu Operasional $\rightarrow$ Magang.}{0.94\textwidth}
+
+\begin{warningbox}[Batasan Tombol di Layar]
+Saat ini belum tersedia tombol \textbf{Batalkan Magang} pada tampilan HR Admin. Selain itu, penyelesaian magang tetap dilakukan melalui tombol \textbf{Selesaikan Magang} biasa setelah peserta menjalani program.
+\end{warningbox}

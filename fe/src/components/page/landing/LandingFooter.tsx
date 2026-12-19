@@ -122,6 +122,14 @@ export function LandingFooter() {
               </li>
               <li>
                 <Link
+                  href="/panduan"
+                  className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors"
+                >
+                  Panduan Calon Peserta
+                </Link>
+              </li>
+              <li>
+                <Link
                   href="/verify"
                   className="inline-flex min-h-11 sm:min-h-0 items-center hover:text-primary transition-colors"
                 >

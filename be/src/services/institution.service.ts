@@ -1,4 +1,5 @@
 import { AppError } from '@/http/error';
+import { sendInstitutionActionEmail } from '@/services/email.service';
 import notificationService from '@/services/notification.service';
 import type { InstitutionQuery } from '@/types/institution.types';
 import {
@@ -578,7 +579,11 @@ class InstitutionService {
 
     const affectedProfiles = await prisma.internProfile.findMany({
       where: { institutionId: id },
-      select: { id: true, userId: true },
+      select: {
+        id: true,
+        userId: true,
+        user: { select: { id: true, fullName: true, email: true } },
+      },
     });
 
     await prisma.$transaction(async (tx) => {
@@ -609,11 +614,12 @@ class InstitutionService {
       },
     });
 
-    if (affectedProfiles.length > 0 && typeof notificationService?.send === 'function') {
+    const notifiedUserIds = new Set<string>();
+    if (affectedProfiles.length > 0) {
       const affectedUserIds = Array.from(
         new Set(affectedProfiles.map((p) => p.userId).filter(Boolean)),
       );
-      if (affectedUserIds.length > 0) {
+      if (affectedUserIds.length > 0 && typeof notificationService?.send === 'function') {
         await notificationService
           .send(adminUserId ?? null, {
             typeCode: 'MASTER_DATA_CURATED',
@@ -622,6 +628,55 @@ class InstitutionService {
             userIds: affectedUserIds,
           })
           .catch(() => null);
+      }
+      for (const p of affectedProfiles) {
+        const u = p.user;
+        if (!u?.id || notifiedUserIds.has(u.id)) continue;
+        notifiedUserIds.add(u.id);
+        if (u.email) {
+          await sendInstitutionActionEmail({
+            to: u.email,
+            fullName: u.fullName,
+            variant: 'DETACHED_RESELECT',
+            itemName: existing.name ?? 'Institusi sebelumnya',
+            itemType: 'Institusi Pendidikan',
+          }).catch(() => null);
+        }
+      }
+    }
+
+    if (
+      existing.verificationStatus === MASTER_DATA_STATUS.PENDING &&
+      existing.proposedByUserId &&
+      !notifiedUserIds.has(existing.proposedByUserId) &&
+      typeof prisma.user?.findUnique === 'function'
+    ) {
+      try {
+        const proposer = await prisma.user.findUnique({
+          where: { id: existing.proposedByUserId },
+          select: { id: true, fullName: true, email: true },
+        });
+        if (proposer?.id && typeof notificationService?.send === 'function') {
+          await notificationService
+            .send(adminUserId ?? null, {
+              typeCode: 'MASTER_DATA_CURATED',
+              title: 'Usulan Institusi Dihapus',
+              message: `Usulan institusi "${existing.name ?? 'sebelumnya'}" telah dihapus dari antrean oleh HR Admin.`,
+              userIds: [proposer.id],
+            })
+            .catch(() => null);
+        }
+        if (proposer?.email) {
+          await sendInstitutionActionEmail({
+            to: proposer.email,
+            fullName: proposer.fullName,
+            variant: 'MASTER_DATA_REMOVED',
+            itemName: existing.name ?? 'Institusi',
+            itemType: 'Institusi Pendidikan',
+          }).catch(() => null);
+        }
+      } catch {
+        // Best-effort proposer notification
       }
     }
 

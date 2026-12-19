@@ -1,0 +1,42 @@
+---
+title: "Penggunaan Lokasi GPS, Batas Area Kantor & Akurasi"
+slug: gps-dan-geofencing
+audience: intern
+category: Presensi
+order: 7
+summary: "Memahami cara kerja batas radius lokasi kantor (geofencing), faktor ketepatan GPS di ponsel vs laptop, serta tips agar absen tercatat sah."
+updated: "2026-12-19"
+related:
+  - absensi-check-in-check-out
+  - riwayat-dan-koreksi-absensi
+  - troubleshooting-peserta
+verifiedAgainst:
+  - /intern/attendance
+  - /intern/history/[id]
+---
+
+SIMAD menggunakan pembatasan area lokasi berbasis peta (*geofencing*) sesuai titik koordinat dan batas jarak (dalam satuan meter) kantor penempatan Anda.
+
+## Cara Kerja Validasi Lokasi Kantor
+
+Setiap kali Anda menekan **Check-In** atau **Check-Out**, sistem mencatat informasi lokasi berikut:
+- Titik posisi Anda pada peta saat tombol absen ditekan.
+- **Jarak posisi** Anda terhadap gedung kantor penempatan.
+- **Tingkat ketepatan sinyal GPS** perangkat Anda.
+- Status apakah lokasi Anda **berada di dalam atau di luar batas area kantor**.
+
+Apabila sistem mendeteksi Anda berada di luar area kantor, status absensi dapat tercatat **Tidak Valid** atau **Menunggu Tinjauan**, sehingga **belum dihitung hadir penuh** sebelum diajukan perbaikannya dan disetujui mentor.
+
+## Pengaruh Kehadiran ke Penilaian Akhir
+
+Nilai aspek **Kedisiplinan & Kehadiran** pada formulir penilaian mentor dihitung otomatis dan dikunci oleh sistem berdasarkan catatan absensi hari kerja Anda:
+- **Hadir Tepat Waktu:** bernilai **100%**.
+- **Hadir Terlambat:** bernilai **75%**.
+- **Tidak Hadir (Alpha), Tidak Valid, atau Menunggu Tinjauan:** bernilai **0%**.
+
+## Tips Agar Sinyal GPS Lebih Akurat
+
+- Lakukan absen menggunakan **ponsel dengan GPS menyala** (pilih mode **Lokasi Akurat / High Accuracy** di setelan ponsel), hindari laptop/komputer kantor yang sering menebak lokasi berdasarkan jaringan internet kabel.
+- Jangan menekan tombol absen di ruang bawah tanah atau di bagian tengah gedung berdinding tebal jika sinyal peta belum stabil.
+- Setelah membuka halaman peta, tunggu 3–5 detik sampai jarak lokasi pada layar terlihat stabil berada di dalam area kantor.
+- Jika posisi tetap meleset karena hujan deras atau pantulan sinyal gedung, simpan tangkapan layar bukti keberadaan Anda di kantor lalu ajukan **koreksi absensi** melalui menu **Riwayat**.
