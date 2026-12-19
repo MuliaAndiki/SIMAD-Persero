@@ -151,8 +151,8 @@ export interface IInternProfile {
   id: string;
   userId: string;
   studentNumber: string;
-  institutionId: string;
-  majorId: string;
+  institutionId: string | null;
+  majorId: string | null;
   phone: string;
   emergencyContact: string;
   address: string;

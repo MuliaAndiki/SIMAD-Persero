@@ -1,4 +1,5 @@
 import { AppError } from '@/http/error';
+import notificationService from '@/services/notification.service';
 import type { InstitutionQuery } from '@/types/institution.types';
 import {
   MASTER_DATA_STATUS,
@@ -83,6 +84,18 @@ class InstitutionService {
 
     if (query.educationLevelId) {
       andConditions.push({ educationLevelId: query.educationLevelId });
+    }
+
+    if (query.province?.trim()) {
+      andConditions.push({
+        province: { contains: query.province.trim(), mode: 'insensitive' },
+      });
+    }
+
+    if (query.city?.trim()) {
+      andConditions.push({
+        city: { contains: query.city.trim(), mode: 'insensitive' },
+      });
     }
 
     const where = andConditions.length === 1 ? andConditions[0] : { AND: andConditions };
@@ -541,25 +554,75 @@ class InstitutionService {
   }
 
   // DELETE /institutions/:institutionId (HR_ADMIN)
-  public async delete(id: string) {
+  public async delete(id: string, adminUserId?: string) {
     const existing = await this.getById(id);
-    const linkedProfiles = await prisma.internProfile.count({
-      where: { institutionId: id },
+
+    const finishedProfileCount = await prisma.internProfile.count({
+      where: {
+        institutionId: id,
+        internships: {
+          some: {
+            status: {
+              in: ['COMPLETED', 'CERTIFICATE_GENERATED', 'ARCHIVED'],
+            },
+          },
+        },
+      },
     });
-    if (linkedProfiles > 0) {
+    if (finishedProfileCount > 0) {
       throw new AppError(
         409,
-        'Institusi masih dipakai oleh profil peserta magang. Gunakan fitur Gabungkan (Merge) agar data peserta tetap utuh.',
+        'Institusi sudah memiliki riwayat magang selesai atau arsip alumni. Gunakan fitur Gabungkan (Merge) agar catatan sertifikat dan statistik asal kampus tetap utuh.',
       );
     }
 
-    await prisma.$transaction([
-      prisma.institutionMajor.deleteMany({ where: { institutionId: id } }),
-      prisma.institution.delete({ where: { id } }),
-    ]);
+    const affectedProfiles = await prisma.internProfile.findMany({
+      where: { institutionId: id },
+      select: { id: true, userId: true },
+    });
+
+    await prisma.$transaction(async (tx) => {
+      if (affectedProfiles.length > 0) {
+        await tx.internProfile.updateMany({
+          where: { institutionId: id },
+          data: { institutionId: null, majorId: null },
+        });
+      }
+      await tx.institutionMajor.deleteMany({ where: { institutionId: id } });
+      await tx.institution.delete({ where: { id } });
+    });
 
     if (existing.logo) {
       await this.cleanupUnusedLogo(existing.logo, id);
+    }
+
+    await recordMasterDataAudit({
+      userId: adminUserId,
+      module: 'INSTITUTION',
+      action: 'DELETE_INSTITUTION',
+      tableName: 'institutions',
+      recordId: id,
+      oldData: {
+        id: existing.id,
+        name: existing.name,
+        detachedProfilesCount: affectedProfiles.length,
+      },
+    });
+
+    if (affectedProfiles.length > 0 && typeof notificationService?.send === 'function') {
+      const affectedUserIds = Array.from(
+        new Set(affectedProfiles.map((p) => p.userId).filter(Boolean)),
+      );
+      if (affectedUserIds.length > 0) {
+        await notificationService
+          .send(adminUserId ?? null, {
+            typeCode: 'MASTER_DATA_CURATED',
+            title: 'Institusi Pendidikan Perlu Dipilih Ulang',
+            message: `Institusi "${existing.name ?? 'sebelumnya'}" telah dihapus oleh HR Admin. Silakan buka Profil Magang untuk memilih ulang Institusi Pendidikan Anda.`,
+            userIds: affectedUserIds,
+          })
+          .catch(() => null);
+      }
     }
 
     return existing;

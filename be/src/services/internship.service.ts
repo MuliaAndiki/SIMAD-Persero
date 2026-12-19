@@ -1486,17 +1486,26 @@ class InternshipService {
   // ----- 15.9  Update InternProfile --------
   public async internProfile(userId: string, payload: PickMergeInternship) {
     await this.assertInternNotArchived(userId);
-    if (payload.institutionId && typeof prisma.institution?.findUnique === 'function') {
+    const normalizedInstitutionId = payload.institutionId?.trim();
+    if (!normalizedInstitutionId) {
+      throw new AppError(422, 'Institusi pendidikan wajib dipilih.');
+    }
+
+    if (typeof prisma.institution?.findUnique === 'function') {
       const institution = await prisma.institution.findUnique({
-        where: { id: payload.institutionId },
+        where: { id: normalizedInstitutionId },
         select: { id: true, verificationStatus: true, proposedByUserId: true },
       });
       if (
         !institution ||
+        institution.verificationStatus === MASTER_DATA_STATUS.REJECTED ||
         (institution.verificationStatus !== MASTER_DATA_STATUS.VERIFIED &&
           institution.proposedByUserId !== userId)
       ) {
-        throw new AppError(404, 'Institusi pendidikan tidak ditemukan atau belum tersedia.');
+        throw new AppError(
+          422,
+          'Institusi pendidikan tidak tersedia atau sudah dihapus. Silakan pilih ulang institusi lain.',
+        );
       }
     }
     const existingProfile = await prisma.internProfile.findUnique({
@@ -1505,18 +1514,24 @@ class InternshipService {
 
     const [queryInstitutionMajor, queryInternProfile] = await prisma.$transaction(async (tx) => {
       let major = null;
-      const targetMajorId = payload.majorId || existingProfile?.majorId;
+      const isSameInstitution = existingProfile?.institutionId === normalizedInstitutionId;
+      const targetMajorId =
+        payload.majorId || (isSameInstitution ? existingProfile?.majorId : undefined);
 
       if (targetMajorId) {
-        major = await tx.institutionMajor.findUnique({
+        const candidate = await tx.institutionMajor.findUnique({
           where: { id: targetMajorId },
         });
+        // Pastikan jurusan berasal dari institusi yang saat ini dipilih, bukan sekolah lama yang dihapus
+        if (candidate && candidate.institutionId === normalizedInstitutionId) {
+          major = candidate;
+        }
       }
 
-      if (!major && payload.name && payload.institutionId) {
+      if (!major && payload.name) {
         major = await tx.institutionMajor.findFirst({
           where: {
-            institutionId: payload.institutionId,
+            institutionId: normalizedInstitutionId,
             name: { equals: payload.name, mode: 'insensitive' },
           },
         });
@@ -1525,7 +1540,7 @@ class InternshipService {
           major = await tx.institutionMajor.create({
             data: {
               name: payload.name,
-              institutionId: payload.institutionId,
+              institutionId: normalizedInstitutionId,
             },
           });
         }
@@ -1561,7 +1576,7 @@ class InternshipService {
           birthPlace: payload.birthPlace,
           emergencyContact: payload.emergencyContact,
           gender: payload.gender,
-          institutionId: payload.institutionId,
+          institutionId: normalizedInstitutionId,
           majorId: major.id,
         },
         create: {
@@ -1574,7 +1589,7 @@ class InternshipService {
           emergencyContact: payload.emergencyContact,
           gender: payload.gender,
           userId: userId,
-          institutionId: payload.institutionId,
+          institutionId: normalizedInstitutionId,
           majorId: major.id,
         },
       });

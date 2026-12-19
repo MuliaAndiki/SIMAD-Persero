@@ -543,7 +543,11 @@ class IdCardService {
 
     let reason: string | undefined;
     if (!internship) {
-      if (applicationStatus === 'SUBMITTED' || applicationStatus === 'UNDER_REVIEW') {
+      if (
+        applicationStatus === 'SUBMITTED' ||
+        applicationStatus === 'UNDER_REVIEW' ||
+        applicationStatus === 'RESUBMITTED'
+      ) {
         reason =
           'Pengajuan magang Anda sedang ditinjau oleh HR Admin. Anda dapat memeriksa pratinjau ID Card terlebih dahulu; unduhan PDF otomatis aktif setelah pengajuan disetujui.';
       } else if (applicationStatus === 'REJECTED') {

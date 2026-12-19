@@ -37,6 +37,7 @@ export interface InternProfileSectionProps {
     institutionId: string;
     setInstitutionId: React.Dispatch<React.SetStateAction<string>>;
     hasInternProfile: boolean;
+    needsInstitutionReselection: boolean;
     hasSkills: boolean;
     skillsCount: number;
     skillsState: ProfileSkillsSectionProps['state'];
@@ -105,6 +106,29 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
         </p>
       </header>
 
+      {state.needsInstitutionReselection && (
+        <div
+          role="alert"
+          className="flex flex-col gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm sm:p-4"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <div className="flex min-w-0 flex-col gap-1">
+              <p className="font-semibold text-foreground">
+                Institusi Pendidikan Anda Perlu Dipilih Ulang
+              </p>
+              <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                Institusi pendidikan yang sebelumnya terhubung pada profil Anda sudah dihapus atau
+                tidak lagi tersedia di daftar resmi SIMAD (SMK / Universitas). Data akun dan
+                keterampilan Anda tetap tersimpan — silakan pilih ulang{' '}
+                <strong className="text-foreground">Institusi Pendidikan</strong> dan lengkapi nama
+                jurusan di Langkah 1 lalu simpan perubahan.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Kartu Progres Prasyarat Pengajuan (2 Langkah) */}
       <Card
         className={`gap-0 py-0 ${
@@ -162,7 +186,11 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
                   1. Profil Magang
                 </span>
                 <span className="text-[11px] sm:text-xs text-muted-foreground">
-                  {state.hasInternProfile ? 'Data lengkap' : 'Wajib diisi'}
+                  {state.hasInternProfile
+                    ? 'Data lengkap'
+                    : state.needsInstitutionReselection
+                      ? 'Perlu pilih ulang institusi'
+                      : 'Wajib diisi'}
                 </span>
               </div>
             </div>
@@ -194,7 +222,7 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
         <h2 className="text-lg font-bold text-foreground">Langkah 1: Data Profil Magang</h2>
         <InternProfileForm
           institutions={state.institutions}
-          selectedInstitution={state.selectedInstitution}
+          selectedInstitution={state.institutionId ? state.selectedInstitution : null}
           institutionSearch={state.institutionSearch}
           onInstitutionSearchChange={service.onInstitutionSearchChange}
           isSearchingInstitutions={state.isSearchingInstitutions}
@@ -205,6 +233,7 @@ export function InternProfileSection({ state, service }: InternProfileSectionPro
           setFormApplication={state.setFormApplication}
           institutionId={state.institutionId}
           setInstitutionId={state.setInstitutionId}
+          needsInstitutionReselection={state.needsInstitutionReselection}
         />
       </div>
 

@@ -41,6 +41,7 @@ import { useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 export interface ApplicationPrerequisitesState {
   hasInternProfile: boolean;
+  needsInstitutionReselection?: boolean;
   hasSkills: boolean;
   skillsCount: number;
   canApply: boolean;
@@ -130,8 +131,20 @@ export function ApplicationSection({ state, service }: ApplicationSectionProps) 
           <div className="flex min-w-0 items-start gap-2.5">
             <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-500" />
             <p className="min-w-0 text-muted-foreground">
-              <strong className="text-foreground">Prasyarat belum lengkap:</strong> pastikan Profil
-              Magang dan minimal 1 Keterampilan terisi sebelum mengirim pengajuan.
+              {state.prerequisites.needsInstitutionReselection ? (
+                <>
+                  <strong className="text-foreground">
+                    Institusi pendidikan perlu dipilih ulang:
+                  </strong>{' '}
+                  institusi sebelumnya sudah dihapus atau tidak tersedia. Pilih ulang SMK atau
+                  Universitas di Profil Magang sebelum mengirim pengajuan.
+                </>
+              ) : (
+                <>
+                  <strong className="text-foreground">Prasyarat belum lengkap:</strong> pastikan
+                  Profil Magang dan minimal 1 Keterampilan terisi sebelum mengirim pengajuan.
+                </>
+              )}
             </p>
           </div>
           <Button asChild size="sm" variant="outline" className="w-full shrink-0 sm:w-fit">
@@ -142,7 +155,9 @@ export function ApplicationSection({ state, service }: ApplicationSectionProps) 
                   : '/intern/profile/intern'
               }
             >
-              Lengkapi Sekarang
+              {state.prerequisites.needsInstitutionReselection
+                ? 'Pilih Ulang Institusi'
+                : 'Lengkapi Sekarang'}
             </Link>
           </Button>
         </div>
@@ -186,10 +201,25 @@ function ApplicationLockedCard({
         <div className="mb-2 flex size-12 items-center justify-center rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
           <Lock className="size-6" />
         </div>
-        <CardTitle>Pengajuan Magang Masih Terkunci</CardTitle>
+        <CardTitle>
+          {prerequisites.needsInstitutionReselection
+            ? 'Pilih Ulang Institusi Pendidikan Diperlukan'
+            : 'Pengajuan Magang Masih Terkunci'}
+        </CardTitle>
         <CardDescription className="max-w-lg">
-          Sebelum membuat pengajuan magang, lengkapi terlebih dahulu <strong>Profil Magang</strong>{' '}
-          dan tambahkan minimal <strong>1 Keterampilan (Skill)</strong>.
+          {prerequisites.needsInstitutionReselection ? (
+            <>
+              Institusi pendidikan yang sebelumnya terhubung pada profil Anda sudah dihapus atau
+              tidak lagi tersedia. Silakan pilih ulang <strong>SMK atau Universitas</strong> dan
+              lengkapi nama jurusan di <strong>Profil Magang</strong>.
+            </>
+          ) : (
+            <>
+              Sebelum membuat pengajuan magang, lengkapi terlebih dahulu{' '}
+              <strong>Profil Magang</strong> dan tambahkan minimal{' '}
+              <strong>1 Keterampilan (Skill)</strong>.
+            </>
+          )}
         </CardDescription>
       </CardHeader>
       <CardContent className="mx-auto flex w-full max-w-lg flex-col gap-4">
@@ -216,7 +246,11 @@ function ApplicationLockedCard({
                   : 'text-amber-600 dark:text-amber-400',
               )}
             >
-              {prerequisites.hasInternProfile ? 'Lengkap' : 'Belum diisi'}
+              {prerequisites.hasInternProfile
+                ? 'Lengkap'
+                : prerequisites.needsInstitutionReselection
+                  ? 'Perlu pilih ulang'
+                  : 'Belum diisi'}
             </span>
           </div>
 
@@ -252,9 +286,11 @@ function ApplicationLockedCard({
           className="h-auto min-h-11 w-full py-2.5 whitespace-normal text-center text-xs sm:text-sm"
         >
           <Link href={targetUrl}>
-            {prerequisites.hasInternProfile
-              ? 'Tambah Keterampilan Sekarang'
-              : 'Lengkapi Profil & Keterampilan'}
+            {prerequisites.needsInstitutionReselection
+              ? 'Pilih Ulang Institusi Pendidikan'
+              : prerequisites.hasInternProfile
+                ? 'Tambah Keterampilan Sekarang'
+                : 'Lengkapi Profil & Keterampilan'}
             <ArrowRight className="ml-1.5 size-4 shrink-0" />
           </Link>
         </Button>

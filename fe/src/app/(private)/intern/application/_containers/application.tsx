@@ -19,6 +19,7 @@ export default function ApplicationContainer() {
     internship,
     isArchived,
     hasInternProfile,
+    needsInstitutionReselection,
     hasSkills,
     skillsCount,
     canApply,
@@ -178,6 +179,7 @@ export default function ApplicationContainer() {
         isUploading: uploadFileMutation.isPending,
         prerequisites: {
           hasInternProfile,
+          needsInstitutionReselection,
           hasSkills,
           skillsCount,
           canApply,

@@ -20,6 +20,7 @@ import {
 import type { AuthUser } from '@/types/auth.types';
 import { InternshipStatus } from '@/types/internship.types';
 import { calculateLockedEndDate, parseIsoDateUtc } from '@/utils/duration.util';
+import { MASTER_DATA_STATUS } from '@/utils/master-data.util';
 import prisma from '../../prisma/client';
 import { getLogger } from '../utils/logger';
 
@@ -94,6 +95,9 @@ class ApplicationService {
         majorId: true,
         studentNumber: true,
         phone: true,
+        institution: {
+          select: { id: true, verificationStatus: true },
+        },
         user: {
           select: { archivedAt: true },
         },
@@ -109,10 +113,11 @@ class ApplicationService {
     })) as {
       id: string;
       deletedAt: Date | null;
-      institutionId: string;
-      majorId: string;
+      institutionId: string | null;
+      majorId: string | null;
       studentNumber: string;
       phone: string;
+      institution?: { id: string; verificationStatus: string } | null;
       user?: { archivedAt?: Date | null } | null;
       internships?: Array<{ id: string }>;
       _count: { profileSkills: number };
@@ -123,17 +128,21 @@ class ApplicationService {
         'Akun alumni berada dalam mode Arsip (hanya-baca) dan tidak dapat membuat pengajuan magang baru.',
       );
     }
-    if (
-      !profile ||
-      profile.deletedAt ||
-      !profile.institutionId ||
-      !profile.majorId ||
-      !profile.studentNumber?.trim() ||
-      !profile.phone?.trim()
-    ) {
+    if (!profile || profile.deletedAt || !profile.studentNumber?.trim() || !profile.phone?.trim()) {
       throw new AppError(
         422,
         'Profil magang belum lengkap. Silakan lengkapi profil magang terlebih dahulu.',
+      );
+    }
+    if (
+      !profile.institutionId ||
+      !profile.institution ||
+      profile.institution.verificationStatus === MASTER_DATA_STATUS.REJECTED ||
+      !profile.majorId
+    ) {
+      throw new AppError(
+        422,
+        'Institusi pendidikan Anda belum dipilih atau sudah dihapus. Silakan pilih ulang Institusi Pendidikan di menu Profil Magang terlebih dahulu.',
       );
     }
     if (profile._count.profileSkills < 1) {

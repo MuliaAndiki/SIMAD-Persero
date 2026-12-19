@@ -31,6 +31,7 @@ interface InternProfileFormProps {
   isPending: boolean;
   institutionId: string;
   setInstitutionId: React.Dispatch<React.SetStateAction<string>>;
+  needsInstitutionReselection?: boolean;
 }
 
 const GENDER_OPTIONS = [
@@ -50,6 +51,7 @@ const InternProfileForm: React.FC<InternProfileFormProps> = ({
   isSearchingInstitutions,
   onProposeInstitution,
   isPending,
+  needsInstitutionReselection = false,
 }) => {
   return (
     <Card>
@@ -66,16 +68,30 @@ const InternProfileForm: React.FC<InternProfileFormProps> = ({
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <span className="text-sm font-medium">Institusi Pendidikan *</span>
-            <InstitutionCombobox
-              institutions={institutions}
-              selectedInstitution={selectedInstitution}
-              searchValue={institutionSearch}
-              onSearchChange={onInstitutionSearchChange}
-              isSearching={isSearchingInstitutions}
-              onProposeClick={onProposeInstitution}
-              value={institutionId}
-              onChange={setInstitutionId}
-            />
+            <div
+              className={
+                needsInstitutionReselection && !institutionId
+                  ? 'rounded-lg ring-2 ring-amber-500/70'
+                  : undefined
+              }
+            >
+              <InstitutionCombobox
+                institutions={institutions}
+                selectedInstitution={institutionId ? selectedInstitution : null}
+                searchValue={institutionSearch}
+                onSearchChange={onInstitutionSearchChange}
+                isSearching={isSearchingInstitutions}
+                onProposeClick={onProposeInstitution}
+                value={institutionId}
+                onChange={setInstitutionId}
+              />
+            </div>
+            {needsInstitutionReselection && !institutionId && (
+              <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
+                Institusi pendidikan sebelumnya sudah tidak tersedia. Pilih ulang SMK atau
+                Universitas Anda dari daftar, atau usulkan institusi baru jika belum terdaftar.
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-5 @xl/main:grid-cols-2">

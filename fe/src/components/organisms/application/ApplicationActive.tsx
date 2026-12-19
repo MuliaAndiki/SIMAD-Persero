@@ -12,15 +12,18 @@ import type { ApplicationResponse } from '@/types/api/application.types';
 import type { OfficeResponse } from '@/types/api/office.types';
 import { formatDate } from '@/utils/string.format';
 import {
+  BookOpenCheck,
   Building2,
   CalendarCheck,
   CalendarClock,
   Edit,
   FileText,
+  IdCard,
   Send,
   Trash2,
   XCircle,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import EditDraftForm from './ApplicationEditForm';
 import { ApplicationStatusBadge } from './ApplicationStatusBadge';
@@ -150,6 +153,44 @@ const ApplicationStatusCard: React.FC<ApplicationStatusCardProps> = ({
               <p className="min-w-0 break-words text-sm text-destructive/90">
                 {app.rejectionReason}
               </p>
+            </div>
+          </div>
+        )}
+
+        {app.status === 'APPROVED' && (
+          <div className="flex flex-col gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+            <div className="flex flex-col gap-1">
+              <span className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                Pengajuan Disetujui — Siapkan ID Card Hari Pertama
+              </span>
+              <p className="text-xs leading-relaxed text-foreground/90">
+                Pengajuan magang Anda telah disetujui HR. Selama menunggu tanggal mulai masuk, Anda
+                sudah dapat memeriksa informasi orientasi serta mengunduh dan mencetak ID Card resmi
+                untuk dibawa pada hari pertama datang ke kantor.
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+              <Button
+                asChild
+                size="sm"
+                className="w-full min-h-10 pointer-coarse:min-h-11 gap-1.5 sm:w-fit"
+              >
+                <Link href="/intern/id-card">
+                  <IdCard className="size-4" />
+                  Buka &amp; Unduh ID Card
+                </Link>
+              </Button>
+              <Button
+                asChild
+                size="sm"
+                variant="outline"
+                className="w-full min-h-10 pointer-coarse:min-h-11 gap-1.5 bg-background sm:w-fit"
+              >
+                <Link href="/intern/onboarding">
+                  <BookOpenCheck className="size-4" />
+                  Lihat Orientasi
+                </Link>
+              </Button>
             </div>
           </div>
         )}
