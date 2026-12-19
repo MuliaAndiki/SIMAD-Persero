@@ -361,3 +361,176 @@ describe('ID Card Service Inheritance, R2 Orphan Safety & CORS Exposure', () => 
     expect(exposed.toLowerCase()).toContain('content-disposition');
   });
 });
+
+describe('ID Card Waiting-Phase Access (getMyIdCard & downloadMyIdCard)', () => {
+  const restorers: Array<() => void> = [];
+
+  afterEach(() => {
+    while (restorers.length > 0) {
+      restorers.pop()?.();
+    }
+  });
+
+  function mockWaitingPrisma(options: {
+    hasPhoto: boolean;
+    institutionLogo?: string | null;
+    studentNumber?: string;
+    applicationStatus?: string;
+    withPendingInternship: boolean;
+  }) {
+    const prismaRecord = prisma as unknown as Record<string, unknown>;
+    const originalUser = prismaRecord.user;
+    const originalIdCardSetting = prismaRecord.idCardSetting;
+    const originalAuditLog = prismaRecord.auditLog;
+    const institutionLogo = options.institutionLogo ?? null;
+
+    prismaRecord.user = {
+      findUnique: async () => ({
+        id: 'user-wait-1',
+        fullName: 'Siti Rahmawati',
+        email: 'siti@example.com',
+        avatarFile: options.hasPhoto ? { id: 'avatar-1', url: 'https://img.test/photo.png' } : null,
+        internProfile: {
+          id: 'prof-1',
+          studentNumber: options.studentNumber ?? '2208107010011',
+          institution: {
+            id: 'inst-1',
+            name: 'Universitas Syiah Kuala',
+            shortName: 'USK',
+            logo: institutionLogo,
+          },
+          major: { id: 'maj-1', name: 'Informatika' },
+          applications: options.applicationStatus
+            ? [
+                {
+                  id: 'app-1',
+                  status: options.applicationStatus,
+                  officeLocationId: 'office-1',
+                  requestedStartDate: new Date('2027-01-10T00:00:00.000Z'),
+                  requestedEndDate: new Date('2027-03-10T00:00:00.000Z'),
+                  officeLocation: { id: 'office-1', name: 'PLN UID Aceh' },
+                },
+              ]
+            : [],
+          internships: options.withPendingInternship
+            ? [
+                {
+                  id: 'intern-pending-1',
+                  status: 'PENDING',
+                  officeLocationId: 'office-1',
+                  actualStartDate: new Date('2027-01-10T00:00:00.000Z'),
+                  actualEndDate: new Date('2027-03-10T00:00:00.000Z'),
+                  department: { id: 'dept-1', name: 'Teknologi Informasi' },
+                  officeLocation: { id: 'office-1', name: 'PLN UID Aceh' },
+                  internProfile: {
+                    id: 'prof-1',
+                    studentNumber: options.studentNumber ?? '2208107010011',
+                    institution: {
+                      id: 'inst-1',
+                      name: 'Universitas Syiah Kuala',
+                      shortName: 'USK',
+                      logo: institutionLogo,
+                    },
+                    major: { id: 'maj-1', name: 'Informatika' },
+                    user: {
+                      id: 'user-wait-1',
+                      fullName: 'Siti Rahmawati',
+                      email: 'siti@example.com',
+                      avatarFile: options.hasPhoto
+                        ? { id: 'avatar-1', url: 'https://img.test/photo.png' }
+                        : null,
+                    },
+                  },
+                },
+              ]
+            : [],
+        },
+      }),
+    };
+
+    prismaRecord.idCardSetting = {
+      findUnique: async () => null,
+      findFirst: async () => null,
+    };
+
+    prismaRecord.auditLog = {
+      create: async () => ({}),
+    };
+
+    restorers.push(() => {
+      prismaRecord.user = originalUser;
+      prismaRecord.idCardSetting = originalIdCardSetting;
+      prismaRecord.auditLog = originalAuditLog;
+    });
+  }
+
+  it('allows full preview and PDF download when internship status is PENDING (waiting for start date)', async () => {
+    const [samplePhoto, sampleLogo] = await Promise.all([
+      createSamplePhotoPng(),
+      createSampleTransparentLogoPng(),
+    ]);
+    mockWaitingPrisma({
+      hasPhoto: true,
+      institutionLogo: 'https://img.test/logo.png',
+      applicationStatus: 'APPROVED',
+      withPendingInternship: true,
+    });
+
+    const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation((async (
+      input: string | URL | Request,
+    ) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      const buf = url.includes('logo') ? sampleLogo : samplePhoto;
+      return new Response(new Uint8Array(buf), {
+        status: 200,
+        headers: { 'Content-Type': 'image/png' },
+      });
+    }) as typeof fetch);
+    restorers.push(() => fetchSpy.mockRestore());
+
+    const info = await idCardService.getMyIdCard('user-wait-1');
+    expect(info.eligible).toBe(true);
+    expect(info.canDownload).toBe(true);
+    expect(info.internshipStatus).toBe('PENDING');
+    expect(info.missingFields).toEqual([]);
+
+    const pdfResult = await idCardService.downloadMyIdCard('user-wait-1', 'card', 'attachment');
+    expect(pdfResult.contentType).toBe('application/pdf');
+    expect(pdfResult.fileName).toContain('2208107010011');
+    expect(pdfResult.buffer.toString('latin1').startsWith('%PDF-1.4')).toBe(true);
+  });
+
+  it('marks PENDING intern as eligible but blocks PDF download until profile photo is uploaded', async () => {
+    mockWaitingPrisma({
+      hasPhoto: false,
+      institutionLogo: 'https://img.test/logo.png',
+      applicationStatus: 'APPROVED',
+      withPendingInternship: true,
+    });
+
+    const info = await idCardService.getMyIdCard('user-wait-1');
+    expect(info.eligible).toBe(true);
+    expect(info.canDownload).toBe(false);
+    expect(info.hasPhoto).toBe(false);
+    expect(info.missingFields).toEqual(['photo']);
+    expect(info.reason).toContain('Unggah foto profil');
+  });
+
+  it('keeps pre-approval RESUBMITTED applicants in preview mode with accurate HR review message', async () => {
+    mockWaitingPrisma({
+      hasPhoto: true,
+      applicationStatus: 'RESUBMITTED',
+      withPendingInternship: false,
+    });
+
+    const info = await idCardService.getMyIdCard('user-wait-1');
+    expect(info.eligible).toBe(false);
+    expect(info.canDownload).toBe(false);
+    expect(info.applicationStatus).toBe('RESUBMITTED');
+    expect(info.reason).toContain('sedang ditinjau oleh HR Admin');
+
+    await expect(idCardService.downloadMyIdCard('user-wait-1', 'card')).rejects.toThrow(
+      'sedang ditinjau oleh HR Admin',
+    );
+  });
+});

@@ -37,9 +37,18 @@ export function useInternAccess() {
   );
 
   const profile = myProfile.data;
+  const needsInstitutionReselection = Boolean(
+    isIntern &&
+      !isArchived &&
+      profile?.id &&
+      (!profile.institutionId ||
+        !profile.institution ||
+        profile.institution.verificationStatus === 'REJECTED'),
+  );
   const hasInternProfile = Boolean(
     isIntern &&
       profile?.id &&
+      !needsInstitutionReselection &&
       profile.institutionId &&
       profile.majorId &&
       profile.studentNumber?.trim() &&
@@ -64,6 +73,7 @@ export function useInternAccess() {
     canAccessAttendance,
     hasActiveInternship,
     hasInternProfile,
+    needsInstitutionReselection,
     hasSkills,
     skillsCount,
     canApply,

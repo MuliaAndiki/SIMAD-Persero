@@ -12,6 +12,8 @@ export const InstitutionQueryDto = t.Object({
   ),
   keyword: t.Optional(t.String({ description: 'Kata kunci pencarian' })),
   educationLevelId: t.Optional(t.String({ description: 'Filter ID Tingkat Pendidikan' })),
+  province: t.Optional(t.String({ description: 'Filter nama provinsi' })),
+  city: t.Optional(t.String({ description: 'Filter nama kota/kabupaten' })),
   verificationStatus: t.Optional(
     t.String({
       description: 'Filter status verifikasi (khusus HR Admin): VERIFIED | PENDING | REJECTED',

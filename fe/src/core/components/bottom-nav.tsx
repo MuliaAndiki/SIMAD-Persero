@@ -41,15 +41,25 @@ const INTERN_ACTIVE_PRIMARY_URLS = [
   '/intern/history',
   '/intern/certificate',
 ];
+const INTERN_PENDING_PRIMARY_URLS = [
+  '/intern/dashboard',
+  '/intern/id-card',
+  '/intern/onboarding',
+  '/intern/application',
+];
 
-function splitBottomNavItems(menus: SidebarMenuItem[]) {
+function splitBottomNavItems(menus: SidebarMenuItem[], isInternshipPending: boolean) {
   if (menus.length <= 5) {
     return { primaryItems: menus, overflowItems: [] as SidebarMenuItem[] };
   }
 
-  const prioritized = INTERN_ACTIVE_PRIMARY_URLS.map((url) =>
-    menus.find((m) => m.url === url),
-  ).filter((m): m is SidebarMenuItem => Boolean(m));
+  const priorityUrls = isInternshipPending
+    ? INTERN_PENDING_PRIMARY_URLS
+    : INTERN_ACTIVE_PRIMARY_URLS;
+
+  const prioritized = priorityUrls
+    .map((url) => menus.find((m) => m.url === url))
+    .filter((m): m is SidebarMenuItem => Boolean(m));
 
   const fallback = menus.filter((m) => !prioritized.includes(m));
   const primaryItems = [...prioritized, ...fallback].slice(0, MAX_PRIMARY_SLOTS);
@@ -63,6 +73,7 @@ function splitBottomNavItems(menus: SidebarMenuItem[]) {
  *
  * Maksimal 5 slot seimbang dengan tinggi >=48px:
  * - <=5 menu (pra-magang, Supervisor, Receptionist, HR Admin): tampil langsung.
+ * - >5 menu (Intern menunggu mulai): Beranda, ID Card, Orientasi, Pengajuan + "Lainnya".
  * - >5 menu (Intern magang aktif): 4 menu harian + tombol "Lainnya" (bottom sheet)
  *   yang menampung menu sisa beserta pintasan Profil Akun.
  */
@@ -79,6 +90,7 @@ export function BottomNav() {
     isInternshipPending,
     internshipStartDate,
     hasInternProfile,
+    needsInstitutionReselection,
     canApply,
     completedPrerequisites,
     isChecking,
@@ -95,7 +107,10 @@ export function BottomNav() {
     (item) =>
       (!item.requiresInternship || hasActiveInternship) && (!item.hideWhenArchived || !isArchived),
   );
-  const { primaryItems, overflowItems } = splitBottomNavItems(menus);
+  const { primaryItems, overflowItems } = splitBottomNavItems(
+    menus,
+    !isChecking && isInternshipPending,
+  );
   const hasOverflow = overflowItems.length > 0;
   const isOverflowActive = overflowItems.some((item) => isItemActive(item, pathname));
 
@@ -123,14 +138,16 @@ export function BottomNav() {
   const handleLockedClick = (item: SidebarMenuItem, isProfileLocked: boolean) => {
     setMoreOpen(false);
     if (isProfileLocked) {
-      const lockHint = !hasInternProfile
-        ? 'Lengkapi Profil Magang dan minimal 1 Keterampilan terlebih dahulu.'
-        : 'Tambahkan minimal 1 Keterampilan di Profil Magang terlebih dahulu.';
+      const lockHint = needsInstitutionReselection
+        ? 'Institusi pendidikan Anda sebelumnya dihapus. Pilih ulang SMK atau Universitas di Profil Magang.'
+        : !hasInternProfile
+          ? 'Lengkapi Profil Magang dan minimal 1 Keterampilan terlebih dahulu.'
+          : 'Tambahkan minimal 1 Keterampilan di Profil Magang terlebih dahulu.';
       const targetUrl = hasInternProfile
         ? '/intern/profile/intern#skills'
         : '/intern/profile/intern';
       ns.alert.toast({
-        title: 'Pengajuan Terkunci',
+        title: needsInstitutionReselection ? 'Institusi Perlu Dipilih Ulang' : 'Pengajuan Terkunci',
         message: lockHint,
         icon: 'warning',
       });

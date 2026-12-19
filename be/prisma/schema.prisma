@@ -284,8 +284,8 @@ model InternProfile {
   id               String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId           String                  @unique @map("user_id") @db.Uuid
   studentNumber    String                  @map("student_number") @db.VarChar(100)
-  institutionId    String                  @map("institution_id") @db.Uuid
-  majorId          String                  @map("major_id") @db.Uuid
+  institutionId    String?                 @map("institution_id") @db.Uuid
+  majorId          String?                 @map("major_id") @db.Uuid
   phone            String                  @db.VarChar(30)
   emergencyContact String?                 @map("emergency_contact") @db.VarChar(30)
   address          String?
@@ -297,8 +297,8 @@ model InternProfile {
   updatedAt        DateTime?               @updatedAt @map("updated_at") @db.Timestamp(6)
   deletedAt        DateTime?               @map("deleted_at") @db.Timestamp(6)
   profileSkills    InternProfileSkill[]
-  institution      Institution             @relation(fields: [institutionId], references: [id])
-  major            InstitutionMajor        @relation(fields: [majorId], references: [id])
+  institution      Institution?            @relation(fields: [institutionId], references: [id], onDelete: SetNull)
+  major            InstitutionMajor?       @relation(fields: [majorId], references: [id], onDelete: SetNull)
   user             User                    @relation(fields: [userId], references: [id])
   applications     InternshipApplication[]
   internships      Internship[]
