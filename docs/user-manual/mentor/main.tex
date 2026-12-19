@@ -1,0 +1,88 @@
+% main.tex — SIMAD Official User Manual: Mentor / Pembimbing Magang
+\documentclass{../_shared/simad-manual}
+
+\setsimaddocmeta{Manual Mentor / Pembimbing}{SIMAD-MAN-MTR-2026}
+
+\begin{document}
+
+% ── Sampul Depan ───────────────────────────────────────────────────────────
+\makecover
+  {Panduan Operasional Resmi}
+  {SIMAD User Manual\\Mentor / Pembimbing}
+  {Panduan praktis bagi pembimbing lapangan PT PLN (Persero) untuk memantau peserta magang, memeriksa absensi lokasi dan koreksi kehadiran, serta memberikan penilaian akhir.}
+  {Mentor / Pembimbing}
+  {v1.1}
+  {19 Desember 2026}
+  {SIMAD-MAN-MTR-2026}
+
+% ── Halaman Pengantar & Riwayat Versi ──────────────────────────────────────
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\chapter*{Kata Pengantar \& Informasi Dokumen}
+\addcontentsline{toc}{chapter}{Kata Pengantar \& Informasi Dokumen}
+
+Dokumen ini adalah panduan resmi penggunaan \textbf{SIMAD (Sistem Informasi Manajemen Magang \& Absensi Digital)} bagi \textbf{Mentor / Pembimbing Magang} di PT PLN (Persero). Seluruh langkah kerja disusun sesuai tampilan menu aktual agar mudah diikuti oleh pembimbing dari berbagai bidang tanpa latar belakang IT.
+
+\begin{infobox}[Tujuan Buku Panduan]
+Manual ini membantu mentor memantau peserta bimbingan sehari-hari---mulai dari mengecek kehadiran masuk/pulang, meninjau permohonan koreksi absensi peserta, hingga mengisi dan mengunci nilai penilaian akhir sebagai syarat terbitnya sertifikat magang.
+\end{infobox}
+
+\subsection*{Informasi Dokumen}
+\begin{tblr}{
+  width=\textwidth,
+  colspec={X[1.2,l] X[2.5,l]},
+  rowhead=0,
+  hline{1,Z}={0.9pt,simadnavy},
+  hline{2-Y}={0.4pt,simadline},
+  row{1-Z}={font=\fontsize{9}{12.5}\selectfont}
+}
+\textbf{\color{simadnavy}Judul Dokumen} & SIMAD User Manual --- Mentor / Pembimbing \\
+\textbf{\color{simadnavy}Kode Dokumen} & \textbf{SIMAD-MAN-MTR-2026} \\
+\textbf{\color{simadnavy}Pengguna Utama} & \rolebadge[simadblue]{Mentor / Pembimbing} \\
+\textbf{\color{simadnavy}Menu yang Dibahas} & Beranda, Magang Bimbingan, Absensi, Koreksi Absensi, Penilaian Magang, Profil \\
+\textbf{\color{simadnavy}Penerbit} & Tim Pengembang SIMAD --- PT PLN (Persero) \\
+\textbf{\color{simadnavy}Status} & Rilis Resmi Operasional v1.1 \\
+\end{tblr}
+
+\subsection*{Riwayat Versi}
+\begin{tblr}{
+  width=\textwidth,
+  colspec={X[0.7,l] X[1.1,l] X[1.2,l] X[3,l]},
+  rowhead=1,
+  row{1}={bg=simadnavy,fg=white,font=\headingfont\fontsize{8.5}{11}\selectfont},
+  hline{1,Z}={0.8pt,simadnavy},
+  hline{2-Y}={0.4pt,simadline},
+  row{2-Z}={font=\fontsize{8.6}{12}\selectfont}
+}
+Versi & Tanggal & Penyusun & Ringkasan Perubahan \\
+v1.0 & 19 Des 2026 & Tim SIMAD & Rilis perdana panduan Mentor sesuai tampilan aplikasi aktual, termasuk cara penilaian 6 aspek dengan nilai kedisiplinan otomatis dari absensi. \\
+v1.1 & 19 Des 2026 & Tim SIMAD & Penyederhanaan bahasa non-teknis dan pembaruan notifikasi email otomatis penugasan, perpanjangan, evaluasi, serta keamanan akun. \\
+\end{tblr}
+
+\begin{warningbox}[Fitur yang Belum Tersedia di Versi Ini]
+Buku panduan ini disusun jujur mengikuti menu yang benar-benar ada. Saat ini SIMAD belum menyediakan fitur \textbf{jurnal/catatan harian}, \textbf{unggah laporan akhir}, maupun \textbf{mesin tap kartu ID Card}. Penjelasan lengkapnya tercantum pada Bab~8.
+\end{warningbox}
+
+% ── Daftar Isi ─────────────────────────────────────────────────────────────
+\clearpage
+\tableofcontents
+
+% ── Isi Utama ──────────────────────────────────────────────────────────────
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\input{chapters/01-pengenalan}
+\input{chapters/02-login-dashboard}
+\input{chapters/03-peserta-bimbingan}
+\input{chapters/04-absensi-override}
+\input{chapters/05-koreksi-absensi}
+\input{chapters/06-penilaian-magang}
+\input{chapters/07-profil-keamanan}
+\input{chapters/08-faq-troubleshooting}
+
+% ── Sampul Belakang ────────────────────────────────────────────────────────
+\makebackcover{SIMAD-MAN-MTR-2026}{Manual Mentor / Pembimbing v1.1}
+
+\end{document}

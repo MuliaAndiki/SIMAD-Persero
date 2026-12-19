@@ -20,3 +20,12 @@ export type UpdateGuideBody = Partial<CreateGuideBody>;
 export interface UpdateGuideStatusBody {
   isPublished: boolean;
 }
+
+export type GuideFeedbackAudience = 'candidate' | 'intern';
+
+export interface SubmitGuideFeedbackBody {
+  articleSlug: string;
+  audience: GuideFeedbackAudience;
+  helpful: boolean;
+  comment?: string;
+}

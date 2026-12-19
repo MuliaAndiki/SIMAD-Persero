@@ -139,9 +139,10 @@ describe('Application Lifecycle Email Notifications (Submit & Approve/Reschedule
       // 2. Submit Application -> wajib kirim 1 email terima kasih ke intern
       const submitted = await applicationService.submit(draft.id, internUser.id);
       expect(submitted.status).toBe('SUBMITTED');
-      expect(sentEmails.length).toBe(1);
+      const submitMailsToIntern = sentEmails.filter((m) => m.to === internUser.email);
+      expect(submitMailsToIntern.length).toBe(1);
 
-      const submitMail = sentEmails[0];
+      const submitMail = submitMailsToIntern[0];
       expect(submitMail.to).toBe(internUser.email);
       expect(submitMail.subject).toContain('Terima Kasih');
       expect(submitMail.subject).toContain(draft.applicationNumber ?? '');
@@ -154,7 +155,7 @@ describe('Application Lifecycle Email Notifications (Submit & Approve/Reschedule
       await expect(applicationService.submit(draft.id, internUser.id)).rejects.toThrow(
         'Only DRAFT or RESUBMITTED applications can be submitted',
       );
-      expect(sentEmails.length).toBe(1);
+      expect(sentEmails.filter((m) => m.to === internUser.email).length).toBe(1);
 
       // 3. Approve Application oleh HR dengan penetapan tanggal masuk berbeda & departemen
       const approved = await applicationService.approve(draft.id, hrAdmin.id, {
@@ -167,16 +168,16 @@ describe('Application Lifecycle Email Notifications (Submit & Approve/Reschedule
       });
       createdInternshipId = approved.internship.id;
 
-      // Harus mengirim 2 email tambahan: 1 ke intern, 1 ke mentor
-      expect(sentEmails.length).toBe(3);
-
-      const internApprovalMail = sentEmails.find(
-        (m, idx) => idx >= 1 && m.to === internUser.email,
+      // Harus mengirim email persetujuan ke intern dan email penunjukan ke mentor
+      const internApprovalMails = sentEmails.filter(
+        (m) => m.to === internUser.email && m.subject.includes('Disetujui'),
       );
-      const mentorMail = sentEmails.find((m, idx) => idx >= 1 && m.to === supervisor.email);
+      const mentorMails = sentEmails.filter((m) => m.to === supervisor.email);
+      expect(internApprovalMails.length).toBe(1);
+      expect(mentorMails.length).toBe(1);
 
-      expect(internApprovalMail).toBeDefined();
-      expect(mentorMail).toBeDefined();
+      const internApprovalMail = internApprovalMails[0];
+      const mentorMail = mentorMails[0];
       if (!internApprovalMail || !mentorMail) {
         throw new Error('Email persetujuan intern atau penunjukan mentor tidak terkirim');
       }
@@ -202,13 +203,15 @@ describe('Application Lifecycle Email Notifications (Submit & Approve/Reschedule
         newStartDate: '2026-12-21',
         reason: 'Penyesuaian jadwal orientasi batch baru',
       });
-      expect(sentEmails.length).toBe(4);
-      const rescheduleMail = sentEmails[3];
-      expect(rescheduleMail.to).toBe(internUser.email);
-      expect(rescheduleMail.subject).toContain('Perubahan Jadwal Masuk');
-      expect(rescheduleMail.html).toContain('Senin, 21 Desember 2026');
-      expect(rescheduleMail.html).toContain('Divisi Teknologi Informasi');
-      expect(rescheduleMail.html).toContain(office.name ?? '');
+      const rescheduleMail = sentEmails.find(
+        (m) => m.to === internUser.email && m.subject.includes('Perubahan Jadwal Masuk'),
+      );
+      expect(rescheduleMail).toBeDefined();
+      expect(rescheduleMail?.to).toBe(internUser.email);
+      expect(rescheduleMail?.subject).toContain('Perubahan Jadwal Masuk');
+      expect(rescheduleMail?.html).toContain('Senin, 21 Desember 2026');
+      expect(rescheduleMail?.html).toContain('Divisi Teknologi Informasi');
+      expect(rescheduleMail?.html).toContain(office.name ?? '');
 
       // 5. Ketahanan Best-Effort: kegagalan Resend tidak boleh menggagalkan submit
       emailSpy.mockRejectedValueOnce(new Error('Resend API down'));

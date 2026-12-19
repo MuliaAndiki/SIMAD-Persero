@@ -1,37 +1,36 @@
-"use client";
+'use client';
 
-import { Button } from "@/components/atoms/button";
-import { appConfig } from "@/configs/app.config";
-import ThemeToggle from "@/core/components/theme-toggle";
-import { cn } from "@/utils/classname";
-import { useLenis } from "lenis/react";
-import { ChevronRight, Menu, ShieldCheck, X } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import type React from "react";
-import { useEffect, useState } from "react";
+import { Button } from '@/components/atoms/button';
+import { appConfig } from '@/configs/app.config';
+import ThemeToggle from '@/core/components/theme-toggle';
+import { cn } from '@/utils/classname';
+import { useLenis } from 'lenis/react';
+import { BookOpen, ChevronRight, Menu, ShieldCheck, X } from 'lucide-react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import type React from 'react';
+import { useEffect, useState } from 'react';
 
 const NAV_ITEMS = [
-  { label: "Tentang", href: "#about" },
-  { label: "Alur Magang", href: "#lifecycle" },
-  { label: "Panduan", href: "#guide" },
-  { label: "Persyaratan", href: "#requirements" },
-  { label: "Lokasi", href: "#locations" },
-  { label: "Fitur", href: "#features" },
-  { label: "FAQ", href: "#faq" },
+  { label: 'Tentang', href: '#about' },
+  { label: 'Alur Magang', href: '#lifecycle' },
+  { label: 'Cara Daftar', href: '#guide' },
+  { label: 'Persyaratan', href: '#requirements' },
+  { label: 'Lokasi', href: '#locations' },
+  { label: 'Fitur', href: '#features' },
+  { label: 'FAQ', href: '#faq' },
 ];
 
 export function LandingNavbar() {
   const pathname = usePathname();
   const isHomeRoute =
-    pathname === "/" ||
-    pathname === "/home" ||
-    Boolean(pathname?.startsWith("/home/"));
-  const isVerifyRoute = Boolean(pathname?.startsWith("/verify"));
+    pathname === '/' || pathname === '/home' || Boolean(pathname?.startsWith('/home/'));
+  const isVerifyRoute = Boolean(pathname?.startsWith('/verify'));
+  const isPanduanRoute = Boolean(pathname?.startsWith('/panduan'));
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [activeHash, setActiveHash] = useState("");
+  const [activeHash, setActiveHash] = useState('');
   const lenis = useLenis();
 
   useEffect(() => {
@@ -39,13 +38,13 @@ export function LandingNavbar() {
       setIsScrolled(window.scrollY > 20);
 
       if (!isHomeRoute) {
-        setActiveHash("");
+        setActiveHash('');
         return;
       }
 
       // Determine active section based on scroll position
       const sections = NAV_ITEMS.map((item) => item.href.slice(1));
-      let currentActive = "";
+      let currentActive = '';
       for (const sectionId of sections) {
         const el = document.getElementById(sectionId);
         if (el) {
@@ -61,55 +60,52 @@ export function LandingNavbar() {
       }
     };
 
-    window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
-    return () => window.removeEventListener("scroll", handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
   }, [isHomeRoute]);
 
   // Lock background scroll (including Lenis) and close mobile menu on Escape or lg+ resize
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMobileMenuOpen(false);
+      if (e.key === 'Escape') setMobileMenuOpen(false);
     };
     const handleResize = () => {
       if (window.innerWidth >= 1024) setMobileMenuOpen(false);
     };
     if (mobileMenuOpen) {
-      document.body.style.overflow = "hidden";
+      document.body.style.overflow = 'hidden';
       lenis?.stop();
-      window.addEventListener("keydown", handleKeyDown);
-      window.addEventListener("resize", handleResize);
+      window.addEventListener('keydown', handleKeyDown);
+      window.addEventListener('resize', handleResize);
     } else {
-      document.body.style.overflow = "";
+      document.body.style.overflow = '';
       lenis?.start();
     }
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = '';
       lenis?.start();
-      window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("resize", handleResize);
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleResize);
     };
   }, [mobileMenuOpen, lenis]);
 
   const scrollToHash = (hash: string) => {
     setMobileMenuOpen(false);
-    document.body.style.overflow = "";
+    document.body.style.overflow = '';
     lenis?.start();
     const target = document.querySelector(hash) as HTMLElement | null;
     if (target) {
       if (lenis) {
         lenis.scrollTo(target, { offset: -90, duration: 1.2 });
       } else {
-        target.scrollIntoView({ behavior: "smooth" });
+        target.scrollIntoView({ behavior: 'smooth' });
       }
     }
   };
 
-  const handleNavClick = (
-    e: React.MouseEvent<HTMLAnchorElement>,
-    href: string,
-  ) => {
-    if (href.startsWith("#")) {
+  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (href.startsWith('#')) {
       e.preventDefault();
       scrollToHash(href);
     }
@@ -119,12 +115,12 @@ export function LandingNavbar() {
     <>
       <header
         className={cn(
-          "fixed top-0 left-0 right-0 z-50 transition-all duration-300 print:hidden",
+          'fixed top-0 left-0 right-0 z-50 transition-all duration-300 print:hidden',
           mobileMenuOpen
-            ? "bg-background border-b border-border shadow-xs py-3"
+            ? 'bg-background border-b border-border shadow-xs py-3'
             : isScrolled || !isHomeRoute
-              ? "bg-background/90 backdrop-blur-md border-b border-border shadow-xs py-3"
-              : "bg-transparent border-b border-transparent py-4 md:py-5",
+              ? 'bg-background/90 backdrop-blur-md border-b border-border shadow-xs py-3'
+              : 'bg-transparent border-b border-transparent py-4 md:py-5',
         )}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -180,10 +176,10 @@ export function LandingNavbar() {
                     href={item.href}
                     onClick={(e) => handleNavClick(e, item.href)}
                     className={cn(
-                      "whitespace-nowrap px-2 xl:px-3 py-1.5 text-xs xl:text-sm font-medium rounded-md transition-colors",
+                      'whitespace-nowrap px-2 xl:px-3 py-1.5 text-xs xl:text-sm font-medium rounded-md transition-colors',
                       isActive
-                        ? "text-primary font-semibold bg-primary/10"
-                        : "text-muted-foreground hover:text-foreground hover:bg-muted/70",
+                        ? 'text-primary font-semibold bg-primary/10'
+                        : 'text-muted-foreground hover:text-foreground hover:bg-muted/70',
                     )}
                   >
                     {item.label}
@@ -192,13 +188,26 @@ export function LandingNavbar() {
               })}
 
               <Link
-                href="/verify"
-                aria-current={isVerifyRoute ? "page" : undefined}
+                href="/panduan"
+                aria-current={isPanduanRoute ? 'page' : undefined}
                 className={cn(
-                  "inline-flex items-center gap-1.5 whitespace-nowrap px-2 xl:px-3 py-1.5 text-xs xl:text-sm font-medium rounded-md transition-colors",
+                  'inline-flex items-center gap-1.5 whitespace-nowrap px-2 xl:px-3 py-1.5 text-xs xl:text-sm font-medium rounded-md transition-colors',
+                  isPanduanRoute
+                    ? 'text-primary font-semibold bg-primary/10'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/70',
+                )}
+              >
+                <span>Panduan</span>
+              </Link>
+
+              <Link
+                href="/verify"
+                aria-current={isVerifyRoute ? 'page' : undefined}
+                className={cn(
+                  'inline-flex items-center gap-1.5 whitespace-nowrap px-2 xl:px-3 py-1.5 text-xs xl:text-sm font-medium rounded-md transition-colors',
                   isVerifyRoute
-                    ? "text-primary font-semibold bg-primary/10"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/70",
+                    ? 'text-primary font-semibold bg-primary/10'
+                    : 'text-muted-foreground hover:text-foreground hover:bg-muted/70',
                 )}
               >
                 <span>Verifikasi</span>
@@ -222,10 +231,7 @@ export function LandingNavbar() {
               </Link>
 
               <Link href="/register">
-                <Button
-                  size="sm"
-                  className="text-xs font-semibold px-4 h-9 shadow-xs"
-                >
+                <Button size="sm" className="text-xs font-semibold px-4 h-9 shadow-xs">
                   Daftar Magang
                 </Button>
               </Link>
@@ -234,35 +240,24 @@ export function LandingNavbar() {
             {/* Mobile & Tablet Actions & Menu Button (<1024px) */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 lg:hidden">
               {!mobileMenuOpen && (
-                <Link
-                  href="/register"
-                  className="inline-flex min-h-11 items-center shrink-0"
-                >
+                <Link href="/register" className="inline-flex min-h-11 items-center shrink-0">
                   <span className="inline-flex h-8 sm:h-9 items-center justify-center rounded-lg bg-primary px-3.5 text-xs sm:text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-colors">
                     Daftar
                   </span>
                 </Link>
               )}
-              <div
-                className={cn(
-                  mobileMenuOpen ? "flex" : "hidden min-[360px]:flex",
-                )}
-              >
+              <div className={cn(mobileMenuOpen ? 'flex' : 'hidden min-[360px]:flex')}>
                 <ThemeToggle />
               </div>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
                 className="flex size-11 items-center justify-center rounded-md text-foreground hover:bg-muted transition-colors cursor-pointer"
-                aria-label={mobileMenuOpen ? "Tutup menu" : "Buka menu"}
+                aria-label={mobileMenuOpen ? 'Tutup menu' : 'Buka menu'}
                 aria-expanded={mobileMenuOpen}
                 aria-controls="landing-mobile-drawer"
               >
-                {mobileMenuOpen ? (
-                  <X className="w-6 h-6" />
-                ) : (
-                  <Menu className="w-6 h-6" />
-                )}
+                {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
               </button>
             </div>
           </div>
@@ -278,10 +273,7 @@ export function LandingNavbar() {
           className="fixed inset-0 z-40 bg-background pt-[72px] pb-8 lg:hidden overflow-y-auto overscroll-contain print:hidden"
         >
           <div className="mx-auto max-w-lg px-5 py-4 flex flex-col gap-5">
-            <nav
-              aria-label="Navigasi Bagian Halaman"
-              className="flex flex-col gap-1"
-            >
+            <nav aria-label="Navigasi Bagian Halaman" className="flex flex-col gap-1">
               {NAV_ITEMS.map((item) => {
                 const isActive = isHomeRoute && activeHash === item.href;
                 if (!isHomeRoute) {
@@ -306,10 +298,10 @@ export function LandingNavbar() {
                     href={item.href}
                     onClick={(e) => handleNavClick(e, item.href)}
                     className={cn(
-                      "flex min-h-11 items-center justify-between px-3 rounded-lg text-sm font-medium transition-colors",
+                      'flex min-h-11 items-center justify-between px-3 rounded-lg text-sm font-medium transition-colors',
                       isActive
-                        ? "bg-primary/10 text-primary font-semibold"
-                        : "text-foreground hover:bg-muted/70 hover:text-primary",
+                        ? 'bg-primary/10 text-primary font-semibold'
+                        : 'text-foreground hover:bg-muted/70 hover:text-primary',
                     )}
                   >
                     <span>{item.label}</span>
@@ -322,21 +314,39 @@ export function LandingNavbar() {
               })}
 
               <Link
-                href="/verify"
-                aria-current={isVerifyRoute ? "page" : undefined}
+                href="/panduan"
+                aria-current={isPanduanRoute ? 'page' : undefined}
                 onClick={() => setMobileMenuOpen(false)}
                 className={cn(
-                  "mt-1 flex min-h-11 items-center justify-between px-3 rounded-lg text-sm font-medium transition-colors",
-                  isVerifyRoute
-                    ? "bg-primary/10 text-primary font-semibold"
-                    : "text-foreground hover:bg-muted/70 hover:text-primary",
+                  'mt-1 flex min-h-11 items-center justify-between px-3 rounded-lg text-sm font-medium transition-colors',
+                  isPanduanRoute
+                    ? 'bg-primary/10 text-primary font-semibold'
+                    : 'text-foreground hover:bg-muted/70 hover:text-primary',
                 )}
               >
                 <span className="inline-flex items-center gap-2">
-                  <ShieldCheck
-                    className="w-4 h-4 text-primary shrink-0"
-                    aria-hidden="true"
-                  />
+                  <BookOpen className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                  <span>Panduan Online</span>
+                </span>
+                <ChevronRight
+                  className="w-4 h-4 text-muted-foreground shrink-0"
+                  aria-hidden="true"
+                />
+              </Link>
+
+              <Link
+                href="/verify"
+                aria-current={isVerifyRoute ? 'page' : undefined}
+                onClick={() => setMobileMenuOpen(false)}
+                className={cn(
+                  'mt-1 flex min-h-11 items-center justify-between px-3 rounded-lg text-sm font-medium transition-colors',
+                  isVerifyRoute
+                    ? 'bg-primary/10 text-primary font-semibold'
+                    : 'text-foreground hover:bg-muted/70 hover:text-primary',
+                )}
+              >
+                <span className="inline-flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
                   <span>Verifikasi Sertifikat</span>
                 </span>
                 <ChevronRight
@@ -347,23 +357,12 @@ export function LandingNavbar() {
             </nav>
 
             <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5 pt-4 border-t border-border">
-              <Link
-                href="/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full"
-              >
-                <Button
-                  variant="outline"
-                  className="min-h-11 w-full text-sm font-medium"
-                >
+              <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="w-full">
+                <Button variant="outline" className="min-h-11 w-full text-sm font-medium">
                   Masuk
                 </Button>
               </Link>
-              <Link
-                href="/register"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full"
-              >
+              <Link href="/register" onClick={() => setMobileMenuOpen(false)} className="w-full">
                 <Button className="min-h-11 w-full text-sm font-semibold shadow-xs">
                   Daftar Magang
                 </Button>

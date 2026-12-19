@@ -1,0 +1,449 @@
+% simad-components.sty — Komponen UI editorial reusable untuk manual SIMAD
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{simad-components}[2026/12/19 SIMAD Reusable Components]
+
+% ── Badge, Pill & Kbd ──────────────────────────────────────────────────────
+\newcommand{\rolebadge}[2][simadblue]{%
+  \tikz[baseline=-0.55ex]\node[
+    fill=#1,
+    text=white,
+    rounded corners=3pt,
+    inner xsep=5.5pt,
+    inner ysep=2pt,
+    font=\fontsize{7.2}{8.5}\selectfont\headingfont
+  ]{\MakeUppercase{#2}};%
+}
+
+\newcommand{\statuspill}[2][simadicealt]{%
+  \tikz[baseline=-0.55ex]\node[
+    fill=#1,
+    draw=simadline,
+    line width=0.4pt,
+    text=simadnavy,
+    rounded corners=3pt,
+    inner xsep=5pt,
+    inner ysep=1.8pt,
+    font=\fontsize{7.3}{8.5}\selectfont\ttfamily\bfseries
+  ]{#2};%
+}
+
+\newcommand{\kbd}[1]{%
+  \tikz[baseline=-0.55ex]\node[
+    fill=simadice,
+    draw=simadline,
+    line width=0.6pt,
+    text=simadnavy,
+    rounded corners=2.5pt,
+    inner xsep=4pt,
+    inner ysep=1.6pt,
+    font=\fontsize{7.8}{9}\selectfont\ttfamily\bfseries
+  ]{#1};%
+}
+
+% ── Kotak Callout ──────────────────────────────────────────────────────────
+\newtcolorbox{infobox}[1][Informasi]{
+  enhanced,
+  breakable,
+  colback=simadinfobg!55!white,
+  colframe=simadblue,
+  boxrule=0pt,
+  leftrule=3.5pt,
+  arc=3pt,
+  left=10pt,
+  right=10pt,
+  top=7pt,
+  bottom=7pt,
+  before skip=8pt,
+  after skip=8pt,
+  fonttitle=\headingfont\fontsize{9.2}{11}\selectfont\color{simadbluehover},
+  title={\faInfoCircle\hspace{5pt}#1},
+  attach title to upper={\par\vspace{3pt}},
+  fontupper=\fontsize{9.2}{13}\selectfont\color{simadink}
+}
+
+\newtcolorbox{tipbox}[1][Tips Praktis]{
+  enhanced,
+  breakable,
+  colback=simadgreenbg!50!white,
+  colframe=simadgreen,
+  boxrule=0pt,
+  leftrule=3.5pt,
+  arc=3pt,
+  left=10pt,
+  right=10pt,
+  top=7pt,
+  bottom=7pt,
+  before skip=8pt,
+  after skip=8pt,
+  fonttitle=\headingfont\fontsize{9.2}{11}\selectfont\color{simadgreen},
+  title={\faLightbulb\hspace{5pt}#1},
+  attach title to upper={\par\vspace{3pt}},
+  fontupper=\fontsize{9.2}{13}\selectfont\color{simadink}
+}
+
+\newtcolorbox{warningbox}[1][Perhatian]{
+  enhanced,
+  breakable,
+  colback=simadamberbg,
+  colframe=simadgold!90!simadamber,
+  boxrule=0pt,
+  leftrule=3.5pt,
+  arc=3pt,
+  left=10pt,
+  right=10pt,
+  top=7pt,
+  bottom=7pt,
+  before skip=8pt,
+  after skip=8pt,
+  fonttitle=\headingfont\fontsize{9.2}{11}\selectfont\color{simadamber},
+  title={\faExclamationTriangle\hspace{5pt}#1},
+  attach title to upper={\par\vspace{3pt}},
+  fontupper=\fontsize{9.2}{13}\selectfont\color{simadink}
+}
+
+\newtcolorbox{importantbox}[1][Penting]{
+  enhanced,
+  breakable,
+  colback=simadredbg!60!white,
+  colframe=simadred,
+  boxrule=0pt,
+  leftrule=3.5pt,
+  arc=3pt,
+  left=10pt,
+  right=10pt,
+  top=7pt,
+  bottom=7pt,
+  before skip=8pt,
+  after skip=8pt,
+  fonttitle=\headingfont\fontsize{9.2}{11}\selectfont\color{simadred},
+  title={\faIcon{shield-alt}\hspace{5pt}#1},
+  attach title to upper={\par\vspace{3pt}},
+  fontupper=\fontsize{9.2}{13}\selectfont\color{simadink}
+}
+
+% ── Ringkasan Pembuka Bab ──────────────────────────────────────────────────
+\newcommand{\chapterintro}[2]{%
+  \begin{tcolorbox}[
+    enhanced,
+    colback=simadice,
+    colframe=simadline,
+    boxrule=0.6pt,
+    arc=4pt,
+    left=12pt,
+    right=12pt,
+    top=9pt,
+    bottom=9pt,
+    before skip=4pt,
+    after skip=12pt
+  ]
+    {\fontsize{9.6}{14}\selectfont\color{simadink}#1}\par
+    \vspace{5pt}
+    {\fontsize{8}{10}\selectfont\color{simadblue}\headingfont\faClock\hspace{4pt}#2}
+  \end{tcolorbox}
+}
+
+% ── Lingkungan Langkah Bernomor (steps + \stepbox) ─────────────────────────
+\newcounter{simadstep}
+\newenvironment{steps}{%
+  \setcounter{simadstep}{0}%
+  \vspace{4pt}%
+  \begin{list}{}{%
+    \setlength{\leftmargin}{26pt}%
+    \setlength{\labelwidth}{20pt}%
+    \setlength{\labelsep}{6pt}%
+    \setlength{\itemsep}{6pt}%
+    \setlength{\parsep}{2pt}%
+    \setlength{\topsep}{4pt}%
+  }%
+}{%
+  \end{list}%
+  \vspace{4pt}%
+}
+
+\newcommand{\stepbox}[2]{%
+  \stepcounter{simadstep}%
+  \item[{%
+    \tikz[baseline=-0.5ex]\node[
+      circle,
+      fill=simadblue,
+      text=white,
+      minimum size=16.5pt,
+      inner sep=0pt,
+      font=\fontsize{8.2}{9}\selectfont\headingfont
+    ]{\thesimadstep};%
+  }]%
+  \begin{minipage}[t]{\linewidth}
+    {\headingfont\fontsize{9.6}{12.5}\selectfont\color{simadnavy}#1}\par
+    \vspace{1.5pt}%
+    {\fontsize{9.2}{13.2}\selectfont\color{simadslate}#2}%
+  \end{minipage}%
+}
+
+% ── Kartu Fitur ────────────────────────────────────────────────────────────
+\newcommand{\featurecard}[3]{%
+  \begin{tcolorbox}[
+    enhanced,
+    colback=white,
+    colframe=simadline,
+    boxrule=0.6pt,
+    arc=4pt,
+    top=8pt,
+    bottom=8pt,
+    left=10pt,
+    right=10pt,
+    equal height group=fcards
+  ]
+    {\color{simadblue}\large #1}\hspace{6pt}{\headingfont\fontsize{9.5}{12}\selectfont\color{simadnavy}#2}\par
+    \vspace{3pt}
+    {\fontsize{8.6}{12}\selectfont\color{simadslate}#3}
+  \end{tcolorbox}
+}
+
+% ── Screenshot Frame + Pin Anotasi TikZ opsional ───────────────────────────
+% Pemakaian: \screenshotfigure[0.50/0.30/1, 0.72/0.60/2]{file.png}{Caption}{0.96\textwidth}
+\newcommand{\screenshotfigure}[4][]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{#2}{%
+      \begin{tikzpicture}
+        \node[
+          draw=simadline,
+          line width=0.8pt,
+          fill=white,
+          rounded corners=4pt,
+          inner sep=3pt
+        ] (img) {\includegraphics[width=#4,keepaspectratio]{#2}};
+        \def\markerlist{#1}%
+        \ifx\markerlist\empty\else
+          \foreach \mx/\my/\mn in {#1} {%
+            \path ($(img.north west)!\mx!(img.north east)$) coordinate (px);
+            \path ($(img.north west)!\my!(img.south west)$) coordinate (py);
+            \coordinate (pt) at (px |- py);
+            \node[
+              circle,
+              fill=simadgold,
+              draw=white,
+              line width=1.1pt,
+              text=simadnavy,
+              minimum size=15pt,
+              inner sep=0pt,
+              font=\fontsize{7.5}{8}\selectfont\headingfont
+            ] at (pt) {\mn};
+          }%
+        \fi
+      \end{tikzpicture}%
+    }{%
+      \begin{tcolorbox}[
+        enhanced,
+        width=#4,
+        colback=simadice,
+        colframe=simadline,
+        boxrule=0.8pt,
+        arc=4pt,
+        halign=center,
+        top=18pt,
+        bottom=18pt
+      ]
+        {\color{simadmuted}\faImage\hspace{6pt}\small Tangkapan layar belum tersedia: \texttt{\detokenize{#2}}}
+      \end{tcolorbox}%
+    }
+    \caption{#3}
+  \end{figure}
+}
+
+% ── Pembatas Bab Visual (Section Divider Penuh) ────────────────────────────
+% \sectiondivider{nomor}{judul}{ringkasan}{ikon FA}
+\newcommand{\sectiondivider}[4]{%
+  \clearpage
+  \refstepcounter{chapter}%
+  \addcontentsline{toc}{chapter}{\protect\numberline{\thechapter}#2}%
+  \markboth{\thechapter.\ #2}{}%
+  \thispagestyle{emptycover}%
+  \begin{tikzpicture}[remember picture,overlay]
+    % Latar full-bleed
+    \fill[simadnavy] (current page.south west) rectangle (current page.north east);
+    % Aksen geometris kanan atas & bawah
+    \fill[simadblue,opacity=0.28]
+      ($(current page.north east)+(-95mm,0)$) -- (current page.north east) -- ($(current page.north east)+(0,-115mm)$) -- cycle;
+    \fill[simadcyan,opacity=0.14]
+      ($(current page.south west)+(0,0)$) -- ($(current page.south west)+(130mm,0)$) -- ($(current page.south west)+(0,70mm)$) -- cycle;
+    \fill[simadgold]
+      ($(current page.north west)+(0,0)$) rectangle ($(current page.north west)+(6mm,-297mm)$);
+
+    % Angka bab raksasa samar
+    \node[
+      anchor=north east,
+      text=white,
+      opacity=0.09,
+      font=\displayfont\fontsize{170}{170}\selectfont
+    ] at ($(current page.north east)+(-16mm,-26mm)$) {#1};
+
+    % Label Bab & Ikon
+    \node[
+      anchor=west,
+      fill=simadblue,
+      rounded corners=14pt,
+      inner xsep=12pt,
+      inner ysep=7pt,
+      text=white,
+      font=\headingfont\fontsize{10}{12}\selectfont
+    ] (badge) at ($(current page.west)+(24mm,48mm)$) {#4\hspace{7pt}BAB #1};
+
+    % Judul Bab
+    \node[
+      anchor=north west,
+      text=white,
+      text width=154mm,
+      align=flush left,
+      font=\displayfont\fontsize{28}{34}\selectfont,
+      execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}
+    ] (ctitle) at ($(badge.south west)+(0,-10mm)$) {#2};
+
+    % Garis emas
+    \fill[simadgold]
+      ($(ctitle.south west)+(0,-7mm)$) rectangle ($(ctitle.south west)+(34mm,-8.6mm)$);
+
+    % Ringkasan
+    \node[
+      anchor=north west,
+      text=simadice!92!white,
+      text width=142mm,
+      align=left,
+      font=\fontsize{12}{18}\selectfont
+    ] at ($(ctitle.south west)+(0,-16mm)$) {#3};
+
+    % Footer pembatas bab
+    \node[
+      anchor=south west,
+      text=simadcyan,
+      font=\headingfont\fontsize{8.5}{10}\selectfont
+    ] at ($(current page.south west)+(24mm,18mm)$) {\simaddocshort\ \textbullet\ PT PLN (Persero)};
+    \node[
+      anchor=south east,
+      text=white,
+      opacity=0.75,
+      font=\fontsize{8.5}{10}\selectfont
+    ] at ($(current page.south east)+(-20mm,18mm)$) {\simaddoccode};
+  \end{tikzpicture}%
+  \clearpage
+}
+
+% ── Sampul Depan Korporat ──────────────────────────────────────────────────
+% \makecover{badge}{judul}{subjudul}{audiens}{versi}{tanggal}{kode}
+\newcommand{\makecover}[7]{%
+  \thispagestyle{emptycover}%
+  \begin{tikzpicture}[remember picture,overlay]
+    % Background utama
+    \fill[simadnavy] (current page.south west) rectangle (current page.north east);
+    % Blok dekoratif kanan
+    \fill[simadblue,opacity=0.35]
+      ($(current page.north east)+(-105mm,0)$) -- (current page.north east) -- ($(current page.south east)+(0,105mm)$) -- ($(current page.south east)+(-65mm,105mm)$) -- cycle;
+    \fill[simadcyan,opacity=0.16]
+      ($(current page.north east)+(-55mm,0)$) -- (current page.north east) -- ($(current page.north east)+(0,-85mm)$) -- cycle;
+    % Garis vertikal kiri emas & biru
+    \fill[simadgold] (current page.north west) rectangle ($(current page.south west)+(5mm,0)$);
+    % Strip footer putih tipis
+    \fill[simadpaper] (current page.south west) rectangle ($(current page.south east)+(0,34mm)$);
+    \fill[simadgold] ($(current page.south west)+(0,34mm)$) rectangle ($(current page.south east)+(0,35.4mm)$);
+
+    % Logo & Identitas Atas
+    \IfFileExists{../_shared/assets/simad-logo.png}{%
+      \node[anchor=north west, inner sep=0pt] (logo) at ($(current page.north west)+(22mm,-22mm)$)
+        {\includegraphics[height=18mm]{../_shared/assets/simad-logo.png}};
+      \node[anchor=west, text=white, font=\displayfont\fontsize{17}{20}\selectfont] (brand)
+        at ($(logo.east)+(5mm,2.5mm)$) {SIMAD};
+      \node[anchor=north west, text=simadcyan, font=\fontsize{9}{11}\selectfont]
+        at ($(brand.south west)+(0,-0.5mm)$) {PT PLN (Persero) \textbullet\ Sistem Informasi Manajemen Magang};
+    }{%
+      \node[anchor=north west, text=white, font=\displayfont\fontsize{20}{24}\selectfont]
+        at ($(current page.north west)+(22mm,-24mm)$) {SIMAD \textbullet\ PT PLN (Persero)};
+    }
+
+    % Badge dokumen
+    \node[
+      anchor=west,
+      fill=simadgold,
+      rounded corners=3pt,
+      inner xsep=9pt,
+      inner ysep=4pt,
+      text=simadnavy,
+      font=\headingfont\fontsize{8.5}{10}\selectfont
+    ] (cbadge) at ($(current page.west)+(22mm,42mm)$) {\MakeUppercase{#1}};
+
+    % Judul utama
+    \node[
+      anchor=north west,
+      text=white,
+      text width=155mm,
+      align=flush left,
+      font=\displayfont\fontsize{36}{42}\selectfont,
+      execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}
+    ] (maintitle) at ($(cbadge.south west)+(0,-9mm)$) {#2};
+
+    % Subjudul
+    \node[
+      anchor=north west,
+      text=simadice!90!white,
+      text width=148mm,
+      align=flush left,
+      font=\fontsize{12.5}{19}\selectfont,
+      execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}
+    ] at ($(maintitle.south west)+(0,-9mm)$) {#3};
+
+    % Strip metadata di footer putih
+    \node[anchor=west, align=left] at ($(current page.south west)+(22mm,17mm)$) {%
+      {\fontsize{7.2}{9}\selectfont\color{simadmuted}\headingfont TARGET PENGGUNA}\\
+      {\fontsize{9.5}{12}\selectfont\color{simadnavy}\headingfont #4}
+    };
+    \node[anchor=west, align=left] at ($(current page.south west)+(88mm,17mm)$) {%
+      {\fontsize{7.2}{9}\selectfont\color{simadmuted}\headingfont VERSI}\\
+      {\fontsize{9.5}{12}\selectfont\color{simadnavy}\headingfont #5}
+    };
+    \node[anchor=west, align=left] at ($(current page.south west)+(118mm,17mm)$) {%
+      {\fontsize{7.2}{9}\selectfont\color{simadmuted}\headingfont TANGGAL RILIS}\\
+      {\fontsize{9.5}{12}\selectfont\color{simadnavy}\headingfont #6}
+    };
+    \node[anchor=east, align=right] at ($(current page.south east)+(-18mm,17mm)$) {%
+      {\fontsize{7.2}{9}\selectfont\color{simadmuted}\headingfont KODE DOKUMEN}\\
+      {\fontsize{9.5}{12}\selectfont\color{simadblue}\ttfamily\bfseries #7}
+    };
+  \end{tikzpicture}%
+  \clearpage
+}
+
+% ── Sampul Belakang Korporat ───────────────────────────────────────────────
+\newcommand{\makebackcover}[2]{%
+  \clearpage
+  \thispagestyle{emptycover}%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[simadnavy] (current page.south west) rectangle (current page.north east);
+    \fill[simadblue,opacity=0.25]
+      ($(current page.south west)+(0,0)$) -- ($(current page.south west)+(120mm,0)$) -- ($(current page.south west)+(0,95mm)$) -- cycle;
+    \fill[simadgold] ($(current page.south east)+(-5mm,0)$) rectangle (current page.north east);
+
+    \IfFileExists{../_shared/assets/simad-logo.png}{%
+      \node[anchor=center, inner sep=0pt] (blogo) at ($(current page.center)+(0,22mm)$)
+        {\includegraphics[height=22mm]{../_shared/assets/simad-logo.png}};
+      \node[anchor=north, text=white, font=\displayfont\fontsize{22}{26}\selectfont] (bname)
+        at ($(blogo.south)+(0,-6mm)$) {SIMAD};
+    }{%
+      \node[anchor=center, text=white, font=\displayfont\fontsize{24}{28}\selectfont] (bname)
+        at ($(current page.center)+(0,10mm)$) {SIMAD};
+    }
+
+    \node[anchor=north, text=simadcyan, font=\headingfont\fontsize{10.5}{14}\selectfont]
+      at ($(bname.south)+(0,-3mm)$) {Sistem Informasi Manajemen Magang \& Absensi Digital};
+
+    \node[anchor=north, text=simadice!85!white, text width=128mm, align=center, font=\fontsize{9.5}{14.5}\selectfont]
+      at ($(bname.south)+(0,-16mm)$)
+      {PT PLN (Persero) --- Kantor Pusat Aceh\\
+      Jl. Tgk. Moh. Daud Beureueh No. 172, Banda Aceh\\[8pt]
+      Verifikasi keaslian sertifikat digital tersedia melalui halaman publik \texttt{/verify}.};
+
+    \node[anchor=south, text=white, opacity=0.7, font=\fontsize{8}{11}\selectfont]
+      at ($(current page.south)+(0,18mm)$)
+      {#1\ \textbullet\ #2\ \textbullet\ \copyright\ 2026 PT PLN (Persero)};
+  \end{tikzpicture}%
+}
+
+\endinput

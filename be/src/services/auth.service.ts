@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { env } from '@/config/env.config';
 import { AppError } from '@/http/error';
 import { invalidateAuthUserCache } from '@/middlewares/auth';
-import { buildFrontendUrl, sendEmail } from '@/services/email.service';
+import { buildFrontendUrl, emailService, sendSecurityAlertEmail } from '@/services/email.service';
 import type { AuthUser, JwtPayload } from '@/types/auth.types';
 import {
   ACCESS_TOKEN_TTL,
@@ -198,7 +198,7 @@ class AuthService {
       'verify-email',
     );
     const verifyUrl = buildFrontendUrl(`/auth/verify-email?token=${encodeURIComponent(token)}`);
-    await sendEmail({
+    await emailService.sendEmail({
       to: newUser.email,
       subject: 'Verifikasi Email SIMAD',
       text: `Halo ${newUser.fullName},\n\nVerifikasi email kamu melalui link berikut:\n${verifyUrl}\n\nAtau gunakan token:\n${token}\n\nToken berlaku 24 jam.`,
@@ -237,7 +237,7 @@ class AuthService {
       'verify-email',
     );
     const verifyUrl = buildFrontendUrl(`/auth/verify-email?token=${encodeURIComponent(token)}`);
-    await sendEmail({
+    await emailService.sendEmail({
       to: user.email,
       subject: 'Verifikasi Email SIMAD',
       text: `Halo ${user.fullName},\n\nVerifikasi email kamu melalui link berikut:\n${verifyUrl}\n\nAtau gunakan token:\n${token}\n\nToken berlaku 24 jam.`,
@@ -441,7 +441,7 @@ class AuthService {
       'magic-link',
     );
     const magicUrl = buildFrontendUrl(`/auth/magic-link?token=${encodeURIComponent(token)}`);
-    await sendEmail({
+    await emailService.sendEmail({
       to: user.email,
       subject: 'Magic Link Login SIMAD',
       text: `Halo ${user.fullName},\n\nGunakan link berikut untuk login:\n${magicUrl}\n\nAtau gunakan token:\n${token}\n\nToken berlaku satu kali pakai dan kedaluwarsa dalam 24 jam.`,
@@ -514,7 +514,7 @@ class AuthService {
         'reset-password',
       );
       const resetUrl = buildFrontendUrl(`/auth/reset-password?token=${encodeURIComponent(token)}`);
-      await sendEmail({
+      await emailService.sendEmail({
         to: user.email,
         subject: 'Reset Password SIMAD',
         text: `Halo ${user.fullName},\n\nReset password kamu melalui link berikut:\n${resetUrl}\n\nAtau gunakan token:\n${token}\n\nToken berlaku 24 jam.`,
@@ -561,6 +561,13 @@ class AuthService {
         }),
       ]);
       invalidateAuthUserCache(user.id);
+      if (user.email) {
+        await sendSecurityAlertEmail({
+          to: user.email,
+          fullName: user.fullName,
+          variant: 'PASSWORD_RESET',
+        }).catch(() => null);
+      }
     } catch (error) {
       if (!(error instanceof AppError)) {
         this.consumedEmailTokens.delete(claimedKey);
@@ -694,6 +701,14 @@ class AuthService {
         data: { revokedAt: new Date() },
       }),
     ]);
+
+    if (dbUser.email) {
+      await sendSecurityAlertEmail({
+        to: dbUser.email,
+        fullName: dbUser.fullName,
+        variant: 'PASSWORD_CHANGED',
+      }).catch(() => null);
+    }
   }
 
   // ===== PATCH /auth/change-email =====
@@ -733,7 +748,7 @@ class AuthService {
     const verifyUrl = buildFrontendUrl(
       `/auth/change-email/verify?token=${encodeURIComponent(token)}`,
     );
-    await sendEmail({
+    await emailService.sendEmail({
       to: normalized,
       subject: 'Konfirmasi Perubahan Email SIMAD',
       text: `Halo ${dbUser.fullName},\n\nKonfirmasi perubahan email kamu menjadi ${normalized} melalui link berikut:\n${verifyUrl}\n\nAtau gunakan token:\n${token}\n\nToken berlaku 24 jam.`,
@@ -772,6 +787,11 @@ class AuthService {
       throw new AppError(400, 'Email already registered');
     }
 
+    const before = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, fullName: true },
+    });
+
     await prisma.$transaction([
       prisma.user.update({
         where: { id: userId },
@@ -787,6 +807,27 @@ class AuthService {
       }),
     ]);
     invalidateAuthUserCache(userId);
+
+    const securityTasks: Promise<unknown>[] = [];
+    if (before?.email && before.email !== newEmail) {
+      securityTasks.push(
+        sendSecurityAlertEmail({
+          to: before.email,
+          fullName: before.fullName,
+          variant: 'EMAIL_CHANGED_OLD',
+          newEmail,
+        }).catch(() => null),
+      );
+    }
+    securityTasks.push(
+      sendSecurityAlertEmail({
+        to: newEmail,
+        fullName: before?.fullName ?? 'Pengguna',
+        variant: 'EMAIL_CHANGED_NEW',
+        newEmail,
+      }).catch(() => null),
+    );
+    await Promise.allSettled(securityTasks);
   }
 
   // ===== GET /auth/sessions =====

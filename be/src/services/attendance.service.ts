@@ -32,7 +32,8 @@ import type { Prisma } from '@prisma/client';
 import ExcelJS from 'exceljs';
 import prisma from '../../prisma/client';
 import calendarService from './calendar.service';
-import { formatFullDateId } from './email.service';
+import { formatFullDateId, sendInternshipLifecycleEmail } from './email.service';
+import notificationService from './notification.service';
 
 /**
  * Attendance service — 10 endpoints.
@@ -146,6 +147,52 @@ class AttendanceService {
         { internshipId: internship.id, actualStartDate },
         '[attendance] Internship PENDING otomatis aktif karena tanggal masuk telah tiba',
       );
+      try {
+        const full = await prisma.internship.findUnique({
+          where: { id: internship.id },
+          select: {
+            actualStartDate: true,
+            actualEndDate: true,
+            application: { select: { requestedEndDate: true } },
+            department: { select: { name: true, code: true } },
+            officeLocation: { select: { name: true } },
+            internProfile: {
+              select: { user: { select: { id: true, fullName: true, email: true } } },
+            },
+            supervisorAssignments: {
+              where: { isActive: true },
+              select: { supervisor: { select: { fullName: true } } },
+            },
+          },
+        });
+        const internUser = full?.internProfile?.user;
+        if (internUser?.id && typeof notificationService?.send === 'function') {
+          await notificationService
+            .send(null, {
+              userIds: [internUser.id],
+              typeCode: 'INTERNSHIP_STARTED',
+              title: 'Masa Magang Resmi Dimulai',
+              message:
+                'Masa magang Anda kini berstatus Aktif. Fitur Absensi harian dan ID Card sudah dapat digunakan.',
+            })
+            .catch(() => null);
+        }
+        if (internUser?.email) {
+          await sendInternshipLifecycleEmail({
+            to: internUser.email,
+            recipientName: internUser.fullName,
+            variant: 'STARTED',
+            departmentName: full?.department?.name ?? null,
+            departmentCode: full?.department?.code ?? null,
+            officeName: full?.officeLocation?.name ?? null,
+            supervisorName: full?.supervisorAssignments?.[0]?.supervisor?.fullName ?? null,
+            startDate: full?.actualStartDate ?? actualStartDate,
+            endDate: full?.actualEndDate ?? full?.application?.requestedEndDate ?? endDate ?? null,
+          }).catch(() => null);
+        }
+      } catch {
+        // Best-effort notification
+      }
     }
     return didStart;
   }

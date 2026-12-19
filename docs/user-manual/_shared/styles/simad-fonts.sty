@@ -1,0 +1,43 @@
+% simad-fonts.sty — Tipografi SIMAD (Parkinsans heading, Lato body, JetBrainsMono code)
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{simad-fonts}[2026/12/19 SIMAD Typography]
+
+\RequirePackage{fontspec}
+\RequirePackage{fontawesome5}
+
+\defaultfontfeatures{Ligatures=TeX}
+
+% Font Body: Lato
+\setsansfont{Lato}[
+  Scale=MatchLowercase,
+  UprightFont=* Regular,
+  BoldFont=* Bold,
+  ItalicFont=* Italic,
+  BoldItalicFont=* Bold Italic
+]
+\renewcommand{\familydefault}{\sfdefault}
+
+% Font Heading: Parkinsans (OFL, dibundel di _shared/fonts/)
+\newfontfamily\headingfont{Parkinsans}[
+  Path = ../_shared/fonts/,
+  Extension = .ttf,
+  UprightFont = *-SemiBold,
+  BoldFont = *-Bold,
+  Scale = 1.0
+]
+\newfontfamily\displayfont{Parkinsans}[
+  Path = ../_shared/fonts/,
+  Extension = .ttf,
+  UprightFont = *-ExtraBold,
+  BoldFont = *-ExtraBold,
+  Scale = 1.0
+]
+
+% Font Monospace: JetBrainsMono Nerd Font Mono (fallback DejaVu Sans Mono)
+\IfFontExistsTF{JetBrainsMono Nerd Font Mono}{
+  \setmonofont{JetBrainsMono Nerd Font Mono}[Scale=0.84]
+}{
+  \setmonofont{DejaVu Sans Mono}[Scale=0.84]
+}
+
+\endinput

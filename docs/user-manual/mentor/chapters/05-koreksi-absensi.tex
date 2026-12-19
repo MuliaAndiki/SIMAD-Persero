@@ -1,0 +1,36 @@
+\sectiondivider{05}{Meninjau Pengajuan Koreksi Absensi}{Cara memeriksa permohonan perbaikan absen dari peserta, melihat bukti yang dilampirkan, serta menyetujui atau menolak disertai catatan.}{\faCheckDouble}
+
+\chapterintro{Menu \textbf{Koreksi Absensi} di bilah samping kiri menampilkan seluruh permintaan perbaikan jam masuk, jam pulang, atau status Tidak Valid yang diajukan peserta.}{Estimasi baca: 4 menit \textbullet\ Lokasi Menu: Bilah Kiri $\rightarrow$ Koreksi Absensi}
+
+\section{Jenis Permintaan Koreksi dari Peserta}
+
+\begin{tblr}{
+  width=\textwidth,
+  colspec={X[1.4,l] X[3.1,l]},
+  rowhead=1,
+  row{1}={bg=simadnavy,fg=white,font=\headingfont\fontsize{8.5}{11}\selectfont},
+  row{even}={bg=simadice},
+  hline{1,Z}={0.8pt,simadnavy},
+  hline{2-Y}={0.35pt,simadline},
+  row{2-Z}={font=\fontsize{8.6}{12}\selectfont}
+}
+Jenis Koreksi & Penjelasan Singkat \\
+Perbaikan Jam Masuk & Peserta lupa menekan tombol masuk atau jaringan ponsel bermasalah saat tiba. \\
+Perbaikan Jam Pulang & Peserta lupa menekan tombol pulang setelah selesai bekerja atau mengikuti rapat sore. \\
+Jam Masuk \& Pulang & Peserta mengajukan pembaruan kedua waktu presensi pada hari yang sama. \\
+Status Tidak Valid & Peserta sebenarnya berada di kantor, tetapi sinyal GPS melompat ke luar area gedung. \\
+\end{tblr}
+
+\section{Langkah Memeriksa Pengajuan Koreksi}
+
+\begin{steps}
+  \stepbox{Buka Menu Koreksi Absensi}{Klik menu \textbf{Koreksi Absensi} di bilah samping kiri untuk melihat daftar permintaan yang berstatus \statuspill[simadamberbg]{Menunggu Persetujuan} maupun yang sudah diproses.}
+  \stepbox{Baca Alasan dan Periksa Foto Bukti}{Periksa alasan yang ditulis peserta (minimal 5 huruf) serta buka lampiran foto atau tangkapan layar pendukung apabila diunggah.}
+  \stepbox{Pilih Setujui atau Tolak}{Jika disetujui, status kehadiran peserta dan lama jam kerja hari itu otomatis diperbarui. Jika ditolak, \textbf{Anda wajib menuliskan alasan penolakan} agar peserta memahami penyebabnya.}
+\end{steps}
+
+\screenshotfigure{assets/screenshots/07-corrections.png}{Tampilan antrean pemeriksaan permintaan perbaikan di menu Koreksi Absensi Mentor.}{0.94\textwidth}
+
+\begin{warningbox}[Catatan Tampilan Halaman Koreksi]
+Saat ini halaman \textbf{Koreksi Absensi} belum menyediakan kotak pencarian maupun pengelompokan halaman. Periksalah pengajuan yang masih berstatus menunggu secara rutin agar antrean tidak menumpuk.
+\end{warningbox}

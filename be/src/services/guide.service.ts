@@ -1,6 +1,14 @@
+import { createHash } from 'node:crypto';
 import { BadRequestError, NotFoundError } from '@/http/error';
-import type { CreateGuideBody, GuideQuery, UpdateGuideBody } from '@/types/guide.types';
+import type {
+  CreateGuideBody,
+  GuideQuery,
+  SubmitGuideFeedbackBody,
+  UpdateGuideBody,
+} from '@/types/guide.types';
 import prisma from '../../prisma/client';
+
+const FEEDBACK_DEDUPE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 class GuideService {
   private generateSlug(text: string): string {
@@ -148,6 +156,63 @@ class GuideService {
 
     await prisma.guideContent.delete({ where: { id } });
     return { message: 'Konten panduan berhasil dihapus' };
+  }
+
+  /**
+   * Menyimpan atau memperbarui umpan balik artikel dokumentasi online.
+   * Deduplikasi satu suara per artikel per 24 jam tanpa menyimpan IP mentah.
+   */
+  public async submitFeedback(
+    body: SubmitGuideFeedbackBody,
+    meta: { userId?: string | null; ip?: string; userAgent?: string },
+  ) {
+    const slug = body.articleSlug.trim().toLowerCase();
+    if (!/^[a-z0-9-]+$/.test(slug)) {
+      throw new BadRequestError('Slug artikel tidak valid');
+    }
+
+    const comment = body.comment?.trim() ? body.comment.trim().slice(0, 500) : null;
+    const salt = process.env.JWT_SECRET || 'simad-guide-feedback';
+    const rawFingerprint = `${meta.ip ?? 'unknown'}|${meta.userAgent ?? 'unknown'}|${salt}`;
+    const clientHash = createHash('sha256').update(rawFingerprint).digest('hex');
+    const cutoff = new Date(Date.now() - FEEDBACK_DEDUPE_WINDOW_MS);
+
+    const existing = await prisma.guideFeedback.findFirst({
+      where: {
+        articleSlug: slug,
+        audience: body.audience,
+        createdAt: { gte: cutoff },
+        ...(meta.userId ? { userId: meta.userId } : { clientHash }),
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (existing) {
+      const updated = await prisma.guideFeedback.update({
+        where: { id: existing.id },
+        data: {
+          helpful: body.helpful,
+          comment,
+          clientHash,
+          userId: meta.userId ?? existing.userId,
+        },
+        select: { id: true, articleSlug: true, audience: true, helpful: true, createdAt: true },
+      });
+      return { ...updated, updated: true };
+    }
+
+    const created = await prisma.guideFeedback.create({
+      data: {
+        articleSlug: slug,
+        audience: body.audience,
+        helpful: body.helpful,
+        comment,
+        userId: meta.userId ?? null,
+        clientHash,
+      },
+      select: { id: true, articleSlug: true, audience: true, helpful: true, createdAt: true },
+    });
+    return { ...created, updated: false };
   }
 }
 
