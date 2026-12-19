@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock,
   GraduationCap,
+  IdCard,
   Loader2,
   Mail,
   MapPin,
@@ -15,6 +16,7 @@ import {
   User,
   UserCheck,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 
 import { PhantomSkeleton } from '@/components/atoms/PhantomSkeleton';
@@ -278,6 +280,41 @@ function InternshipInfoCard({ internship }: InternshipInfoCardProps) {
 
   return (
     <div className="flex flex-col gap-4 sm:gap-5">
+      {internship.status === 'PENDING' && (
+        <Card className="border-primary/30 bg-primary/5 py-0">
+          <CardContent className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center sm:p-5">
+            <div className="flex min-w-0 items-start gap-3">
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+                <IdCard className="size-5" />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <h2 className="text-sm font-semibold text-foreground">
+                  Persiapan Hari Pertama Masuk Kantor
+                </h2>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  ID Card resmi Anda sudah dapat diunduh selama masa menunggu. Cetak dan bawa ID
+                  Card sebagai bukti melapor diri pada tanggal masuk{' '}
+                  <strong className="text-foreground">
+                    {formatDate(internship.actualStartDate)}
+                  </strong>
+                  .
+                </p>
+              </div>
+            </div>
+            <Button
+              asChild
+              size="sm"
+              className="w-full min-h-10 pointer-coarse:min-h-11 shrink-0 gap-1.5 sm:w-auto"
+            >
+              <Link href="/intern/id-card">
+                <IdCard className="size-4" />
+                Unduh ID Card
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Ringkasan informasi magang */}
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">

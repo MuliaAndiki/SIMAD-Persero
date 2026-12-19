@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { PhantomSkeleton } from '@/components/atoms/PhantomSkeleton';
-import { Badge } from '@/components/atoms/badge';
-import { Button } from '@/components/atoms/button';
+import { PhantomSkeleton } from "@/components/atoms/PhantomSkeleton";
+import { Badge } from "@/components/atoms/badge";
+import { Button } from "@/components/atoms/button";
 import {
   Card,
   CardContent,
@@ -10,17 +10,22 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@/components/atoms/card';
-import { IdCardFlipPreview } from '@/components/organisms/id-card/IdCardFlipPreview';
-import type { IdCardPrintLayoutMode, MyIdCardResponse } from '@/types/api/id-card.types';
+} from "@/components/atoms/card";
+import { IdCardFlipPreview } from "@/components/organisms/id-card/IdCardFlipPreview";
+import type {
+  IdCardPrintLayoutMode,
+  MyIdCardResponse,
+} from "@/types/api/id-card.types";
 import {
   DEFAULT_ID_CARD_BACK_FIELDS,
   DEFAULT_ID_CARD_FRONT_FIELDS,
   type IdCardPreviewData,
   resolveIdCardMediaUrl,
-} from '@/utils/id-card-layout';
+} from "@/utils/id-card-layout";
+import { formatDate } from "@/utils/string.format";
 import {
   AlertTriangle,
+  BookOpenCheck,
   Building2,
   Camera,
   CheckCircle2,
@@ -33,9 +38,8 @@ import {
   Printer,
   RotateCcw,
   UserPen,
-} from 'lucide-react';
-import Link from 'next/link';
-
+} from "lucide-react";
+import Link from "next/link";
 export interface IdCardSectionState {
   isPending: boolean;
   isError: boolean;
@@ -55,19 +59,19 @@ export interface IdCardSectionProps {
 }
 
 const STATUS_LABELS: Record<string, string> = {
-  PENDING: 'Diterima (Menunggu Mulai)',
-  ACTIVE: 'Magang Aktif',
-  COMPLETED: 'Magang Selesai',
-  CERTIFICATE_GENERATED: 'Sertifikat Terbit',
-  ARCHIVED: 'Arsip Alumni',
+  PENDING: "Diterima (Menunggu Mulai)",
+  ACTIVE: "Magang Aktif",
+  COMPLETED: "Magang Selesai",
+  CERTIFICATE_GENERATED: "Sertifikat Terbit",
+  ARCHIVED: "Arsip Alumni",
 };
 
 const APPLICATION_STATUS_LABELS: Record<string, string> = {
-  DRAFT: 'Draf Pengajuan',
-  SUBMITTED: 'Menunggu Review HR',
-  UNDER_REVIEW: 'Sedang Ditinjau HR',
-  RESUBMITTED: 'Pengajuan Ulang',
-  REJECTED: 'Perlu Pengajuan Ulang',
+  DRAFT: "Draf Pengajuan",
+  SUBMITTED: "Menunggu Review HR",
+  UNDER_REVIEW: "Sedang Ditinjau HR",
+  RESUBMITTED: "Pengajuan Ulang",
+  REJECTED: "Perlu Pengajuan Ulang",
 };
 
 function IdCardLoading() {
@@ -100,7 +104,9 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
     ? data.setting.frontLayout
     : DEFAULT_ID_CARD_FRONT_FIELDS;
   const backLayout =
-    data?.setting.backLayout !== undefined ? data.setting.backLayout : DEFAULT_ID_CARD_BACK_FIELDS;
+    data?.setting.backLayout !== undefined
+      ? data.setting.backLayout
+      : DEFAULT_ID_CARD_BACK_FIELDS;
 
   const previewData: IdCardPreviewData | null = data?.profile
     ? {
@@ -115,23 +121,34 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
       }
     : null;
 
-  const institutionLogoPreview = resolveIdCardMediaUrl(data?.profile?.institutionLogoUrl);
-  const isArchived = data?.internshipStatus === 'ARCHIVED';
+  const institutionLogoPreview = resolveIdCardMediaUrl(
+    data?.profile?.institutionLogoUrl,
+  );
+  const isArchived = data?.internshipStatus === "ARCHIVED";
   const isCandidatePreview = Boolean(data && !data.eligible && !isArchived);
+  const isPendingStart = Boolean(
+    data?.eligible && data?.internshipStatus === "PENDING",
+  );
+  const pendingStartLabel = data?.profile?.startDate
+    ? formatDate(data.profile.startDate)
+    : null;
 
   const statusBadgeText = data?.internshipStatus
     ? STATUS_LABELS[data.internshipStatus] || data.internshipStatus
     : data?.applicationStatus
-      ? APPLICATION_STATUS_LABELS[data.applicationStatus] || 'Calon Peserta'
-      : 'Pratinjau Calon Peserta';
+      ? APPLICATION_STATUS_LABELS[data.applicationStatus] || "Calon Peserta"
+      : "Pratinjau Calon Peserta";
 
   return (
     <section className="flex flex-col gap-4 sm:gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">ID Card Peserta Magang</h1>
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
+          ID Card Peserta Magang
+        </h1>
         <p className="text-xs sm:text-sm text-muted-foreground">
-          Lihat pratinjau kartu identitas resmi peserta magang PT PLN (Persero) sisi depan dan
-          belakang dari profil Anda sebelum mengunduh file PDF siap cetak.
+          Lihat pratinjau kartu identitas resmi peserta magang PT PLN (Persero)
+          sisi depan dan belakang dari profil Anda sebelum mengunduh file PDF
+          siap cetak.
         </p>
       </header>
 
@@ -142,9 +159,12 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
           <div className="flex min-w-0 flex-1 items-start gap-3">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" />
             <div className="min-w-0 flex-1 space-y-1">
-              <p className="font-medium text-destructive">Gagal memuat data ID Card</p>
+              <p className="font-medium text-destructive">
+                Gagal memuat data ID Card
+              </p>
               <p className="break-words text-muted-foreground">
-                {state.errorMessage || 'Silakan muat ulang halaman untuk mencoba lagi.'}
+                {state.errorMessage ||
+                  "Silakan muat ulang halaman untuk mencoba lagi."}
               </p>
             </div>
           </div>
@@ -168,15 +188,22 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
               <IdCard className="size-7" />
             </div>
             <div className="max-w-md space-y-1.5">
-              <h2 className="text-lg font-semibold text-foreground">ID Card Tidak Tersedia</h2>
+              <h2 className="text-lg font-semibold text-foreground">
+                ID Card Tidak Tersedia
+              </h2>
               <p className="text-sm text-muted-foreground">
-                {data?.reason || 'Data profil belum ditemukan untuk menampilkan pratinjau ID Card.'}
+                {data?.reason ||
+                  "Data profil belum ditemukan untuk menampilkan pratinjau ID Card."}
               </p>
             </div>
             <Button asChild className="min-h-10 pointer-coarse:min-h-11 gap-2">
-              <Link href={isArchived ? '/intern/dashboard' : '/intern/profile/intern'}>
+              <Link
+                href={
+                  isArchived ? "/intern/dashboard" : "/intern/profile/intern"
+                }
+              >
                 <FileText className="size-4" />
-                {isArchived ? 'Kembali ke Beranda' : 'Lengkapi Profil Magang'}
+                {isArchived ? "Kembali ke Beranda" : "Lengkapi Profil Magang"}
               </Link>
             </Button>
           </CardContent>
@@ -194,7 +221,7 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {data.reason ||
-                      'Anda dapat memeriksa tampilan foto, nama, NPM, dan logo kampus terlebih dahulu. Tombol unduh PDF otomatis aktif setelah pengajuan disetujui HR Admin.'}
+                      "Anda dapat memeriksa tampilan foto, nama, NPM, dan logo kampus terlebih dahulu. Tombol unduh PDF otomatis aktif setelah pengajuan disetujui HR Admin."}
                   </p>
                 </div>
               </div>
@@ -212,10 +239,124 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
                     </Link>
                   </Button>
                 )}
-                <Button asChild size="sm" className="min-h-10 pointer-coarse:min-h-11 gap-1.5">
+                <Button
+                  asChild
+                  size="sm"
+                  className="min-h-10 pointer-coarse:min-h-11 gap-1.5"
+                >
                   <Link href="/intern/application">
                     <FileText className="size-4" />
                     Status Pengajuan
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Day-1 Entry Readiness Banner (Diterima & Menunggu Tanggal Mulai) */}
+          {isPendingStart && data.canDownload && (
+            <div className="flex flex-col justify-between gap-4 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 items-start gap-3">
+                <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                <div className="min-w-0 space-y-1 text-sm">
+                  <p className="font-semibold text-foreground">
+                    Siap untuk Hari Pertama Masuk Kantor
+                  </p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    ID Card resmi Anda sudah aktif selama masa menunggu. Unduh
+                    file PDF (55 × 85 mm atau lembar cetak A4), lalu cetak dan
+                    bawa sebagai bukti melapor diri pada hari pertama masuk{" "}
+                    {pendingStartLabel ? (
+                      <>
+                        tanggal{" "}
+                        <strong className="text-foreground">
+                          {pendingStartLabel}
+                        </strong>{" "}
+                      </>
+                    ) : null}
+                    di{" "}
+                    <strong className="text-foreground">
+                      {data.profile.officeName}
+                    </strong>
+                    .
+                  </p>
+                </div>
+              </div>
+              <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={Boolean(state.isPreparingPreview)}
+                  onClick={() => service.onOpenPreview("card")}
+                  className="w-full min-h-10 pointer-coarse:min-h-11 gap-1.5 sm:w-auto"
+                >
+                  <Eye className="size-4" />
+                  Pratinjau &amp; Unduh
+                </Button>
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="w-full min-h-10 pointer-coarse:min-h-11 gap-1.5 bg-background sm:w-auto"
+                >
+                  <Link href="/intern/onboarding">
+                    <BookOpenCheck className="size-4" />
+                    Baca Orientasi
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Day-1 Entry Readiness Banner (Diterima & Menunggu Tanggal Mulai) */}
+          {isPendingStart && data.canDownload && (
+            <div className="flex flex-col justify-between gap-4 rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-4 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 items-start gap-3">
+                <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                <div className="min-w-0 space-y-1 text-sm">
+                  <p className="font-semibold text-foreground">
+                    Siap untuk Hari Pertama Masuk Kantor
+                  </p>
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    ID Card resmi Anda sudah aktif selama masa menunggu. Unduh
+                    file PDF (55 × 85 mm atau lembar cetak A4), lalu cetak dan
+                    bawa sebagai bukti melapor diri pada hari pertama masuk{" "}
+                    {pendingStartLabel ? (
+                      <>
+                        tanggal{" "}
+                        <strong className="text-foreground">
+                          {pendingStartLabel}
+                        </strong>{" "}
+                      </>
+                    ) : null}
+                    di{" "}
+                    <strong className="text-foreground">
+                      {data.profile.officeName}
+                    </strong>
+                    .
+                  </p>
+                </div>
+              </div>
+              <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={Boolean(state.isPreparingPreview)}
+                  onClick={() => service.onOpenPreview("card")}
+                  className="w-full min-h-10 pointer-coarse:min-h-11 gap-1.5 sm:w-auto"
+                >
+                  <Eye className="size-4" />
+                  Pratinjau &amp; Unduh
+                </Button>
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="w-full min-h-10 pointer-coarse:min-h-11 gap-1.5 bg-background sm:w-auto"
+                >
+                  <Link href="/intern/onboarding">
+                    <BookOpenCheck className="size-4" />
+                    Baca Orientasi
                   </Link>
                 </Button>
               </div>
@@ -232,8 +373,13 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
                     Lengkapi Data Profil Sebelum Mengunduh ID Card
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {data.reason ||
-                      'Foto profil dan NPM/NIM wajib terisi agar kartu identitas tercetak lengkap.'}
+                    {isPendingStart
+                      ? `ID Card wajib dicetak sebagai bukti masuk hari pertama. ${
+                          data.reason ||
+                          "Lengkapi foto profil dan NPM/NIM terlebih dahulu agar kartu identitas siap diunduh."
+                        }`
+                      : data.reason ||
+                        "Foto profil dan NPM/NIM wajib terisi agar kartu identitas tercetak lengkap."}
                   </p>
                 </div>
               </div>
@@ -244,11 +390,15 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
               >
                 <Link
                   href={
-                    !data.hasPhoto ? '/intern/profile/edit?from=id-card' : '/intern/profile/intern'
+                    !data.hasPhoto
+                      ? "/intern/profile/edit?from=id-card"
+                      : "/intern/profile/intern"
                   }
                 >
                   <UserPen className="size-4" />
-                  {!data.hasPhoto ? 'Unggah Foto Profil' : 'Lengkapi Profil Magang'}
+                  {!data.hasPhoto
+                    ? "Unggah Foto Profil"
+                    : "Lengkapi Profil Magang"}
                 </Link>
               </Button>
             </div>
@@ -259,9 +409,12 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
             <div className="flex items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-3.5 text-xs text-muted-foreground">
               <Info className="mt-0.5 size-4 shrink-0 text-primary" />
               <p>
-                Logo kampus untuk{' '}
-                <strong className="text-foreground">{data.profile.institutionName}</strong> belum
-                tersedia pada data master institusi. ID Card tetap dapat dilihat dan diunduh.
+                Logo kampus untuk{" "}
+                <strong className="text-foreground">
+                  {data.profile.institutionName}
+                </strong>{" "}
+                belum tersedia pada data master institusi. ID Card tetap dapat
+                dilihat dan diunduh.
               </p>
             </div>
           )}
@@ -273,7 +426,8 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
                 <div>
                   <CardTitle className="text-base">Pratinjau ID Card</CardTitle>
                   <CardDescription>
-                    Gunakan tombol switch untuk melihat sisi depan dan belakang (55 × 85 mm).
+                    Gunakan tombol switch untuk melihat sisi depan dan belakang
+                    (55 × 85 mm).
                   </CardDescription>
                 </div>
 
@@ -281,7 +435,7 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => service.onOpenPreview('card')}
+                  onClick={() => service.onOpenPreview("card")}
                   className="min-h-9 pointer-coarse:min-h-11 gap-1.5 text-xs"
                 >
                   <Maximize2 className="size-3.5" />
@@ -306,19 +460,27 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
               <Card>
                 <CardHeader>
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <CardTitle className="text-base">Data Tercetak dari Profil</CardTitle>
-                    <Badge variant={data.eligible ? 'secondary' : 'outline'} className="text-xs">
+                    <CardTitle className="text-base">
+                      Data Tercetak dari Profil
+                    </CardTitle>
+                    <Badge
+                      variant={data.eligible ? "secondary" : "outline"}
+                      className="text-xs"
+                    >
                       {statusBadgeText}
                     </Badge>
                   </div>
                   <CardDescription>
-                    Seluruh informasi diambil otomatis dari akun dan profil magang Anda.
+                    Seluruh informasi diambil otomatis dari akun dan profil
+                    magang Anda.
                   </CardDescription>
                 </CardHeader>
 
                 <CardContent className="space-y-3 text-sm">
                   <div className="flex items-center justify-between gap-3 py-1.5 border-b border-border/60">
-                    <span className="text-muted-foreground text-xs">Foto Profil</span>
+                    <span className="text-muted-foreground text-xs">
+                      Foto Profil
+                    </span>
                     {data.hasPhoto ? (
                       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
                         <CheckCircle2 className="size-3.5" /> Tersedia
@@ -331,16 +493,20 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
                   </div>
 
                   <div className="flex items-start justify-between gap-3 py-1.5 border-b border-border/60">
-                    <span className="text-muted-foreground text-xs shrink-0">Nama Lengkap</span>
+                    <span className="text-muted-foreground text-xs shrink-0">
+                      Nama Lengkap
+                    </span>
                     <span className="text-right font-semibold text-foreground text-xs sm:text-sm">
                       {data.profile.fullName}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between gap-3 py-1.5 border-b border-border/60">
-                    <span className="text-muted-foreground text-xs">NPM / NIM</span>
+                    <span className="text-muted-foreground text-xs">
+                      NPM / NIM
+                    </span>
                     <span className="font-mono font-semibold text-foreground text-xs sm:text-sm">
-                      {data.profile.studentNumber || '-'}
+                      {data.profile.studentNumber || "-"}
                     </span>
                   </div>
 
@@ -359,7 +525,9 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
                         <Building2 className="size-4 text-muted-foreground shrink-0" />
                       )}
                       <span className="text-right text-xs font-medium text-foreground truncate">
-                        {data.profile.institutionShortName || data.profile.institutionName || '-'}
+                        {data.profile.institutionShortName ||
+                          data.profile.institutionName ||
+                          "-"}
                       </span>
                     </div>
                   </div>
@@ -376,7 +544,9 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
                   </div>
 
                   <div className="flex items-center justify-between gap-3 py-1.5">
-                    <span className="text-muted-foreground text-xs">Periode Magang</span>
+                    <span className="text-muted-foreground text-xs">
+                      Periode Magang
+                    </span>
                     <span className="text-right text-xs font-medium text-foreground">
                       {data.profile.periodText}
                     </span>
@@ -387,8 +557,10 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
                   <Button
                     type="button"
                     size="lg"
-                    disabled={!data.canDownload || Boolean(state.isPreparingPreview)}
-                    onClick={() => service.onOpenPreview('card')}
+                    disabled={
+                      !data.canDownload || Boolean(state.isPreparingPreview)
+                    }
+                    onClick={() => service.onOpenPreview("card")}
                     className="w-full min-h-11 h-auto py-2.5 gap-2 font-semibold shadow-xs whitespace-normal text-center text-xs sm:text-sm"
                   >
                     <Eye className="size-4 shrink-0" />
@@ -398,8 +570,10 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
                   <Button
                     type="button"
                     variant="outline"
-                    disabled={!data.canDownload || Boolean(state.isPreparingPreview)}
-                    onClick={() => service.onOpenPreview('a4')}
+                    disabled={
+                      !data.canDownload || Boolean(state.isPreparingPreview)
+                    }
+                    onClick={() => service.onOpenPreview("a4")}
                     className="w-full min-h-11 h-auto py-2.5 gap-2 whitespace-normal text-center text-xs sm:text-sm"
                   >
                     <Printer className="size-4 shrink-0" />
@@ -409,8 +583,8 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
                   {!data.canDownload && (
                     <p className="w-full text-[11px] text-muted-foreground text-center">
                       {!data.eligible
-                        ? 'Unduhan PDF aktif setelah pengajuan magang Anda disetujui HR Admin.'
-                        : 'Lengkapi foto profil dan NPM/NIM untuk mengaktifkan unduhan PDF.'}
+                        ? "Unduhan PDF aktif setelah pengajuan magang Anda disetujui HR Admin."
+                        : "Lengkapi foto profil dan NPM/NIM untuk mengaktifkan unduhan PDF."}
                     </p>
                   )}
 
