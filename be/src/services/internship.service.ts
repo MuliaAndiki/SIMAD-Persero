@@ -37,7 +37,12 @@ import { getLogger } from '../utils/logger';
 import archiveService from './archive.service';
 import attendanceService from './attendance.service';
 import certificateService from './certificate.service';
-import { sendStartDateEmail } from './email.service';
+import {
+  sendInstitutionActionEmail,
+  sendInternshipLifecycleEmail,
+  sendStartDateEmail,
+  sendSupervisorAssignmentEmail,
+} from './email.service';
 import notificationService from './notification.service';
 
 const DEFAULT_BYPASS_CHECK_IN_TIME = '07:55';
@@ -579,6 +584,40 @@ class InternshipService {
 
   // ─── 15.3 Start Internship (HR_ADMIN) ───────────────────────
 
+  public async notifyStartedInternship(id: string) {
+    try {
+      const full = await this.findById(id);
+      const internUser = full.internProfile?.user;
+      const supervisorName = full.supervisorAssignments?.[0]?.supervisor?.fullName ?? null;
+      if (internUser?.id && typeof notificationService?.send === 'function') {
+        await notificationService
+          .send(null, {
+            userIds: [internUser.id],
+            typeCode: 'INTERNSHIP_STARTED',
+            title: 'Masa Magang Resmi Dimulai',
+            message:
+              'Masa magang Anda kini berstatus Aktif. Fitur Absensi harian dan ID Card sudah dapat digunakan.',
+          })
+          .catch(() => null);
+      }
+      if (internUser?.email) {
+        await sendInternshipLifecycleEmail({
+          to: internUser.email,
+          recipientName: internUser.fullName,
+          variant: 'STARTED',
+          departmentName: full.department?.name ?? null,
+          departmentCode: full.department?.code ?? null,
+          officeName: full.officeLocation?.name ?? null,
+          supervisorName,
+          startDate: full.actualStartDate,
+          endDate: full.actualEndDate ?? full.application?.requestedEndDate ?? null,
+        }).catch(() => null);
+      }
+    } catch {
+      // Best-effort notification
+    }
+  }
+
   public async start(id: string, userId: string) {
     const internship = await this.findById(id);
 
@@ -594,7 +633,7 @@ class InternshipService {
       ? await attendanceService.buildInitialAttendances(id, actualStartDate, endDate)
       : [];
 
-    return prisma.$transaction(
+    const started = await prisma.$transaction(
       async (tx) => {
         const transition = await tx.internship.updateMany({
           where: { id, status: InternshipStatus.PENDING },
@@ -630,6 +669,9 @@ class InternshipService {
       },
       { timeout: 30000, maxWait: 10000 },
     );
+
+    await this.notifyStartedInternship(id);
+    return started;
   }
 
   // ─── 15.3b Auto-Start Due Internships (Scheduled Job) ───────
@@ -744,6 +786,7 @@ class InternshipService {
         );
         if (didComplete) {
           completed += 1;
+          await this.notifyFinishedInternship(internship.id, null, resolvedEndDate);
         }
       } catch (error) {
         getLogger().error(
@@ -777,6 +820,77 @@ class InternshipService {
 
   // ─── 15.4 Finish Internship (HR_ADMIN) ──────────────────────
 
+  private async notifyFinishedInternship(
+    id: string,
+    actorUserId: string | null,
+    resolvedEndDate?: Date | null,
+  ) {
+    try {
+      const full = await this.findById(id);
+      const internUser = full.internProfile?.user;
+      const supervisor = full.supervisorAssignments?.[0]?.supervisor;
+      const endDate = resolvedEndDate ?? full.actualEndDate ?? full.application?.requestedEndDate;
+      const tasks: Promise<unknown>[] = [];
+
+      if (supervisor?.id && typeof notificationService?.send === 'function') {
+        tasks.push(
+          notificationService
+            .send(actorUserId, {
+              userIds: [supervisor.id],
+              typeCode: 'INTERNSHIP_FINISHED',
+              title: 'Peserta Magang Siap Dinilai',
+              message: `Masa magang ${internUser?.fullName ?? 'peserta'} telah selesai. Silakan isi dan finalisasi penilaian akhir 6 aspek.`,
+            })
+            .catch(() => null),
+        );
+      }
+      if (supervisor?.email) {
+        tasks.push(
+          sendInternshipLifecycleEmail({
+            to: supervisor.email,
+            recipientName: supervisor.fullName,
+            internName: internUser?.fullName ?? 'Peserta Magang',
+            variant: 'FINISHED_MENTOR',
+            departmentName: full.department?.name ?? null,
+            departmentCode: full.department?.code ?? null,
+            endDate,
+          }).catch(() => null),
+        );
+      }
+      if (internUser?.id && typeof notificationService?.send === 'function') {
+        tasks.push(
+          notificationService
+            .send(actorUserId, {
+              userIds: [internUser.id],
+              typeCode: 'INTERNSHIP_FINISHED',
+              title: 'Masa Magang Selesai',
+              message:
+                'Periode magang Anda telah selesai. Menunggu penilaian akhir dari Mentor pembimbing sebelum penerbitan sertifikat.',
+            })
+            .catch(() => null),
+        );
+      }
+      if (internUser?.email) {
+        tasks.push(
+          sendInternshipLifecycleEmail({
+            to: internUser.email,
+            recipientName: internUser.fullName,
+            variant: 'FINISHED_INTERN',
+            departmentName: full.department?.name ?? null,
+            departmentCode: full.department?.code ?? null,
+            supervisorName: supervisor?.fullName ?? null,
+            endDate,
+          }).catch(() => null),
+        );
+      }
+      if (tasks.length > 0) {
+        await Promise.allSettled(tasks);
+      }
+    } catch {
+      // Best-effort notification
+    }
+  }
+
   public async finish(id: string, userId: string) {
     const internship = await this.findById(id);
 
@@ -784,7 +898,7 @@ class InternshipService {
       throw new AppError(400, 'Only ACTIVE internships can be finished');
     }
 
-    return prisma.$transaction(async (tx) => {
+    const updated = await prisma.$transaction(async (tx) => {
       const transition = await tx.internship.updateMany({
         where: { id, status: InternshipStatus.ACTIVE },
         data: {
@@ -796,7 +910,7 @@ class InternshipService {
         throw new AppError(409, 'Internship sudah selesai atau tidak berstatus ACTIVE.');
       }
 
-      const updated = await tx.internship.findUniqueOrThrow({ where: { id } });
+      const res = await tx.internship.findUniqueOrThrow({ where: { id } });
 
       await this.recordStatusHistory(
         tx,
@@ -807,8 +921,11 @@ class InternshipService {
         'Internship completed',
       );
 
-      return updated;
+      return res;
     });
+
+    await this.notifyFinishedInternship(id, userId, updated.actualEndDate);
+    return updated;
   }
 
   // ─── 15.4b Bypass Complete Internship (HR_ADMIN ONLY) ───────
@@ -1130,6 +1247,67 @@ class InternshipService {
       );
     });
 
+    // Notifikasi & email perpanjangan masa magang ke peserta dan mentor (best-effort)
+    const internUser = internship.internProfile?.user;
+    const supervisor = internship.supervisorAssignments?.[0]?.supervisor;
+    const extendTasks: Promise<unknown>[] = [];
+    if (internUser?.id && typeof notificationService?.send === 'function') {
+      extendTasks.push(
+        notificationService
+          .send(userId, {
+            userIds: [internUser.id],
+            typeCode: 'INTERNSHIP_EXTENDED',
+            title: 'Masa Magang Diperpanjang',
+            message: `Masa magang Anda diperpanjang hingga ${input.newEndDate}.`,
+          })
+          .catch(() => null),
+      );
+    }
+    if (internUser?.email) {
+      extendTasks.push(
+        sendInternshipLifecycleEmail({
+          to: internUser.email,
+          recipientName: internUser.fullName,
+          variant: 'EXTENDED',
+          departmentName: internship.department?.name ?? null,
+          departmentCode: internship.department?.code ?? null,
+          previousEndDate: currentEndDate ?? null,
+          endDate: newEndDate,
+          reason: input.reason ?? null,
+        }).catch(() => null),
+      );
+    }
+    if (supervisor?.id && typeof notificationService?.send === 'function') {
+      extendTasks.push(
+        notificationService
+          .send(userId, {
+            userIds: [supervisor.id],
+            typeCode: 'INTERNSHIP_EXTENDED',
+            title: 'Perpanjangan Masa Magang Peserta Bimbingan',
+            message: `Masa magang ${internUser?.fullName ?? 'peserta bimbingan'} diperpanjang hingga ${input.newEndDate}.`,
+          })
+          .catch(() => null),
+      );
+    }
+    if (supervisor?.email) {
+      extendTasks.push(
+        sendInternshipLifecycleEmail({
+          to: supervisor.email,
+          recipientName: supervisor.fullName,
+          internName: internUser?.fullName ?? 'Peserta Magang',
+          variant: 'EXTENDED',
+          departmentName: internship.department?.name ?? null,
+          departmentCode: internship.department?.code ?? null,
+          previousEndDate: currentEndDate ?? null,
+          endDate: newEndDate,
+          reason: input.reason ?? null,
+        }).catch(() => null),
+      );
+    }
+    if (extendTasks.length > 0) {
+      await Promise.allSettled(extendTasks);
+    }
+
     return updated;
   }
 
@@ -1310,7 +1488,7 @@ class InternshipService {
       throw new AppError(400, 'Selected user does not have the supervisor role');
     }
 
-    return prisma.$transaction(async (tx) => {
+    const assignment = await prisma.$transaction(async (tx) => {
       // Deactivate previous active assignments
       await tx.supervisorAssignment.updateMany({
         where: { internshipId: id, isActive: true },
@@ -1318,7 +1496,7 @@ class InternshipService {
       });
 
       // Create new assignment
-      const assignment = await tx.supervisorAssignment.create({
+      const createdAssignment = await tx.supervisorAssignment.create({
         data: {
           internshipId: id,
           supervisorId: input.supervisorId,
@@ -1337,8 +1515,67 @@ class InternshipService {
         `Supervisor changed to ${supervisorUser.fullName}`,
       );
 
-      return assignment;
+      return createdAssignment;
     });
+
+    const internUser = internship.internProfile?.user;
+    const assignTasks: Promise<unknown>[] = [];
+    if (supervisorUser.id && typeof notificationService?.send === 'function') {
+      assignTasks.push(
+        notificationService
+          .send(userId, {
+            userIds: [supervisorUser.id],
+            typeCode: 'SUPERVISOR_ASSIGNED',
+            title: 'Penunjukan Mentor Pembimbing',
+            message: `Anda ditunjuk membimbing ${internUser?.fullName ?? 'peserta magang'} di ${internship.department?.name ?? 'unit penempatan'}.`,
+          })
+          .catch(() => null),
+      );
+    }
+    if (supervisorUser.email && internship.actualStartDate && internship.actualEndDate) {
+      assignTasks.push(
+        sendSupervisorAssignmentEmail({
+          to: supervisorUser.email,
+          supervisorName: supervisorUser.fullName,
+          internName: internUser?.fullName ?? '-',
+          applicationNumber: internship.application?.applicationNumber,
+          departmentName: internship.department?.name ?? null,
+          officeName: internship.officeLocation?.name ?? null,
+          startDate: internship.actualStartDate,
+          endDate: internship.actualEndDate,
+        }).catch(() => null),
+      );
+    }
+    if (internUser?.id && typeof notificationService?.send === 'function') {
+      assignTasks.push(
+        notificationService
+          .send(userId, {
+            userIds: [internUser.id],
+            typeCode: 'SUPERVISOR_CHANGED',
+            title: 'Pembaruan Mentor Pembimbing',
+            message: `Mentor pembimbing magang Anda kini dijabat oleh ${supervisorUser.fullName}.`,
+          })
+          .catch(() => null),
+      );
+    }
+    if (internUser?.email) {
+      assignTasks.push(
+        sendInternshipLifecycleEmail({
+          to: internUser.email,
+          recipientName: internUser.fullName,
+          variant: 'SUPERVISOR_CHANGED',
+          supervisorName: supervisorUser.fullName,
+          departmentName: internship.department?.name ?? null,
+          departmentCode: internship.department?.code ?? null,
+          officeName: internship.officeLocation?.name ?? null,
+        }).catch(() => null),
+      );
+    }
+    if (assignTasks.length > 0) {
+      await Promise.allSettled(assignTasks);
+    }
+
+    return assignment;
   }
 
   // ─── 15.7 Change Department (HR_ADMIN) ──────────────────────
@@ -1364,6 +1601,7 @@ class InternshipService {
 
     // Validate office location (optional)
     let officeLocationId: string | null = internship.officeLocationId;
+    let resolvedOfficeName: string | null = internship.officeLocation?.name ?? null;
     if (input.officeLocationId) {
       const office = await prisma.officeLocation.findUnique({
         where: { id: input.officeLocationId },
@@ -1372,9 +1610,10 @@ class InternshipService {
         throw new AppError(404, 'Office location not found');
       }
       officeLocationId = office.id;
+      resolvedOfficeName = office.name;
     }
 
-    return prisma.$transaction(async (tx) => {
+    const updated = await prisma.$transaction(async (tx) => {
       // Concurrency Lock: Lock per officeLocationId during quota check & department change (OPT-004)
       if (officeLocationId) {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`quota_${officeLocationId}`}))`;
@@ -1438,7 +1677,7 @@ class InternshipService {
         }
       }
 
-      const updated = await tx.internship.update({
+      const res = await tx.internship.update({
         where: { id },
         data: {
           departmentId: input.departmentId,
@@ -1455,8 +1694,32 @@ class InternshipService {
         `Department changed to ${department.name} (${department.code})`,
       );
 
-      return updated;
+      return res;
     });
+
+    const internUser = internship.internProfile?.user;
+    if (internUser?.id && typeof notificationService?.send === 'function') {
+      await notificationService
+        .send(userId, {
+          userIds: [internUser.id],
+          typeCode: 'DEPARTMENT_CHANGED',
+          title: 'Pembaruan Bidang / Kantor Penempatan',
+          message: `Penempatan magang Anda dipindahkan ke ${department.name}${resolvedOfficeName ? ` (${resolvedOfficeName})` : ''}.`,
+        })
+        .catch(() => null);
+    }
+    if (internUser?.email) {
+      await sendInternshipLifecycleEmail({
+        to: internUser.email,
+        recipientName: internUser.fullName,
+        variant: 'DEPARTMENT_CHANGED',
+        departmentName: department.name,
+        departmentCode: department.code,
+        officeName: resolvedOfficeName,
+      }).catch(() => null);
+    }
+
+    return updated;
   }
 
   // ─── 15.8 Archive Internship (HR_ADMIN) ─────────────────────
@@ -2086,6 +2349,40 @@ class InternshipService {
 
     if (existing.icon) {
       await this.cleanupUnusedSkillIcon(existing.icon, id);
+    }
+
+    if (
+      existing.verificationStatus === MASTER_DATA_STATUS.PENDING &&
+      existing.proposedByUserId &&
+      typeof prisma.user?.findUnique === 'function'
+    ) {
+      try {
+        const proposer = await prisma.user.findUnique({
+          where: { id: existing.proposedByUserId },
+          select: { id: true, fullName: true, email: true },
+        });
+        if (proposer?.id && typeof notificationService?.send === 'function') {
+          await notificationService
+            .send(null, {
+              typeCode: 'MASTER_DATA_CURATED',
+              title: 'Usulan Keterampilan Dihapus',
+              message: `Usulan keterampilan "${existing.name ?? 'sebelumnya'}" telah dihapus dari antrean oleh HR Admin.`,
+              userIds: [proposer.id],
+            })
+            .catch(() => null);
+        }
+        if (proposer?.email) {
+          await sendInstitutionActionEmail({
+            to: proposer.email,
+            fullName: proposer.fullName,
+            variant: 'MASTER_DATA_REMOVED',
+            itemName: existing.name ?? 'Keterampilan',
+            itemType: 'Keterampilan',
+          }).catch(() => null);
+        }
+      } catch {
+        // Best-effort proposer notification
+      }
     }
 
     return deleted;

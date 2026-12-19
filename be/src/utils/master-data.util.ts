@@ -159,30 +159,47 @@ export async function recordMasterDataAudit(params: {
   }
 }
 
-/** Kirim notifikasi ke seluruh HR Admin aktif saat ada usulan master data baru. */
-export async function notifyHrAdminsMasterDataProposed(params: {
-  proposerUserId: string;
-  title: string;
-  message: string;
-}): Promise<void> {
-  if (
-    typeof prisma.user?.findMany !== 'function' ||
-    typeof notificationService?.send !== 'function'
-  ) {
-    return;
+/** Ambil daftar HR Admin aktif (terfilter kantor penempatan + HR global). */
+export async function findActiveHrAdmins(
+  officeLocationId?: string | null,
+): Promise<Array<{ id: string; fullName: string; email: string }>> {
+  if (typeof prisma.user?.findMany !== 'function') {
+    return [];
   }
 
   try {
-    const hrAdmins = await prisma.user.findMany({
+    return await prisma.user.findMany({
       where: {
         isActive: true,
         deletedAt: null,
         userRoles: {
           some: { role: { code: 'hr_admin' } },
         },
+        ...(officeLocationId
+          ? {
+              OR: [{ officeId: null }, { officeId: officeLocationId }],
+            }
+          : {}),
       },
-      select: { id: true },
+      select: { id: true, fullName: true, email: true },
     });
+  } catch {
+    return [];
+  }
+}
+
+/** Kirim notifikasi ke seluruh HR Admin aktif saat ada usulan master data baru. */
+export async function notifyHrAdminsMasterDataProposed(params: {
+  proposerUserId: string;
+  title: string;
+  message: string;
+}): Promise<void> {
+  if (typeof notificationService?.send !== 'function') {
+    return;
+  }
+
+  try {
+    const hrAdmins = await findActiveHrAdmins();
     const hrUserIds = hrAdmins.map((u) => u.id).filter(Boolean);
     if (hrUserIds.length === 0) return;
 

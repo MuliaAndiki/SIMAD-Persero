@@ -1,17 +1,31 @@
-"use client";
+'use client';
 
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/atoms";
-import { AppSidebar } from "@/core/components/app-sidebar";
-import { BottomNav } from "@/core/components/bottom-nav";
-import { MobileAccountMenu } from "@/core/components/mobile-account-menu";
-import NotificationDropdownContainer from "@/core/containers/notification.dropdown.container";
-import { useApi } from "@/hooks/useService/useApi";
-import Image from "next/image";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/atoms';
+import { ContextualHelpButton } from '@/components/docs/ContextualHelpButton';
+import { AppSidebar } from '@/core/components/app-sidebar';
+import { BottomNav } from '@/core/components/bottom-nav';
+import { MobileAccountMenu } from '@/core/components/mobile-account-menu';
+import NotificationDropdownContainer from '@/core/containers/notification.dropdown.container';
+import { useApi } from '@/hooks/useService/useApi';
+import Image from 'next/image';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+function InternContextualHelp() {
+  const api = useApi();
+  const { data: myInternship } = api.internship.query.my();
+  const hasInternship = Boolean(
+    Array.isArray(myInternship)
+      ? myInternship.length > 0
+      : (myInternship as { id?: string } | null | undefined)?.id,
+  );
+  return <ContextualHelpButton userRole="intern" hasInternship={hasInternship} />;
+}
+
+function HeaderContextualHelp({ role }: { role?: string | null }) {
+  if (!role) return null;
+  if (role === 'intern') return <InternContextualHelp />;
+  return <ContextualHelpButton userRole={role} />;
+}
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -26,15 +40,15 @@ function useShellSidebar() {
   const manual = useRef(false);
 
   useEffect(() => {
-    const mql = window.matchMedia("(min-width: 1024px)");
+    const mql = window.matchMedia('(min-width: 1024px)');
     const sync = () => {
       if (!manual.current) {
         setOpen(mql.matches);
       }
     };
     sync();
-    mql.addEventListener("change", sync);
-    return () => mql.removeEventListener("change", sync);
+    mql.addEventListener('change', sync);
+    return () => mql.removeEventListener('change', sync);
   }, []);
 
   const onOpenChange = useCallback((next: boolean) => {
@@ -79,15 +93,14 @@ export function AppShell({ children }: AppShellProps) {
               height={32}
               className="h-8 w-8 object-contain"
             />
-            <span className="text-base font-bold leading-tight text-foreground">
-              SIMAD
-            </span>
+            <span className="text-base font-bold leading-tight text-foreground">SIMAD</span>
           </div>
 
           <SidebarTrigger className="hidden md:inline-flex" />
 
           {/* Aksi header */}
           <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
+            <HeaderContextualHelp role={profile?.role} />
             <NotificationDropdownContainer />
             <MobileAccountMenu
               fullName={profile?.fullName}

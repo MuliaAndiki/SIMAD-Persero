@@ -1,3 +1,5 @@
+import { listDocSummaries } from '@/lib/docs/loader';
+
 function generateSitemap(locations: string[]) {
   const newSitemaps = locations
     .map(
@@ -19,7 +21,9 @@ function generateSitemap(locations: string[]) {
 }
 
 export async function GET() {
-  const locations = [`${process.env.NEXT_PUBLIC_APP_URL}`];
+  const baseUrl = (process.env.NEXT_PUBLIC_APP_URL ?? '').replace(/\/$/, '');
+  const candidateDocs = listDocSummaries('candidate').map((doc) => `${baseUrl}${doc.href}`);
+  const locations = [baseUrl, `${baseUrl}/panduan`, `${baseUrl}/verify`, ...candidateDocs];
   const xmlResponse = generateSitemap(locations);
 
   return new Response(xmlResponse, {

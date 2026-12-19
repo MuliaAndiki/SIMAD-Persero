@@ -6,7 +6,12 @@ import {
   sanitizeLayout,
 } from '@/config/certificate.layout';
 import { AppError, BadRequestError, NotFoundError } from '@/http/error';
-import { buildFrontendUrl, emailService, formatDateId } from '@/services/email.service';
+import {
+  buildFrontendUrl,
+  emailService,
+  formatDateId,
+  sendCertificateStatusEmail,
+} from '@/services/email.service';
 import evaluationService from '@/services/evaluation.service';
 import FileService from '@/services/file.service';
 import notificationService from '@/services/notification.service';
@@ -949,7 +954,12 @@ class CertificateService {
       where: { id: internshipId },
       include: {
         evaluation: true,
-        internProfile: { select: { userId: true } },
+        internProfile: {
+          select: {
+            userId: true,
+            user: { select: { id: true, fullName: true, email: true } },
+          },
+        },
       },
     });
 
@@ -970,15 +980,32 @@ class CertificateService {
     // Generate certificate & set approval status APPROVED -> GENERATED
     const generated = await this.generate(hrAdminUserId, { internshipId }, true);
 
-    if (internship.internProfile?.userId) {
+    const internUser = internship.internProfile?.user;
+    const internUserId = internship.internProfile?.userId ?? internUser?.id;
+    if (internUserId) {
       await notificationService
         .send(hrAdminUserId, {
-          userIds: [internship.internProfile.userId],
+          userIds: [internUserId],
           typeCode: 'CERTIFICATE_APPROVED',
           title: 'Sertifikat Disetujui & Diterbitkan',
           message: `Sertifikat magang Anda telah diterbitkan dengan kode verifikasi ${generated.verificationToken}. Unduh PDF sebelum masa simpan 15 hari berakhir.`,
         })
         .catch(() => null);
+    }
+    if (internUser?.email) {
+      await sendCertificateStatusEmail({
+        to: internUser.email,
+        recipientName: internUser.fullName || 'Peserta Magang',
+        variant: 'APPROVED',
+        certificateNumber: generated.certificateNumber,
+        verificationCode: generated.verificationToken,
+        expiresAt: generated.fileExpiresAt ? new Date(generated.fileExpiresAt) : null,
+      }).catch((err) => {
+        getLogger().warn(
+          { err, internshipId },
+          '[certificate-approve] Gagal mengirim email terbit sertifikat',
+        );
+      });
     }
 
     return generated;
@@ -1009,6 +1036,7 @@ class CertificateService {
       },
     });
 
+    const trimmedReason = reason.trim();
     if (!cert) {
       cert = await prisma.certificate.create({
         data: {
@@ -1016,7 +1044,7 @@ class CertificateService {
           approvalStatus: CertificateApprovalStatus.REJECTED,
           approvedById: hrAdminUserId,
           approvedAt: new Date(),
-          rejectionReason: reason.trim(),
+          rejectionReason: trimmedReason,
         },
       });
     } else {
@@ -1026,9 +1054,62 @@ class CertificateService {
           approvalStatus: CertificateApprovalStatus.REJECTED,
           approvedById: hrAdminUserId,
           approvedAt: new Date(),
-          rejectionReason: reason.trim(),
+          rejectionReason: trimmedReason,
         },
       });
+    }
+
+    if (cert.internshipId && typeof prisma.internship?.findUnique === 'function') {
+      try {
+        const internship = await prisma.internship.findUnique({
+          where: { id: cert.internshipId },
+          include: {
+            internProfile: {
+              select: {
+                user: { select: { id: true, fullName: true, email: true } },
+              },
+            },
+            supervisorAssignments: {
+              where: { isActive: true },
+              select: {
+                supervisor: { select: { id: true, fullName: true, email: true } },
+              },
+            },
+          },
+        });
+        const internUser = internship?.internProfile?.user;
+        const mentorUser = internship?.supervisorAssignments?.[0]?.supervisor;
+        const targetIds = [internUser?.id, mentorUser?.id].filter((v): v is string => Boolean(v));
+        if (targetIds.length > 0 && typeof notificationService?.send === 'function') {
+          await notificationService
+            .send(hrAdminUserId, {
+              userIds: targetIds,
+              typeCode: 'CERTIFICATE_REJECTED',
+              title: 'Penerbitan Sertifikat Ditolak HR',
+              message: `Penerbitan sertifikat ${internUser?.fullName ?? 'peserta'} ditolak oleh HR Admin. Alasan: ${trimmedReason}`,
+            })
+            .catch(() => null);
+        }
+        if (internUser?.email) {
+          await sendCertificateStatusEmail({
+            to: internUser.email,
+            recipientName: internUser.fullName || 'Peserta Magang',
+            variant: 'REJECTED',
+            reason: trimmedReason,
+          }).catch(() => null);
+        }
+        if (mentorUser?.email) {
+          await sendCertificateStatusEmail({
+            to: mentorUser.email,
+            recipientName: mentorUser.fullName || 'Mentor Pembimbing',
+            internName: internUser?.fullName ?? null,
+            variant: 'REJECTED',
+            reason: trimmedReason,
+          }).catch(() => null);
+        }
+      } catch {
+        // Best-effort notification/email on certificate reject
+      }
     }
 
     return cert;
@@ -1072,7 +1153,8 @@ class CertificateService {
       true,
     );
 
-    const internUserId = cert.internship?.internProfile?.user?.id;
+    const internUser = cert.internship?.internProfile?.user;
+    const internUserId = internUser?.id;
     if (internUserId) {
       await notificationService
         .send(hrAdminUserId, {
@@ -1082,6 +1164,21 @@ class CertificateService {
           message: `File PDF sertifikat (${regenerated.certificateNumber}) tersedia kembali selama 15 hari ke depan (Kode QR: ${regenerated.verificationToken}).`,
         })
         .catch(() => null);
+    }
+    if (internUser?.email) {
+      await sendCertificateStatusEmail({
+        to: internUser.email,
+        recipientName: internUser.fullName || 'Peserta Magang',
+        variant: 'REGENERATED',
+        certificateNumber: regenerated.certificateNumber,
+        verificationCode: regenerated.verificationToken,
+        expiresAt: regenerated.fileExpiresAt ? new Date(regenerated.fileExpiresAt) : null,
+      }).catch((err) => {
+        getLogger().warn(
+          { err, certificateId },
+          '[certificate-regenerate] Gagal mengirim email regenerasi sertifikat',
+        );
+      });
     }
 
     return regenerated;

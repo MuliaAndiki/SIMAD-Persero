@@ -1,22 +1,19 @@
-import { AppError } from "@/http/error";
-import { invalidateAuthUserCache } from "@/middlewares/auth";
-import FileService from "@/services/file.service";
-import type { AuthUser } from "@/types/auth.types";
-import type { UploadFileInput } from "@/types/file.types";
-import type {
-  ChangePasswordBody,
-  ProfileResponse,
-  UpdateProfileBody,
-} from "@/types/user.types";
-import { DEFAULT_ROLE_CODE, validatePasswordPolicy } from "@/utils/auth.util";
+import { AppError } from '@/http/error';
+import { invalidateAuthUserCache } from '@/middlewares/auth';
+import { sendSecurityAlertEmail } from '@/services/email.service';
+import FileService from '@/services/file.service';
+import type { AuthUser } from '@/types/auth.types';
+import type { UploadFileInput } from '@/types/file.types';
+import type { ChangePasswordBody, ProfileResponse, UpdateProfileBody } from '@/types/user.types';
+import { DEFAULT_ROLE_CODE, validatePasswordPolicy } from '@/utils/auth.util';
 import {
   ALLOWED_PHOTO_MIME_TYPES,
   MAX_FILE_SIZE,
   MAX_FILE_SIZE_LABEL,
   inferMimeFromFilename,
-} from "@/utils/storage.util";
-import bcryptjs from "bcryptjs";
-import prisma from "../../prisma/client";
+} from '@/utils/storage.util';
+import bcryptjs from 'bcryptjs';
+import prisma from '../../prisma/client';
 
 /**
  * Service layer modul User.
@@ -36,12 +33,10 @@ class UserService {
     });
 
     if (!dbUser || dbUser.deletedAt) {
-      throw new AppError(404, "Account not found");
+      throw new AppError(404, 'Account not found');
     }
 
-    const role = (
-      dbUser.userRoles[0]?.role.code ?? DEFAULT_ROLE_CODE
-    ).toLowerCase();
+    const role = (dbUser.userRoles[0]?.role.code ?? DEFAULT_ROLE_CODE).toLowerCase();
 
     return {
       id: dbUser.id,
@@ -62,7 +57,7 @@ class UserService {
   public async updateProfile(userId: string, input: UpdateProfileBody) {
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user || user.deletedAt) {
-      throw new AppError(404, "Account not found");
+      throw new AppError(404, 'Account not found');
     }
 
     const data: Record<string, unknown> = {};
@@ -70,7 +65,7 @@ class UserService {
     if (input.fullName !== undefined) {
       const fullName = input.fullName.trim();
       if (!fullName) {
-        throw new AppError(400, "Full name is required");
+        throw new AppError(400, 'Full name is required');
       }
       data.fullName = fullName;
     }
@@ -79,7 +74,7 @@ class UserService {
     if (input.phone !== undefined) {
       const phone = input.phone.trim();
       if (!phone) {
-        throw new AppError(400, "Phone is required");
+        throw new AppError(400, 'Phone is required');
       }
       phoneToUpdate = phone;
     }
@@ -92,7 +87,7 @@ class UserService {
             where: { userId },
           });
           if (!profile) {
-            throw new AppError(422, "User profile not found");
+            throw new AppError(422, 'User profile not found');
           }
 
           // Aturan bisnis: nomor telepon harus unik.
@@ -100,7 +95,7 @@ class UserService {
             where: { phone: phoneToUpdate, userId: { not: userId } },
           });
           if (existingPhone) {
-            throw new AppError(409, "Phone number already used");
+            throw new AppError(409, 'Phone number already used');
           }
 
           await tx.internProfile.update({
@@ -125,14 +120,12 @@ class UserService {
   // POST /users/profile/photo
   public async uploadPhoto(user: AuthUser, file: UploadFileInput) {
     if (
-      !ALLOWED_PHOTO_MIME_TYPES.includes(
-        file.mimeType as (typeof ALLOWED_PHOTO_MIME_TYPES)[number],
-      )
+      !ALLOWED_PHOTO_MIME_TYPES.includes(file.mimeType as (typeof ALLOWED_PHOTO_MIME_TYPES)[number])
     ) {
-      throw new AppError(422, "Format foto profil tidak valid. Gunakan JPG, JPEG, PNG, atau WebP");
+      throw new AppError(422, 'Format foto profil tidak valid. Gunakan JPG, JPEG, PNG, atau WebP');
     }
     if (file.size <= 0 || file.buffer.length === 0) {
-      throw new AppError(422, "Foto profil tidak boleh kosong (0 byte)");
+      throw new AppError(422, 'Foto profil tidak boleh kosong (0 byte)');
     }
     if (file.size > MAX_FILE_SIZE) {
       throw new AppError(422, `Ukuran foto profil melebihi batas maksimal ${MAX_FILE_SIZE_LABEL}`);
@@ -143,12 +136,12 @@ class UserService {
       include: { avatarFile: true },
     });
     if (!dbUser || dbUser.deletedAt) {
-      throw new AppError(404, "Account not found");
+      throw new AppError(404, 'Account not found');
     }
 
     const uploaded = await FileService.upload(user.id, {
       ...file,
-      folder: "avatars",
+      folder: 'avatars',
     });
 
     await prisma.user.update({
@@ -166,24 +159,20 @@ class UserService {
   }
 
   // Register avatar photo using R2 URL uploaded directly from FE
-  public async savePhotoUrl(
-    user: AuthUser,
-    url: string,
-    originalName?: string,
-  ) {
+  public async savePhotoUrl(user: AuthUser, url: string, originalName?: string) {
     const dbUser = await prisma.user.findUnique({
       where: { id: user.id },
       include: { avatarFile: true },
     });
     if (!dbUser || dbUser.deletedAt) {
-      throw new AppError(404, "Account not found");
+      throw new AppError(404, 'Account not found');
     }
 
     const inferredMime = inferMimeFromFilename(url);
     const file = await FileService.saveUrl(user.id, {
       url,
-      originalName: originalName || "avatar.webp",
-      mimeType: inferredMime !== "application/octet-stream" ? inferredMime : "image/webp",
+      originalName: originalName || 'avatar.webp',
+      mimeType: inferredMime !== 'application/octet-stream' ? inferredMime : 'image/webp',
     });
 
     await prisma.user.update({
@@ -203,18 +192,15 @@ class UserService {
   public async changePassword(userId: string, body: ChangePasswordBody) {
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user || user.deletedAt) {
-      throw new AppError(404, "Account not found");
+      throw new AppError(404, 'Account not found');
     }
     if (!user.password) {
-      throw new AppError(400, "Password is not set for this account");
+      throw new AppError(400, 'Password is not set for this account');
     }
 
-    const validPassword = await bcryptjs.compare(
-      body.oldPassword,
-      user.password,
-    );
+    const validPassword = await bcryptjs.compare(body.oldPassword, user.password);
     if (!validPassword) {
-      throw new AppError(400, "Old password is incorrect");
+      throw new AppError(400, 'Old password is incorrect');
     }
 
     const policyError = validatePasswordPolicy(body.newPassword);
@@ -223,10 +209,7 @@ class UserService {
     }
 
     if (body.oldPassword === body.newPassword) {
-      throw new AppError(
-        400,
-        "New password must be different from the old password",
-      );
+      throw new AppError(400, 'New password must be different from the old password');
     }
 
     const hashedPassword = await bcryptjs.hash(body.newPassword, 10);
@@ -241,6 +224,13 @@ class UserService {
       }),
     ]);
     invalidateAuthUserCache(userId);
+    if (user.email) {
+      await sendSecurityAlertEmail({
+        to: user.email,
+        fullName: user.fullName,
+        variant: 'PASSWORD_CHANGED',
+      }).catch(() => null);
+    }
   }
   public async deleteAccount(userId: string) {
     const query = await prisma.$transaction(async (tx) => {
@@ -262,9 +252,9 @@ class UserService {
       await tx.auditLog.create({
         data: {
           userId: userId,
-          module: "USER_ACCOUNT",
-          action: "SOFT_DELETE",
-          tableName: "users",
+          module: 'USER_ACCOUNT',
+          action: 'SOFT_DELETE',
+          tableName: 'users',
           recordId: userId,
         },
       });
