@@ -217,9 +217,13 @@ export default function HrUniversitiesContainer() {
 
   const handleDelete = useCallback(
     async (institution: InstitutionResponse) => {
+      const linkedCount = institution._count?.internProfiles ?? 0;
       const confirmed = await ns.alert.confirm({
-        title: 'Hapus Universitas?',
-        deskripsi: `Apakah Anda yakin ingin menghapus universitas ${institution.name}? Tindakan ini tidak dapat dibatalkan.`,
+        title: 'Hapus Institusi Pendidikan?',
+        deskripsi:
+          linkedCount > 0
+            ? `${institution.name} saat ini terhubung ke ${linkedCount} profil peserta magang. Peserta yang belum selesai magang akan diminta memilih ulang institusinya, sedangkan institusi dengan riwayat selesai/arsip hanya dapat dipindahkan lewat fitur Gabungkan. Lanjutkan?`
+            : `Apakah Anda yakin ingin menghapus institusi ${institution.name}? Tindakan ini tidak dapat dibatalkan.`,
         confirmButtonText: 'Ya, Hapus',
         icon: 'warning',
       });

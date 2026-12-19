@@ -18,6 +18,8 @@ export interface InstitutionQuery {
   limit?: number;
   keyword?: string;
   educationLevelId?: string;
+  province?: string;
+  city?: string;
   verificationStatus?: string;
 }
 

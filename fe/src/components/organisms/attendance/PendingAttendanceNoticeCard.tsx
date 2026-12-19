@@ -5,7 +5,7 @@ import { Button } from '@/components/atoms/button';
 import { Card, CardContent } from '@/components/atoms/card';
 import { diffDaysFromToday } from '@/utils/date-utils';
 import { formatDate } from '@/utils/string.format';
-import { Briefcase, CalendarClock, ClipboardCheck, Home, Lock, MapPin } from 'lucide-react';
+import { Briefcase, CalendarClock, ClipboardCheck, Home, IdCard, Lock, MapPin } from 'lucide-react';
 import Link from 'next/link';
 
 export interface PendingAttendanceNoticeCardProps {
@@ -72,7 +72,9 @@ export function PendingAttendanceNoticeCard({
                 </>
               ) : (
                 '.'
-              )}
+              )}{' '}
+              Sambil menunggu hari masuk, Anda sudah dapat mengunduh ID Card sebagai bukti hadir
+              saat pertama kali datang ke kantor.
             </p>
           </div>
 
@@ -115,21 +117,31 @@ export function PendingAttendanceNoticeCard({
             )}
           </div>
 
-          <div className="flex w-full flex-col gap-2 pt-1 sm:w-auto sm:flex-row sm:items-center sm:justify-center">
+          <div className="flex w-full flex-col gap-2 pt-1 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:justify-center">
+            <Button asChild className="w-full sm:w-auto min-h-10 pointer-coarse:min-h-11">
+              <Link href="/intern/id-card">
+                <IdCard className="size-4" />
+                Siapkan ID Card
+              </Link>
+            </Button>
             <Button
               asChild
               variant="outline"
               className="w-full sm:w-auto min-h-10 pointer-coarse:min-h-11"
             >
-              <Link href="/intern/dashboard">
-                <Home className="size-4" />
-                Kembali ke Beranda
-              </Link>
-            </Button>
-            <Button asChild className="w-full sm:w-auto min-h-10 pointer-coarse:min-h-11">
               <Link href="/intern/onboarding">
                 <ClipboardCheck className="size-4" />
                 Lihat Orientasi
+              </Link>
+            </Button>
+            <Button
+              asChild
+              variant="ghost"
+              className="w-full sm:w-auto min-h-10 pointer-coarse:min-h-11"
+            >
+              <Link href="/intern/dashboard">
+                <Home className="size-4" />
+                Kembali ke Beranda
               </Link>
             </Button>
           </div>

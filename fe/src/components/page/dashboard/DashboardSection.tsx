@@ -39,6 +39,7 @@ export type DashboardService = {
 
 export interface InternOnboardingPrerequisites {
   hasInternProfile: boolean;
+  needsInstitutionReselection?: boolean;
   hasSkills: boolean;
   skillsCount: number;
   canApply: boolean;

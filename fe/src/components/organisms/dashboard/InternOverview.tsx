@@ -1,4 +1,12 @@
-import { Briefcase, CalendarCheck, CheckCircle2, Lock, MapPin } from 'lucide-react';
+import {
+  AlertCircle,
+  Briefcase,
+  CalendarCheck,
+  CheckCircle2,
+  IdCard,
+  Lock,
+  MapPin,
+} from 'lucide-react';
 import Link from 'next/link';
 
 import { Badge } from '@/components/atoms/badge';
@@ -24,6 +32,7 @@ export function InternOverview({
   data: InternDashboardResponse;
   prerequisites?: {
     hasInternProfile: boolean;
+    needsInstitutionReselection?: boolean;
     hasSkills: boolean;
     skillsCount: number;
     canApply: boolean;
@@ -31,6 +40,7 @@ export function InternOverview({
 }) {
   const canApply = prerequisites?.canApply ?? false;
   const hasInternProfile = prerequisites?.hasInternProfile ?? false;
+  const needsInstitutionReselection = prerequisites?.needsInstitutionReselection ?? false;
   const hasSkills = prerequisites?.hasSkills ?? false;
   const profileCtaUrl = hasInternProfile
     ? '/intern/profile/intern#skills'
@@ -46,6 +56,33 @@ export function InternOverview({
 
   return (
     <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
+      {needsInstitutionReselection && (
+        <div
+          role="alert"
+          className="order-first flex flex-col justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm sm:flex-row sm:items-center"
+        >
+          <div className="flex min-w-0 items-start gap-2.5">
+            <AlertCircle className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <p className="font-semibold text-foreground">
+                Institusi Pendidikan Perlu Dipilih Ulang
+              </p>
+              <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                Institusi pendidikan yang sebelumnya Anda pilih sudah dihapus atau tidak lagi
+                tersedia di sistem. Silakan pilih ulang SMK atau Universitas Anda di Profil Magang.
+              </p>
+            </div>
+          </div>
+          <Button
+            asChild
+            size="sm"
+            className="w-full min-h-10 pointer-coarse:min-h-11 shrink-0 sm:w-fit"
+          >
+            <Link href="/intern/profile/intern">Pilih Ulang Institusi Pendidikan</Link>
+          </Button>
+        </div>
+      )}
+
       {/* 4-Step Certificate Status Tracker (diprioritaskan di atas saat fase selesai/sertifikat) */}
       {data.internship && (
         <div className={`min-w-0 ${isCertificateStage ? 'order-1' : 'order-3 @2xl/main:order-1'}`}>
@@ -105,15 +142,34 @@ export function InternOverview({
                   </span>
                 </div>
                 {data.internship.status === 'PENDING' && (
-                  <div className="flex flex-col gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
-                    <p className="text-sm text-foreground">
+                  <div className="flex flex-col gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5">
+                    <p className="text-sm leading-relaxed text-foreground">
                       Status magang Anda masih <strong>Menunggu</strong>. Menu Absensi dan Riwayat
                       akan <strong>otomatis terbuka</strong> pada tanggal masuk{' '}
-                      <strong>{formatDate(data.internship.actualStartDate)}</strong>.
+                      <strong>{formatDate(data.internship.actualStartDate)}</strong>. Selama masa
+                      menunggu, Anda sudah dapat mengunduh <strong>ID Card</strong> untuk dibawa
+                      sebagai bukti masuk di hari pertama.
                     </p>
-                    <Button asChild size="sm" className="w-fit">
-                      <Link href="/intern/onboarding">Baca Orientasi</Link>
-                    </Button>
+                    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                      <Button
+                        asChild
+                        size="sm"
+                        className="w-full min-h-10 pointer-coarse:min-h-11 gap-1.5 sm:w-fit"
+                      >
+                        <Link href="/intern/id-card">
+                          <IdCard className="size-4" />
+                          Siapkan ID Card
+                        </Link>
+                      </Button>
+                      <Button
+                        asChild
+                        size="sm"
+                        variant="outline"
+                        className="w-full min-h-10 pointer-coarse:min-h-11 bg-background sm:w-fit"
+                      >
+                        <Link href="/intern/onboarding">Baca Orientasi</Link>
+                      </Button>
+                    </div>
                   </div>
                 )}
               </div>
@@ -134,8 +190,17 @@ export function InternOverview({
                         </span>
                       )}
                       <span>
-                        Lengkapi <strong>Profil Magang</strong> melalui menu{' '}
-                        <strong>Profil Magang</strong>.
+                        {needsInstitutionReselection ? (
+                          <>
+                            <strong>Pilih ulang Institusi Pendidikan</strong> dan jurusan di menu{' '}
+                            <strong>Profil Magang</strong>.
+                          </>
+                        ) : (
+                          <>
+                            Lengkapi <strong>Profil Magang</strong> melalui menu{' '}
+                            <strong>Profil Magang</strong>.
+                          </>
+                        )}
                       </span>
                     </li>
                     <li className="flex items-start gap-2">
@@ -193,9 +258,11 @@ export function InternOverview({
                   <div className="flex flex-wrap items-center gap-2">
                     <Button asChild size="sm" className="w-fit">
                       <Link href={profileCtaUrl}>
-                        {hasInternProfile
-                          ? 'Tambah Keterampilan Sekarang'
-                          : 'Lengkapi Profil Magang & Skill'}
+                        {needsInstitutionReselection
+                          ? 'Pilih Ulang Institusi Pendidikan'
+                          : hasInternProfile
+                            ? 'Tambah Keterampilan Sekarang'
+                            : 'Lengkapi Profil Magang & Skill'}
                       </Link>
                     </Button>
                     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">

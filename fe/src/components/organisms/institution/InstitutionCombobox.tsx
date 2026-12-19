@@ -138,30 +138,44 @@ export function InstitutionCombobox({
               {isSearching ? 'Mencari institusi…' : 'Institusi tidak ditemukan.'}
             </CommandEmpty>
             <CommandGroup>
-              {institutions.map((institution) => (
-                <CommandItem
-                  key={institution.id}
-                  value={`${institution.name ?? ''} ${institution.shortName ?? ''} ${institution.city ?? ''} ${institution.id}`}
-                  onSelect={() => {
-                    onChange(institution.id);
-                    setOpen(false);
-                  }}
-                  className="cursor-pointer gap-2 py-2.5"
-                >
-                  {renderLogo(institution.logo, institution.name)}
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="flex flex-wrap items-center gap-1.5 break-words text-foreground">
-                      <span>{institution.name}</span>
-                      <VerificationStatusBadge status={institution.verificationStatus} />
-                    </span>
-                    {institution.province || institution.city ? (
-                      <span className="text-xs text-muted-foreground">
-                        {[institution.city, institution.province].filter(Boolean).join(', ')}
+              {institutions.map((institution) => {
+                const showShortName = Boolean(
+                  institution.shortName?.trim() &&
+                    institution.shortName.trim().toLowerCase() !==
+                      (institution.name ?? '').trim().toLowerCase(),
+                );
+                return (
+                  <CommandItem
+                    key={institution.id}
+                    value={`${institution.name ?? ''} ${institution.shortName ?? ''} ${institution.city ?? ''} ${institution.province ?? ''} ${institution.id}`}
+                    onSelect={() => {
+                      onChange(institution.id);
+                      setOpen(false);
+                    }}
+                    className="cursor-pointer gap-2 py-2.5"
+                  >
+                    {renderLogo(institution.logo, institution.name)}
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="flex flex-wrap items-center gap-1.5 break-words text-foreground">
+                        <span>
+                          {institution.name}
+                          {showShortName && (
+                            <span className="ml-1 text-xs font-medium text-muted-foreground">
+                              ({institution.shortName})
+                            </span>
+                          )}
+                        </span>
+                        <VerificationStatusBadge status={institution.verificationStatus} />
                       </span>
-                    ) : null}
-                  </span>
-                </CommandItem>
-              ))}
+                      {institution.province || institution.city ? (
+                        <span className="text-xs text-muted-foreground">
+                          {[institution.city, institution.province].filter(Boolean).join(', ')}
+                        </span>
+                      ) : null}
+                    </span>
+                  </CommandItem>
+                );
+              })}
             </CommandGroup>
           </CommandList>
 

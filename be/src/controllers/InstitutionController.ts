@@ -166,8 +166,9 @@ class InstitutionController {
   // DELETE /institutions/:institutionId
   public async delete(c: AppContext) {
     try {
+      const user = c.user as AuthUser | undefined;
       const { institutionId } = c.params as { institutionId: string };
-      await InstitutionService.delete(institutionId);
+      await InstitutionService.delete(institutionId, user?.id);
       return HttpResponse(c).ok(null, undefined, 'Institution deleted successfully');
     } catch (error) {
       return this.handleError(c, error);

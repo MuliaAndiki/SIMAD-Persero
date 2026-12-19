@@ -16,7 +16,8 @@ export default function InternDashboardContainer() {
 
   const me = api.auth.query.me();
   const intern = api.dashboard.query.intern();
-  const { hasInternProfile, hasSkills, skillsCount, canApply } = useInternAccess();
+  const { hasInternProfile, needsInstitutionReselection, hasSkills, skillsCount, canApply } =
+    useInternAccess();
 
   return (
     <InternDashboardSection
@@ -28,6 +29,7 @@ export default function InternDashboardContainer() {
         userName: me.data?.fullName,
         prerequisites: {
           hasInternProfile,
+          needsInstitutionReselection,
           hasSkills,
           skillsCount,
           canApply,

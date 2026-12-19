@@ -16,6 +16,7 @@ import { useApi } from '@/hooks/useService/useApi';
 import type { InstitutionResponse } from '@/types/api/institution.types';
 import type { PickMergeInternship } from '@/types/api/internship.types';
 import { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 
 const EMPTY_PROPOSE_INSTITUTION: UniversityFormState = {
   name: '',
@@ -33,7 +34,8 @@ const EMPTY_PROPOSE_INSTITUTION: UniversityFormState = {
  */
 export default function InternProfileContainer() {
   const api = useApi();
-  const { isArchived, internship, isChecking } = useInternAccess();
+  const { isArchived, internship, isChecking, hasInternProfile, needsInstitutionReselection } =
+    useInternAccess();
 
   const me = api.auth.query.me();
   const myProfile = api.internship.query.myProfile();
@@ -91,36 +93,58 @@ export default function InternProfileContainer() {
     const profile = myProfile.data;
     if (!profile) return;
 
+    const institutionNeedsReselection =
+      !profile.institutionId ||
+      !profile.institution ||
+      profile.institution.verificationStatus === 'REJECTED';
+
     setFormApplication((prev) => ({
       ...prev,
       id: profile.id ?? prev.id,
-      name: profile.major?.name ?? prev.name,
+      name: profile.major?.name ?? '',
       address: profile.address ?? prev.address,
       bio: profile.bio ?? prev.bio,
       birthDate: profile.birthDate?.slice(0, 10) ?? prev.birthDate,
       birthPlace: profile.birthPlace ?? prev.birthPlace,
       emergencyContact: profile.emergencyContact ?? prev.emergencyContact,
       gender: profile.gender ?? prev.gender,
-      institutionId: profile.institutionId ?? prev.institutionId,
-      majorId: profile.majorId ?? prev.majorId,
+      institutionId: institutionNeedsReselection ? '' : (profile.institutionId ?? ''),
+      majorId: institutionNeedsReselection ? '' : (profile.majorId ?? ''),
       phone: profile.phone ?? prev.phone,
       studentNumber: profile.studentNumber ?? prev.studentNumber,
       userId: profile.userId ?? prev.userId,
     }));
-    setInstitutionId(profile.institutionId ?? '');
-    if (profile.institution) {
+    setInstitutionId(institutionNeedsReselection ? '' : (profile.institutionId ?? ''));
+    if (institutionNeedsReselection) {
+      setSelectedInstitutionCache(null);
+    } else if (profile.institution) {
       setSelectedInstitutionCache(profile.institution as InstitutionResponse);
     }
   }, [myProfile.data]);
 
   const savedSkills = myProfile.data?.profileSkills ?? [];
-  const hasInternProfile = Boolean(
-    myProfile.data?.id &&
-      myProfile.data.institutionId &&
-      myProfile.data.majorId &&
-      myProfile.data.studentNumber?.trim() &&
-      myProfile.data.phone?.trim(),
-  );
+
+  const handleInstitutionChange: React.Dispatch<React.SetStateAction<string>> = (
+    valueOrUpdater,
+  ) => {
+    const nextId =
+      typeof valueOrUpdater === 'function' ? valueOrUpdater(institutionId) : valueOrUpdater;
+    setInstitutionId(nextId);
+    if (nextId !== institutionId) {
+      const matchedInstitution =
+        (institutions.data?.data ?? []).find((inst) => inst.id === nextId) ?? null;
+      if (!nextId) {
+        setSelectedInstitutionCache(null);
+      } else if (matchedInstitution) {
+        setSelectedInstitutionCache(matchedInstitution);
+      }
+      setFormApplication((prev) => ({
+        ...prev,
+        institutionId: nextId,
+        majorId: '',
+      }));
+    }
+  };
   const skillsCount = savedSkills.length;
   const hasSkills = skillsCount > 0;
 
@@ -163,6 +187,11 @@ export default function InternProfileContainer() {
       if (chosen?.id) {
         setInstitutionId(chosen.id);
         setSelectedInstitutionCache(chosen);
+        setFormApplication((prev) => ({
+          ...prev,
+          institutionId: chosen.id,
+          majorId: '',
+        }));
       }
       setProposeOpen(false);
       setProposeForm(EMPTY_PROPOSE_INSTITUTION);
@@ -174,6 +203,11 @@ export default function InternProfileContainer() {
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!userId) return;
+
+    if (!institutionId.trim()) {
+      toast.error('Silakan pilih Institusi Pendidikan (SMK atau Universitas) terlebih dahulu.');
+      return;
+    }
 
     const payload = {
       ...formApplication,
@@ -269,10 +303,11 @@ export default function InternProfileContainer() {
         isError: Boolean(me.isError || institutions.isError),
         errorMessage: institutions.error?.message ?? me.error?.message,
         institutions: institutions.data?.data ?? [],
-        selectedInstitution:
-          selectedInstitutionCache ??
-          (myProfile.data?.institution as InstitutionResponse | null | undefined) ??
-          null,
+        selectedInstitution: institutionId
+          ? (selectedInstitutionCache ??
+            (myProfile.data?.institution as InstitutionResponse | null | undefined) ??
+            null)
+          : null,
         institutionSearch,
         isSearchingInstitutions,
         educationLevels: educationLevelsQuery.data ?? [],
@@ -282,9 +317,10 @@ export default function InternProfileContainer() {
         formApplication,
         setFormApplication,
         institutionId,
-        setInstitutionId,
+        setInstitutionId: handleInstitutionChange,
         isSubmitting: createProfile.isPending,
         hasInternProfile,
+        needsInstitutionReselection,
         hasSkills,
         skillsCount,
         skillsState: {
