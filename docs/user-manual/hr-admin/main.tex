@@ -1,0 +1,94 @@
+% main.tex — SIMAD Official User Manual: HR / Administrator
+\documentclass{../_shared/simad-manual}
+
+\setsimaddocmeta{Manual HR / Administrator}{SIMAD-MAN-HRA-2026}
+
+\begin{document}
+
+% ── Sampul Depan ───────────────────────────────────────────────────────────
+\makecover
+  {Panduan Operasional Resmi}
+  {SIMAD User Manual\\HR / Administrator}
+  {Panduan lengkap pengelolaan seleksi magang, kuota dan lokasi kantor, masa aktif peserta, persetujuan sertifikat berkode QR, penyusunan desain sertifikat dan ID Card, arsip alumni, serta data referensi SIMAD PT PLN (Persero).}
+  {HR / Administrator}
+  {v1.2}
+  {19 Desember 2026}
+  {SIMAD-MAN-HRA-2026}
+
+% ── Halaman Pengantar & Riwayat Versi ──────────────────────────────────────
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\chapter*{Kata Pengantar \& Informasi Dokumen}
+\addcontentsline{toc}{chapter}{Kata Pengantar \& Informasi Dokumen}
+
+Dokumen ini adalah buku panduan operasional resmi bagi tim \textbf{HR / Administrator} yang mengelola platform \textbf{SIMAD (Sistem Informasi Manajemen Magang \& Absensi Digital)} di lingkungan PT PLN (Persero). Seluruh langkah, ketentuan pemeriksaan data, dan tampilan layar disesuaikan dengan versi aplikasi yang berjalan pada \textbf{19 Desember 2026}.
+
+\begin{infobox}[Tanggung Jawab HR / Administrator]
+Sebagai HR / Administrator, Anda memegang kendali utama atas kelancaran dan keakuratan data magang: meninjau berkas pendaftar, mengatur kuota dan lokasi kantor, menugaskan pembimbing (Mentor), menyetujui penerbitan sertifikat berkode QR, mengatur desain sertifikat serta kartu identitas (ID Card), meninjau usulan kampus dan keahlian baru, memantau laporan serta arsip alumni, dan memeriksa catatan aktivitas pengguna.
+\end{infobox}
+
+\subsection*{Informasi Dokumen}
+\begin{tblr}{
+  width=\textwidth,
+  colspec={X[1.2,l] X[2.5,l]},
+  rowhead=0,
+  hline{1,Z}={0.9pt,simadnavy},
+  hline{2-Y}={0.4pt,simadline},
+  row{1-Z}={font=\fontsize{9}{12.5}\selectfont}
+}
+\textbf{\color{simadnavy}Judul Dokumen} & SIMAD User Manual --- HR / Administrator \\
+\textbf{\color{simadnavy}Kode Dokumen} & \textbf{SIMAD-MAN-HRA-2026} \\
+\textbf{\color{simadnavy}Peran Pengguna} & \rolebadge[simadnavy]{HR / Administrator} \\
+\textbf{\color{simadnavy}Cakupan Menu} & Beranda, Operasional (Pengajuan, Magang, Kuota, Sertifikat), Organisasi, Monitoring, Konfigurasi, Profil \\
+\textbf{\color{simadnavy}Penerbit} & Tim Pengembang SIMAD --- PT PLN (Persero) \\
+\textbf{\color{simadnavy}Status} & Rilis Resmi Operasional v1.2 \\
+\end{tblr}
+
+\subsection*{Riwayat Versi}
+\begin{tblr}{
+  width=\textwidth,
+  colspec={X[0.7,l] X[1.1,l] X[1.2,l] X[3,l]},
+  rowhead=1,
+  row{1}={bg=simadnavy,fg=white,font=\headingfont\fontsize{8.5}{11}\selectfont},
+  hline{1,Z}={0.8pt,simadnavy},
+  hline{2-Y}={0.4pt,simadline},
+  row{2-Z}={font=\fontsize{8.6}{12}\selectfont}
+}
+Versi & Tanggal & Penyusun & Ringkasan Perubahan \\
+v1.0 & 19 Des 2026 & Tim SIMAD & Rilis perdana seluruh 13 bab operasional HR / Administrator sesuai aplikasi berjalan. \\
+v1.1 & 19 Des 2026 & Tim SIMAD & Penyederhanaan bahasa ke istilah non-teknis dengan acuan nama menu di layar. \\
+v1.2 & 19 Des 2026 & Tim SIMAD & Pembaruan seluruh pemberitahuan email otomatis lintas modul seleksi, siklus magang, evaluasi, sertifikat, staf baru, dan keamanan akun. \\
+\end{tblr}
+
+\begin{warningbox}[Dokumen Internal Rahasia]
+Manual ini berisi tata cara pengelolaan data kepegawaian dan peserta magang, dan \textbf{hanya diperuntukkan bagi tim HR / Administrator}. Mohon tidak membagikan dokumen ini ke pihak di luar pengelola resmi magang PT PLN (Persero).
+\end{warningbox}
+
+% ── Daftar Isi ─────────────────────────────────────────────────────────────
+\clearpage
+\tableofcontents
+
+% ── Isi Utama ──────────────────────────────────────────────────────────────
+\clearpage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\input{chapters/01-pengenalan-akses}
+\input{chapters/02-login-dashboard}
+\input{chapters/03-pengajuan-dokumen}
+\input{chapters/04-kuota-departemen-kantor}
+\input{chapters/05-siklus-magang}
+\input{chapters/06-mentor-resepsionis}
+\input{chapters/07-evaluasi-sertifikat}
+\input{chapters/08-builder-template}
+\input{chapters/09-laporan-arsip-audit}
+\input{chapters/10-master-data}
+\input{chapters/11-cms-notifikasi}
+\input{chapters/12-profil-keamanan}
+\input{chapters/13-faq-troubleshooting}
+
+% ── Sampul Belakang ────────────────────────────────────────────────────────
+\makebackcover{SIMAD-MAN-HRA-2026}{Manual HR / Administrator v1.2}
+
+\end{document}

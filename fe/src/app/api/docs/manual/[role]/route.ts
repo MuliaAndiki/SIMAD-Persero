@@ -1,0 +1,70 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { resolveDocsAccess } from '@/lib/docs/gate';
+import { NextResponse } from 'next/server';
+
+export const dynamic = 'force-dynamic';
+
+const MANUAL_FILES: Record<string, { fileName: string; downloadName: string }> = {
+  mentor: {
+    fileName: 'SIMAD-Manual-Mentor.pdf',
+    downloadName: 'SIMAD-User-Manual-Mentor.pdf',
+  },
+  'hr-admin': {
+    fileName: 'SIMAD-Manual-HR-Admin.pdf',
+    downloadName: 'SIMAD-User-Manual-HR-Admin.pdf',
+  },
+  receptionist: {
+    fileName: 'SIMAD-Manual-Receptionist.pdf',
+    downloadName: 'SIMAD-User-Manual-Resepsionis.pdf',
+  },
+};
+
+export async function GET(_request: Request, context: { params: Promise<{ role: string }> }) {
+  const { role } = await context.params;
+  const spec = MANUAL_FILES[role];
+
+  if (!spec) {
+    return NextResponse.json({ message: 'Dokumen manual tidak ditemukan.' }, { status: 404 });
+  }
+
+  const access = await resolveDocsAccess();
+  if (!access.authenticated) {
+    return NextResponse.json(
+      { message: 'Silakan masuk terlebih dahulu untuk mengakses manual resmi.' },
+      { status: 401 },
+    );
+  }
+
+  const permitted =
+    role === 'mentor'
+      ? access.canReadMentorManual
+      : role === 'hr-admin'
+        ? access.canReadHrManual
+        : access.canReadReceptionistManual;
+
+  if (!permitted) {
+    return NextResponse.json(
+      { message: 'Anda tidak memiliki hak akses untuk membuka dokumen ini.' },
+      { status: 403 },
+    );
+  }
+
+  const manualsDir = path.resolve(process.cwd(), 'content', 'manuals');
+  const filePath = path.resolve(manualsDir, spec.fileName);
+
+  if (!filePath.startsWith(`${manualsDir}${path.sep}`) || !fs.existsSync(filePath)) {
+    return NextResponse.json({ message: 'Berkas PDF manual belum tersedia.' }, { status: 404 });
+  }
+
+  const fileBuffer = fs.readFileSync(filePath);
+  return new NextResponse(fileBuffer, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `inline; filename="${spec.downloadName}"`,
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+}

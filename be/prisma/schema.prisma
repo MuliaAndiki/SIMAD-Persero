@@ -48,6 +48,7 @@ model User {
   reviewedCorrections       AttendanceCorrectionRequest[] @relation("CorrectionReviewedBy")
   supervisedEvaluations     InternshipEvaluation[]        @relation("EvaluationSupervisor")
   createdGuides             GuideContent[]                @relation("GuideCreatedBy")
+  guideFeedbacks            GuideFeedback[]
   pushSubscriptions         PushSubscription[]
   proposedInstitutions      Institution[]                 @relation("InstitutionProposedBy")
   verifiedInstitutions      Institution[]                 @relation("InstitutionVerifiedBy")
@@ -718,6 +719,22 @@ model GuideContent {
 
   @@index([category, isPublished])
   @@map("guide_contents")
+}
+
+model GuideFeedback {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  articleSlug String   @map("article_slug") @db.VarChar(200)
+  audience    String   @db.VarChar(30)
+  helpful     Boolean
+  comment     String?  @db.VarChar(500)
+  userId      String?  @map("user_id") @db.Uuid
+  clientHash  String?  @map("client_hash") @db.VarChar(64)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamp(6)
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([articleSlug, audience])
+  @@index([clientHash, createdAt])
+  @@map("guide_feedbacks")
 }
 
 model NotificationType {

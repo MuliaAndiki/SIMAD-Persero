@@ -39,3 +39,10 @@ export const GuideListQuery = t.Object({
   isPublished: t.Optional(t.String()),
   keyword: t.Optional(t.String()),
 });
+
+export const SubmitGuideFeedbackDto = t.Object({
+  articleSlug: t.String({ minLength: 1, maxLength: 200, pattern: '^[a-z0-9-]+$' }),
+  audience: t.Union([t.Literal('candidate'), t.Literal('intern')]),
+  helpful: t.Boolean(),
+  comment: t.Optional(t.String({ maxLength: 500 })),
+});

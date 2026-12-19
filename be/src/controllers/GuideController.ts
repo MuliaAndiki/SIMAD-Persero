@@ -4,6 +4,7 @@ import GuideService from '@/services/guide.service';
 import type {
   CreateGuideBody,
   GuideQuery,
+  SubmitGuideFeedbackBody,
   UpdateGuideBody,
   UpdateGuideStatusBody,
 } from '@/types/guide.types';
@@ -82,6 +83,25 @@ class GuideController {
       const { id } = c.params;
       const data = await GuideService.remove(id);
       return HttpResponse(c).ok(data, undefined, 'Panduan berhasil dihapus');
+    } catch (error) {
+      return this.handleError(c, error);
+    }
+  }
+
+  // POST /guides/feedback (Public / Authenticated)
+  public async submitFeedback(c: AppContext) {
+    try {
+      const body = c.body as SubmitGuideFeedbackBody;
+      const forwarded = c.request.headers.get('x-forwarded-for');
+      const ip =
+        forwarded?.split(',')[0]?.trim() || c.server?.requestIP(c.request)?.address || 'unknown';
+      const userAgent = c.request.headers.get('user-agent') || 'unknown';
+      const data = await GuideService.submitFeedback(body, {
+        userId: c.user?.id ?? null,
+        ip,
+        userAgent,
+      });
+      return HttpResponse(c).created(data, 'Terima kasih atas masukan Anda');
     } catch (error) {
       return this.handleError(c, error);
     }
