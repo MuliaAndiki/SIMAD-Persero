@@ -30,8 +30,9 @@ export default function HrReportsContainer() {
   const [page, setPage] = useState<number>(1);
   const [limit, setLimit] = useState<number>(10);
 
-  // Muat daftar kantor dan internship untuk cascading selector
+  // Muat daftar kantor, departemen, dan internship untuk selector filter
   const offices = api.office.query.list({ limit: 100 });
+  const departments = api.department.query.list({ limit: 100 });
   const allInternships = api.internship.query.list({ limit: 200 });
 
   // Absensi di-query saat tab attendance aktif (mendukung pagination dan query server-side)
@@ -163,6 +164,7 @@ export default function HrReportsContainer() {
         isDashboardError: dashboard.isError,
         dashboardErrorMessage: dashboard.error?.message,
         offices: offices.data ?? [],
+        departments: departments.data ?? [],
         allInternships:
           allInternships.data?.data ??
           (Array.isArray(allInternships.data) ? allInternships.data : []),

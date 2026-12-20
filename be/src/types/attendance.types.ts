@@ -125,5 +125,7 @@ export type AttendanceExportQuery = Partial<{
   internshipId: IInternship['id'];
   month: number;
   year: number;
+  status: string;
+  search: string;
   format: string;
 }>;

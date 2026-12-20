@@ -4,6 +4,7 @@ import { RECEPTIONIST_ENDPOINTS } from '@/configs/endpoints/receptionist.endpoin
 import type { IUser } from '@/types/api/model.type';
 import type {
   CreateReceptionistBody,
+  ReceptionistDetailResponse,
   ReceptionistParams,
   ReceptionistQuery,
   ReceptionistResponse,
@@ -27,8 +28,8 @@ class ReceptionistService {
 
   public async Detail(
     params: Pick<ReceptionistParams, 'receptionistId'>,
-  ): Promise<TResponse<ReceptionistResponse>> {
-    const res = await client.GetResponse<ReceptionistResponse>(
+  ): Promise<TResponse<ReceptionistDetailResponse>> {
+    const res = await client.GetResponse<ReceptionistDetailResponse>(
       RECEPTIONIST_ENDPOINTS.DETAIL(params.receptionistId),
     );
     return toServiceResponse(res, {

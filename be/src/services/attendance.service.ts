@@ -26,6 +26,7 @@ import {
   ViolationType,
 } from '@/types/attendance.types';
 import { getWibMonthRange, getWibTodayRange } from '@/utils/date.util';
+import { appendFilterSummarySheet, styleExcelHeaderRow } from '@/utils/excel-export.util';
 import { checkInsideGeofence } from '@/utils/geofence.util';
 import { getLogger } from '@/utils/logger';
 import type { Prisma } from '@prisma/client';
@@ -1380,6 +1381,28 @@ class AttendanceService {
       where.attendanceDate = { gte: start, lte: end };
     }
 
+    const normalizedStatus = query.status?.trim().toUpperCase();
+    if (normalizedStatus && normalizedStatus !== 'ALL') {
+      where.attendanceStatus = normalizedStatus;
+    }
+
+    const kw = query.search?.trim();
+    if (kw) {
+      where.AND = [
+        {
+          internship: {
+            OR: [
+              { internProfile: { user: { fullName: { contains: kw, mode: 'insensitive' } } } },
+              { internProfile: { user: { email: { contains: kw, mode: 'insensitive' } } } },
+              { internProfile: { studentNumber: { contains: kw, mode: 'insensitive' } } },
+              { department: { name: { contains: kw, mode: 'insensitive' } } },
+              { officeLocation: { name: { contains: kw, mode: 'insensitive' } } },
+            ],
+          },
+        },
+      ];
+    }
+
     // Batasi ukuran export agar tidak menghabiskan RAM saat filter tidak diset (M2)
     const totalRows = await prisma.attendance.count({ where });
     if (totalRows > MAX_ATTENDANCE_EXPORT_ROWS) {
@@ -1453,11 +1476,14 @@ class AttendanceService {
       }
     }
 
-    worksheet.getRow(1).font = { bold: true };
-    worksheet.getRow(1).alignment = {
-      vertical: 'middle',
-      horizontal: 'center',
-    };
+    styleExcelHeaderRow(worksheet);
+    appendFilterSummarySheet(workbook, 'Laporan Absensi Peserta Magang', [
+      ['Status Kehadiran', normalizedStatus && normalizedStatus !== 'ALL' ? normalizedStatus : 'Semua Status'],
+      ['Bulan', query.month ? String(query.month) : 'Semua Bulan'],
+      ['Tahun', query.year ? String(query.year) : 'Semua Tahun'],
+      ['Kata Kunci', kw || '-'],
+      ['Total Baris Diekspor', String(totalRows)],
+    ]);
 
     const buffer = await workbook.xlsx.writeBuffer();
     return buffer as any;

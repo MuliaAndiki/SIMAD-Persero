@@ -277,7 +277,12 @@ export function CertificateStatusTracker({
                       variant="outline"
                       className="min-h-9 flex-1 text-xs @2xl/main:flex-none pointer-coarse:min-h-11"
                     >
-                      <Link href={buildPublicVerifyPath(verificationToken)}>
+                      <Link
+                        href={buildPublicVerifyPath(
+                          verificationToken,
+                          hidePreviewLink ? '/intern/certificate' : '/intern/dashboard',
+                        )}
+                      >
                         Verifikasi QR <ExternalLink className="ml-1 size-3.5" />
                       </Link>
                     </Button>
@@ -298,7 +303,7 @@ export function CertificateStatusTracker({
                     (retention.isLocked ? (
                       <Badge
                         variant="outline"
-                        className="inline-flex min-h-9 max-w-full items-center justify-center gap-1.5 border-rose-300 bg-rose-50 px-3 text-center text-xs font-semibold whitespace-normal text-rose-700"
+                        className="inline-flex min-h-9 max-w-full items-center justify-center gap-1.5 border-rose-500/30 bg-rose-500/12 px-3 text-center text-xs font-semibold whitespace-normal text-rose-700 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300"
                       >
                         <Lock className="size-3.5 shrink-0" />
                         Unduh Terkunci (&gt;15 Hari)

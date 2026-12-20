@@ -3,11 +3,14 @@ import type { TResponse } from '@/api/types/response.types';
 import { REPORTING_ENDPOINTS } from '@/configs/endpoints/reporting.endpoints';
 import type {
   AttendanceReportRow,
+  CertificateReportQuery,
   CertificateReportRow,
   DashboardReportData,
+  InternshipReportQuery,
   InternshipReportRow,
   ReportingQuery,
 } from '@/types/api/reporting.types';
+import { downloadExcelFromResponse } from '@/utils/excel-download';
 import { buildQueryString } from '@/utils/query-string';
 import { toServiceResponse } from '@/utils/service-response';
 
@@ -38,22 +41,50 @@ class ReportingService {
    * GET /reports/internships
    * Mengambil laporan peserta magang (HR_ADMIN).
    */
-  public async Internships(): Promise<TResponse<InternshipReportRow[]>> {
-    const res = await client.GetResponse<InternshipReportRow[]>(REPORTING_ENDPOINTS.INTERNSHIPS);
+  public async Internships(
+    query?: InternshipReportQuery,
+  ): Promise<TResponse<InternshipReportRow[]>> {
+    const qs = buildQueryString(query as Record<string, string | number | boolean>);
+    const res = await client.GetResponse<InternshipReportRow[]>(
+      `${REPORTING_ENDPOINTS.INTERNSHIPS}${qs}`,
+    );
     return toServiceResponse(res, {
       message: 'Laporan magang berhasil dimuat',
     });
+  }
+
+  /** GET /reports/internships/export — Unduh Excel laporan peserta magang terfilter. */
+  public async DownloadInternshipsExcel(query?: InternshipReportQuery): Promise<void> {
+    const qs = buildQueryString(query as Record<string, string | number | boolean>);
+    const response = await client.DownloadResponse(
+      `${REPORTING_ENDPOINTS.INTERNSHIPS_EXPORT}${qs}`,
+    );
+    await downloadExcelFromResponse(response, `SIMAD-Laporan-Peserta-${Date.now()}.xlsx`);
   }
 
   /**
    * GET /reports/certificates
    * Mengambil laporan sertifikat (HR_ADMIN).
    */
-  public async Certificates(): Promise<TResponse<CertificateReportRow[]>> {
-    const res = await client.GetResponse<CertificateReportRow[]>(REPORTING_ENDPOINTS.CERTIFICATES);
+  public async Certificates(
+    query?: CertificateReportQuery,
+  ): Promise<TResponse<CertificateReportRow[]>> {
+    const qs = buildQueryString(query as Record<string, string | number | boolean>);
+    const res = await client.GetResponse<CertificateReportRow[]>(
+      `${REPORTING_ENDPOINTS.CERTIFICATES}${qs}`,
+    );
     return toServiceResponse(res, {
       message: 'Laporan sertifikat berhasil dimuat',
     });
+  }
+
+  /** GET /reports/certificates/export — Unduh Excel laporan sertifikat terfilter. */
+  public async DownloadCertificatesExcel(query?: CertificateReportQuery): Promise<void> {
+    const qs = buildQueryString(query as Record<string, string | number | boolean>);
+    const response = await client.DownloadResponse(
+      `${REPORTING_ENDPOINTS.CERTIFICATES_EXPORT}${qs}`,
+    );
+    await downloadExcelFromResponse(response, `SIMAD-Laporan-Sertifikat-${Date.now()}.xlsx`);
   }
 
   /**

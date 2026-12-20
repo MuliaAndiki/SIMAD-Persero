@@ -4,7 +4,12 @@ import { LandingFooter } from '@/components/page/landing/LandingFooter';
 import { LandingNavbar } from '@/components/page/landing/LandingNavbar';
 import { VerifyCertificateSection } from '@/components/page/public/VerifyCertificateSection';
 import { useApi } from '@/hooks/useService/useApi';
-import { buildPublicVerifyPath, buildPublicVerifyUrl } from '@/utils/certificate-retention';
+import {
+  buildPublicVerifyPath,
+  buildPublicVerifyUrl,
+  resolveVerifyBackTarget,
+} from '@/utils/certificate-retention';
+import { getAuthenticatedDashboardPath } from '@/utils/session-cookie';
 import { useRouter } from 'next/navigation';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -28,10 +33,32 @@ export default function VerifyCertificateContainer({
   const [activeCode, setActiveCode] = useState(normalizedInitial);
   const [copiedTarget, setCopiedTarget] = useState<'code' | 'link' | null>(null);
   const [origin, setOrigin] = useState('');
+  const [safeFromParam, setSafeFromParam] = useState<string | null>(null);
+  const [backTarget, setBackTarget] = useState(() =>
+    resolveVerifyBackTarget({ authenticatedDashboardPath: null }),
+  );
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    setOrigin(window.location.origin);
+    const currentOrigin = window.location.origin;
+    setOrigin(currentOrigin);
+
+    const params = new URLSearchParams(window.location.search);
+    const fromParam = params.get('from');
+    const authenticatedDashboardPath = getAuthenticatedDashboardPath();
+    const resolved = resolveVerifyBackTarget({
+      authenticatedDashboardPath,
+      fromParam,
+      referrer: document.referrer,
+      currentOrigin,
+    });
+
+    setSafeFromParam(
+      resolved.isAuthenticated && resolved.href !== authenticatedDashboardPath
+        ? resolved.href
+        : null,
+    );
+    setBackTarget(resolved);
   }, []);
 
   useEffect(() => {
@@ -50,7 +77,7 @@ export default function VerifyCertificateContainer({
     const cleaned = inputCode.trim();
     if (!cleaned) return;
     setActiveCode(cleaned);
-    router.push(buildPublicVerifyPath(cleaned));
+    router.push(buildPublicVerifyPath(cleaned, safeFromParam));
   };
 
   const handleClear = () => {
@@ -93,6 +120,9 @@ export default function VerifyCertificateContainer({
         verifyData: verifyQuery.data ?? null,
         qrVerifyUrl,
         copiedTarget,
+        backHref: backTarget.href,
+        backLabel: backTarget.label,
+        isAuthenticated: backTarget.isAuthenticated,
       }}
       service={{
         onInputChange: setInputCode,

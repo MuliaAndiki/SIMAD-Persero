@@ -4,6 +4,11 @@ import {
   type VerifyCertificateSectionService,
   type VerifyCertificateSectionState,
 } from '@/components/page/public/VerifyCertificateSection';
+import {
+  buildPublicVerifyPath,
+  buildPublicVerifyUrl,
+  resolveVerifyBackTarget,
+} from '@/utils/certificate-retention';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 const NOOP_SERVICE: VerifyCertificateSectionService = {
@@ -161,5 +166,110 @@ describe('VerifyCertificateSection SIMAD design & state coverage', () => {
     expect(html).not.toContain('#0ba1b9');
     expect(html).not.toContain('bg-slate-50');
     expect(html).not.toContain('—');
+  });
+
+  it('routes authenticated users back to private origin or role dashboard without polluting public QR URLs', () => {
+    expect(resolveVerifyBackTarget({ authenticatedDashboardPath: null })).toEqual({
+      href: '/home',
+      label: 'Beranda SIMAD',
+      isAuthenticated: false,
+    });
+
+    expect(
+      resolveVerifyBackTarget({
+        authenticatedDashboardPath: '/intern/dashboard',
+      }),
+    ).toEqual({
+      href: '/intern/dashboard',
+      label: 'Kembali ke Dashboard',
+      isAuthenticated: true,
+    });
+
+    expect(
+      resolveVerifyBackTarget({
+        authenticatedDashboardPath: '/intern/dashboard',
+        fromParam: '/intern/certificate',
+      }),
+    ).toEqual({
+      href: '/intern/certificate',
+      label: 'Kembali ke Sertifikat',
+      isAuthenticated: true,
+    });
+
+    expect(
+      resolveVerifyBackTarget({
+        authenticatedDashboardPath: '/hr_admin/dashboard',
+        referrer: 'https://simad-persero.vercel.app/hr_admin/certificates/approvals',
+        currentOrigin: 'https://simad-persero.vercel.app',
+      }),
+    ).toEqual({
+      href: '/hr_admin/certificates/approvals',
+      label: 'Kembali ke Persetujuan',
+      isAuthenticated: true,
+    });
+
+    // Reject open redirects & non-private routes
+    expect(
+      resolveVerifyBackTarget({
+        authenticatedDashboardPath: '/hr_admin/dashboard',
+        fromParam: '//evil.com/intern/certificate',
+      }),
+    ).toEqual({
+      href: '/hr_admin/dashboard',
+      label: 'Kembali ke Dashboard',
+      isAuthenticated: true,
+    });
+
+    expect(
+      resolveVerifyBackTarget({
+        authenticatedDashboardPath: '/supervisor/dashboard',
+        fromParam: '/dashboard-evil',
+      }),
+    ).toEqual({
+      href: '/supervisor/dashboard',
+      label: 'Kembali ke Dashboard',
+      isAuthenticated: true,
+    });
+
+    expect(buildPublicVerifyPath('SIMAD-35KE-4UCE', '/intern/certificate')).toBe(
+      '/verify/SIMAD-35KE-4UCE?from=%2Fintern%2Fcertificate',
+    );
+    expect(buildPublicVerifyPath('SIMAD-35KE-4UCE', '//evil.com')).toBe('/verify/SIMAD-35KE-4UCE');
+    expect(buildPublicVerifyUrl('SIMAD-35KE-4UCE', 'https://simad-persero.vercel.app')).toBe(
+      'https://simad-persero.vercel.app/verify/SIMAD-35KE-4UCE',
+    );
+  });
+
+  it('renders authenticated back button on both /verify/[code] and /verify index', () => {
+    const codeHtml = renderToStaticMarkup(
+      <VerifyCertificateSection
+        state={createBaseState({
+          inputCode: 'SIMAD-35KE-4UCE',
+          activeCode: 'SIMAD-35KE-4UCE',
+          isPending: true,
+          backHref: '/hr_admin/dashboard',
+          backLabel: 'Kembali ke Dashboard',
+          isAuthenticated: true,
+        })}
+        service={NOOP_SERVICE}
+      />,
+    );
+    expect(codeHtml).toContain('href="/hr_admin/dashboard"');
+    expect(codeHtml).toContain('Kembali ke Dashboard');
+    expect(codeHtml).toContain('Sesi Aktif · PLN');
+    expect(codeHtml).not.toContain('href="/home"');
+
+    const indexHtml = renderToStaticMarkup(
+      <VerifyCertificateSection
+        state={createBaseState({
+          backHref: '/intern/dashboard',
+          backLabel: 'Kembali ke Dashboard',
+          isAuthenticated: true,
+        })}
+        service={NOOP_SERVICE}
+      />,
+    );
+    expect(indexHtml).toContain('href="/intern/dashboard"');
+    expect(indexHtml).toContain('Kembali ke Dashboard');
   });
 });

@@ -9,6 +9,7 @@ import type {
   CheckOutBody,
   OverrideAttendanceBody,
 } from '@/types/attendance.types';
+import { buildExcelDownloadResponse, buildExcelFilename } from '@/utils/excel-export.util';
 
 /**
  * Thin controller for the Attendance module.
@@ -134,13 +135,10 @@ class AttendanceController {
       const query = c.query as unknown as AttendanceExportQuery;
       const buffer = await attendanceService.exportAttendance(c.user!, query);
 
-      const filename = `attendance_export_${Date.now()}.xlsx`;
-      return new Response(buffer, {
-        headers: {
-          'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-          'Content-Disposition': `attachment; filename="${filename}"`,
-        },
-      });
+      const statusSlug =
+        query.status && query.status !== 'ALL' ? query.status.toUpperCase() : 'Semua';
+      const filename = buildExcelFilename('SIMAD-Laporan-Absensi', statusSlug);
+      return buildExcelDownloadResponse(buffer, filename);
     } catch (error) {
       return this.handleError(c, error);
     }

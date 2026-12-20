@@ -1,6 +1,10 @@
 import type { AppContext } from '@/contex';
 import reportingController from '@/controllers/ReportingController';
-import { ReportingQuery } from '@/dtos/reporting.dto';
+import {
+  CertificateReportQueryDto,
+  InternshipReportQueryDto,
+  ReportingQuery,
+} from '@/dtos/reporting.dto';
 import { requireRole, verifyToken } from '@/middlewares/auth';
 import Elysia from 'elysia';
 
@@ -34,6 +38,17 @@ class ReportingRouter {
       (c: AppContext) => reportingController.internshipReport(c),
       {
         beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
+        query: InternshipReportQueryDto,
+      },
+    );
+
+    // 26.2b GET /reports/internships/export (HR_ADMIN)
+    this.reportingRouter.get(
+      '/internships/export',
+      (c: AppContext) => reportingController.exportInternshipReport(c),
+      {
+        beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
+        query: InternshipReportQueryDto,
       },
     );
 
@@ -43,6 +58,17 @@ class ReportingRouter {
       (c: AppContext) => reportingController.certificateReport(c),
       {
         beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
+        query: CertificateReportQueryDto,
+      },
+    );
+
+    // 26.3b GET /reports/certificates/export (HR_ADMIN)
+    this.reportingRouter.get(
+      '/certificates/export',
+      (c: AppContext) => reportingController.exportCertificateReport(c),
+      {
+        beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
+        query: CertificateReportQueryDto,
       },
     );
 

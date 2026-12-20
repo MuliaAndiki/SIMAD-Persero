@@ -464,7 +464,15 @@ function NewApplicationForm({
       <CardHeader>
         <CardTitle>Buat Pengajuan Baru</CardTitle>
         <CardDescription>
-          Lengkapi detail magang dan unggah dokumen wajib (CV & Surat Permohonan Fakultas/Kampus).
+          Lengkapi detail magang dan unggah dokumen wajib (CV serta Surat Permohonan resmi
+          berstempel fakultas/sekolah).{' '}
+          <Link
+            href="/panduan/mengajukan-magang"
+            className="font-medium text-primary underline underline-offset-4 hover:text-primary/80"
+          >
+            Lihat contoh CV & syarat surat berstempel
+          </Link>
+          .
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -549,7 +557,7 @@ function NewApplicationForm({
           </div>
 
           {/* Upload CV & Surat Fakultas Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
             <div className="flex flex-col gap-1.5">
               <span className="text-sm font-medium">1. Curriculum Vitae (CV) *</span>
               <label
@@ -561,7 +569,7 @@ function NewApplicationForm({
                   <span className="truncate text-xs font-semibold">
                     {cvFile ? cvFile.name : 'Pilih File CV (PDF)'}
                   </span>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-[11px] leading-snug text-muted-foreground">
                     {cvFile
                       ? `CV siap diunggah (${formatFileSize(cvFile.size)})`
                       : 'Format PDF, maks. 1 MB'}
@@ -575,10 +583,21 @@ function NewApplicationForm({
                   onChange={handleCvChange}
                 />
               </label>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Sertakan pasfoto, profil singkat, pendidikan, pengalaman, sertifikat, dan
+                keterampilan sesuai{' '}
+                <Link
+                  href="/panduan/mengajukan-magang#ketentuan-penulisan-curriculum-vitae-cv"
+                  className="font-medium text-primary underline underline-offset-4 hover:text-primary/80"
+                >
+                  contoh CV di panduan
+                </Link>
+                .
+              </p>
             </div>
 
             <div className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium">2. Surat Permohonan Fakultas *</span>
+              <span className="text-sm font-medium">2. Surat Permohonan Fakultas / Sekolah *</span>
               <label
                 htmlFor="facultyUpload"
                 className="flex cursor-pointer flex-row items-center gap-3 rounded-lg border-2 border-dashed p-3.5 text-left transition-colors hover:border-primary/50 hover:bg-muted/40 sm:flex-col sm:justify-center sm:gap-2 sm:p-6 sm:text-center"
@@ -586,9 +605,9 @@ function NewApplicationForm({
                 <UploadCloud className="size-6 shrink-0 text-primary" />
                 <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:items-center">
                   <span className="truncate text-xs font-semibold">
-                    {facultyFile ? facultyFile.name : 'Pilih Surat Fakultas (PDF)'}
+                    {facultyFile ? facultyFile.name : 'Pilih Surat Permohonan (PDF)'}
                   </span>
-                  <span className="text-[11px] text-muted-foreground">
+                  <span className="text-[11px] leading-snug text-muted-foreground">
                     {facultyFile
                       ? `Surat siap diunggah (${formatFileSize(facultyFile.size)})`
                       : 'Format PDF, maks. 1 MB'}
@@ -602,6 +621,13 @@ function NewApplicationForm({
                   onChange={handleFacultyFileChange}
                 />
               </label>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Wajib memakai kop resmi, ditandatangani pimpinan berwenang, dan{' '}
+                <strong className="font-medium text-foreground">
+                  dibubuhi stempel resmi fakultas atau sekolah
+                </strong>
+                .
+              </p>
             </div>
           </div>
 

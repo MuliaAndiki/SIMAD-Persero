@@ -1,10 +1,10 @@
 # Fdb version 4
-["xdvipdfmx"] 1797660684.31743 "dist/main.xdv" "dist/main.pdf" "dist/main" 1797660687.31755 0
-  "dist/main.xdv" 1797660684.17639 765160 b65e79242074ef18884cd6cac71b1330 "xelatex"
+["xdvipdfmx"] 1797745822.63745 "dist/main.xdv" "dist/main.pdf" "dist/main" 1797745826.15424 0
+  "dist/main.xdv" 1797745822.50513 805936 3caf19f0ab9725fc0553a985c2cbb59e "xelatex"
   (generated)
   "dist/main.pdf"
   (rewritten before read)
-["xelatex"] 1797660674.06484 "main.tex" "dist/main.xdv" "main" 1797660687.31547 0
+["xelatex"] 1797745813.81618 "main.tex" "dist/main.xdv" "main" 1797745826.14858 0
   "../_shared/assets/simad-logo.png" 1797656406.27039 172448 479b5c9aa736eda08e98665d993790cc ""
   "../_shared/simad-manual.cls" 1797656491.19372 1139 26f373c78f42f95148fae1f965e41848 ""
   "../_shared/styles/simad-colors.sty" 1797656461.42739 1005 a07b9af03e4b8c83fc91dc2faccfdb72 ""
@@ -240,29 +240,29 @@
   "assets/screenshots/09-certificate-approvals.png" 1797656899.62134 97990 72f8ccf53b9967a3a852a87ec3aa5d7c ""
   "assets/screenshots/10-certificate-builder.png" 1797656905.31216 162353 ca2b02d92c08524dc2aa7efc32529778 ""
   "assets/screenshots/11-id-card-builder.png" 1797656910.734 161496 d2f4b5bf079d4743a056d53af479600d ""
-  "assets/screenshots/12-reports.png" 1797656916.23183 107399 8f36fb321c63918fcb964ec81eb995bb ""
-  "assets/screenshots/13-archives.png" 1797656921.39668 119321 17a70c4eb93a4b2ed8dd56239b1aa6ee ""
+  "assets/screenshots/12-reports.png" 1797741305.4003 102195 24d566361f457183fe456952c4cf4373 ""
+  "assets/screenshots/13-archives.png" 1797741309.28031 116028 70c6368df747e901ed3d68eda289d41b ""
   "assets/screenshots/14-audit-logs.png" 1797656926.57652 79347 2c6efb5c369678c174f9d5fa833d1362 ""
   "assets/screenshots/15-skills.png" 1797656931.53038 90281 4aa68956d1b86f1a6aabe6b8cde435eb ""
   "assets/screenshots/16-universities.png" 1797656937.27134 110327 a9908557b4175c5fd98db1e8adf70576 ""
   "assets/screenshots/17-guides-cms.png" 1797656942.53806 83883 8a4c913bc1ec3c5138980cc3083df5f7 ""
   "chapters/01-pengenalan-akses.tex" 1797658157.96808 2618 e2fdf567bb927a305a653e3ffacce847 ""
   "chapters/02-login-dashboard.tex" 1797658157.97808 1530 974b724bba96122294a1bdbe636f2fb5 ""
-  "chapters/03-pengajuan-dokumen.tex" 1797660608.29648 2912 96c92f98bf6d9711fd0decab37f45fd2 ""
+  "chapters/03-pengajuan-dokumen.tex" 1797736939.8785 3260 6e29a7be273cd78716c0a3664e52e89f ""
   "chapters/04-kuota-departemen-kantor.tex" 1797658158.00208 2786 e37fe95e54be7cc4dd35f23176552803 ""
   "chapters/05-siklus-magang.tex" 1797660608.32248 2518 a814ce86c13713c810607fe1e4f60724 ""
-  "chapters/06-mentor-resepsionis.tex" 1797660608.36248 2148 5d093e9cd115d3be41be5dbf64a9747c ""
+  "chapters/06-mentor-resepsionis.tex" 1797745787.3944 3072 fc965f4e822483fd3d5c79783098d616 ""
   "chapters/07-evaluasi-sertifikat.tex" 1797660608.39448 3331 7c82dcdaca8207a6272ba4bd2c3e98ac ""
   "chapters/08-builder-template.tex" 1797658193.94022 2348 3e697fc384ec370070489a0ac2c402da ""
-  "chapters/09-laporan-arsip-audit.tex" 1797658193.95122 3185 0bf832a503d54daf1424003daa8c26c2 ""
+  "chapters/09-laporan-arsip-audit.tex" 1797741136.08704 5026 92793444fec3c9f598e4a4311fcc6047 ""
   "chapters/10-master-data.tex" 1797658193.96022 2566 22bcabc0579a9ba82b9389217eac7ff0 ""
   "chapters/11-cms-notifikasi.tex" 1797660608.42648 1981 f8ee926cdf1030ce82437a75735b14d4 ""
   "chapters/12-profil-keamanan.tex" 1797660608.45648 1548 37c2b356cf6be48e14b1e8fdfa0a8bee ""
-  "chapters/13-faq-troubleshooting.tex" 1797658193.99622 3965 1b809bb629bb5fefac19439e8ce9adf8 ""
-  "dist/main.aux" 1797660684.17161 11178 dae4cf0d0da2636ea11fa305c0bfac2b "xelatex"
-  "dist/main.out" 1797660684.17361 10673 5286cd15059648ec49e218f9a7c2362b "xelatex"
-  "dist/main.toc" 1797660684.17461 3876 5748eff7d1ced614c56cad85d97caa99 "xelatex"
-  "main.tex" 1797660608.26948 5060 fb4b07eaf512e9409aea63690a517e19 ""
+  "chapters/13-faq-troubleshooting.tex" 1797740522.94035 4023 da89e4cf7a6bc0c52f9bfcae4bca720f ""
+  "dist/main.aux" 1797745822.50139 11211 bd6a6b41dc3f49b43dd43975b94e9d57 "xelatex"
+  "dist/main.out" 1797745822.50339 10693 10529801fca987b03f0134965e9daa53 "xelatex"
+  "dist/main.toc" 1797745822.50487 3880 b335566f9aa1974177339d4d3161cc63 "xelatex"
+  "main.tex" 1797745803.93476 5678 d7b3d089ad3269c4abcf19d4a2972527 ""
   (generated)
   "dist/main.aux"
   "dist/main.log"

@@ -1,3 +1,4 @@
+import { getRoleDashboardPath } from '@/configs/app.config';
 import {
   APP_REFRESH_TOKEN_COOKIE_EXPIRES_IN,
   APP_SESSION_COOKIE_KEY,
@@ -88,6 +89,18 @@ export function getRefreshToken(): string | undefined {
 /** Baca role dari cookie `simad_role`. */
 export function getRoleCookie(): string | undefined {
   return readCookie(APP_SESSION_COOKIE_ROLE);
+}
+
+/**
+ * Kembalikan path dashboard sesuai role jika sesi login terdeteksi di cookie
+ * (`simad_session` atau `simad_refres`), atau `null` bila pengunjung publik/tamu.
+ */
+export function getAuthenticatedDashboardPath(): string | null {
+  if (!isBrowser()) return null;
+  const hasSession = Boolean(getAccessToken() || getRefreshToken());
+  if (!hasSession) return null;
+
+  return getRoleDashboardPath(getRoleCookie());
 }
 
 /** Hapus seluruh cookie sesi (logout / refresh gagal). */

@@ -23,4 +23,4 @@
 \contentsline {chapter}{\numberline {7}Tanya Jawab, Kendala \& Daftar Fitur}{18}{chapter.7}%
 \contentsline {section}{\numberline {7.1}Pertanyaan yang Sering Diajukan}{19}{section.7.1}%
 \contentsline {section}{\numberline {7.2}Penanganan Kendala Cepat}{19}{section.7.2}%
-\contentsline {section}{\numberline {7.3}Daftar Ketersediaan Fitur Aktual (Resepsionis)}{19}{section.7.3}%
+\contentsline {section}{\numberline {7.3}Daftar Ketersediaan Fitur Aktual (Resepsionis)}{20}{section.7.3}%

@@ -113,8 +113,8 @@ export function AppShell({ children }: AppShellProps) {
           </div>
         </header>
 
-        {/* Konten halaman terikat container query @container/main */}
-        <div className="flex-1 overflow-auto pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-6">
+        {/* Konten halaman terikat container query @container/main (overflow-x-clip menjaga position: sticky tetap mengikuti viewport) */}
+        <div className="flex-1 overflow-x-clip pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:pb-6">
           <div className="@container/main mx-auto w-full max-w-full p-3 sm:p-4 lg:p-6 xl:p-8">
             {children}
           </div>
