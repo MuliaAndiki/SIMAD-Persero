@@ -84,9 +84,17 @@ const STATUS_STYLES: Record<string, StatusStyle> = {
   CERTIFICATE_GENERATED: {
     label: getInternshipStatusLabel('CERTIFICATE_GENERATED'),
     variant: 'outline',
+    className:
+      'border-sky-500/30 bg-sky-500/12 text-sky-700 dark:border-sky-500/35 dark:bg-sky-500/15 dark:text-sky-300',
     Icon: FileBadge,
   },
-  ARCHIVED: { label: getInternshipStatusLabel('ARCHIVED'), variant: 'outline', Icon: Archive },
+  ARCHIVED: {
+    label: getInternshipStatusLabel('ARCHIVED'),
+    variant: 'outline',
+    className:
+      'border-slate-500/30 bg-slate-500/12 text-slate-700 dark:border-slate-400/30 dark:bg-slate-400/15 dark:text-slate-300',
+    Icon: Archive,
+  },
   TERMINATED: {
     label: getInternshipStatusLabel('TERMINATED'),
     variant: 'destructive',

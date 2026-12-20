@@ -36,7 +36,7 @@
 | Calon Peserta / Intern | Dashboard (onboarding checklist, tracker sertifikat, mode arsip alumni) | Tersedia | `/intern/dashboard` |
 | Calon Peserta / Intern | Profil akun, foto `.webp` (crop 1:1, maks 1 MB → 512px/~50 KB), ubah email, sandi, sesi aktif, hapus akun | Tersedia | `/intern/profile/*` |
 | Calon Peserta / Intern | Profil Magang + Keterampilan terpadu, usul institusi (maks 3 `PENDING`) & skill (maks 5 `PENDING`), pilih ulang institusi terhapus | Tersedia | `/intern/profile/intern`, `/intern/profile/skills` |
-| Calon Peserta | Pengajuan magang (CV + Surat Permohonan PDF maks 1 MB), draft/edit/submit/batal, detail status | Tersedia | `/intern/application`, `/intern/application/[id]` |
+| Calon Peserta | Pengajuan magang (CV terstruktur berstandar panduan + Surat Permohonan bertanda tangan, mencantumkan periode, & berstempel resmi fakultas/sekolah, PDF maks 1 MB; panduan memuat contoh tersensor/inisial), draft/edit/submit/batal, detail status | Tersedia | `/intern/application`, `/intern/application/[id]` |
 | Peserta | Orientasi (informasi baca-saja: jadwal, pakaian, tata tertib, mentor) | Tersedia (baca-saja) | `/intern/onboarding` |
 | Peserta (termasuk `PENDING`) | ID Card preview depan/belakang (flip 3D), unduh PDF CR80 `55×85 mm` & lembar A4 | Tersedia | `/intern/id-card` |
 | Peserta (`ACTIVE`) | Absensi check-in/out berbasis GPS & geofence multi-kantor | Tersedia | `/intern/attendance` |
@@ -54,8 +54,8 @@
 | HR Admin | Magang (mulai, selesai, perpanjang, ubah tanggal masuk, pindah dept+mentor, terbitkan sertifikat, arsip manual) | Tersedia | `/hr_admin/internships` |
 | HR Admin | Kuota kantor & alokasi departemen (`totalCapacity >= SUM(allocations)`) | Tersedia | `/hr_admin/quotas/*` |
 | HR Admin | Persetujuan & retensi sertifikat QR-only (setujui/terbitkan, tolak, regenerasi, unduh, cron 15 hari) | Tersedia | `/hr_admin/certificates/approvals` |
-| HR Admin | Departemen, Kantor (peta geofence, jam absensi WIB), Mentor, Resepsionis | Tersedia | `/hr_admin/{departments,offices,supervisors,receptionists}` |
-| HR Admin | Laporan (4 tab, ekspor `.xlsx` hanya di tab Absensi maks 10.000 baris) | Tersedia | `/hr_admin/reports` |
+| HR Admin | Departemen, Kantor (peta geofence, jam absensi WIB), Mentor (detail lengkap aktif+riwayat+evaluasi+audit), Resepsionis (halaman detail profil kantor, jadwal, cakupan unit & audit) | Tersedia | `/hr_admin/{departments,offices,supervisors/[id],receptionists/[id]}` |
+| HR Admin | Laporan (4 tab: Absensi, Peserta Magang, Sertifikat, Ringkasan; ekspor `.xlsx` terfilter maks 10.000 baris di 3 tab + dialog prasetel cepat & status real) | Tersedia | `/hr_admin/reports` |
 | HR Admin | Arsip & analitik alumni 60 hari inaktif (ekspor `.xlsx` 2 sheet) | Tersedia | `/hr_admin/archives` |
 | HR Admin | Rekapitulasi penilaian (baca-saja) & Log Audit | Tersedia | `/hr_admin/evaluations/*`, `/hr_admin/audit-logs` |
 | HR Admin | Konfigurasi Keterampilan & Universitas/Institusi (kurasi, gabungkan, unggah `.webp`, hapus dengan deteksi 409) | Tersedia | `/hr_admin/skills`, `/hr_admin/universities/*` |
@@ -76,7 +76,7 @@
 | **Checkbox Persetujuan Orientasi** | **Tidak ada** (halaman baca-saja; `onboardingCompleted` otomatis `true` saat magang dimulai) | `OnboardingSection.tsx`, `be/src/routes/internshipRoutes.ts` |
 | **Status Evaluasi `SUBMITTED` / `REVISION_REQUIRED` & Catatan Revisi HR** | **Tidak digunakan** (`evaluation.service.ts` hanya menulis `DRAFT` & `FINAL`; HR hanya baca-saja) | `be/src/services/evaluation.service.ts`, `EvaluationsOverviewSection.tsx` |
 | **Minta Revisi Pengajuan / Batal Magang / Revoke Sertifikat** | **Tidak ada** | `application.service.ts`, `internship.service.ts`, `certificate.service.ts` |
-| **Ekspor Laporan CSV atau PDF** | **Tidak ada** (hanya `.xlsx` di tab Absensi `/hr_admin/reports` dan `/hr_admin/archives`) | `ReportsSection.tsx`, `ArchiveAlumniSection.tsx` |
+| **Ekspor Laporan CSV atau PDF** | **Tidak ada** (format resmi `.xlsx` terfilter di tab Absensi, Peserta Magang, dan Sertifikat `/hr_admin/reports` serta `/hr_admin/archives`) | `ReportsSection.tsx`, `ArchiveAlumniSection.tsx` |
 | **Kelola Template di dalam Detail Kantor** | **Tidak ada** (scope per kantor berada di `/hr_admin/certificate-setting?officeId=...` dan `/hr_admin/id-card-setting?officeId=...`) | `OfficeDetailSection.tsx` |
 | **Bypass Complete Magang di UI HR** | **Backend-only** (`PATCH /internships/:id/bypass-complete` tidak dipanggil UI) | `be/src/routes/internshipRoutes.ts` |
 

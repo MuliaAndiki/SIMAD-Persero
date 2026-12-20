@@ -131,9 +131,113 @@ export function getCertificateRetentionState(
   };
 }
 
-export function buildPublicVerifyPath(verificationCode?: string | null): string {
+const SAFE_PRIVATE_BACK_PREFIXES = [
+  '/intern/',
+  '/hr_admin/',
+  '/supervisor/',
+  '/receptionist/',
+  '/dashboard',
+] as const;
+
+export interface VerifyBackTargetInput {
+  authenticatedDashboardPath?: string | null;
+  fromParam?: string | null;
+  referrer?: string | null;
+  currentOrigin?: string | null;
+}
+
+export interface VerifyBackTarget {
+  href: string;
+  label: string;
+  isAuthenticated: boolean;
+}
+
+function normalizeSafePrivatePath(
+  candidate?: string | null,
+  currentOrigin?: string | null,
+): string | null {
+  const raw = candidate?.trim();
+  if (!raw) return null;
+
+  let pathnameAndSearch = raw;
+  if (raw.startsWith('http://') || raw.startsWith('https://')) {
+    if (!currentOrigin) return null;
+    try {
+      const parsed = new URL(raw);
+      if (parsed.origin !== currentOrigin) return null;
+      pathnameAndSearch = `${parsed.pathname}${parsed.search}`;
+    } catch {
+      return null;
+    }
+  }
+
+  // Tolak URL protocol-relative (//evil.com) dan backslash agar aman dari open redirect
+  if (
+    !pathnameAndSearch.startsWith('/') ||
+    pathnameAndSearch.startsWith('//') ||
+    pathnameAndSearch.includes('\\')
+  ) {
+    return null;
+  }
+
+  const pathnameOnly = pathnameAndSearch.split(/[?#]/, 1)[0] ?? '';
+  const isPrivateRoute = SAFE_PRIVATE_BACK_PREFIXES.some((prefix) =>
+    prefix.endsWith('/')
+      ? pathnameOnly.startsWith(prefix) || pathnameOnly === prefix.slice(0, -1)
+      : pathnameOnly === prefix || pathnameOnly.startsWith(`${prefix}/`),
+  );
+
+  return isPrivateRoute ? pathnameAndSearch : null;
+}
+
+function labelForPrivateBackPath(path: string): string {
+  const pathnameOnly = path.split(/[?#]/, 1)[0] ?? path;
+  if (pathnameOnly.startsWith('/intern/certificate')) return 'Kembali ke Sertifikat';
+  if (pathnameOnly.startsWith('/hr_admin/certificates/approvals')) return 'Kembali ke Persetujuan';
+  if (pathnameOnly.startsWith('/hr_admin/archives')) return 'Kembali ke Arsip Alumni';
+  if (pathnameOnly.endsWith('/dashboard') || pathnameOnly === '/dashboard') {
+    return 'Kembali ke Dashboard';
+  }
+  return 'Kembali';
+}
+
+export function resolveVerifyBackTarget(input: VerifyBackTargetInput): VerifyBackTarget {
+  const dashboardPath = normalizeSafePrivatePath(input.authenticatedDashboardPath);
+  if (!dashboardPath) {
+    return {
+      href: '/home',
+      label: 'Beranda SIMAD',
+      isAuthenticated: false,
+    };
+  }
+
+  const safeFrom =
+    normalizeSafePrivatePath(input.fromParam, input.currentOrigin) ??
+    normalizeSafePrivatePath(input.referrer, input.currentOrigin);
+
+  if (safeFrom) {
+    return {
+      href: safeFrom,
+      label: labelForPrivateBackPath(safeFrom),
+      isAuthenticated: true,
+    };
+  }
+
+  return {
+    href: dashboardPath,
+    label: 'Kembali ke Dashboard',
+    isAuthenticated: true,
+  };
+}
+
+export function buildPublicVerifyPath(
+  verificationCode?: string | null,
+  fromPath?: string | null,
+): string {
   const code = verificationCode?.trim();
-  return code ? `/verify/${encodeURIComponent(code)}` : '/verify';
+  const basePath = code ? `/verify/${encodeURIComponent(code)}` : '/verify';
+  const safeFrom = normalizeSafePrivatePath(fromPath);
+  return safeFrom ? `${basePath}?from=${encodeURIComponent(safeFrom)}` : basePath;
 }
 
 export function buildPublicVerifyUrl(verificationCode?: string | null, origin?: string): string {

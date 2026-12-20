@@ -31,6 +31,18 @@ export function parseTimeStringToDate(timeStr?: string | null): Date | null {
   return new Date(`1970-01-01T${h}:${m}:${s}.000Z`);
 }
 
+/**
+ * Konversi Date Postgres `@db.Time` (1970-01-01Txx:xx:xx.000Z) ke string "HH:mm".
+ */
+export function formatDateToHHmm(date?: Date | null): string | null {
+  if (!date) return null;
+  const d = new Date(date);
+  if (Number.isNaN(d.getTime())) return null;
+  const h = String(d.getUTCHours()).padStart(2, '0');
+  const m = String(d.getUTCMinutes()).padStart(2, '0');
+  return `${h}:${m}`;
+}
+
 export function hhmmToMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(':').map((v) => Number.parseInt(v, 10));
   return h * 60 + m;

@@ -5,6 +5,7 @@ import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
 import type { InternDashboardResponse } from '@/types/api/dashboard.types';
 import { formatInternshipDuration, formatShortDateId } from '@/utils/archive-duration';
+import { buildPublicVerifyPath } from '@/utils/certificate-retention';
 import {
   Archive,
   Award,
@@ -98,7 +99,9 @@ export function InternAlumniResumeCard({ data, userName }: InternAlumniResumeCar
                 size="sm"
                 className="min-h-10 pointer-coarse:min-h-11 bg-background"
               >
-                <Link href={`/verify/${certificate.verificationToken}`}>
+                <Link
+                  href={buildPublicVerifyPath(certificate.verificationToken, '/intern/dashboard')}
+                >
                   <QrCode className="mr-1.5 size-4" />
                   Verifikasi QR
                 </Link>
@@ -332,7 +335,12 @@ export function InternAlumniResumeCard({ data, userName }: InternAlumniResumeCar
                   </Button>
                   {certificate.verificationToken ? (
                     <Button asChild size="sm" className="min-h-10 pointer-coarse:min-h-11">
-                      <Link href={`/verify/${certificate.verificationToken}`}>
+                      <Link
+                        href={buildPublicVerifyPath(
+                          certificate.verificationToken,
+                          '/intern/dashboard',
+                        )}
+                      >
                         Buka Verifikasi QR
                       </Link>
                     </Button>

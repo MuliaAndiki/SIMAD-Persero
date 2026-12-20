@@ -60,6 +60,8 @@ export const AttendanceExportQuery = Type.Object({
   internshipId: Type.Optional(Type.String({ format: 'uuid' })),
   month: Type.Optional(Type.Number({ minimum: 1, maximum: 12 })),
   year: Type.Optional(Type.Number({ minimum: 2020 })),
+  status: Type.Optional(Type.String({ maxLength: 40 })),
+  search: Type.Optional(Type.String({ maxLength: 120 })),
   format: Type.Optional(Type.String({ default: 'json' })),
 });
 

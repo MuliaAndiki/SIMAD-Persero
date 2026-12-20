@@ -18,6 +18,7 @@ import type {
   OverrideAttendanceResponse,
   SupervisorAttendanceQuery,
 } from '@/types/api/attendance.types';
+import { downloadExcelFromResponse } from '@/utils/excel-download';
 import { buildQueryString } from '@/utils/query-string';
 import { toServiceResponse } from '@/utils/service-response';
 
@@ -151,28 +152,7 @@ class AttendanceService {
   public async DownloadExcel(query?: AttendanceExportQuery): Promise<void> {
     const qs = buildQueryString(query as Record<string, string | number | boolean>);
     const response = await client.DownloadResponse(`${ATTENDANCE_ENDPOINTS.EXPORT}${qs}`);
-
-    if (!response.ok) {
-      const errorText = await response.text().catch(() => '');
-      throw new Error(errorText || 'Gagal mengunduh data absensi');
-    }
-
-    const blob = await response.blob();
-    const downloadUrl = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = downloadUrl;
-
-    const disposition = response.headers.get('Content-Disposition') || '';
-    const filenameMatch = disposition.match(/filename=["']?([^"';]+)["']?/);
-    const filename = filenameMatch
-      ? filenameMatch[1].trim()
-      : `attendance_export_${Date.now()}.xlsx`;
-
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.parentNode?.removeChild(link);
-    window.URL.revokeObjectURL(downloadUrl);
+    await downloadExcelFromResponse(response, `attendance_export_${Date.now()}.xlsx`);
   }
 
   /**

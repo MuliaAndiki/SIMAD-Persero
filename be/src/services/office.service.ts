@@ -1,19 +1,12 @@
 import {
   DEFAULT_ATTENDANCE_HOURS,
+  formatDateToHHmm as formatTimeString,
   parseTimeStringToDate as parseTimeString,
 } from '@/constants/attendance.constants';
 import { AppError } from '@/http/error';
 import type { CreateOfficeBody, OfficeQuery, UpdateOfficeBody } from '@/types/office.types';
 import prisma from '../../prisma/client';
 import attendanceService from './attendance.service';
-
-function formatTimeString(date?: Date | null): string | null {
-  if (!date) return null;
-  const d = new Date(date);
-  const h = String(d.getUTCHours()).padStart(2, '0');
-  const m = String(d.getUTCMinutes()).padStart(2, '0');
-  return `${h}:${m}`;
-}
 
 /**
  * Service layer modul Office (Office Location).

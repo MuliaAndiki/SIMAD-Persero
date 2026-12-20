@@ -21,6 +21,23 @@ export interface ReportingQuery {
   limit?: number;
 }
 
+export interface InternshipReportQuery {
+  status?: string;
+  officeLocationId?: string;
+  departmentId?: string;
+  search?: string;
+}
+
+export type CertificateRetentionFilter = 'ALL' | 'ACTIVE' | 'WARNING' | 'EXPIRED';
+
+export interface CertificateReportQuery {
+  departmentId?: string;
+  officeLocationId?: string;
+  internshipStatus?: string;
+  retentionStatus?: CertificateRetentionFilter;
+  search?: string;
+}
+
 // ---------- Response (data dari backend) ----------
 
 /** Baris laporan absensi (GET /reports/attendance). */
@@ -59,6 +76,8 @@ export interface CertificateReportRow
   intern: string;
   email: string;
   department: string;
+  office?: string;
+  internshipStatus?: string | null;
   generatedBy: string;
   verificationToken: string | null;
   fileExpiresAt: string | null;

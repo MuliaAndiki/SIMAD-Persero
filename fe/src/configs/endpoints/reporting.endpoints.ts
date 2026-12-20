@@ -12,8 +12,12 @@ export const REPORTING_ENDPOINTS = {
   ATTENDANCE: '/reports/attendance',
   /** GET /reports/internships — Laporan magang (HR_ADMIN) */
   INTERNSHIPS: '/reports/internships',
+  /** GET /reports/internships/export — Ekspor Excel laporan magang terfilter (HR_ADMIN) */
+  INTERNSHIPS_EXPORT: '/reports/internships/export',
   /** GET /reports/certificates — Laporan sertifikat (HR_ADMIN) */
   CERTIFICATES: '/reports/certificates',
+  /** GET /reports/certificates/export — Ekspor Excel laporan sertifikat terfilter (HR_ADMIN) */
+  CERTIFICATES_EXPORT: '/reports/certificates/export',
   /** GET /reports/dashboard — Laporan dashboard (HR_ADMIN) */
   DASHBOARD: '/reports/dashboard',
 } as const;
