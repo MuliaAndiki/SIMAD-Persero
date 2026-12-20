@@ -22,6 +22,7 @@ import {
 import { InternshipStatus } from '@/types/internship.types';
 import { createAuditLog } from '@/utils/audit.util';
 import { generateEmailHtml } from '@/utils/email-template.util';
+import { styleExcelHeaderRow } from '@/utils/excel-export.util';
 import { getLogger } from '@/utils/logger';
 import type { Prisma } from '@prisma/client';
 import ExcelJS from 'exceljs';
@@ -1287,7 +1288,7 @@ class ArchiveService {
       { header: 'Rata-rata Nilai Akhir', key: 'averageScore', width: 20 },
       { header: 'Rata-rata Durasi (Hari)', key: 'averageDurationDays', width: 22 },
     ];
-    campusSheet.getRow(1).font = { bold: true };
+    styleExcelHeaderRow(campusSheet);
 
     for (const inst of summary.byInstitution) {
       campusSheet.addRow({
@@ -1303,6 +1304,7 @@ class ArchiveService {
       });
     }
 
+    styleExcelHeaderRow(alumniSheet);
     const arrayBuffer = await workbook.xlsx.writeBuffer();
     return Buffer.from(arrayBuffer);
   }

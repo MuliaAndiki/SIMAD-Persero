@@ -4,6 +4,7 @@ import { ArchiveAlumniSection } from '@/components/page/hr/ArchiveAlumniSection'
 import { useAppNameSpace } from '@/hooks/useAppNameSpace';
 import { useApi } from '@/hooks/useService/useApi';
 import type { ArchiveListQuery } from '@/types/api/archive.types';
+import { downloadExcelFromResponse } from '@/utils/excel-download';
 import { useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
@@ -78,41 +79,29 @@ export default function HrArchivesContainer() {
     [alumniQuery, ns.alert, previewQuery, runBatchMutation, summaryQuery],
   );
 
-  const handleExportExcel = useCallback(async () => {
-    try {
-      toast.loading('Menyiapkan file Excel rekap alumni...', { id: 'archive-export' });
-      const res = await exportMutation.mutateAsync({
-        keyword: filters.keyword,
-        institutionId: filters.institutionId,
-        officeLocationId: filters.officeLocationId,
-        departmentId: filters.departmentId,
-        year: filters.year,
-        status: filters.status,
-      });
+  const handleExportExcel = useCallback(
+    async (overrideQuery?: Partial<ArchiveListQuery>) => {
+      const effectiveQuery = overrideQuery ? { ...filters, ...overrideQuery } : filters;
+      try {
+        toast.loading('Menyiapkan file Excel rekap alumni...', { id: 'archive-export' });
+        const res = await exportMutation.mutateAsync({
+          keyword: effectiveQuery.keyword,
+          institutionId: effectiveQuery.institutionId,
+          officeLocationId: effectiveQuery.officeLocationId,
+          departmentId: effectiveQuery.departmentId,
+          year: effectiveQuery.year,
+          status: effectiveQuery.status,
+        });
 
-      const dateStamp = new Date().toISOString().slice(0, 10);
-      let filename = `SIMAD-Arsip-Alumni-${dateStamp}.xlsx`;
-      const disposition = res.headers.get('content-disposition');
-      if (disposition?.includes('filename=')) {
-        const match = disposition.match(/filename="?([^"]+)"?/);
-        if (match?.[1]) filename = match[1];
+        const dateStamp = new Date().toISOString().slice(0, 10);
+        await downloadExcelFromResponse(res, `SIMAD-Arsip-Alumni-${dateStamp}.xlsx`);
+        toast.success('File Excel rekap alumni berhasil diunduh', { id: 'archive-export' });
+      } catch {
+        toast.dismiss('archive-export');
       }
-
-      const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.setAttribute('download', filename);
-      document.body.appendChild(link);
-      link.click();
-      link.parentNode?.removeChild(link);
-      window.URL.revokeObjectURL(url);
-
-      toast.success('File Excel rekap alumni berhasil diunduh', { id: 'archive-export' });
-    } catch {
-      toast.dismiss('archive-export');
-    }
-  }, [exportMutation, filters]);
+    },
+    [exportMutation, filters],
+  );
 
   const handleRetry = useCallback(() => {
     void summaryQuery.refetch();

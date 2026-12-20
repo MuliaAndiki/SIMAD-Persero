@@ -10,7 +10,8 @@ import { TablePagination } from '@/components/organisms/table/TablePagination';
 import type { OfficeResponse } from '@/types/api/office.types';
 import type { ReceptionistResponse } from '@/types/api/receptionist.types';
 import type { AlertContexType } from '@/types/ui';
-import { Building2, Pencil, Trash2, UserCog } from 'lucide-react';
+import { Building2, Eye, Pencil, Trash2, UserCog } from 'lucide-react';
+import Link from 'next/link';
 
 export interface ReceptionistTableProps {
   receptionists: ReceptionistResponse[];
@@ -42,6 +43,12 @@ export function ReceptionistTable({
   };
 
   const buildActions = (item: ReceptionistResponse): RowActionItem[] => [
+    {
+      key: 'detail',
+      label: 'Detail',
+      icon: Eye,
+      href: `/hr_admin/receptionists/${item.id}`,
+    },
     {
       key: 'edit',
       label: 'Edit',
@@ -104,7 +111,14 @@ export function ReceptionistTable({
               key={item.id}
               className="border-b transition-colors last:border-0 hover:bg-muted/40"
             >
-              <td className="px-4 py-4 font-medium">{item.fullName}</td>
+              <td className="px-4 py-4 font-medium">
+                <Link
+                  href={`/hr_admin/receptionists/${item.id}`}
+                  className="text-foreground hover:text-primary hover:underline transition-colors"
+                >
+                  {item.fullName}
+                </Link>
+              </td>
               <td className="px-4 py-4 text-muted-foreground">{item.email}</td>
               <td className="px-4 py-4">
                 <div className="flex items-center gap-1.5">
@@ -133,7 +147,14 @@ export function ReceptionistTable({
       }
       renderCard={(item) => (
         <DataCard
-          title={item.fullName}
+          title={
+            <Link
+              href={`/hr_admin/receptionists/${item.id}`}
+              className="hover:text-primary hover:underline transition-colors"
+            >
+              {item.fullName}
+            </Link>
+          }
           subtitle={<span className="break-all">{item.email}</span>}
           badge={<StatusBadge active={item.isActive} />}
           fields={[

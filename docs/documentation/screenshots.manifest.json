@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-19T05:17:23.600Z",
+  "generatedAt": "2026-12-20T03:22:00.000Z",
   "sourceDb": "simad_docs",
-  "total": 57,
+  "total": 60,
   "screenshots": [
     {
       "id": "candidate-home",
@@ -57,6 +57,39 @@
       "bytes": 62040,
       "sourceDb": "simad_docs",
       "capturedAt": "2026-12-19T05:05:07.727Z"
+    },
+    {
+      "id": "candidate-contoh-cv",
+      "file": "fe/public/docs/calon-peserta/mengajukan-magang/contoh-cv.webp",
+      "route": "/panduan/mengajukan-magang",
+      "persona": "public",
+      "viewport": "736x1041",
+      "format": "webp",
+      "bytes": 141690,
+      "sourceDb": "manual-cv-reference-redacted",
+      "capturedAt": "2026-12-20T03:22:00.000Z"
+    },
+    {
+      "id": "candidate-contoh-surat-permohonan",
+      "file": "fe/public/docs/calon-peserta/mengajukan-magang/contoh-surat-permohonan.webp",
+      "route": "/panduan/mengajukan-magang",
+      "persona": "public",
+      "viewport": "619x799",
+      "format": "webp",
+      "bytes": 63018,
+      "sourceDb": "manual-letter-reference-redacted",
+      "capturedAt": "2026-12-20T03:22:00.000Z"
+    },
+    {
+      "id": "candidate-application-form",
+      "file": "fe/public/docs/calon-peserta/mengajukan-magang/application-form.webp",
+      "route": "/intern/application",
+      "persona": "pelamar.demo@simad-docs.local",
+      "viewport": "1440x1020",
+      "format": "webp",
+      "bytes": 76116,
+      "sourceDb": "simad_docs",
+      "capturedAt": "2026-12-20T03:15:00.000Z"
     },
     {
       "id": "candidate-application",

@@ -53,7 +53,7 @@ export function CertificateRetentionCountdown({
     if (variant === 'compact') {
       return (
         <span
-          className={`inline-flex max-w-full items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-left text-xs font-medium whitespace-normal text-slate-600 ${className}`}
+          className={`inline-flex w-fit max-w-full items-center gap-1.5 rounded-full border border-border bg-muted/70 px-2.5 py-0.5 text-left text-xs font-medium whitespace-normal text-muted-foreground ${className}`}
         >
           <Clock className="h-3 w-3 shrink-0" />
           <span className="min-w-0 break-words">Memuat retensi...</span>
@@ -62,7 +62,7 @@ export function CertificateRetentionCountdown({
     }
     return (
       <div
-        className={`rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600 ${className}`}
+        className={`rounded-xl border border-border bg-muted/50 p-3.5 text-xs text-muted-foreground ${className}`}
       >
         Memuat status penyimpanan PDF R2 ({CERTIFICATE_RETENTION_DAYS} hari
         {validExpiry ? `, batas ${formatRetentionDateId(validExpiry)}` : ''})...
@@ -81,14 +81,14 @@ export function CertificateRetentionCountdown({
   if (variant === 'compact') {
     const badgeStyles =
       retention.tone === 'expired'
-        ? 'border-rose-200 bg-rose-50 text-rose-700'
+        ? 'border-rose-500/30 bg-rose-500/12 text-rose-700 dark:border-rose-500/35 dark:bg-rose-500/15 dark:text-rose-300'
         : retention.tone === 'warning'
-          ? 'border-amber-200 bg-amber-50 text-amber-800'
-          : 'border-emerald-200 bg-emerald-50 text-emerald-700';
+          ? 'border-amber-500/30 bg-amber-500/12 text-amber-800 dark:border-amber-500/35 dark:bg-amber-500/15 dark:text-amber-300'
+          : 'border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-300';
 
     return (
       <span
-        className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-left text-xs font-semibold whitespace-normal ${badgeStyles} ${className}`}
+        className={`inline-flex w-fit max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-left text-xs font-semibold whitespace-normal ${badgeStyles} ${className}`}
         title={
           retention.expiresAt
             ? `Batas simpan PDF R2: ${retention.expiryDateText} WIB`
@@ -107,24 +107,24 @@ export function CertificateRetentionCountdown({
 
   const containerStyle =
     retention.tone === 'expired'
-      ? 'border-rose-200 bg-rose-50/70 text-rose-900'
+      ? 'border-rose-500/30 bg-rose-500/10 text-foreground'
       : retention.tone === 'warning'
-        ? 'border-amber-200 bg-amber-50/80 text-amber-900'
-        : 'border-sky-200 bg-sky-50/60 text-slate-900';
+        ? 'border-amber-500/30 bg-amber-500/10 text-foreground'
+        : 'border-primary/25 bg-primary/8 text-foreground';
 
   const barColor =
     retention.tone === 'expired'
-      ? 'bg-rose-500'
+      ? 'bg-destructive'
       : retention.tone === 'warning'
         ? 'bg-amber-500'
-        : 'bg-[#0ba1b9]';
+        : 'bg-primary';
 
   const iconStyle =
     retention.tone === 'expired'
-      ? 'bg-rose-100 text-rose-700'
+      ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
       : retention.tone === 'warning'
-        ? 'bg-amber-100 text-amber-700'
-        : 'bg-sky-100 text-[#0ba1b9]';
+        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+        : 'bg-primary/15 text-primary';
 
   return (
     <div className={`min-w-0 rounded-xl border p-4 ${containerStyle} ${className}`}>
@@ -136,21 +136,21 @@ export function CertificateRetentionCountdown({
             {retention.isLocked ? <Lock className="h-4 w-4" /> : <Clock className="h-4 w-4" />}
           </div>
           <div className="min-w-0 flex-1 space-y-0.5">
-            <p className="text-xs font-semibold uppercase tracking-wide opacity-80">
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {retention.isLocked
                 ? 'File PDF Dihapus dari Penyimpanan R2'
                 : 'Countdown Retensi Penyimpanan R2 (15 Hari)'}
             </p>
             <p className="text-sm font-bold break-words">{retention.countdownText}</p>
             {retention.expiresAt && (
-              <p className="text-xs break-words opacity-80">
+              <p className="text-xs break-words text-muted-foreground">
                 {retention.isLocked ? 'Batas simpan berakhir pada: ' : 'Batas unduh hingga: '}
-                <span className="font-medium">{retention.expiryDateText} WIB</span>
+                <span className="font-medium text-foreground">{retention.expiryDateText} WIB</span>
               </p>
             )}
           </div>
         </div>
-        <div className="inline-flex max-w-full items-center gap-1.5 self-start rounded-lg bg-primary px-2.5 py-1.5 text-xs font-medium whitespace-normal text-background ring-1 sm:shrink-0 sm:self-center">
+        <div className="inline-flex w-fit max-w-full items-center gap-1.5 self-start rounded-lg border border-primary/25 bg-primary/12 px-2.5 py-1.5 text-xs font-medium whitespace-normal text-primary sm:shrink-0 sm:self-center">
           <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
           <span>Verifikasi QR Aktif Permanen</span>
         </div>
@@ -158,13 +158,13 @@ export function CertificateRetentionCountdown({
 
       {!retention.isLocked && retention.expiresAt && (
         <div className="mt-3 space-y-1">
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-primary">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-primary/20">
             <div
               className={`h-full rounded-full transition-all duration-500 ${barColor}`}
               style={{ width: `${retention.progressPercent}%` }}
             />
           </div>
-          <p className="text-[11px] opacity-75">
+          <p className="text-[11px] text-muted-foreground">
             Segera unduh dan simpan salinan PDF sebelum masa simpan {CERTIFICATE_RETENTION_DAYS}{' '}
             hari berakhir. Setelah dihapus, hanya Admin HR yang dapat menerbitkan ulang PDF.
           </p>
@@ -172,7 +172,7 @@ export function CertificateRetentionCountdown({
       )}
 
       {retention.isLocked && (
-        <p className="mt-2.5 text-xs opacity-85">
+        <p className="mt-2.5 text-xs text-muted-foreground">
           Untuk menjaga kapasitas Cloudflare R2, file PDF otomatis terhapus setelah{' '}
           {CERTIFICATE_RETENTION_DAYS} hari. Kode QR dan verifikasi keaslian sertifikat tetap valid
           selamanya; hubungi Admin HR jika perlu penerbitan ulang file PDF.

@@ -75,6 +75,8 @@ export interface AttendanceExportQuery {
   internshipId?: string;
   month?: number;
   year?: number;
+  status?: string;
+  search?: string;
   format?: string;
 }
 

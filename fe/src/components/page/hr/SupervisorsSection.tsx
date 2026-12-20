@@ -13,14 +13,11 @@ import {
 } from '@/components/atoms/select';
 import { UserAuditLogModal } from '@/components/organisms/audit-log/UserAuditLogModal';
 import { SendNotificationModal } from '@/components/organisms/notification/SendNotificationModal';
-import { SupervisorAssignInternDialog } from '@/components/organisms/supervisor/SupervisorAssignInternDialog';
-import { SupervisorDetailDialog } from '@/components/organisms/supervisor/SupervisorDetailDialog';
 import {
   SupervisorFormDialog,
   type SupervisorFormType,
 } from '@/components/organisms/supervisor/SupervisorFormDialog';
 import { SupervisorTable } from '@/components/organisms/supervisor/SupervisorTable';
-import type { ApplicationResponse } from '@/types/api/application.types';
 import type { DepartmentResponse } from '@/types/api/department.types';
 import type { OfficeResponse } from '@/types/api/office.types';
 import type { SupervisorDetailResponse, SupervisorResponse } from '@/types/api/supervisor.types';
@@ -37,15 +34,8 @@ export interface SupervisorsSectionState {
   keyword: string;
   selectedOfficeId?: string;
   selectedDepartmentId?: string;
-  detail: SupervisorDetailResponse | null;
-  isDetailPending: boolean;
-  isAssigning: boolean;
   showPassword: boolean;
   setShowPassword: React.Dispatch<React.SetStateAction<boolean>>;
-  isRemoving: boolean;
-  approvedApplications: ApplicationResponse[];
-  assignOpen: boolean;
-  internshipId: string;
   departments: DepartmentResponse[];
   offices: OfficeResponse[];
   formOpen: boolean;
@@ -63,13 +53,6 @@ export interface SupervisorsSectionActions {
   onSelectOffice?: (id: string) => void;
   onSelectDepartment?: (id: string) => void;
   onResetFilter?: () => void;
-  onSelectSupervisor: (id: string) => void;
-  onCloseDetail: () => void;
-  onOpenAssign: () => void;
-  onCloseAssign: () => void;
-  onInternshipIdChange: (internshipId: string) => void;
-  onSubmitAssign: () => void | Promise<void>;
-  onRemoveAssignment: (assignmentId: string) => void | Promise<void>;
   onOpenCreateForm: () => void;
   onOpenEditForm: (id: string) => void;
   onCloseForm: () => void;
@@ -94,10 +77,6 @@ export function SupervisorsSection({ state, actions }: SupervisorsSectionProps) 
   const [auditUserId, setAuditUserId] = useState<string | null>(null);
   const [auditUserName, setAuditUserName] = useState<string | undefined>();
   const [sendNotifOpen, setSendNotifOpen] = useState(false);
-
-  const assignedInternshipIds = (state.detail?.assignments ?? [])
-    .map((a) => a.internshipId)
-    .filter((id): id is string => Boolean(id));
 
   const isInitialLoading = state.isPending && state.supervisors.length === 0;
 
@@ -247,7 +226,6 @@ export function SupervisorsSection({ state, actions }: SupervisorsSectionProps) 
           supervisors={state.supervisors}
           offices={state.offices}
           departments={state.departments}
-          onSelectSupervisor={actions.onSelectSupervisor}
           onEditSupervisor={actions.onOpenEditForm}
           onDeleteSupervisor={actions.onDeleteSupervisor}
           onViewAuditLog={(userId, userName) => {
@@ -257,27 +235,6 @@ export function SupervisorsSection({ state, actions }: SupervisorsSectionProps) 
           alert={state.alert}
         />
       )}
-
-      <SupervisorDetailDialog
-        open={Boolean(state.detail)}
-        supervisor={state.detail}
-        isDetailPending={state.isDetailPending}
-        isRemoving={state.isRemoving}
-        onOpenAssign={actions.onOpenAssign}
-        onClose={actions.onCloseDetail}
-        onRemoveAssignment={actions.onRemoveAssignment}
-      />
-
-      <SupervisorAssignInternDialog
-        open={state.assignOpen}
-        internshipId={state.internshipId}
-        approvedApplications={state.approvedApplications}
-        assignedInternshipIds={assignedInternshipIds}
-        isAssigning={state.isAssigning}
-        onInternshipIdChange={actions.onInternshipIdChange}
-        onClose={actions.onCloseAssign}
-        onSubmit={actions.onSubmitAssign}
-      />
 
       <SupervisorFormDialog
         open={state.formOpen}

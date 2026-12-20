@@ -40,21 +40,42 @@ export interface SupervisorInternRef extends Pick<IUser, 'id' | 'fullName' | 'em
 
 /** Data satu supervisor (GET /supervisors, GET /supervisors/:supervisorId). */
 export interface SupervisorResponse
-  extends Pick<IUser, 'id' | 'fullName' | 'email' | 'isActive' | 'avatarFileId' | 'createdAt'> {
+  extends Pick<IUser, 'id' | 'fullName' | 'email' | 'isActive' | 'createdAt'> {
+  avatarFileId?: string | null;
   emailVerified?: boolean;
+  emailVerifiedAt?: string | null;
+  lastLoginAt?: string | null;
+  lastActiveAt?: string | null;
   activeAssignmentsCount: number;
   departmentId: string | null;
   officeId: string | null;
   department?: { id: string; name: string; code?: string } | null;
-  officeLocation?: { id: string; name: string } | null;
+  officeLocation?: {
+    id: string;
+    name: string | null;
+    address?: string | null;
+    radiusMeter?: number | null;
+  } | null;
+}
+
+export interface SupervisorAssignmentEvaluationRef {
+  id: string;
+  status: string;
+  finalScore: number | null;
+  grade: string | null;
+  submittedAt: string | null;
 }
 
 /** Data satu penugasan supervisor ke internship. */
 export interface SupervisorAssignmentResponse
-  extends Omit<ISupervisorAssignment, 'internshipId' | 'supervisorId' | 'assignedById'> {
+  extends Omit<
+    ISupervisorAssignment,
+    'internshipId' | 'supervisorId' | 'assignedById' | 'endedAt'
+  > {
   internshipId: string;
   supervisorId: string;
   assignedById: string;
+  endedAt?: string | null;
   internship: {
     id: string;
     status: string | null;
@@ -62,12 +83,24 @@ export interface SupervisorAssignmentResponse
     actualEndDate: string | null;
     intern: SupervisorInternRef | null;
     department: { id: string; name: string | null } | null;
+    officeLocation?: { id: string; name: string | null } | null;
+    evaluation?: SupervisorAssignmentEvaluationRef | null;
   } | null;
 }
 
-/** Detail supervisor (GET /supervisors/:supervisorId) — termasuk daftar assignment. */
+export interface SupervisorDetailSummary {
+  totalAssignmentsCount: number;
+  activeAssignmentsCount: number;
+  completedInternshipsCount: number;
+  evaluationsTotalCount: number;
+  evaluationsFinalCount: number;
+}
+
+/** Detail supervisor (GET /supervisors/:supervisorId) — termasuk bimbingan aktif, riwayat & ringkasan. */
 export interface SupervisorDetailResponse extends SupervisorResponse {
   assignments: SupervisorAssignmentResponse[];
+  pastAssignments?: SupervisorAssignmentResponse[];
+  summary?: SupervisorDetailSummary;
 }
 
 /** Dashboard supervisor (GET /supervisors/dashboard). */
@@ -89,7 +122,9 @@ export interface CreateSupervisorBody {
   bypassEmailVerification?: boolean;
 }
 
-export type UpdateSupervisorBody = Partial<Omit<CreateSupervisorBody, 'bypassEmailVerification'>> & {
+export type UpdateSupervisorBody = Partial<
+  Omit<CreateSupervisorBody, 'bypassEmailVerification'>
+> & {
   isActive?: boolean;
   emailVerified?: boolean;
 };

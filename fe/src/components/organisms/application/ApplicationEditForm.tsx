@@ -292,7 +292,7 @@ const EditDraftForm: React.FC<EditDraftFormProps> = ({
                 <span className="text-xs text-muted-foreground">
                   {file
                     ? `Berkas baru siap diunggah (${formatFileSize(file.size)})`
-                    : 'Unggah surat pengantar baru dalam format PDF (maks. 1 MB)'}
+                    : 'Unggah surat pengantar baru berstempel resmi dalam format PDF (maks. 1 MB)'}
                 </span>
                 <input
                   id="edit-coverLetter"

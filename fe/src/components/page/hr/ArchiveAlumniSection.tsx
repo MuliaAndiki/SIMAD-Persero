@@ -22,6 +22,7 @@ import {
 } from '@/components/atoms/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/atoms/tabs';
 import { StatCard } from '@/components/organisms/dashboard/StatCard';
+import { FilteredExcelExportDialog } from '@/components/organisms/reporting/FilteredExcelExportDialog';
 import { DataCard } from '@/components/organisms/table/DataCard';
 import { DataTableCard } from '@/components/organisms/table/DataTableCard';
 import { ResponsiveDataView } from '@/components/organisms/table/ResponsiveDataView';
@@ -90,12 +91,32 @@ export interface ArchiveAlumniSectionProps {
     onFilterChange: (patch: Partial<ArchiveListQuery>) => void;
     onResetFilters: () => void;
     onPageChange: (page: number) => void;
-    onExportExcel: () => Promise<void>;
+    onExportExcel: (overrideQuery?: Partial<ArchiveListQuery>) => Promise<void>;
     onOpenPreviewDialog: () => void;
     onRunArchiveBatch: (internshipId?: string) => Promise<void>;
     onRetry: () => void;
   };
 }
+
+const ARCHIVE_STATUS_OPTIONS: Array<{
+  value: ArchiveStatusFilter;
+  label: string;
+  shortLabel: string;
+}> = [
+  { value: 'ALL_FINISHED', label: 'Semua Alumni (Selesai & Arsip)', shortLabel: 'Semua Alumni' },
+  { value: 'ARCHIVED', label: 'Sudah Diarsipkan', shortLabel: 'Sudah Diarsipkan' },
+  {
+    value: 'CERTIFICATE_GENERATED',
+    label: 'Sertifikat Terbit (<60 Hari)',
+    shortLabel: 'Sertifikat Terbit',
+  },
+  { value: 'COMPLETED', label: 'Selesai Magang', shortLabel: 'Selesai Magang' },
+  {
+    value: 'ELIGIBLE_CRON',
+    label: 'Siap Arsip (>=60 Hari Inaktif)',
+    shortLabel: 'Siap Arsip (>=60h)',
+  },
+];
 
 const ASPECT_LABELS: Array<{
   key: keyof NonNullable<AlumniResumeRow['evaluation']>;
@@ -114,6 +135,8 @@ export function ArchiveAlumniSection({ state, actions }: ArchiveAlumniSectionPro
   const [selectedResume, setSelectedResume] = useState<AlumniResumeRow | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [exportFilters, setExportFilters] = useState<ArchiveListQuery>({});
 
   const totals = state.summary?.totals;
   const byInstitution = state.summary?.byInstitution ?? [];
@@ -157,6 +180,48 @@ export function ArchiveAlumniSection({ state, actions }: ArchiveAlumniSectionPro
     setPreviewOpen(false);
   };
 
+  const handleOpenExportDialog = () => {
+    setExportFilters({
+      status: state.filters.status ?? 'ALL_FINISHED',
+      year: state.filters.year,
+      officeLocationId: state.filters.officeLocationId,
+      departmentId: state.filters.departmentId,
+      institutionId: state.filters.institutionId,
+      keyword: state.filters.keyword,
+    });
+    setExportDialogOpen(true);
+  };
+
+  const handleConfirmExport = async () => {
+    await actions.onExportExcel(exportFilters);
+    setExportDialogOpen(false);
+  };
+
+  const exportStatusLabel =
+    ARCHIVE_STATUS_OPTIONS.find((opt) => opt.value === (exportFilters.status ?? 'ALL_FINISHED'))
+      ?.shortLabel ?? 'Semua Alumni';
+  const exportScopeChips: string[] = [
+    `Status: ${exportStatusLabel}`,
+    ...(exportFilters.year ? [`Tahun: ${exportFilters.year}`] : []),
+    ...(exportFilters.officeLocationId
+      ? [
+          `Kantor: ${state.offices.find((o) => o.id === exportFilters.officeLocationId)?.name ?? 'Terpilih'}`,
+        ]
+      : []),
+    ...(exportFilters.departmentId
+      ? [
+          `Bidang: ${state.departments.find((d) => d.id === exportFilters.departmentId)?.name ?? 'Terpilih'}`,
+        ]
+      : []),
+    ...(exportFilters.institutionId
+      ? [`Kampus: ${state.selectedInstitutionName || 'Terpilih'}`]
+      : []),
+    ...(exportFilters.keyword?.trim() ? [`Kata kunci: "${exportFilters.keyword.trim()}"`] : []),
+  ];
+
+  const activeExportButtonLabel =
+    state.filters.status === 'ARCHIVED' ? 'Ekspor Excel (Arsip)' : 'Ekspor Excel (.xlsx)';
+
   const rangeStart = state.totalItems === 0 ? 0 : (state.page - 1) * state.limit + 1;
   const rangeEnd = Math.min(state.page * state.limit, state.totalItems);
 
@@ -178,17 +243,19 @@ export function ArchiveAlumniSection({ state, actions }: ArchiveAlumniSectionPro
           <Button
             type="button"
             variant="outline"
-            onClick={() => void actions.onExportExcel()}
+            onClick={handleOpenExportDialog}
             disabled={state.isExporting}
             className="min-h-10 gap-1.5 text-xs sm:text-sm pointer-coarse:min-h-11"
           >
             {state.isExporting ? (
               <Loader2 className="size-4 animate-spin shrink-0" />
             ) : (
-              <FileSpreadsheet className="size-4 shrink-0 text-emerald-600" />
+              <FileSpreadsheet className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
             )}
-            <span className="truncate sm:hidden">Ekspor Excel</span>
-            <span className="hidden sm:inline">Ekspor Excel (.xlsx)</span>
+            <span className="truncate sm:hidden">
+              {state.filters.status === 'ARCHIVED' ? 'Excel (Arsip)' : 'Ekspor Excel'}
+            </span>
+            <span className="hidden sm:inline">{activeExportButtonLabel}</span>
           </Button>
           <Button
             type="button"
@@ -261,96 +328,59 @@ export function ArchiveAlumniSection({ state, actions }: ArchiveAlumniSectionPro
 
       {/* Filter Toolbar */}
       <Card className="gap-3 p-3 sm:p-4">
-        <div className="flex items-center gap-2 @wide/main:grid @wide/main:grid-cols-5 @wide/main:gap-3">
-          <div className="relative flex-1 @wide/main:col-span-2">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={state.filters.keyword ?? ''}
-              onChange={(e) => actions.onFilterChange({ keyword: e.target.value, page: 1 })}
-              placeholder="Cari nama, NIM, kampus, mentor..."
-              className="min-h-10 pl-9 text-base md:text-sm pointer-coarse:min-h-11"
-            />
+        <div className="flex flex-col gap-2.5">
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={state.filters.keyword ?? ''}
+                onChange={(e) => actions.onFilterChange({ keyword: e.target.value, page: 1 })}
+                placeholder="Cari nama, NIM, kampus, mentor..."
+                className="min-h-10 pl-9 text-base md:text-sm pointer-coarse:min-h-11"
+              />
+            </div>
+
+            <Button
+              type="button"
+              variant={showMobileFilters || activeDropdownFilterCount > 0 ? 'secondary' : 'outline'}
+              onClick={() => setShowMobileFilters((prev) => !prev)}
+              aria-expanded={showMobileFilters}
+              className="min-h-10 shrink-0 gap-1.5 px-3 text-xs pointer-coarse:min-h-11 @xl/main:hidden"
+            >
+              <SlidersHorizontal className="size-3.5" />
+              <span>
+                Filter{activeDropdownFilterCount > 0 ? ` (${activeDropdownFilterCount})` : ''}
+              </span>
+            </Button>
           </div>
 
-          <Button
-            type="button"
-            variant={showMobileFilters || activeDropdownFilterCount > 0 ? 'secondary' : 'outline'}
-            onClick={() => setShowMobileFilters((prev) => !prev)}
-            aria-expanded={showMobileFilters}
-            className="min-h-10 shrink-0 gap-1.5 px-3 text-xs pointer-coarse:min-h-11 @xl/main:hidden"
-          >
-            <SlidersHorizontal className="size-3.5" />
-            <span>
-              Filter{activeDropdownFilterCount > 0 ? ` (${activeDropdownFilterCount})` : ''}
+          <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none sm:flex-wrap">
+            <span className="mr-1 hidden shrink-0 text-xs font-medium text-muted-foreground sm:inline">
+              Status:
             </span>
-          </Button>
-
-          <div className="hidden @wide/main:contents">
-            <Select
-              value={state.filters.year ? String(state.filters.year) : 'ALL'}
-              onValueChange={(val) =>
-                actions.onFilterChange({ year: val === 'ALL' ? undefined : Number(val), page: 1 })
-              }
-            >
-              <SelectTrigger className="w-full min-h-10 pointer-coarse:min-h-11">
-                <SelectValue placeholder="Semua Tahun" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">Semua Tahun</SelectItem>
-                {yearOptions.map((y) => (
-                  <SelectItem key={y} value={String(y)}>
-                    Tahun {y}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select
-              value={state.filters.officeLocationId || 'ALL'}
-              onValueChange={(val) =>
-                actions.onFilterChange({
-                  officeLocationId: val === 'ALL' ? undefined : val,
-                  page: 1,
-                })
-              }
-            >
-              <SelectTrigger className="w-full min-h-10 pointer-coarse:min-h-11">
-                <SelectValue placeholder="Semua Kantor PLN" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">Semua Kantor PLN</SelectItem>
-                {state.offices.map((office) => (
-                  <SelectItem key={office.id} value={office.id}>
-                    {office.name ?? '-'}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select
-              value={state.filters.status || 'ALL_FINISHED'}
-              onValueChange={(val) =>
-                actions.onFilterChange({ status: val as ArchiveStatusFilter, page: 1 })
-              }
-            >
-              <SelectTrigger className="w-full min-h-10 pointer-coarse:min-h-11">
-                <SelectValue placeholder="Semua Status Selesai" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL_FINISHED">Semua Alumni (Selesai &amp; Arsip)</SelectItem>
-                <SelectItem value="ARCHIVED">Sudah Diarsipkan (ARCHIVED)</SelectItem>
-                <SelectItem value="CERTIFICATE_GENERATED">
-                  Sertifikat Terbit (&lt;60 Hari)
-                </SelectItem>
-                <SelectItem value="COMPLETED">Selesai Magang</SelectItem>
-                <SelectItem value="ELIGIBLE_CRON">Siap Arsip (&gt;60 Hari Inaktif)</SelectItem>
-              </SelectContent>
-            </Select>
+            {ARCHIVE_STATUS_OPTIONS.map((opt) => {
+              const current = state.filters.status ?? 'ALL_FINISHED';
+              const isActive = current === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => actions.onFilterChange({ status: opt.value, page: 1 })}
+                  className={`min-h-8 shrink-0 pointer-coarse:min-h-11 inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                    isActive
+                      ? 'bg-primary text-primary-foreground shadow-xs'
+                      : 'bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground'
+                  }`}
+                >
+                  {opt.shortLabel}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         <div
-          className={`${showMobileFilters ? 'grid' : 'hidden'} grid-cols-1 gap-2.5 border-t pt-2.5 @xl/main:grid @xl/main:grid-cols-3 @wide/main:hidden`}
+          className={`${showMobileFilters ? 'grid' : 'hidden'} grid-cols-1 gap-2.5 border-t pt-2.5 @xl/main:grid @xl/main:grid-cols-3`}
         >
           <Select
             value={state.filters.year ? String(state.filters.year) : 'ALL'}
@@ -394,54 +424,30 @@ export function ArchiveAlumniSection({ state, actions }: ArchiveAlumniSectionPro
           </Select>
 
           <Select
-            value={state.filters.status || 'ALL_FINISHED'}
+            value={state.filters.departmentId || 'ALL'}
             onValueChange={(val) =>
-              actions.onFilterChange({ status: val as ArchiveStatusFilter, page: 1 })
+              actions.onFilterChange({
+                departmentId: val === 'ALL' ? undefined : val,
+                page: 1,
+              })
             }
           >
             <SelectTrigger className="w-full min-h-10 pointer-coarse:min-h-11">
-              <SelectValue placeholder="Semua Status Selesai" />
+              <SelectValue placeholder="Semua Bidang / Departemen" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ALL_FINISHED">Semua Alumni (Selesai &amp; Arsip)</SelectItem>
-              <SelectItem value="ARCHIVED">Sudah Diarsipkan (ARCHIVED)</SelectItem>
-              <SelectItem value="CERTIFICATE_GENERATED">Sertifikat Terbit (&lt;60 Hari)</SelectItem>
-              <SelectItem value="COMPLETED">Selesai Magang</SelectItem>
-              <SelectItem value="ELIGIBLE_CRON">Siap Arsip (&gt;60 Hari Inaktif)</SelectItem>
+              <SelectItem value="ALL">Semua Bidang / Departemen</SelectItem>
+              {state.departments.map((dept) => (
+                <SelectItem key={dept.id} value={dept.id}>
+                  {dept.name ?? dept.code ?? '-'}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
 
-        {(state.departments.length > 0 || state.filters.institutionId || hasActiveFilters) && (
-          <div
-            className={`${showMobileFilters || state.filters.institutionId || hasActiveFilters ? 'flex' : 'hidden'} flex-wrap items-center gap-2 border-t pt-2.5 @xl/main:flex`}
-          >
-            {state.departments.length > 0 && (
-              <div className="w-full sm:w-64">
-                <Select
-                  value={state.filters.departmentId || 'ALL'}
-                  onValueChange={(val) =>
-                    actions.onFilterChange({
-                      departmentId: val === 'ALL' ? undefined : val,
-                      page: 1,
-                    })
-                  }
-                >
-                  <SelectTrigger className="w-full h-9 pointer-coarse:min-h-11">
-                    <SelectValue placeholder="Semua Bidang / Departemen" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="ALL">Semua Bidang / Departemen</SelectItem>
-                    {state.departments.map((dept) => (
-                      <SelectItem key={dept.id} value={dept.id}>
-                        {dept.name ?? dept.code ?? '-'}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-
+        {(state.filters.institutionId || hasActiveFilters) && (
+          <div className="flex flex-wrap items-center gap-2 border-t pt-2.5">
             {state.filters.institutionId && (
               <Badge variant="secondary" className="gap-1.5 py-1.5 pl-2.5 pr-1.5 text-xs">
                 <School className="size-3.5 text-primary" />
@@ -1069,12 +1075,12 @@ export function ArchiveAlumniSection({ state, actions }: ArchiveAlumniSectionPro
                 )}
 
                 {selectedResume.certificate?.certificateNumber && (
-                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5">
+                  <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium text-emerald-900">
+                      <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">
                         Sertifikat QR Elektronik
                       </p>
-                      <p className="font-mono text-xs font-bold break-all text-emerald-950">
+                      <p className="font-mono text-xs font-bold break-all text-foreground">
                         {selectedResume.certificate.certificateNumber}
                         {selectedResume.certificate.verificationToken
                           ? ` · ${selectedResume.certificate.verificationToken}`
@@ -1082,9 +1088,12 @@ export function ArchiveAlumniSection({ state, actions }: ArchiveAlumniSectionPro
                       </p>
                     </div>
                     {selectedResume.certificate.verificationToken && (
-                      <Button asChild size="sm" variant="outline" className="min-h-9 bg-white">
+                      <Button asChild size="sm" variant="outline" className="min-h-9">
                         <Link
-                          href={buildPublicVerifyPath(selectedResume.certificate.verificationToken)}
+                          href={buildPublicVerifyPath(
+                            selectedResume.certificate.verificationToken,
+                            '/hr_admin/archives',
+                          )}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
@@ -1138,15 +1147,17 @@ export function ArchiveAlumniSection({ state, actions }: ArchiveAlumniSectionPro
                   <p className="text-[11px] text-muted-foreground">Total Inaktif &gt;=60h</p>
                   <p className="font-mono text-lg font-bold">{state.preview.eligibleCount}</p>
                 </div>
-                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-2.5">
-                  <p className="text-[11px] text-emerald-800">Siap Diarsipkan</p>
-                  <p className="font-mono text-lg font-bold text-emerald-900">
+                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-2.5">
+                  <p className="text-[11px] text-emerald-700 dark:text-emerald-300">
+                    Siap Diarsipkan
+                  </p>
+                  <p className="font-mono text-lg font-bold text-foreground">
                     {state.preview.readyCount}
                   </p>
                 </div>
-                <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5">
-                  <p className="text-[11px] text-amber-800">Tertahan Nilai</p>
-                  <p className="font-mono text-lg font-bold text-amber-900">
+                <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5">
+                  <p className="text-[11px] text-amber-800 dark:text-amber-300">Tertahan Nilai</p>
+                  <p className="font-mono text-lg font-bold text-foreground">
                     {state.preview.skippedPendingEvaluationCount}
                   </p>
                 </div>
@@ -1174,8 +1185,8 @@ export function ArchiveAlumniSection({ state, actions }: ArchiveAlumniSectionPro
                         variant={cand.eligibleReason === 'READY' ? 'default' : 'outline'}
                         className={
                           cand.eligibleReason === 'READY'
-                            ? 'bg-emerald-600 text-white'
-                            : 'border-amber-300 bg-amber-50 text-amber-800'
+                            ? 'bg-emerald-600 text-white dark:bg-emerald-700'
+                            : 'border-amber-500/30 bg-amber-500/12 text-amber-800 dark:text-amber-300'
                         }
                       >
                         {cand.eligibleReason === 'READY' ? 'Siap Arsip' : 'Evaluasi Belum Final'}
@@ -1216,6 +1227,155 @@ export function ArchiveAlumniSection({ state, actions }: ArchiveAlumniSectionPro
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Dialog Konfigurasi Ekspor Excel Alumni */}
+      <FilteredExcelExportDialog
+        open={exportDialogOpen}
+        onOpenChange={setExportDialogOpen}
+        title="Ekspor Rekap & Arsip Alumni (.xlsx)"
+        description="Pilih cakupan status dan filter data alumni sebelum mengunduh berkas Excel (2 lembar: Resume Alumni & Rekap Kampus)."
+        activeScopeSummary={exportScopeChips}
+        isExporting={state.isExporting}
+        onConfirmExport={handleConfirmExport}
+        quickPresets={[
+          {
+            id: 'archived-only',
+            label: 'Khusus Sudah Diarsipkan',
+            active: exportFilters.status === 'ARCHIVED',
+            onSelect: () => setExportFilters((prev) => ({ ...prev, status: 'ARCHIVED' })),
+          },
+          {
+            id: 'all-finished',
+            label: 'Semua Alumni',
+            active: (exportFilters.status ?? 'ALL_FINISHED') === 'ALL_FINISHED',
+            onSelect: () => setExportFilters((prev) => ({ ...prev, status: 'ALL_FINISHED' })),
+          },
+          {
+            id: 'eligible-cron',
+            label: 'Siap Arsip (>=60h)',
+            active: exportFilters.status === 'ELIGIBLE_CRON',
+            onSelect: () => setExportFilters((prev) => ({ ...prev, status: 'ELIGIBLE_CRON' })),
+          },
+        ]}
+      >
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="export-archive-status"
+              className="text-xs font-medium text-muted-foreground"
+            >
+              Status Alumni
+            </label>
+            <Select
+              value={exportFilters.status ?? 'ALL_FINISHED'}
+              onValueChange={(val) =>
+                setExportFilters((prev) => ({ ...prev, status: val as ArchiveStatusFilter }))
+              }
+            >
+              <SelectTrigger id="export-archive-status" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ARCHIVE_STATUS_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="export-archive-year"
+              className="text-xs font-medium text-muted-foreground"
+            >
+              Tahun Selesai / Magang
+            </label>
+            <Select
+              value={exportFilters.year ? String(exportFilters.year) : 'ALL'}
+              onValueChange={(val) =>
+                setExportFilters((prev) => ({
+                  ...prev,
+                  year: val === 'ALL' ? undefined : Number(val),
+                }))
+              }
+            >
+              <SelectTrigger id="export-archive-year" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">Semua Tahun</SelectItem>
+                {yearOptions.map((y) => (
+                  <SelectItem key={y} value={String(y)}>
+                    Tahun {y}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="export-archive-office"
+              className="text-xs font-medium text-muted-foreground"
+            >
+              Kantor PLN
+            </label>
+            <Select
+              value={exportFilters.officeLocationId ?? 'ALL'}
+              onValueChange={(val) =>
+                setExportFilters((prev) => ({
+                  ...prev,
+                  officeLocationId: val === 'ALL' ? undefined : val,
+                }))
+              }
+            >
+              <SelectTrigger id="export-archive-office" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">Semua Kantor PLN</SelectItem>
+                {state.offices.map((office) => (
+                  <SelectItem key={office.id} value={office.id}>
+                    {office.name ?? '-'}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="export-archive-dept"
+              className="text-xs font-medium text-muted-foreground"
+            >
+              Bidang / Departemen
+            </label>
+            <Select
+              value={exportFilters.departmentId ?? 'ALL'}
+              onValueChange={(val) =>
+                setExportFilters((prev) => ({
+                  ...prev,
+                  departmentId: val === 'ALL' ? undefined : val,
+                }))
+              }
+            >
+              <SelectTrigger id="export-archive-dept" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">Semua Bidang / Departemen</SelectItem>
+                {state.departments.map((dept) => (
+                  <SelectItem key={dept.id} value={dept.id}>
+                    {dept.name ?? dept.code ?? '-'}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </FilteredExcelExportDialog>
     </section>
   );
 }

@@ -40,6 +40,9 @@ export interface VerifyCertificateSectionState {
   verifyData: CertificateVerifyResponse | null;
   qrVerifyUrl: string;
   copiedTarget: 'code' | 'link' | null;
+  backHref?: string;
+  backLabel?: string;
+  isAuthenticated?: boolean;
 }
 
 export interface VerifyCertificateSectionService {
@@ -122,6 +125,9 @@ export function VerifyCertificateSection({
   service,
 }: VerifyCertificateSectionProps) {
   const { inputCode, activeCode, isPending, isFetching, isError, errorMessage, verifyData } = state;
+  const backHref = state.backHref || '/home';
+  const backLabel = state.backLabel || 'Beranda SIMAD';
+  const isAuthenticated = Boolean(state.isAuthenticated);
   const cert = verifyData?.certificate ?? null;
   const retention = cert
     ? getCertificateRetentionState({
@@ -169,13 +175,15 @@ export function VerifyCertificateSection({
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Link
-                    href="/home"
+                    href={backHref}
                     className="inline-flex min-h-10 items-center gap-1.5 rounded-md text-xs font-medium text-muted-foreground transition-colors hover:text-primary pointer-coarse:min-h-11 sm:text-sm"
                   >
                     <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
-                    <span>Beranda SIMAD</span>
+                    <span>{backLabel}</span>
                   </Link>
-                  <AcademicNote variant="outline">Portal Publik PLN</AcademicNote>
+                  <AcademicNote variant="outline">
+                    {isAuthenticated ? 'Sesi Aktif · PLN' : 'Portal Publik PLN'}
+                  </AcademicNote>
                 </div>
                 <h1
                   id="verify-page-heading"
@@ -195,6 +203,18 @@ export function VerifyCertificateSection({
               </div>
             ) : (
               <div className="max-w-3xl space-y-3 sm:space-y-4">
+                {isAuthenticated && (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Link
+                      href={backHref}
+                      className="inline-flex min-h-10 items-center gap-1.5 rounded-md text-xs font-medium text-muted-foreground transition-colors hover:text-primary pointer-coarse:min-h-11 sm:text-sm"
+                    >
+                      <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
+                      <span>{backLabel}</span>
+                    </Link>
+                    <AcademicNote variant="outline">Sesi Aktif · PLN</AcademicNote>
+                  </div>
+                )}
                 <h1
                   id="verify-page-heading"
                   className="text-3xl font-bold leading-[1.15] tracking-tight text-foreground sm:text-4xl md:text-5xl"

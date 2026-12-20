@@ -1,17 +1,17 @@
 'use client';
 
 import { PhantomSkeleton } from '@/components/atoms/PhantomSkeleton';
-import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Card } from '@/components/atoms/card';
-import { SupervisorAssignInternDialog } from '@/components/organisms/supervisor/SupervisorAssignInternDialog';
-import { SupervisorAssignmentsTable } from '@/components/organisms/table/SupervisorAssignmentsTable';
+import type { SupervisorFormType } from '@/components/organisms/supervisor/SupervisorFormDialog';
+import { SupervisorDetailSection } from '@/components/page/hr/SupervisorDetailSection';
 import { useAppNameSpace } from '@/hooks/useAppNameSpace';
 import { useApi } from '@/hooks/useService/useApi';
-import { AlertCircle, ArrowLeft, RotateCcw, UserPlus, Users } from 'lucide-react';
+import type { UpdateSupervisorBody } from '@/types/api/supervisor.types';
+import { AlertCircle, ArrowLeft, RotateCcw } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 export default function SupervisorDetailContainer({
   supervisorId,
@@ -24,16 +24,51 @@ export default function SupervisorDetailContainer({
 
   const [assignOpen, setAssignOpen] = useState(false);
   const [internshipId, setInternshipId] = useState('');
+  const [formOpen, setFormOpen] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [formData, setFormData] = useState<SupervisorFormType>({
+    fullName: '',
+    email: '',
+    officeId: '',
+    departmentId: '',
+    password: '',
+    isActive: true,
+    emailVerified: false,
+  });
 
-  const detailParams = { supervisorId };
-  const detail = api.supervisor.query.detail(detailParams);
+  const detail = api.supervisor.query.detail({ supervisorId }, { enabled: Boolean(supervisorId) });
   const approvedApplications = api.application.query.list({
     status: 'APPROVED',
     limit: 100,
   });
+  const offices = api.office.query.list({ limit: 100 });
+  const userActivity = api.auditLog.query.userActivity({ userId: supervisorId }, undefined, {
+    enabled: Boolean(supervisorId),
+  });
 
   const assign = api.supervisor.mutate.assign();
   const removeAssignment = api.supervisor.mutate.removeAssignment();
+  const updateSupervisor = api.supervisor.mutate.update();
+  const deleteSupervisor = api.supervisor.mutate.delete();
+
+  useEffect(() => {
+    if (!formOpen || !detail.data) return;
+    const departmentId = detail.data.departmentId ?? '';
+    const officeId =
+      detail.data.officeId ??
+      offices.data?.find((o) => o.departments.some((d) => d.id === departmentId))?.id ??
+      '';
+    setShowPassword(false);
+    setFormData({
+      fullName: detail.data.fullName,
+      email: detail.data.email,
+      officeId,
+      departmentId,
+      password: '',
+      isActive: detail.data.isActive,
+      emailVerified: detail.data.emailVerified ?? false,
+    });
+  }, [detail.data, formOpen, offices.data]);
 
   const handleOpenAssign = useCallback(() => {
     setInternshipId('');
@@ -61,7 +96,7 @@ export default function SupervisorDetailContainer({
         title: 'Lepas Penugasan?',
         icon: 'question',
         deskripsi:
-          'Intern akan dilepas dari bimbingan supervisor ini. Supervisor dapat di-assign ulang kapan saja.',
+          'Peserta magang akan dilepas dari bimbingan mentor ini dan dapat ditugaskan ulang kapan saja.',
         confirmButtonText: 'Lepas',
       });
       if (!confirmed) return;
@@ -73,32 +108,55 @@ export default function SupervisorDetailContainer({
     [ns.alert, removeAssignment, supervisorId],
   );
 
-  const supervisor = detail.data;
-  const isRemoving = removeAssignment.isPending;
+  const handleSubmitForm = useCallback(async () => {
+    const updateBody: UpdateSupervisorBody = {
+      fullName: formData.fullName,
+      email: formData.email,
+      departmentId: formData.departmentId,
+      officeId: formData.officeId || undefined,
+      isActive: formData.isActive,
+      emailVerified: formData.emailVerified,
+    };
+    if (formData.password) updateBody.password = formData.password;
+    await updateSupervisor.mutateAsync({
+      params: { supervisorId },
+      body: updateBody,
+    });
+    setFormOpen(false);
+  }, [formData, supervisorId, updateSupervisor]);
+
+  const handleDeleteSupervisor = useCallback(async () => {
+    const confirmed = await ns.alert.confirm({
+      title: 'Hapus Akun Mentor?',
+      icon: 'question',
+      deskripsi:
+        'Akun mentor akan dinonaktifkan secara permanen dan tidak dapat masuk kembali ke SIMAD.',
+      confirmButtonText: 'Hapus',
+    });
+    if (!confirmed) return;
+    await deleteSupervisor.mutateAsync({ supervisorId });
+    router.push('/hr_admin/supervisors');
+  }, [deleteSupervisor, ns.alert, router, supervisorId]);
 
   if (detail.isPending) {
     return (
       <PhantomSkeleton loading>
         <div className="flex flex-col gap-6">
-          <div className="flex items-center gap-3">
-            <div className="size-10 rounded-lg bg-muted" />
-            <div className="flex flex-col gap-2">
-              <div className="h-6 w-48 max-w-full rounded bg-muted" />
-              <div className="h-4 w-64 max-w-full rounded bg-muted" />
-            </div>
+          <div className="h-8 w-44 rounded-lg bg-muted" />
+          <div className="h-28 rounded-xl bg-muted" />
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="h-24 rounded-xl bg-muted" />
+            <div className="h-24 rounded-xl bg-muted" />
+            <div className="h-24 rounded-xl bg-muted" />
+            <div className="h-24 rounded-xl bg-muted" />
           </div>
-          <Card className="p-6">
-            <div className="grid grid-cols-1 gap-4 @xl/main:grid-cols-3">
-              <div className="h-14 rounded-lg bg-muted" />
-              <div className="h-14 rounded-lg bg-muted" />
-              <div className="h-14 rounded-lg bg-muted" />
-            </div>
-          </Card>
+          <div className="h-64 rounded-xl bg-muted" />
         </div>
       </PhantomSkeleton>
     );
   }
 
+  const supervisor = detail.data;
   if (detail.isError || !supervisor) {
     return (
       <div className="flex flex-col gap-4">
@@ -113,13 +171,13 @@ export default function SupervisorDetailContainer({
             Kembali ke Daftar Mentor
           </Link>
         </Button>
-        <Card className="flex flex-wrap items-start justify-between gap-3 border-destructive/30 bg-destructive/5 p-5 text-destructive">
+        <Card className="flex flex-wrap items-start justify-between gap-3 border-destructive/30 bg-destructive/10 p-5 text-destructive">
           <div className="flex min-w-0 flex-1 items-start gap-3">
             <AlertCircle className="mt-0.5 size-5 shrink-0" />
             <div className="min-w-0">
               <p className="font-semibold">Gagal memuat detail mentor</p>
               <p className="mt-0.5 break-words text-xs opacity-90">
-                {detail.error?.message || 'Data supervisor tidak ditemukan atau gagal dimuat.'}
+                {detail.error?.message || 'Data mentor tidak ditemukan atau gagal dimuat.'}
               </p>
             </div>
           </div>
@@ -140,101 +198,41 @@ export default function SupervisorDetailContainer({
     );
   }
 
-  const assignedInternshipIds = (supervisor.assignments ?? [])
-    .map((a) => a.internshipId)
-    .filter((id): id is string => Boolean(id));
-
   return (
-    <div className="flex flex-col gap-4 sm:gap-6">
-      <div className="flex items-start gap-3 @xl/main:items-center">
-        <Button
-          variant="outline"
-          size="icon"
-          onClick={() => router.back()}
-          aria-label="Kembali"
-          className="size-10 shrink-0 pointer-coarse:size-11"
-        >
-          <ArrowLeft className="size-4" />
-        </Button>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="text-xl font-bold text-foreground @xl/main:text-2xl">Detail Mentor</h1>
-          <p className="text-xs sm:text-sm text-muted-foreground break-words">
-            <span className="font-medium text-foreground">{supervisor.fullName}</span>
-            {' · '}
-            <span className="break-all">{supervisor.email}</span>
-          </p>
-        </div>
-      </div>
-
-      <Card className="gap-0 p-3.5 sm:p-5">
-        <div className="grid grid-cols-3 gap-2 sm:gap-4">
-          <div className="flex flex-col gap-1">
-            <span className="text-[11px] sm:text-xs text-muted-foreground">Status</span>
-            <Badge
-              variant={supervisor.isActive ? 'default' : 'secondary'}
-              className="w-fit text-xs"
-            >
-              {supervisor.isActive ? 'Aktif' : 'Nonaktif'}
-            </Badge>
-          </div>
-          <div className="flex flex-col gap-1">
-            <span className="text-[11px] sm:text-xs text-muted-foreground">Aktif</span>
-            <span className="font-mono text-lg sm:text-xl font-semibold tabular-nums">
-              {supervisor.activeAssignmentsCount}
-            </span>
-          </div>
-          <div className="flex flex-col gap-1">
-            <span className="text-[11px] sm:text-xs text-muted-foreground">Penugasan</span>
-            <span className="font-mono text-lg sm:text-xl font-semibold tabular-nums">
-              {supervisor.assignments.length}
-            </span>
-          </div>
-        </div>
-      </Card>
-
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold">Intern Bimbingan</h3>
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleOpenAssign}
-            className="min-h-9 shrink-0 pointer-coarse:min-h-11"
-          >
-            <UserPlus className="size-4" />
-            Assign Intern
-          </Button>
-        </div>
-
-        {supervisor.assignments.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed px-6 py-8 text-center">
-            <Users className="size-6 text-muted-foreground/50" />
-            <p className="text-sm text-muted-foreground">
-              Belum ada intern yang dibimbing supervisor ini.
-            </p>
-          </div>
-        ) : (
-          <SupervisorAssignmentsTable
-            assignments={supervisor.assignments}
-            isRemoving={isRemoving}
-            onRemoveAssignment={handleRemoveAssignment}
-          />
-        )}
-      </div>
-
-      <SupervisorAssignInternDialog
-        open={assignOpen}
-        internshipId={internshipId}
-        approvedApplications={
-          approvedApplications.data?.data ??
-          (Array.isArray(approvedApplications.data) ? approvedApplications.data : [])
-        }
-        assignedInternshipIds={assignedInternshipIds}
-        isAssigning={assign.isPending}
-        onInternshipIdChange={setInternshipId}
-        onClose={handleCloseAssign}
-        onSubmit={handleSubmitAssign}
-      />
-    </div>
+    <SupervisorDetailSection
+      supervisor={supervisor}
+      offices={offices.data ?? []}
+      approvedApplications={
+        approvedApplications.data?.data ??
+        (Array.isArray(approvedApplications.data) ? approvedApplications.data : [])
+      }
+      auditLogs={userActivity.data ?? []}
+      isAuditPending={userActivity.isPending}
+      isAuditError={userActivity.isError}
+      auditErrorMessage={userActivity.error?.message}
+      onRetryAudit={() => {
+        void userActivity.refetch();
+      }}
+      assignOpen={assignOpen}
+      internshipId={internshipId}
+      isAssigning={assign.isPending}
+      isRemoving={removeAssignment.isPending}
+      onOpenAssign={handleOpenAssign}
+      onCloseAssign={handleCloseAssign}
+      onInternshipIdChange={setInternshipId}
+      onSubmitAssign={handleSubmitAssign}
+      onRemoveAssignment={handleRemoveAssignment}
+      formOpen={formOpen}
+      formData={formData}
+      showPassword={showPassword}
+      setShowPassword={setShowPassword}
+      isSavingForm={updateSupervisor.isPending}
+      onOpenEdit={() => setFormOpen(true)}
+      onCloseForm={() => setFormOpen(false)}
+      onChangeForm={(partial) => setFormData((prev) => ({ ...prev, ...partial }))}
+      onSubmitForm={handleSubmitForm}
+      isDeleting={deleteSupervisor.isPending}
+      onDelete={handleDeleteSupervisor}
+    />
   );
 }

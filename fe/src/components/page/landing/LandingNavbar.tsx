@@ -4,8 +4,9 @@ import { Button } from '@/components/atoms/button';
 import { appConfig } from '@/configs/app.config';
 import ThemeToggle from '@/core/components/theme-toggle';
 import { cn } from '@/utils/classname';
+import { getAuthenticatedDashboardPath } from '@/utils/session-cookie';
 import { useLenis } from 'lenis/react';
-import { BookOpen, ChevronRight, Menu, ShieldCheck, X } from 'lucide-react';
+import { BookOpen, ChevronRight, LayoutDashboard, Menu, ShieldCheck, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -31,7 +32,19 @@ export function LandingNavbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeHash, setActiveHash] = useState('');
+  const [dashboardHref, setDashboardHref] = useState<string | null>(null);
   const lenis = useLenis();
+
+  useEffect(() => {
+    const syncDashboardHref = () => {
+      setDashboardHref(getAuthenticatedDashboardPath());
+    };
+    syncDashboardHref();
+    window.addEventListener('focus', syncDashboardHref);
+    return () => {
+      window.removeEventListener('focus', syncDashboardHref);
+    };
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -127,7 +140,7 @@ export function LandingNavbar() {
           <div className="flex items-center justify-between">
             {/* Logo & PLN Identity */}
             <Link
-              href="/home"
+              href={isVerifyRoute && dashboardHref ? dashboardHref : '/home'}
               className="flex items-center gap-3 group focus-visible:outline-ring rounded-lg"
             >
               <div className="relative w-9 h-9 sm:w-10 sm:h-10 shrink-0">
@@ -214,35 +227,53 @@ export function LandingNavbar() {
               </Link>
             </nav>
 
-            {/* Actions: Verify Sertifikat, Theme, Login, Register */}
+            {/* Actions: Verify Sertifikat, Theme, Login, Register / Dashboard */}
             <div className="hidden lg:flex items-center gap-2.5">
               <div className="w-px h-5 bg-border mx-0.5" />
 
               <ThemeToggle />
 
-              <Link href="/login">
+              {dashboardHref ? (
                 <Button
-                  variant="ghost"
+                  asChild
                   size="sm"
-                  className="text-xs font-semibold px-4 h-9 text-foreground hover:text-primary"
+                  className="text-xs font-semibold px-4 h-9 shadow-xs gap-1.5"
                 >
-                  Masuk
+                  <Link href={dashboardHref}>
+                    <LayoutDashboard className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>Dashboard</span>
+                  </Link>
                 </Button>
-              </Link>
+              ) : (
+                <>
+                  <Link href="/login">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-xs font-semibold px-4 h-9 text-foreground hover:text-primary"
+                    >
+                      Masuk
+                    </Button>
+                  </Link>
 
-              <Link href="/register">
-                <Button size="sm" className="text-xs font-semibold px-4 h-9 shadow-xs">
-                  Daftar Magang
-                </Button>
-              </Link>
+                  <Link href="/register">
+                    <Button size="sm" className="text-xs font-semibold px-4 h-9 shadow-xs">
+                      Daftar Magang
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
 
             {/* Mobile & Tablet Actions & Menu Button (<1024px) */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 lg:hidden">
               {!mobileMenuOpen && (
-                <Link href="/register" className="inline-flex min-h-11 items-center shrink-0">
+                <Link
+                  href={dashboardHref ?? '/register'}
+                  className="inline-flex min-h-11 items-center shrink-0"
+                >
                   <span className="inline-flex h-8 sm:h-9 items-center justify-center rounded-lg bg-primary px-3.5 text-xs sm:text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition-colors">
-                    Daftar
+                    {dashboardHref ? 'Dashboard' : 'Daftar'}
                   </span>
                 </Link>
               )}
@@ -357,16 +388,35 @@ export function LandingNavbar() {
             </nav>
 
             <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2.5 pt-4 border-t border-border">
-              <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="w-full">
-                <Button variant="outline" className="min-h-11 w-full text-sm font-medium">
-                  Masuk
-                </Button>
-              </Link>
-              <Link href="/register" onClick={() => setMobileMenuOpen(false)} className="w-full">
-                <Button className="min-h-11 w-full text-sm font-semibold shadow-xs">
-                  Daftar Magang
-                </Button>
-              </Link>
+              {dashboardHref ? (
+                <Link
+                  href={dashboardHref}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full min-[360px]:col-span-2"
+                >
+                  <Button className="min-h-11 w-full gap-2 text-sm font-semibold shadow-xs">
+                    <LayoutDashboard className="size-4 shrink-0" aria-hidden="true" />
+                    <span>Kembali ke Dashboard</span>
+                  </Button>
+                </Link>
+              ) : (
+                <>
+                  <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="w-full">
+                    <Button variant="outline" className="min-h-11 w-full text-sm font-medium">
+                      Masuk
+                    </Button>
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="w-full"
+                  >
+                    <Button className="min-h-11 w-full text-sm font-semibold shadow-xs">
+                      Daftar Magang
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </aside>

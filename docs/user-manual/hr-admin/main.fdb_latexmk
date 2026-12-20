@@ -1,10 +1,10 @@
 # Fdb version 4
-["pdflatex"] 1797656933.0927 "/home/muliaandiki/TA/SIMAD/docs/user-manual/hr-admin/main.tex" "main.pdf" "main" 1797656934.26394 2
+["pdflatex"] 1797740977.24737 "/home/muliaandiki/TA/SIMAD/docs/user-manual/hr-admin/main.tex" "main.pdf" "main" 1797740978.01867 2
   "../_shared/simad-manual.cls" 1797656491.19372 1139 26f373c78f42f95148fae1f965e41848 ""
   "../_shared/styles/simad-colors.sty" 1797656461.42739 1005 a07b9af03e4b8c83fc91dc2faccfdb72 ""
-  "../_shared/styles/simad-fonts.sty" 1797656897.24141 1170 b51eae3e19f5984fc3f295b898569182 ""
+  "../_shared/styles/simad-fonts.sty" 1797657076.95384 1088 a5a599efd7b5194839ed6352f2c12c81 ""
   "/etc/texmf/web2c/texmf.cnf" 1778260429.21401 475 c0e671620eb5563b2130f56340a5fde8 ""
-  "/home/muliaandiki/TA/SIMAD/docs/user-manual/hr-admin/main.tex" 1797656786.04208 4610 5bf484f2603b0e9e227f4b67b3ae83fa ""
+  "/home/muliaandiki/TA/SIMAD/docs/user-manual/hr-admin/main.tex" 1797740522.95635 5468 0ffd48b1061e72b296ac8992446ca6ef ""
   "/usr/share/texlive/texmf-dist/tex/generic/babel-indonesian/indonesian.ldf" 1487196713 4814 bc90f6c96cffebc2efe652744059e6e7 ""
   "/usr/share/texlive/texmf-dist/tex/generic/babel/babel.sty" 1704662920 150008 7a05b0fdc0167c04e192003e780ab195 ""
   "/usr/share/texlive/texmf-dist/tex/generic/babel/locale/id/babel-id.ini" 1663444672 4056 6698b6789179c60a7ce7ac64b98bb964 ""
@@ -151,8 +151,8 @@
   "/usr/share/texlive/texmf-dist/web2c/texmf.cnf" 1707919699 40399 f2c302f7d2af602abb742093540a5834 ""
   "/usr/share/texmf/web2c/texmf.cnf" 1707919699 40399 f2c302f7d2af602abb742093540a5834 ""
   "/var/lib/texmf/web2c/pdftex/pdflatex.fmt" 1778260523 8213323 b8764ea760d2430a1284a17e26b44474 ""
-  "main.aux" 1797656933.09141 32 3985256e7290058c681f74d7a3565a19 "pdflatex"
-  "main.tex" 1797656786.04208 4610 5bf484f2603b0e9e227f4b67b3ae83fa ""
+  "main.aux" 1797740977.2466 32 3985256e7290058c681f74d7a3565a19 "pdflatex"
+  "main.tex" 1797740522.95635 5468 0ffd48b1061e72b296ac8992446ca6ef ""
   (generated)
   "main.aux"
   "main.log"

@@ -41,6 +41,7 @@ export interface ReportsSectionState {
   isDashboardError: boolean;
   dashboardErrorMessage?: string;
   offices: OfficeResponse[];
+  departments?: Array<{ id: string; name: string | null }>;
   allInternships: InternshipResponse[];
   selectedOfficeId: string;
   selectedDepartmentId: string;
@@ -151,6 +152,8 @@ export function ReportsSection({ state, actions }: ReportsSectionProps) {
       {state.activeTab === 'internships' && (
         <InternshipsReportTable
           rows={state.internships}
+          offices={state.offices}
+          departments={state.departments ?? []}
           isPending={state.isInternshipsPending}
           isError={state.isInternshipsError}
           errorMessage={state.internshipsErrorMessage}
@@ -160,6 +163,8 @@ export function ReportsSection({ state, actions }: ReportsSectionProps) {
       {state.activeTab === 'certificates' && (
         <CertificatesReportTable
           rows={state.certificates}
+          offices={state.offices}
+          departments={state.departments ?? []}
           isPending={state.isCertificatesPending}
           isError={state.isCertificatesError}
           errorMessage={state.certificatesErrorMessage}

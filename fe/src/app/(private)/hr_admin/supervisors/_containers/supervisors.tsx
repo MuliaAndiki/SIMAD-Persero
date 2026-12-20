@@ -10,7 +10,7 @@ import { useApi } from '@/hooks/useService/useApi';
 import type { CreateSupervisorBody, UpdateSupervisorBody } from '@/types/api/supervisor.types';
 
 /**
- * Container halaman Supervisor (HR Admin) — orchestration layer.
+ * Container halaman Mentor (HR Admin) — orchestration layer daftar mentor.
  */
 export default function HrSupervisorsContainer() {
   const api = useApi();
@@ -19,9 +19,6 @@ export default function HrSupervisorsContainer() {
   const [keyword, setKeyword] = useState('');
   const [selectedOfficeId, setSelectedOfficeId] = useState<string>('');
   const [selectedDepartmentId, setSelectedDepartmentId] = useState<string>('');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [assignOpen, setAssignOpen] = useState(false);
-  const [internshipId, setInternshipId] = useState('');
   const [formOpen, setFormOpen] = useState<boolean>(false);
   const [showPassword, setShowPassword] = useState<boolean>(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -47,26 +44,14 @@ export default function HrSupervisorsContainer() {
 
   const isSearching = list.isFetching || keyword !== debouncedKeyword;
 
-  const detail = api.supervisor.query.detail(
-    { supervisorId: selectedId ?? '' },
-    { enabled: Boolean(selectedId) },
-  );
-
   const editingDetail = api.supervisor.query.detail(
     { supervisorId: editingId ?? '' },
     { enabled: Boolean(editingId) },
   );
 
-  const approvedApplications = api.application.query.list({
-    status: 'APPROVED',
-    limit: 100,
-  });
-
   const departments = api.department.query.list({});
   const offices = api.office.query.list({ limit: 100 });
 
-  const assign = api.supervisor.mutate.assign();
-  const removeAssignment = api.supervisor.mutate.removeAssignment();
   const createSupervisor = api.supervisor.mutate.create();
   const updateSupervisor = api.supervisor.mutate.update();
   const deleteSupervisor = api.supervisor.mutate.delete();
@@ -75,7 +60,6 @@ export default function HrSupervisorsContainer() {
   useEffect(() => {
     if (editingId && editingDetail.data) {
       const departmentId = editingDetail.data.departmentId ?? '';
-      // Gunakan officeId langsung dari response; fallback ke pencarian via departments
       const officeId =
         editingDetail.data.officeId ??
         offices.data?.find((o) => o.departments.some((d) => d.id === departmentId))?.id ??
@@ -91,45 +75,6 @@ export default function HrSupervisorsContainer() {
       });
     }
   }, [editingDetail.data, editingId, offices.data]);
-
-  const handleOpenAssign = useCallback(() => {
-    setInternshipId('');
-    setAssignOpen(true);
-  }, []);
-
-  const handleCloseAssign = useCallback(() => {
-    setInternshipId('');
-    setAssignOpen(false);
-  }, []);
-
-  const handleSubmitAssign = useCallback(async () => {
-    if (!selectedId || !internshipId) return;
-    await assign.mutateAsync({
-      params: { supervisorId: selectedId },
-      body: { internshipId },
-    });
-    setAssignOpen(false);
-    setInternshipId('');
-  }, [assign, internshipId, selectedId]);
-
-  const handleRemoveAssignment = useCallback(
-    async (assignmentId: string) => {
-      if (!selectedId) return;
-      const confirmed = await ns.alert.confirm({
-        title: 'Lepas Penugasan?',
-        icon: 'question',
-        deskripsi:
-          'Intern akan dilepas dari bimbingan supervisor ini. Supervisor dapat di-assign ulang kapan saja.',
-        confirmButtonText: 'Lepas',
-      });
-      if (!confirmed) return;
-      await removeAssignment.mutateAsync({
-        supervisorId: selectedId,
-        assignmentId,
-      });
-    },
-    [ns.alert, removeAssignment, selectedId],
-  );
 
   const handleOpenCreateForm = useCallback(() => {
     setEditingId(null);
@@ -235,15 +180,6 @@ export default function HrSupervisorsContainer() {
         setShowPassword,
         showPassword,
         alert: ns.alert,
-        detail: detail.data ?? null,
-        isDetailPending: detail.isPending,
-        isAssigning: assign.isPending,
-        isRemoving: removeAssignment.isPending,
-        approvedApplications:
-          approvedApplications.data?.data ??
-          (Array.isArray(approvedApplications.data) ? approvedApplications.data : []),
-        assignOpen,
-        internshipId,
         departments: departments.data ?? [],
         offices: offices.data ?? [],
         formOpen,
@@ -264,13 +200,6 @@ export default function HrSupervisorsContainer() {
         onSelectOffice: handleSelectOffice,
         onSelectDepartment: setSelectedDepartmentId,
         onResetFilter: handleResetFilter,
-        onSelectSupervisor: setSelectedId,
-        onCloseDetail: () => setSelectedId(null),
-        onOpenAssign: handleOpenAssign,
-        onCloseAssign: handleCloseAssign,
-        onInternshipIdChange: setInternshipId,
-        onSubmitAssign: handleSubmitAssign,
-        onRemoveAssignment: handleRemoveAssignment,
         onOpenCreateForm: handleOpenCreateForm,
         onOpenEditForm: handleOpenEditForm,
         onCloseForm: handleCloseForm,

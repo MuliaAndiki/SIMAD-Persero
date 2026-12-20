@@ -1,6 +1,10 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, spyOn, test } from 'bun:test';
 import { resolveHelpTarget } from '@/configs/help-map';
-import { computeDocsAccess } from './gate';
+import {
+  buildRefreshedSessionCookieConfig,
+  computeDocsAccess,
+  resolveDocsAccessWithRefresh,
+} from './gate';
 import { getDocArticle, getGroupedDocs, listDocArticles } from './loader';
 import { searchDocs } from './search';
 
@@ -101,5 +105,116 @@ describe('MDX Content Loader & MiniSearch', () => {
     const internHits = searchDocs('koreksi absensi', ['intern']);
     expect(internHits.length).toBeGreaterThan(0);
     expect(internHits.some((h) => h.slug === 'riwayat-dan-koreksi-absensi')).toBe(true);
+  });
+});
+
+describe('Docs Backend Gateway Auth & Refresh Fallback', () => {
+  test('sends x-internal-api-key and Bearer token on /auth/me and /internships/me', async () => {
+    const prevKey = process.env.NEXT_INTERNAL_API_SECRET;
+    process.env.NEXT_INTERNAL_API_SECRET = 'test-internal-key-123';
+    const seenCalls: Array<{ url: string; headers: Headers }> = [];
+
+    const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation((async (
+      input: string | URL | Request,
+      init?: RequestInit,
+    ) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      seenCalls.push({ url, headers: new Headers(init?.headers) });
+      if (url.endsWith('/auth/me')) {
+        return new Response(JSON.stringify({ data: { id: 'hr-1', role: 'hr_admin' } }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({ data: null }), { status: 404 });
+    }) as typeof fetch);
+
+    try {
+      const access = await resolveDocsAccessWithRefresh('valid-hr-jwt', '');
+      expect(access.authenticated).toBe(true);
+      expect(access.role).toBe('hr_admin');
+      expect(access.canReadHrManual).toBe(true);
+      expect(access.canReadMentorManual).toBe(true);
+      expect(access.canReadReceptionistManual).toBe(true);
+      expect(access.refreshedSession).toBeUndefined();
+
+      expect(seenCalls.length).toBe(1);
+      expect(seenCalls[0].headers.get('Authorization')).toBe('Bearer valid-hr-jwt');
+      expect(seenCalls[0].headers.get('x-internal-api-key')).toBe('test-internal-key-123');
+    } finally {
+      fetchSpy.mockRestore();
+      if (prevKey === undefined) {
+        Reflect.deleteProperty(process.env, 'NEXT_INTERNAL_API_SECRET');
+      } else {
+        process.env.NEXT_INTERNAL_API_SECRET = prevKey;
+      }
+    }
+  });
+
+  test('refreshes expired simad_session via simad_refres with x-internal-api-key and forwards non-HttpOnly cookie config', async () => {
+    const prevKey = process.env.NEXT_INTERNAL_API_SECRET;
+    process.env.NEXT_INTERNAL_API_SECRET = 'test-internal-key-123';
+    const seenUrls: string[] = [];
+
+    const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation((async (
+      input: string | URL | Request,
+      init?: RequestInit,
+    ) => {
+      const url = typeof input === 'string' ? input : input.toString();
+      const headers = new Headers(init?.headers);
+      seenUrls.push(url);
+      expect(headers.get('x-internal-api-key')).toBe('test-internal-key-123');
+
+      if (url.endsWith('/auth/refresh-token')) {
+        return new Response(
+          JSON.stringify({ data: { accessToken: 'fresh-jwt', expiresIn: 3600 } }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+
+      if (url.endsWith('/auth/me')) {
+        if (headers.get('Authorization') === 'Bearer stale-jwt') {
+          return new Response(JSON.stringify({ message: 'Token expired' }), { status: 401 });
+        }
+        return new Response(JSON.stringify({ data: { id: 'int-1', role: 'intern' } }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      if (url.endsWith('/internships/me')) {
+        return new Response(JSON.stringify({ data: { id: 'internship-1' } }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+
+      return new Response('{}', { status: 404 });
+    }) as typeof fetch);
+
+    try {
+      const access = await resolveDocsAccessWithRefresh('stale-jwt', 'valid-refresh-token');
+      expect(access.authenticated).toBe(true);
+      expect(access.canReadInternDocs).toBe(true);
+      expect(access.refreshedSession).toEqual({ accessToken: 'fresh-jwt', expiresIn: 3600 });
+      expect(seenUrls.some((u) => u.endsWith('/auth/refresh-token'))).toBe(true);
+      expect(seenUrls.some((u) => u.endsWith('/internships/me'))).toBe(true);
+
+      if (!access.refreshedSession) {
+        throw new Error('refreshedSession wajib tersedia');
+      }
+      const cookieCfg = buildRefreshedSessionCookieConfig(access.refreshedSession);
+      expect(cookieCfg.httpOnly).toBe(false);
+      expect(cookieCfg.sameSite).toBe('lax');
+      expect(cookieCfg.maxAge).toBe(3600);
+      expect(cookieCfg.value).toBe('fresh-jwt');
+    } finally {
+      fetchSpy.mockRestore();
+      if (prevKey === undefined) {
+        Reflect.deleteProperty(process.env, 'NEXT_INTERNAL_API_SECRET');
+      } else {
+        process.env.NEXT_INTERNAL_API_SECRET = prevKey;
+      }
+    }
   });
 });
