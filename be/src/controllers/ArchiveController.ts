@@ -2,6 +2,7 @@ import type { AppContext } from '@/contex';
 import { HttpResponse, handleAppError } from '@/http';
 import archiveService from '@/services/archive.service';
 import type { ArchiveListQuery } from '@/types/archive.types';
+import { buildExcelDownloadResponse, buildExcelFilename } from '@/utils/excel-export.util';
 
 class ArchiveController {
   private handleError(c: AppContext, error: unknown) {
@@ -39,15 +40,15 @@ class ArchiveController {
     try {
       const query = (c.query ?? {}) as unknown as ArchiveListQuery;
       const buffer = await archiveService.exportAlumniWorkbook(query);
-      const dateStamp = new Date().toISOString().slice(0, 10);
-      return new Response(new Uint8Array(buffer), {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-          'Content-Disposition': `attachment; filename="SIMAD-Arsip-Alumni-${dateStamp}.xlsx"`,
-          'Cache-Control': 'no-store',
-        },
-      });
+      const scopeMap: Record<string, string> = {
+        ARCHIVED: 'Diarsipkan',
+        ELIGIBLE_CRON: 'Siap-Arsip',
+        CERTIFICATE_GENERATED: 'Sertifikat-Terbit',
+        COMPLETED: 'Selesai',
+      };
+      const scopeSlug = query.status ? scopeMap[query.status] : 'Semua';
+      const filename = buildExcelFilename('SIMAD-Arsip-Alumni', scopeSlug);
+      return buildExcelDownloadResponse(buffer, filename);
     } catch (error) {
       return this.handleError(c, error);
     }

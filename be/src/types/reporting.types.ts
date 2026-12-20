@@ -15,6 +15,25 @@ export type ReportingQuery = Partial<{
   limit: number;
 }>;
 
+/** GET /reports/internships & /reports/internships/export query. */
+export type InternshipReportQuery = Partial<{
+  status: string;
+  officeLocationId: string;
+  departmentId: string;
+  search: string;
+}>;
+
+export type CertificateRetentionFilter = 'ALL' | 'ACTIVE' | 'WARNING' | 'EXPIRED';
+
+/** GET /reports/certificates & /reports/certificates/export query. */
+export type CertificateReportQuery = Partial<{
+  departmentId: string;
+  officeLocationId: string;
+  internshipStatus: string;
+  retentionStatus: CertificateRetentionFilter;
+  search: string;
+}>;
+
 /** Row laporan absensi — 26.1 Attendance Report. */
 export type AttendanceReportRow = {
   date: IAttendance['attendanceDate'];
@@ -55,6 +74,8 @@ export type CertificateReportRow = {
   intern: string;
   email: string;
   department: string;
+  office: string;
+  internshipStatus: IInternship['status'] | null;
   generatedAt: ICertificate['generatedAt'];
   fileExpiresAt: ICertificate['fileExpiresAt'];
   fileDeletedAt: ICertificate['fileDeletedAt'];

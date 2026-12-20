@@ -11,6 +11,7 @@ import type { OfficeResponse } from '@/types/api/office.types';
 import type { SupervisorResponse } from '@/types/api/supervisor.types';
 import type { AlertContexType } from '@/types/ui';
 import { Briefcase, Building2, Eye, History, Pencil, Trash2, UserCheck } from 'lucide-react';
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
 const PAGE_SIZE = 10;
@@ -19,7 +20,6 @@ export interface SupervisorTableProps {
   supervisors: SupervisorResponse[];
   offices?: OfficeResponse[];
   departments?: DepartmentResponse[];
-  onSelectSupervisor: (id: string) => void;
   onEditSupervisor?: (id: string) => void;
   onDeleteSupervisor?: (id: string) => void;
   onViewAuditLog?: (userId: string, userName: string) => void;
@@ -34,7 +34,6 @@ export function SupervisorTable({
   supervisors,
   offices,
   departments,
-  onSelectSupervisor,
   onEditSupervisor,
   onDeleteSupervisor,
   onViewAuditLog,
@@ -73,8 +72,7 @@ export function SupervisorTable({
       key: 'detail',
       label: 'Detail',
       icon: Eye,
-      hidden: !onSelectSupervisor,
-      onSelect: () => onSelectSupervisor?.(supervisor.id),
+      href: `/hr_admin/supervisors/${supervisor.id}`,
     },
     {
       key: 'edit',
@@ -148,7 +146,14 @@ export function SupervisorTable({
               key={supervisor.id}
               className="border-b transition-colors last:border-0 hover:bg-muted/40"
             >
-              <td className="px-4 py-4 font-medium">{supervisor.fullName}</td>
+              <td className="px-4 py-4 font-medium">
+                <Link
+                  href={`/hr_admin/supervisors/${supervisor.id}`}
+                  className="text-foreground hover:text-primary hover:underline transition-colors"
+                >
+                  {supervisor.fullName}
+                </Link>
+              </td>
               <td className="px-4 py-4 text-muted-foreground">{supervisor.email}</td>
               <td className="px-4 py-4">
                 <div className="flex items-center gap-1.5">
@@ -179,7 +184,14 @@ export function SupervisorTable({
       }
       renderCard={(supervisor) => (
         <DataCard
-          title={supervisor.fullName}
+          title={
+            <Link
+              href={`/hr_admin/supervisors/${supervisor.id}`}
+              className="hover:text-primary hover:underline transition-colors"
+            >
+              {supervisor.fullName}
+            </Link>
+          }
           subtitle={<span className="break-all">{supervisor.email}</span>}
           badge={<StatusBadge active={supervisor.isActive} />}
           fields={[

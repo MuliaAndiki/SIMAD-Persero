@@ -1,10 +1,10 @@
 # Fdb version 4
-["xdvipdfmx"] 1797660701.13895 "dist/main.xdv" "dist/main.pdf" "dist/main" 1797660702.9549 0
-  "dist/main.xdv" 1797660700.98887 468056 d666f62cb748ba012ecea77e5c4ac5e1 "xelatex"
+["xdvipdfmx"] 1797736156.33876 "dist/main.xdv" "dist/main.pdf" "dist/main" 1797736158.55799 0
+  "dist/main.xdv" 1797736156.22087 475740 0c2a0f2f016b9c40d215d9dd6a13c8d0 "xelatex"
   (generated)
   "dist/main.pdf"
   (rewritten before read)
-["xelatex"] 1797660694.23383 "main.tex" "dist/main.xdv" "main" 1797660702.95225 0
+["xelatex"] 1797736149.3379 "main.tex" "dist/main.xdv" "main" 1797736158.55528 0
   "../_shared/assets/simad-logo.png" 1797656406.27039 172448 479b5c9aa736eda08e98665d993790cc ""
   "../_shared/simad-manual.cls" 1797656491.19372 1139 26f373c78f42f95148fae1f965e41848 ""
   "../_shared/styles/simad-colors.sty" 1797656461.42739 1005 a07b9af03e4b8c83fc91dc2faccfdb72 ""
@@ -232,14 +232,14 @@
   "chapters/01-pengenalan-peran.tex" 1797658227.85535 3266 f8735a40174abe0d0f4509138181c604 ""
   "chapters/02-login-dashboard.tex" 1797658333.41379 2587 45cbc9b084a4d4d67c775184c7cdeda5 ""
   "chapters/03-ketersediaan-slot.tex" 1797658227.88635 2211 70e7a3d2c6557a46596f6e0c760d7d48 ""
-  "chapters/04-pengajuan-magang.tex" 1797658227.89635 2246 a67cc78f797f2a99dafcafddd626c545 ""
+  "chapters/04-pengajuan-magang.tex" 1797736124.32259 2423 e5239a38ab022efabcba7184456f9c06 ""
   "chapters/05-peserta-magang.tex" 1797658227.90735 1900 b3f27da87690eef0f13fb13413c54aa6 ""
   "chapters/06-profil-keamanan.tex" 1797660620.9895 2553 9cfa1eb087d8188a72675b23ac5894c4 ""
-  "chapters/07-faq-troubleshooting.tex" 1797658227.92635 4240 8256ee275997785f88704449c712e85f ""
-  "dist/main.aux" 1797660700.98564 6023 36aecff30ce0dd982e0a7beb2a359ce4 "xelatex"
-  "dist/main.out" 1797660700.98664 6423 197a4f3630d6ecf240ab7a6b02dfb354 "xelatex"
-  "dist/main.toc" 1797660700.98868 2378 e8fac6f27023df1bb3292506a5bce5b8 "xelatex"
-  "main.tex" 1797660620.9605 4715 3b6d0f3800384aa3334c963dd0e734f0 ""
+  "chapters/07-faq-troubleshooting.tex" 1797736124.33659 4314 de5f2ac9b2a815762cd3eeb20035406b ""
+  "dist/main.aux" 1797736156.21763 6023 dc38422b56842e06e8aaffee30861616 "xelatex"
+  "dist/main.out" 1797736156.21963 6423 197a4f3630d6ecf240ab7a6b02dfb354 "xelatex"
+  "dist/main.toc" 1797736156.22059 2378 11ec31208e2dfcdc086a4ce8dd2345b2 "xelatex"
+  "main.tex" 1797736124.37759 4882 abef9557a45d0c96cba528c324815f87 ""
   (generated)
   "dist/main.aux"
   "dist/main.log"

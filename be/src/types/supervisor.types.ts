@@ -24,13 +24,35 @@ export type AssignInternBody = {
 
 export type SupervisorResponse = Pick<
   IUser,
-  'id' | 'fullName' | 'email' | 'isActive' | 'avatarFileId' | 'createdAt' | 'officeId'
+  | 'id'
+  | 'fullName'
+  | 'email'
+  | 'isActive'
+  | 'avatarFileId'
+  | 'createdAt'
+  | 'officeId'
+  | 'emailVerifiedAt'
+  | 'lastLoginAt'
+  | 'lastActiveAt'
 > & {
   emailVerified: boolean;
   activeAssignmentsCount: number;
   departmentId: IUser['departmentId'];
   department?: Pick<IDepartment, 'id' | 'name' | 'code'> | null;
-  officeLocation?: { id: string; name: string } | null;
+  officeLocation?: {
+    id: string;
+    name: string | null;
+    address?: string | null;
+    radiusMeter?: number | null;
+  } | null;
+};
+
+export type SupervisorAssignmentEvaluationRef = {
+  id: string;
+  status: string;
+  finalScore: number | null;
+  grade: string | null;
+  submittedAt: Date | null;
 };
 
 export type SupervisorAssignmentResponse = {
@@ -53,11 +75,23 @@ export type SupervisorAssignmentResponse = {
       studentNumber: IInternProfile['studentNumber'] | null;
     } | null;
     department: Pick<IDepartment, 'id' | 'name'> | null;
+    officeLocation?: { id: string; name: string | null } | null;
+    evaluation?: SupervisorAssignmentEvaluationRef | null;
   } | null;
+};
+
+export type SupervisorDetailSummary = {
+  totalAssignmentsCount: number;
+  activeAssignmentsCount: number;
+  completedInternshipsCount: number;
+  evaluationsTotalCount: number;
+  evaluationsFinalCount: number;
 };
 
 export type SupervisorDetailResponse = SupervisorResponse & {
   assignments: SupervisorAssignmentResponse[];
+  pastAssignments: SupervisorAssignmentResponse[];
+  summary: SupervisorDetailSummary;
 };
 
 export type SupervisorDashboardResponse = {

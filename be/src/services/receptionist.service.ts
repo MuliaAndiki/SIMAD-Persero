@@ -1,9 +1,13 @@
+import { DEFAULT_ATTENDANCE_HOURS, formatDateToHHmm } from '@/constants/attendance.constants';
 import { AppError } from '@/http/error';
 import { invalidateAuthUserCache } from '@/middlewares/auth';
 import authService from '@/services/auth.service';
 import { sendStaffAccountWelcomeEmail } from '@/services/email.service';
+import { ApplicationStatus } from '@/types/application.types';
+import { InternshipStatus } from '@/types/internship.types';
 import type {
   CreateReceptionistBody,
+  ReceptionistDetailResponse,
   ReceptionistQuery,
   ReceptionistResponse,
   UpdateReceptionistBody,
@@ -29,12 +33,22 @@ class ReceptionistService {
       email: user.email,
       isActive: user.isActive,
       emailVerified: Boolean(user.emailVerified),
+      emailVerifiedAt: user.emailVerifiedAt ?? null,
+      lastLoginAt: user.lastLoginAt ?? null,
+      lastActiveAt: user.lastActiveAt ?? null,
       avatarFileId: user.avatarFileId ?? null,
       createdAt: user.createdAt ?? null,
       officeId: user.officeId ?? null,
       departmentId: user.departmentId ?? null,
       department: user.department ?? null,
-      officeLocation: user.officeLocation ?? null,
+      officeLocation: user.officeLocation
+        ? {
+            id: user.officeLocation.id,
+            name: user.officeLocation.name ?? null,
+            address: user.officeLocation.address ?? null,
+            radiusMeter: user.officeLocation.radiusMeter ?? null,
+          }
+        : null,
     };
   }
 
@@ -44,7 +58,7 @@ class ReceptionistService {
       include: {
         userRoles: { include: { role: { select: { code: true } } } },
         department: { select: { id: true, name: true, code: true } },
-        officeLocation: { select: { id: true, name: true } },
+        officeLocation: { select: { id: true, name: true, address: true, radiusMeter: true } },
       },
     });
 
@@ -103,9 +117,88 @@ class ReceptionistService {
     };
   }
 
-  public async getById(receptionistId: string) {
+  public async getById(receptionistId: string): Promise<ReceptionistDetailResponse> {
     const user = await this.findReceptionistUser(receptionistId);
-    return this.serializeReceptionist(user);
+    const officeId = user.officeId ?? null;
+
+    const [
+      rawSetting,
+      officeDepartments,
+      activeInternsCount,
+      pendingApplicationsCount,
+      approvedApplicationsCount,
+      totalInternsCount,
+      recordedActionsCount,
+    ] = await Promise.all([
+      officeId
+        ? prisma.attendanceSetting.findFirst({ where: { officeLocationId: officeId } })
+        : Promise.resolve(null),
+      officeId
+        ? prisma.department.findMany({
+            where: { isActive: true, officeLocations: { some: { id: officeId } } },
+            select: { id: true, name: true, code: true },
+            orderBy: { name: 'asc' },
+          })
+        : Promise.resolve([]),
+      officeId
+        ? prisma.internship.count({
+            where: { officeLocationId: officeId, status: InternshipStatus.ACTIVE },
+          })
+        : Promise.resolve(0),
+      officeId
+        ? prisma.internshipApplication.count({
+            where: {
+              officeLocationId: officeId,
+              status: {
+                in: [
+                  ApplicationStatus.SUBMITTED,
+                  ApplicationStatus.UNDER_REVIEW,
+                  ApplicationStatus.RESUBMITTED,
+                ],
+              },
+            },
+          })
+        : Promise.resolve(0),
+      officeId
+        ? prisma.internshipApplication.count({
+            where: { officeLocationId: officeId, status: ApplicationStatus.APPROVED },
+          })
+        : Promise.resolve(0),
+      officeId
+        ? prisma.internship.count({ where: { officeLocationId: officeId } })
+        : Promise.resolve(0),
+      prisma.auditLog.count({ where: { userId: receptionistId } }),
+    ]);
+
+    const officeAttendanceSetting = officeId
+      ? {
+          checkInStart:
+            formatDateToHHmm(rawSetting?.checkInStart) ?? DEFAULT_ATTENDANCE_HOURS.checkInStart,
+          checkInEnd:
+            formatDateToHHmm(rawSetting?.checkInEnd) ?? DEFAULT_ATTENDANCE_HOURS.checkInEnd,
+          lateAfter: formatDateToHHmm(rawSetting?.lateAfter) ?? DEFAULT_ATTENDANCE_HOURS.lateAfter,
+          checkOutStart:
+            formatDateToHHmm(rawSetting?.checkOutStart) ?? DEFAULT_ATTENDANCE_HOURS.checkOutStart,
+          checkOutEnd:
+            formatDateToHHmm(rawSetting?.checkOutEnd) ?? DEFAULT_ATTENDANCE_HOURS.checkOutEnd,
+          allowWeekend: Boolean(rawSetting?.allowWeekend ?? false),
+          usingDefaultSchedule: !rawSetting,
+        }
+      : null;
+
+    return {
+      ...this.serializeReceptionist(user),
+      officeDepartments,
+      officeAttendanceSetting,
+      officeOverview: {
+        activeInternsCount,
+        pendingApplicationsCount,
+        approvedApplicationsCount,
+        totalInternsCount,
+        departmentsCount: officeDepartments.length,
+        recordedActionsCount,
+      },
+    };
   }
 
   public async createAccount(actionUserId: string, input: CreateReceptionistBody) {

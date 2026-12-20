@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/atoms/select';
+import { FilteredExcelExportDialog } from '@/components/organisms/reporting/FilteredExcelExportDialog';
 import { ReportError } from '@/components/organisms/reporting/ReportError';
 import { DataCard } from '@/components/organisms/table/DataCard';
 import { DataTableCard } from '@/components/organisms/table/DataTableCard';
@@ -40,7 +41,7 @@ import {
   Check,
   ChevronsUpDown,
   Clock,
-  Download,
+  FileSpreadsheet,
   Filter,
   GraduationCap,
   RotateCcw,
@@ -74,8 +75,9 @@ const STATUS_TAGS = [
   { value: 'ALL', label: 'Semua Status' },
   { value: 'PRESENT', label: 'Hadir' },
   { value: 'LATE', label: 'Terlambat' },
-  { value: 'LEAVE', label: 'Izin' },
-  { value: 'SICK', label: 'Sakit' },
+  { value: 'COMPLETED', label: 'Selesai' },
+  { value: 'PENDING_REVIEW', label: 'Menunggu Review' },
+  { value: 'INVALID', label: 'Tidak Valid' },
   { value: 'ABSENT', label: 'Alpha' },
 ];
 
@@ -125,7 +127,6 @@ export function AttendanceReportTable({
   totalItems,
   limit = 10,
   onPageChange,
-  onLimitChange,
   onSelectOffice,
   onSelectDepartment,
   onSelectInternship,
@@ -135,6 +136,8 @@ export function AttendanceReportTable({
   onQueryAll,
 }: AttendanceReportTableProps) {
   const [isExporting, setIsExporting] = useState(false);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [exportStatus, setExportStatus] = useState<string>('ALL');
   const [searchTableQuery, setSearchTableQuery] = useState('');
   const [internPopoverOpen, setInternPopoverOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -219,7 +222,12 @@ export function AttendanceReportTable({
     }
   };
 
-  const handleExport = async () => {
+  const handleOpenExportDialog = () => {
+    setExportStatus(statusFilter);
+    setExportDialogOpen(true);
+  };
+
+  const handleConfirmExport = async () => {
     try {
       setIsExporting(true);
       await Api.Attendance.DownloadExcel({
@@ -228,7 +236,11 @@ export function AttendanceReportTable({
         officeLocationId: selectedOfficeId || undefined,
         month: selectedMonth,
         year: selectedYear,
+        status: exportStatus !== 'ALL' ? exportStatus : undefined,
+        search: searchTableQuery.trim() || undefined,
       });
+      toast.success('File Excel laporan absensi berhasil diunduh.');
+      setExportDialogOpen(false);
     } catch (error) {
       console.error('Gagal mengekspor data absensi:', error);
       toast.error('Gagal mengekspor data absensi ke Excel');
@@ -755,14 +767,18 @@ export function AttendanceReportTable({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handleExport}
-                disabled={isExporting || filteredRows.length === 0}
+                onClick={handleOpenExportDialog}
+                disabled={isExporting}
                 className="min-h-9 pointer-coarse:min-h-11 gap-1.5 text-xs shrink-0"
               >
-                <Download className="size-3.5" />
+                <FileSpreadsheet className="size-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span className="sm:hidden">{isExporting ? 'Ekspor...' : 'Excel'}</span>
                 <span className="hidden sm:inline">
-                  {isExporting ? 'Mengekspor...' : 'Ekspor Excel'}
+                  {isExporting
+                    ? 'Mengekspor...'
+                    : statusFilter !== 'ALL'
+                      ? `Ekspor Excel (${STATUS_TAGS.find((t) => t.value === statusFilter)?.label ?? statusFilter})`
+                      : 'Ekspor Excel (.xlsx)'}
                 </span>
               </Button>
             </div>
@@ -944,6 +960,64 @@ export function AttendanceReportTable({
           </div>
         </div>
       )}
+
+      <FilteredExcelExportDialog
+        open={exportDialogOpen}
+        onOpenChange={setExportDialogOpen}
+        title="Ekspor Laporan Absensi (.xlsx)"
+        description="Pastikan cakupan status, kantor, departemen, peserta, dan periode sebelum mengunduh file Excel."
+        isExporting={isExporting}
+        onConfirmExport={handleConfirmExport}
+        activeScopeSummary={[
+          `Status: ${STATUS_TAGS.find((t) => t.value === exportStatus)?.label ?? 'Semua Status'}`,
+          `Kantor: ${selectedOffice?.name ?? 'Semua Kantor'}`,
+          `Departemen: ${selectedDept?.name ?? 'Semua Departemen'}`,
+          `Peserta: ${selectedInternship?.internProfile?.user?.fullName ?? 'Semua Peserta'}`,
+          `Periode: ${selectedMonth ? (MONTH_OPTIONS.find((m) => m.value === String(selectedMonth))?.label ?? selectedMonth) : 'Semua Bulan'} ${selectedYear ?? ''}`.trim(),
+          ...(searchTableQuery.trim() ? [`Kata kunci: "${searchTableQuery.trim()}"`] : []),
+        ]}
+        quickPresets={[
+          {
+            id: 'att-all',
+            label: 'Semua Status',
+            active: exportStatus === 'ALL',
+            onSelect: () => setExportStatus('ALL'),
+          },
+          {
+            id: 'att-late',
+            label: 'Terlambat Saja',
+            active: exportStatus === 'LATE',
+            onSelect: () => setExportStatus('LATE'),
+          },
+          {
+            id: 'att-absent',
+            label: 'Alpha Saja',
+            active: exportStatus === 'ABSENT',
+            onSelect: () => setExportStatus('ABSENT'),
+          },
+        ]}
+      >
+        <div className="space-y-1.5">
+          <label
+            htmlFor="export-attendance-status"
+            className="text-xs font-medium text-muted-foreground"
+          >
+            Status Kehadiran
+          </label>
+          <Select value={exportStatus} onValueChange={setExportStatus}>
+            <SelectTrigger id="export-attendance-status" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_TAGS.map((tag) => (
+                <SelectItem key={tag.value} value={tag.value}>
+                  {tag.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </FilteredExcelExportDialog>
     </div>
   );
 }

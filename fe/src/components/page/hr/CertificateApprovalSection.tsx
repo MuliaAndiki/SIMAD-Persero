@@ -614,7 +614,10 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
                                 className="min-h-9 gap-1 pointer-coarse:min-h-11"
                               >
                                 <Link
-                                  href={buildPublicVerifyPath(cert.verificationToken)}
+                                  href={buildPublicVerifyPath(
+                                    cert.verificationToken,
+                                    '/hr_admin/certificates/approvals',
+                                  )}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                 >
@@ -722,7 +725,10 @@ export function CertificateApprovalSection({ state, actions }: CertificateApprov
                               className="min-h-9 gap-1 pointer-coarse:min-h-11"
                             >
                               <Link
-                                href={buildPublicVerifyPath(cert.verificationToken)}
+                                href={buildPublicVerifyPath(
+                                  cert.verificationToken,
+                                  '/hr_admin/certificates/approvals',
+                                )}
                                 target="_blank"
                                 rel="noopener noreferrer"
                               >

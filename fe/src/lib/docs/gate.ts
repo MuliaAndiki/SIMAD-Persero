@@ -1,4 +1,4 @@
-import { APP_SESSION_COOKIE_KEY } from '@/configs/cookies.config';
+import { APP_SESSION_COOKIE_KEY, APP_SESSION_COOKIE_REFRESH } from '@/configs/cookies.config';
 import { baseurl } from '@/configs/repo.config';
 import { cookies } from 'next/headers';
 import type { DocAudience, DocsAccessState } from './schema';
@@ -7,6 +7,77 @@ export interface AuthMePayload {
   id: string;
   role?: string | null;
   isArchived?: boolean;
+}
+
+export interface RefreshedDocsSession {
+  accessToken: string;
+  expiresIn?: number;
+}
+
+export interface DocsAccessResolution extends DocsAccessState {
+  refreshedSession?: RefreshedDocsSession;
+}
+
+function buildDocsBackendHeaders(accessToken?: string): Record<string, string> {
+  const internalApiKey =
+    process.env.NEXT_INTERNAL_API_SECRET ||
+    process.env.NEXT_PUBLIC_INTERNAL_API_SECRET ||
+    process.env.INTERNAL_API_SECRET ||
+    process.env.INTERNAL_API_KEY ||
+    '';
+
+  const headers: Record<string, string> = {
+    'x-internal-api-key': internalApiKey,
+  };
+
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
+  }
+
+  return headers;
+}
+
+async function refreshDocsAccessToken(refreshToken: string): Promise<RefreshedDocsSession | null> {
+  try {
+    const res = await fetch(`${baseurl}/auth/refresh-token`, {
+      method: 'POST',
+      headers: {
+        ...buildDocsBackendHeaders(),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ refreshToken }),
+      cache: 'no-store',
+    });
+
+    if (!res.ok) return null;
+
+    const json = (await res.json()) as {
+      data?: { accessToken?: string; expiresIn?: number };
+      accessToken?: string;
+      expiresIn?: number;
+    };
+    const accessToken = json?.data?.accessToken ?? json?.accessToken;
+    if (!accessToken) return null;
+
+    return {
+      accessToken,
+      expiresIn: json?.data?.expiresIn ?? json?.expiresIn,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function buildRefreshedSessionCookieConfig(refreshed: RefreshedDocsSession) {
+  return {
+    name: APP_SESSION_COOKIE_KEY,
+    value: refreshed.accessToken,
+    httpOnly: false,
+    sameSite: 'lax' as const,
+    path: '/',
+    maxAge: refreshed.expiresIn ?? 3600,
+    secure: process.env.NODE_ENV === 'production',
+  };
 }
 
 /**
@@ -67,24 +138,55 @@ function detectHasInternship(payload: unknown): boolean {
 }
 
 /**
- * Memverifikasi sesi & role pengguna langsung ke backend menggunakan Bearer cookie.
+ * Memverifikasi sesi & role pengguna langsung ke backend menggunakan Bearer cookie + x-internal-api-key,
+ * dengan fallback pembaruan token via refresh token bila access token kedaluwarsa.
  * Dipakai oleh Server Component (/intern/guide/docs) dan Route Handler (/api/docs/*).
  */
-export async function resolveDocsAccess(explicitToken?: string): Promise<DocsAccessState> {
-  const token =
-    explicitToken !== undefined
-      ? explicitToken
-      : (await cookies()).get(APP_SESSION_COOKIE_KEY)?.value;
+export async function resolveDocsAccessWithRefresh(
+  explicitToken?: string,
+  explicitRefreshToken?: string,
+): Promise<DocsAccessResolution> {
+  let token = explicitToken;
+  let refreshToken = explicitRefreshToken;
 
-  if (!token) {
+  if (explicitToken === undefined && explicitRefreshToken === undefined) {
+    const cookieStore = await cookies();
+    token = cookieStore.get(APP_SESSION_COOKIE_KEY)?.value;
+    refreshToken = cookieStore.get(APP_SESSION_COOKIE_REFRESH)?.value;
+  }
+
+  let refreshedSession: RefreshedDocsSession | undefined;
+  let activeToken = token;
+
+  if (!activeToken && refreshToken) {
+    const renewed = await refreshDocsAccessToken(refreshToken);
+    if (renewed) {
+      refreshedSession = renewed;
+      activeToken = renewed.accessToken;
+    }
+  }
+
+  if (!activeToken) {
     return computeDocsAccess(null, false);
   }
 
   try {
-    const meRes = await fetch(`${baseurl}/auth/me`, {
-      headers: { Authorization: `Bearer ${token}` },
+    let meRes = await fetch(`${baseurl}/auth/me`, {
+      headers: buildDocsBackendHeaders(activeToken),
       cache: 'no-store',
     });
+
+    if (meRes.status === 401 && refreshToken && !refreshedSession) {
+      const renewed = await refreshDocsAccessToken(refreshToken);
+      if (renewed) {
+        refreshedSession = renewed;
+        activeToken = renewed.accessToken;
+        meRes = await fetch(`${baseurl}/auth/me`, {
+          headers: buildDocsBackendHeaders(activeToken),
+          cache: 'no-store',
+        });
+      }
+    }
 
     if (!meRes.ok) {
       return computeDocsAccess(null, false);
@@ -106,7 +208,7 @@ export async function resolveDocsAccess(explicitToken?: string): Promise<DocsAcc
 
     if (role === 'intern') {
       const internRes = await fetch(`${baseurl}/internships/me`, {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: buildDocsBackendHeaders(activeToken),
         cache: 'no-store',
       });
       if (internRes.ok) {
@@ -115,10 +217,28 @@ export async function resolveDocsAccess(explicitToken?: string): Promise<DocsAcc
       }
     }
 
-    return computeDocsAccess(meData, hasInternship);
+    return {
+      ...computeDocsAccess(meData, hasInternship),
+      ...(refreshedSession ? { refreshedSession } : {}),
+    };
   } catch {
     return computeDocsAccess(null, false);
   }
+}
+
+/**
+ * Memverifikasi sesi & role pengguna langsung ke backend menggunakan Bearer cookie + x-internal-api-key.
+ * Dipakai oleh Server Component (/intern/guide/docs) dan pengujian.
+ */
+export async function resolveDocsAccess(
+  explicitToken?: string,
+  explicitRefreshToken?: string,
+): Promise<DocsAccessState> {
+  const { refreshedSession: _refreshed, ...access } = await resolveDocsAccessWithRefresh(
+    explicitToken,
+    explicitRefreshToken,
+  );
+  return access;
 }
 
 export function getRoleDashboardRedirect(role: string | null): string {

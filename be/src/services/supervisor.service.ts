@@ -45,12 +45,23 @@ class SupervisorService {
           },
         },
         department: { select: { id: true, name: true } },
+        officeLocation: { select: { id: true, name: true } },
+        evaluation: {
+          select: {
+            id: true,
+            status: true,
+            finalScore: true,
+            grade: true,
+            submittedAt: true,
+          },
+        },
       },
     },
   } as const;
 
   private serializeAssignment(assignment: any): SupervisorAssignmentResponse {
     const internProfile = assignment.internship?.internProfile;
+    const rawEval = assignment.internship?.evaluation;
     return {
       id: assignment.id,
       internshipId: assignment.internshipId,
@@ -74,6 +85,16 @@ class SupervisorService {
                 }
               : null,
             department: assignment.internship.department ?? null,
+            officeLocation: assignment.internship.officeLocation ?? null,
+            evaluation: rawEval
+              ? {
+                  id: rawEval.id,
+                  status: rawEval.status,
+                  finalScore: rawEval.finalScore != null ? Number(rawEval.finalScore) : null,
+                  grade: rawEval.grade ?? null,
+                  submittedAt: rawEval.submittedAt ?? null,
+                }
+              : null,
           }
         : null,
     };
@@ -86,13 +107,23 @@ class SupervisorService {
       email: user.email,
       isActive: user.isActive,
       emailVerified: Boolean(user.emailVerified),
+      emailVerifiedAt: user.emailVerifiedAt ?? null,
+      lastLoginAt: user.lastLoginAt ?? null,
+      lastActiveAt: user.lastActiveAt ?? null,
       avatarFileId: user.avatarFileId ?? null,
       createdAt: user.createdAt ?? null,
       activeAssignmentsCount,
       departmentId: user.departmentId ?? null,
       officeId: user.officeId ?? null,
       department: user.department ?? null,
-      officeLocation: user.officeLocation ?? null,
+      officeLocation: user.officeLocation
+        ? {
+            id: user.officeLocation.id,
+            name: user.officeLocation.name ?? null,
+            address: user.officeLocation.address ?? null,
+            radiusMeter: user.officeLocation.radiusMeter ?? null,
+          }
+        : null,
     };
   }
 
@@ -102,7 +133,7 @@ class SupervisorService {
       include: {
         userRoles: { include: { role: { select: { code: true } } } },
         department: { select: { id: true, name: true, code: true } },
-        officeLocation: { select: { id: true, name: true } },
+        officeLocation: { select: { id: true, name: true, address: true, radiusMeter: true } },
       },
     });
 
@@ -181,13 +212,50 @@ class SupervisorService {
   public async getById(supervisorId: string) {
     const user = await this.findSupervisorUser(supervisorId);
 
-    const [activeCount, assignments] = await Promise.all([
+    const [
+      activeCount,
+      totalAssignmentsCount,
+      completedInternshipsCount,
+      evaluationsTotalCount,
+      evaluationsFinalCount,
+      assignments,
+      pastAssignments,
+    ] = await Promise.all([
       prisma.supervisorAssignment.count({
         where: { supervisorId, isActive: true },
+      }),
+      prisma.supervisorAssignment.count({
+        where: { supervisorId },
+      }),
+      prisma.supervisorAssignment.count({
+        where: {
+          supervisorId,
+          internship: {
+            status: {
+              in: [
+                InternshipStatus.COMPLETED,
+                InternshipStatus.CERTIFICATE_GENERATED,
+                InternshipStatus.ARCHIVED,
+              ],
+            },
+          },
+        },
+      }),
+      prisma.internshipEvaluation.count({
+        where: { supervisorId },
+      }),
+      prisma.internshipEvaluation.count({
+        where: { supervisorId, status: 'FINAL' },
       }),
       prisma.supervisorAssignment.findMany({
         where: { supervisorId, isActive: true },
         orderBy: { assignedAt: 'desc' },
+        include: this.assignmentInclude,
+      }),
+      prisma.supervisorAssignment.findMany({
+        where: { supervisorId, isActive: false },
+        orderBy: [{ endedAt: 'desc' }, { assignedAt: 'desc' }],
+        take: 50,
         include: this.assignmentInclude,
       }),
     ]);
@@ -197,6 +265,16 @@ class SupervisorService {
       assignments: assignments.map((a: (typeof assignments)[number]) =>
         this.serializeAssignment(a),
       ),
+      pastAssignments: pastAssignments.map((a: (typeof pastAssignments)[number]) =>
+        this.serializeAssignment(a),
+      ),
+      summary: {
+        totalAssignmentsCount,
+        activeAssignmentsCount: activeCount,
+        completedInternshipsCount,
+        evaluationsTotalCount,
+        evaluationsFinalCount,
+      },
     };
   }
 
