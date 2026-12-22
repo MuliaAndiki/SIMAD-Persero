@@ -1,4 +1,4 @@
-This is XeTeX, Version 3.141592653-2.6-0.999995 (TeX Live 2023/Debian) (preloaded format=xelatex 2026.5.9)  20 DEC 2026 12:50
+This is XeTeX, Version 3.141592653-2.6-0.999995 (TeX Live 2023/Debian) (preloaded format=xelatex 2026.5.9)  22 DEC 2026 09:44
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1440,67 +1440,49 @@ Package hyperref Info: Link coloring ON on input line 6.
 File: ../_shared/assets/simad-logo.png Graphic file (type bmp)
 <../_shared/assets/simad-logo.png>
 LaTeX Font Info:    Font shape `TU/Parkinsans(1)/m/n' will be
-(Font)              scaled to size 10.0pt on input line 16.
+(Font)              scaled to size 10.0pt on input line 15.
 Package microtype Info: Loading generic protrusion settings for font family
 (microtype)             `Parkinsans' (encoding: TU).
 (microtype)             For optimal results, create family-specific settings.
 (microtype)             See the microtype manual for details.
 LaTeX Font Info:    Font shape `TU/Parkinsans(1)/m/n' will be
-(Font)              scaled to size 17.0pt on input line 16.
+(Font)              scaled to size 17.0pt on input line 15.
 LaTeX Font Info:    Font shape `TU/Lato(0)/m/n' will be
-(Font)              scaled to size 7.65843pt on input line 16.
+(Font)              scaled to size 7.65843pt on input line 15.
 LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
-(Font)              scaled to size 10.0pt on input line 16.
+(Font)              scaled to size 10.0pt on input line 15.
 LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
-(Font)              scaled to size 8.5pt on input line 16.
+(Font)              scaled to size 8.5pt on input line 15.
 LaTeX Font Info:    Font shape `TU/Parkinsans(1)/m/n' will be
-(Font)              scaled to size 36.0pt on input line 16.
+(Font)              scaled to size 36.0pt on input line 15.
 LaTeX Font Info:    Font shape `TU/Lato(0)/m/n' will be
-(Font)              scaled to size 10.6367pt on input line 16.
+(Font)              scaled to size 10.6367pt on input line 15.
 LaTeX Font Info:    Font shape `TU/Lato(0)/m/n' will be
-(Font)              scaled to size 6.12674pt on input line 16.
+(Font)              scaled to size 6.12674pt on input line 15.
 LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
-(Font)              scaled to size 7.2pt on input line 16.
+(Font)              scaled to size 7.2pt on input line 15.
 LaTeX Font Info:    Font shape `TU/Lato(0)/m/n' will be
-(Font)              scaled to size 8.0839pt on input line 16.
+(Font)              scaled to size 8.0839pt on input line 15.
 LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
-(Font)              scaled to size 9.5pt on input line 16.
-LaTeX Font Info:    Font shape `TU/JetBrainsMonoNerdFontMono(0)/m/n' will be
-(Font)              scaled to size 7.97997pt on input line 16.
-Package microtype Info: Loading generic protrusion settings for font family
-(microtype)             `JetBrainsMonoNerdFontMono' (encoding: TU).
-(microtype)             For optimal results, create family-specific settings.
-(microtype)             See the microtype manual for details.
-LaTeX Font Info:    Font shape `TU/JetBrainsMonoNerdFontMono(0)/b/n' will be
-(Font)              scaled to size 7.97997pt on input line 16.
+(Font)              scaled to size 9.5pt on input line 15.
  [1
 
 ]
 LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
-(Font)              scaled to size 21.0pt on input line 22.
+(Font)              scaled to size 21.0pt on input line 21.
 LaTeX Font Info:    Font shape `TU/Lato(0)/b/n' will be
-(Font)              scaled to size 8.40149pt on input line 25.
+(Font)              scaled to size 8.40149pt on input line 24.
 LaTeX Font Info:    Font shape `TU/Lato(0)/m/n' will be
-(Font)              scaled to size 7.82861pt on input line 27.
+(Font)              scaled to size 7.82861pt on input line 26.
 LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
-(Font)              scaled to size 9.2pt on input line 27.
+(Font)              scaled to size 9.2pt on input line 26.
 
 (/usr/share/texlive/texmf-dist/tex/latex/microtype/mt-TU-empty.cfg
 File: mt-TU-empty.cfg 2021/06/22 v1.1 microtype config. file: fonts with nonsta
 ndard glyph set (RS)
 )
 LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
-(Font)              scaled to size 10.8pt on input line 31.
-> Step: init table outer spec.
-> Step: parse table options.
-> Step: split table.
-> Step: init table inner spec.
-> Step: parse table inner spec.
-> Step: execute table commands.
-> Step: calculate cell and line sizes.
-LaTeX Font Info:    Font shape `TU/Lato(0)/b/n' will be
-(Font)              scaled to size 7.56134pt on input line 46.
-> Step: build the whole table.
+(Font)              scaled to size 10.8pt on input line 30.
 
 (/usr/share/texlive/texmf-dist/tex/latex/microtype/mt-LatinModernRoman.cfg
 File: mt-LatinModernRoman.cfg 2021/02/21 v1.1 microtype config. file: Latin Mod
@@ -1510,54 +1492,41 @@ ern Roman (RS)
 File: mt-cmr.cfg 2013/05/19 v2.2 microtype config. file: Computer Modern Roman 
 (RS)
 )
-> Step: init table outer spec.
-> Step: parse table options.
-> Step: split table.
-> Step: init table inner spec.
-> Step: parse table inner spec.
-> Step: execute table commands.
-> Step: calculate cell and line sizes.
+LaTeX Font Info:    Font shape `TU/Lato(0)/m/it' will be
+(Font)              scaled to size 8.50937pt on input line 35.
 LaTeX Font Info:    Font shape `TU/Lato(0)/m/n' will be
-(Font)              scaled to size 7.31805pt on input line 65.
-> Step: build the whole table.
-LaTeX Font Info:    Font shape `TU/Lato(0)/b/n' will be
-(Font)              scaled to size 7.72935pt on input line 68.
-LaTeX Font Info:    Font shape `TU/Lato(0)/m/n' will be
-(Font)              scaled to size 6.38202pt on input line 69.
+(Font)              scaled to size 6.38202pt on input line 39.
 LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
-(Font)              scaled to size 7.5pt on input line 69.
+(Font)              scaled to size 7.5pt on input line 39.
  [1
 
 
 ]
-LaTeX Font Info:    Font shape `TU/Lato(0)/m/n' will be
-(Font)              scaled to size 6.8075pt on input line 72.
-LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
-(Font)              scaled to size 8.0pt on input line 72.
-LaTeX Font Info:    Font shape `TU/Lato(0)/b/n' will be
-(Font)              scaled to size 6.30112pt on input line 72.
- [2]
 LaTeX Font Info:    Font shape `TU/Parkinsans(1)/m/n' will be
-(Font)              scaled to size 20.0pt on input line 73.
+(Font)              scaled to size 20.0pt on input line 40.
 
 (dist/main.toc
 LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
 (Font)              scaled to size 10.2pt on input line 2.
- [3
+ [2
 
 ])
 \tf@toc=\write5
 \openout5 = `main.toc'.
 
- [4] (./chapters/01-pengenalan-akses.tex
+LaTeX Font Info:    Font shape `TU/Lato(0)/m/n' will be
+(Font)              scaled to size 6.8075pt on input line 43.
+LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
+(Font)              scaled to size 8.0pt on input line 43.
+LaTeX Font Info:    Font shape `TU/Lato(0)/b/n' will be
+(Font)              scaled to size 6.30112pt on input line 43.
+ [3] (./chapters/01-pengenalan-akses.tex
 LaTeX Font Info:    Font shape `TU/Parkinsans(1)/m/n' will be
 (Font)              scaled to size 170.0pt on input line 1.
 LaTeX Font Info:    Font shape `TU/Parkinsans(1)/m/n' will be
 (Font)              scaled to size 28.0pt on input line 1.
 LaTeX Font Info:    Font shape `TU/Lato(0)/m/n' will be
 (Font)              scaled to size 10.21124pt on input line 1.
-LaTeX Font Info:    Font shape `TU/Lato(0)/m/n' will be
-(Font)              scaled to size 7.23296pt on input line 1.
  [1
 
 
@@ -1574,16 +1543,20 @@ LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
 > Step: execute table commands.
 > Step: calculate cell and line sizes.
 LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
-(Font)              scaled to size 8.2pt on input line 26.
+(Font)              scaled to size 8.2pt on input line 28.
 LaTeX Font Info:    Font shape `TU/Lato(0)/m/n' will be
-(Font)              scaled to size 6.97768pt on input line 26.
+(Font)              scaled to size 6.97768pt on input line 28.
 > Step: build the whole table.
+LaTeX Font Info:    Font shape `TU/Lato(0)/b/n' will be
+(Font)              scaled to size 7.72935pt on input line 31.
 LaTeX Font Info:    Font shape `TU/Lato(0)/m/n' will be
-(Font)              scaled to size 6.29692pt on input line 34.
+(Font)              scaled to size 6.29692pt on input line 36.
 LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
-(Font)              scaled to size 7.4pt on input line 34.
+(Font)              scaled to size 7.4pt on input line 36.
 LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
-(Font)              scaled to size 5.0pt on input line 34.
+(Font)              scaled to size 5.0pt on input line 36.
+LaTeX Font Info:    Font shape `TU/Lato(0)/b/n' will be
+(Font)              scaled to size 7.56134pt on input line 36.
 )
 (./chapters/02-login-dashboard.tex [2
 
@@ -1605,13 +1578,17 @@ LaTeX Font Info:    Font shape `TU/Lato(0)/m/n' will be
 (Font)              scaled to size 6.21184pt on input line 3.
 LaTeX Font Info:    Font shape `TU/JetBrainsMonoNerdFontMono(0)/m/n' will be
 (Font)              scaled to size 6.13197pt on input line 3.
+Package microtype Info: Loading generic protrusion settings for font family
+(microtype)             `JetBrainsMonoNerdFontMono' (encoding: TU).
+(microtype)             For optimal results, create family-specific settings.
+(microtype)             See the microtype manual for details.
 LaTeX Font Info:    Font shape `TU/JetBrainsMonoNerdFontMono(0)/b/n' will be
 (Font)              scaled to size 6.13197pt on input line 3.
 
-Underfull \hbox (badness 1303) in paragraph at lines 3--3
+Underfull \hbox (badness 1668) in paragraph at lines 3--3
 []\TU/Lato(0)/m/n/9.6 Menu \TU/Lato(0)/b/n/9.6 Operasional $\OMS/cmsy/m/n/10 !$
- \TU/Lato(0)/b/n/9.6 Pengajuan \TU/Lato(0)/m/n/9.6 menghimpun seluruh permohona
-n magang dengan status [], [],
+ \TU/Lato(0)/b/n/9.6 Pengajuan \TU/Lato(0)/m/n/9.6 menghimpun seluruh pendaftar
+an magang dengan status [], [],
  []
 
 File: assets/screenshots/02-applications-list.png Graphic file (type bmp)
@@ -1684,10 +1661,10 @@ File: assets/screenshots/06-internships.png Graphic file (type bmp)
 ]
 File: assets/screenshots/07-supervisors.png Graphic file (type bmp)
 <assets/screenshots/07-supervisors.png>
- [15
+)
+(./chapters/07-evaluasi-sertifikat.tex [15
 
-])
-(./chapters/07-evaluasi-sertifikat.tex [16] [17
+] [16] [17
 
 ]
 File: assets/screenshots/08-evaluations.png Graphic file (type bmp)
@@ -1713,8 +1690,6 @@ File: assets/screenshots/11-id-card-builder.png Graphic file (type bmp)
 ]
 LaTeX Font Info:    Font shape `TU/JetBrainsMonoNerdFontMono(0)/m/n' will be
 (Font)              scaled to size 8.39996pt on input line 7.
-LaTeX Font Info:    Font shape `TU/Lato(0)/m/it' will be
-(Font)              scaled to size 8.50937pt on input line 14.
 File: assets/screenshots/12-reports.png Graphic file (type bmp)
 <assets/screenshots/12-reports.png>
  [24
@@ -1757,34 +1732,26 @@ File: assets/screenshots/17-guides-cms.png Graphic file (type bmp)
 > Step: execute table commands.
 > Step: calculate cell and line sizes.
 LaTeX Font Info:    Font shape `TU/Lato(0)/m/n' will be
-(Font)              scaled to size 7.06277pt on input line 23.
+(Font)              scaled to size 7.06277pt on input line 43.
 LaTeX Font Info:    Font shape `TU/Lato(0)/b/n' will be
-(Font)              scaled to size 6.97324pt on input line 23.
-LaTeX Font Info:    Calculating math sizes for size <8.3> on input line 23.
+(Font)              scaled to size 6.97324pt on input line 43.
+LaTeX Font Info:    Calculating math sizes for size <8.3> on input line 43.
 
 
 LaTeX Font Warning: Font shape `OML/cmm/m/it' in size <4.15> not available
-(Font)              size <5> substituted on input line 23.
+(Font)              size <5> substituted on input line 43.
 
 
 LaTeX Font Warning: Font shape `OMS/cmsy/m/n' in size <4.15> not available
-(Font)              size <5> substituted on input line 23.
+(Font)              size <5> substituted on input line 43.
 
 
 LaTeX Font Warning: Font shape `OT1/cmr/m/n' in size <4.15> not available
-(Font)              size <5> substituted on input line 23.
+(Font)              size <5> substituted on input line 43.
 
 > Step: build the whole table.
-> Step: init table outer spec.
-> Step: parse table options.
-> Step: split table.
-> Step: init table inner spec.
-> Step: parse table inner spec.
-> Step: execute table commands.
-> Step: calculate cell and line sizes.
-> Step: build the whole table.
 )
-Underfull \hbox (badness 10000) in paragraph at lines 49--93
+Underfull \hbox (badness 10000) in paragraph at lines 43--60
 
  []
 
@@ -1794,9 +1761,9 @@ Underfull \hbox (badness 10000) in paragraph at lines 49--93
 File: ../_shared/assets/simad-logo.png Graphic file (type bmp)
 <../_shared/assets/simad-logo.png>
 LaTeX Font Info:    Font shape `TU/Parkinsans(1)/m/n' will be
-(Font)              scaled to size 22.0pt on input line 95.
+(Font)              scaled to size 22.0pt on input line 62.
 LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
-(Font)              scaled to size 10.5pt on input line 95.
+(Font)              scaled to size 10.5pt on input line 62.
  [36
 
 ] 
@@ -1812,15 +1779,15 @@ LaTeX Font Warning: Size substitutions with differences
 (Font)              up to 0.85pt have occurred.
 
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: 10529801FCA987B03F0134965E9DAA53;10693.
+(rerunfilecheck)             Checksum: BB888EBDCDEB0192489EE1928E956B60;10318.
  ) 
 Here is how much of TeX's memory you used:
- 41033 strings out of 474878
- 884922 string characters out of 5762517
+ 40959 strings out of 474878
+ 882237 string characters out of 5762517
  1956627 words of memory out of 5000000
- 62283 multiletter control sequences out of 15000+600000
- 573583 words of font info for 178 fonts, out of 8000000 for 9000
+ 62213 multiletter control sequences out of 15000+600000
+ 569580 words of font info for 165 fonts, out of 8000000 for 9000
  1348 hyphenation exceptions out of 8191
- 101i,16n,147p,1193b,1221s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 101i,16n,147p,1193b,1137s stack positions out of 10000i,1000n,20000p,200000b,200000s
 
-Output written on dist/main.xdv (41 pages, 805936 bytes).
+Output written on dist/main.xdv (40 pages, 764148 bytes).

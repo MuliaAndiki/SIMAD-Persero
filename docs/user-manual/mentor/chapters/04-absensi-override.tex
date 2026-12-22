@@ -1,26 +1,22 @@
-\sectiondivider{04}{Memantau Absensi, Log Lokasi \& Ubah Status}{Cara mengecek kehadiran harian peserta bimbingan, membaca jarak lokasi dari kantor, dan mengubah status absen secara langsung bila diperlukan.}{\faMapPin}
+\sectiondivider{04}{Memantau Absensi \& Mengubah Status}{Cara mengecek kehadiran harian peserta bimbingan, membaca jarak lokasi dari kantor, dan mengubah status absen secara langsung bila diperlukan.}{\faMapPin}
 
-\chapterintro{Bab ini menjelaskan cara memeriksa absensi harian pada menu \textbf{Absensi} serta kapan sebaiknya memakai fitur ubah status langsung versus menyetujui koreksi peserta.}{Estimasi baca: 5 menit \textbullet\ Lokasi Menu: Bilah Kiri $\rightarrow$ Absensi}
+\chapterintro{Bab ini menjelaskan cara memeriksa absensi harian pada menu \textbf{Absensi} serta kapan sebaiknya mengubah status langsung atau menyetujui koreksi dari peserta.}{Estimasi baca: 4 menit \textbullet\ Lokasi Menu: Menu Kiri $\rightarrow$ Absensi}
 
 \section{Daftar Kehadiran Harian Peserta}
 
-Buka menu \textbf{Absensi} di bilah samping kiri untuk melihat catatan absen masuk dan pulang seluruh peserta bimbingan. Anda dapat menyaring tampilan berdasarkan tanggal (\textbf{Hari Ini}, \textbf{Kemarin}, atau tanggal pilihan) maupun status kehadiran (\statuspill{Tepat Waktu}, \statuspill{Hadir}, \statuspill[simadamberbg]{Terlambat}, \statuspill{Selesai}, \statuspill{Menunggu Tinjauan}, \statuspill[simadredbg]{Tidak Valid}, atau \statuspill[simadredbg]{Tidak Hadir}).
+Buka menu \textbf{Absensi} di sebelah kiri layar untuk melihat catatan absen masuk dan pulang seluruh peserta bimbingan. Anda dapat menyaring tampilan berdasarkan tanggal (\textbf{Hari Ini}, \textbf{Kemarin}, atau tanggal pilihan) maupun status kehadiran (\statuspill{Tepat Waktu}, \statuspill{Hadir}, \statuspill[simadamberbg]{Terlambat}, \statuspill{Selesai}, \statuspill{Menunggu Review}, \statuspill[simadredbg]{Tidak Valid}, atau \statuspill[simadredbg]{Tidak Hadir}).
 
-\screenshotfigure{assets/screenshots/05-attendance-list.png}{Daftar kehadiran harian peserta di menu Absensi Mentor lengkap dengan penyaring tanggal dan status.}{0.94\textwidth}
+\screenshotfigure{assets/screenshots/05-attendance-list.png}{Daftar kehadiran harian peserta di menu Absensi Mentor lengkap dengan pilihan tanggal dan status.}{0.94\textwidth}
 
-\section{Membaca Rincian Waktu \& Lokasi GPS}
+\section{Membaca Rincian Waktu \& Lokasi Kehadiran}
 
-Klik tombol rincian pada salah satu baris absensi untuk memeriksa catatan kehadiran pada hari tersebut secara lebih teliti:
+Klik tombol rincian pada salah satu baris absensi untuk memeriksa catatan kehadiran pada hari tersebut secara lebih lengkap:
 
 \begin{itemize}
-  \item Jam \textbf{Masuk (Check-In)} dan jam \textbf{Pulang (Check-Out)} serta total lama kerja pada hari itu.
-  \item Angka koordinat peta, \textbf{jarak posisi} peserta dari gedung kantor (dalam meter), serta tingkat akurasi sinyal GPS ponselnya.
-  \item Keterangan apakah lokasi absen berada di dalam batas area kantor atau di luar radius.
+  \item Jam \textbf{Masuk} dan jam \textbf{Pulang} beserta total lama kerja peserta pada hari itu.
+  \item Keterangan titik koordinat, \textbf{jarak posisi} peserta dari gedung kantor (dalam meter), serta tingkat ketepatan lokasi ponselnya.
+  \item Status apakah lokasi absen berada di dalam batas area kantor atau di luar radius.
 \end{itemize}
-
-\begin{warningbox}[Informasi Tampilan Rincian Absensi]
-Pada versi aplikasi saat ini, halaman rincian absensi Mentor menampilkan keterangan jarak dan koordinat lokasi dalam bentuk tulisan (belum menampilkan peta visual). Selain itu, fitur pendeteksi lokasi palsu otomatis belum diaktifkan penuh di sistem saat ini.
-\end{warningbox}
 
 \screenshotfigure{assets/screenshots/06-attendance-detail.png}{Halaman rincian absensi peserta beserta tombol penyesuaian status kehadiran oleh Mentor.}{0.94\textwidth}
 
@@ -43,8 +39,8 @@ Pilihan Perubahan & Jam Ditetapkan (WIB) & Keterangan \\
 \textbf{Tidak Valid} & Tanpa jam & Menandai absen tersebut tidak sah disertai alasan. \\
 \end{tblr}
 
-\begin{importantbox}[Perbedaan Ubah Langsung vs Menyetujui Koreksi Peserta]
-Mengubah status langsung di halaman rincian absensi \textbf{tidak menghitung ulang lama durasi kerja harian} dan tidak melampirkan dokumen bukti dari peserta. Karena itu, bila peserta lupa absen pulang atau terkendala GPS di luar area kantor, lebih baik minta peserta mengajukan perbaikan lewat menu \textbf{Riwayat} di akunnya agar Anda dapat menyetujuinya pada menu \textbf{Koreksi Absensi} (Bab~5).
+\begin{importantbox}[Kapan Memilih Ubah Langsung vs Menyetujui Koreksi?]
+Mengubah status langsung di halaman rincian absensi \textbf{tidak menghitung ulang lama jam kerja harian} dan tidak melampirkan dokumen bukti dari peserta. Karena itu, bila peserta lupa absen pulang atau terkendala lokasi saat di kantor, lebih baik minta peserta mengajukan perbaikan lewat menu \textbf{Riwayat} di akunnya agar Anda dapat menyetujuinya pada menu \textbf{Koreksi Absensi} (Bab~5).
 \end{importantbox}
 
 \diagramAttendanceCorrection
