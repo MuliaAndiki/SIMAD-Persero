@@ -318,19 +318,13 @@
       text=simadcyan,
       font=\headingfont\fontsize{8.5}{10}\selectfont
     ] at ($(current page.south west)+(24mm,18mm)$) {\simaddocshort\ \textbullet\ PT PLN (Persero)};
-    \node[
-      anchor=south east,
-      text=white,
-      opacity=0.75,
-      font=\fontsize{8.5}{10}\selectfont
-    ] at ($(current page.south east)+(-20mm,18mm)$) {\simaddoccode};
   \end{tikzpicture}%
   \clearpage
 }
 
-% ── Sampul Depan Korporat ──────────────────────────────────────────────────
-% \makecover{badge}{judul}{subjudul}{audiens}{versi}{tanggal}{kode}
-\newcommand{\makecover}[7]{%
+% ── Sampul Depan ───────────────────────────────────────────────────────────
+% \makecover{badge}{judul}{subjudul}{untuk}{edisi}{penerbit}
+\newcommand{\makecover}[6]{%
   \thispagestyle{emptycover}%
   \begin{tikzpicture}[remember picture,overlay]
     % Background utama
@@ -392,27 +386,23 @@
 
     % Strip metadata di footer putih
     \node[anchor=west, align=left] at ($(current page.south west)+(22mm,17mm)$) {%
-      {\fontsize{7.2}{9}\selectfont\color{simadmuted}\headingfont TARGET PENGGUNA}\\
+      {\fontsize{7.2}{9}\selectfont\color{simadmuted}\headingfont UNTUK PENGGUNA}\\
       {\fontsize{9.5}{12}\selectfont\color{simadnavy}\headingfont #4}
     };
-    \node[anchor=west, align=left] at ($(current page.south west)+(88mm,17mm)$) {%
-      {\fontsize{7.2}{9}\selectfont\color{simadmuted}\headingfont VERSI}\\
+    \node[anchor=west, align=left] at ($(current page.south west)+(102mm,17mm)$) {%
+      {\fontsize{7.2}{9}\selectfont\color{simadmuted}\headingfont EDISI}\\
       {\fontsize{9.5}{12}\selectfont\color{simadnavy}\headingfont #5}
     };
-    \node[anchor=west, align=left] at ($(current page.south west)+(118mm,17mm)$) {%
-      {\fontsize{7.2}{9}\selectfont\color{simadmuted}\headingfont TANGGAL RILIS}\\
-      {\fontsize{9.5}{12}\selectfont\color{simadnavy}\headingfont #6}
-    };
     \node[anchor=east, align=right] at ($(current page.south east)+(-18mm,17mm)$) {%
-      {\fontsize{7.2}{9}\selectfont\color{simadmuted}\headingfont KODE DOKUMEN}\\
-      {\fontsize{9.5}{12}\selectfont\color{simadblue}\ttfamily\bfseries #7}
+      {\fontsize{7.2}{9}\selectfont\color{simadmuted}\headingfont PENERBIT}\\
+      {\fontsize{9.5}{12}\selectfont\color{simadnavy}\headingfont #6}
     };
   \end{tikzpicture}%
   \clearpage
 }
 
-% ── Sampul Belakang Korporat ───────────────────────────────────────────────
-\newcommand{\makebackcover}[2]{%
+% ── Sampul Belakang ────────────────────────────────────────────────────────
+\newcommand{\makebackcover}[1]{%
   \clearpage
   \thispagestyle{emptycover}%
   \begin{tikzpicture}[remember picture,overlay]
@@ -436,13 +426,13 @@
 
     \node[anchor=north, text=simadice!85!white, text width=128mm, align=center, font=\fontsize{9.5}{14.5}\selectfont]
       at ($(bname.south)+(0,-16mm)$)
-      {PT PLN (Persero) --- Kantor Pusat Aceh\\
+      {PT PLN (Persero) \textbullet\ Kantor Pusat Aceh\\
       Jl. Tgk. Moh. Daud Beureueh No. 172, Banda Aceh\\[8pt]
-      Verifikasi keaslian sertifikat digital tersedia melalui halaman publik \texttt{/verify}.};
+      Keaslian sertifikat magang dapat diperiksa melalui menu Verifikasi di halaman utama situs SIMAD.};
 
     \node[anchor=south, text=white, opacity=0.7, font=\fontsize{8}{11}\selectfont]
       at ($(current page.south)+(0,18mm)$)
-      {#1\ \textbullet\ #2\ \textbullet\ \copyright\ 2026 PT PLN (Persero)};
+      {#1\ \textbullet\ \copyright\ 2026 PT PLN (Persero)};
   \end{tikzpicture}%
 }
 

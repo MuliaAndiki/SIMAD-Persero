@@ -1,70 +1,39 @@
-% main.tex — SIMAD Official User Manual: Resepsionis Unit Kantor
+% main.tex — Buku Panduan Pengguna SIMAD: Resepsionis
 \documentclass{../_shared/simad-manual}
 
-\setsimaddocmeta{Manual Resepsionis}{SIMAD-MAN-RCP-2026}
+\setsimaddocmeta{Panduan Resepsionis SIMAD}{}
 
 \begin{document}
 
 % ── Sampul Depan ───────────────────────────────────────────────────────────
 \makecover
-  {Panduan Operasional Resmi}
-  {SIMAD User Manual\\Resepsionis}
-  {Panduan layanan meja depan bagi Resepsionis untuk memantau kehadiran peserta hari ini, memeriksa sisa kuota unit kantor, mengecek status pengajuan secara baca saja, serta menjaga keamanan akun SIMAD PT PLN (Persero).}
+  {Buku Panduan Pengguna}
+  {Panduan Pengguna SIMAD\\Resepsionis}
+  {Panduan layanan meja depan bagi Resepsionis PT PLN (Persero) untuk memantau kehadiran peserta hari ini, mengecek sisa tempat magang di unit kantor, serta memeriksa status pendaftaran calon peserta.}
   {Resepsionis Unit Kantor}
-  {v1.3}
-  {20 Desember 2026}
-  {SIMAD-MAN-RCP-2026}
+  {Desember 2026}
+  {PT PLN (Persero)}
 
-% ── Halaman Pengantar & Riwayat Versi ──────────────────────────────────────
+% ── Kata Pengantar ─────────────────────────────────────────────────────────
 \pagenumbering{roman}
 \setcounter{page}{1}
 
-\chapter*{Kata Pengantar \& Informasi Dokumen}
-\addcontentsline{toc}{chapter}{Kata Pengantar \& Informasi Dokumen}
+\chapter*{Kata Pengantar}
+\addcontentsline{toc}{chapter}{Kata Pengantar}
 
-Dokumen ini adalah buku panduan resmi penggunaan \textbf{SIMAD (Sistem Informasi Manajemen Magang \& Absensi Digital)} bagi \textbf{Resepsionis Unit Kantor} di lingkungan PT PLN (Persero). Seluruh langkah kerja, tampilan menu, dan batasan kewenangan disusun sesuai kondisi aplikasi yang berjalan per \textbf{20 Desember 2026}.
+Buku ini merupakan panduan penggunaan aplikasi \textbf{SIMAD (Sistem Informasi Manajemen Magang \& Absensi Digital)} bagi petugas \textbf{Resepsionis} di unit kantor PT PLN (Persero). Penjelasan di dalamnya dibuat ringkas dan langsung mengikuti tampilan menu agar mudah digunakan saat melayani tamu maupun peserta magang di lobi.
 
 \begin{infobox}[Fokus Layanan Resepsionis]
-Peran Resepsionis membantu pelayanan di meja depan atau lobi kantor dengan menyediakan akses cepat \textbf{lihat saja (baca saja)} untuk mengecek daftar hadir peserta hari ini, sisa tempat magang di unit kantor, status berkas calon peserta, serta nama pembimbing peserta magang aktif.
+Melalui akun Resepsionis, Anda dapat mengecek daftar hadir peserta hari ini, melihat sisa slot magang di kantor Anda, mencari status berkas calon peserta, serta memeriksa nama pembimbing dari peserta aktif. Untuk permintaan persetujuan berkas, perubahan jadwal, atau koreksi nilai, Anda dapat mengarahkan tamu atau peserta kepada \textbf{Admin HR} atau \textbf{Mentor} terkait.
 \end{infobox}
 
-\subsection*{Informasi Dokumen}
-\begin{tblr}{
-  width=\textwidth,
-  colspec={X[1.2,l] X[2.5,l]},
-  rowhead=0,
-  hline{1,Z}={0.9pt,simadnavy},
-  hline{2-Y}={0.4pt,simadline},
-  row{1-Z}={font=\fontsize{9}{12.5}\selectfont}
-}
-\textbf{\color{simadnavy}Judul Dokumen} & SIMAD User Manual --- Resepsionis Unit Kantor \\
-\textbf{\color{simadnavy}Kode Dokumen} & \textbf{SIMAD-MAN-RCP-2026} \\
-\textbf{\color{simadnavy}Peran Pengguna} & \rolebadge[simadblue]{Resepsionis Unit Kantor} \\
-\textbf{\color{simadnavy}Cakupan Menu} & Beranda, Cek Ketersediaan Slot, Pengajuan, Magang Aktif, Profil \& Keamanan \\
-\textbf{\color{simadnavy}Penerbit} & Tim Pengembang SIMAD --- PT PLN (Persero) \\
-\textbf{\color{simadnavy}Status} & Rilis Resmi Operasional v1.3 \\
-\end{tblr}
-
-\subsection*{Riwayat Versi}
-\begin{tblr}{
-  width=\textwidth,
-  colspec={X[0.7,l] X[1.1,l] X[1.2,l] X[3,l]},
-  rowhead=1,
-  row{1}={bg=simadnavy,fg=white,font=\headingfont\fontsize{8.5}{11}\selectfont},
-  hline{1,Z}={0.8pt,simadnavy},
-  hline{2-Y}={0.4pt,simadline},
-  row{2-Z}={font=\fontsize{8.6}{12}\selectfont}
-}
-Versi & Tanggal & Penyusun & Ringkasan Perubahan \\
-v1.0 & 19 Des 2026 & Tim SIMAD & Rilis perdana 7 bab operasional Resepsionis termasuk batasan lihat saja dan pengelolaan data dasar terpusat oleh HR Admin. \\
-v1.1 & 19 Des 2026 & Tim SIMAD & Penyederhanaan bahasa ke istilah non-teknis dengan acuan nama menu langsung di layar. \\
-v1.2 & 19 Des 2026 & Tim SIMAD & Penambahan informasi email aktivasi akun staf baru dan email peringatan keamanan akun. \\
-v1.3 & 20 Des 2026 & Tim SIMAD & Pembaruan informasi syarat berkas CV terstruktur dan Surat Permohonan berstempel resmi fakultas atau sekolah di layanan pengajuan. \\
-\end{tblr}
-
-\begin{warningbox}[Hak Akses Lihat Saja (Baca Saja)]
-Akun Resepsionis \textbf{tidak memiliki kewenangan} untuk menyetujui atau menolak pengajuan, mengubah kuota maupun jadwal magang, mengubah catatan kehadiran, memberi nilai, ataupun menerbitkan sertifikat. Seluruh permintaan perubahan data harap diteruskan kepada \textbf{HR Admin} atau \textbf{Mentor} yang bersangkutan.
-\end{warningbox}
+\subsection*{Cara Menggunakan Buku Panduan Ini}
+\begin{itemize}
+  \item \textbf{Ikuti Menu di Layar:} Nama menu ditulis tebal sesuai daftar di sebelah kiri layar (seperti \textbf{Cek Ketersediaan Slot} dan \textbf{Magang Aktif}).
+  \item \textbf{Langkah Bernomor:} Bagian dengan lingkaran biru bernomor berisi urutan langkah yang bisa langsung Anda ikuti.
+  \item \textbf{Gambar Layar:} Setiap bab dilengkapi tampilan layar asli untuk memudahkan pencarian tombol.
+  \item \textbf{Kotak Catatan:} Kotak \textit{Tips Praktis} dan \textit{Penting} membantu menjawab pertanyaan yang sering muncul di meja layanan.
+\end{itemize}
 
 % ── Daftar Isi ─────────────────────────────────────────────────────────────
 \clearpage
@@ -84,6 +53,6 @@ Akun Resepsionis \textbf{tidak memiliki kewenangan} untuk menyetujui atau menola
 \input{chapters/07-faq-troubleshooting}
 
 % ── Sampul Belakang ────────────────────────────────────────────────────────
-\makebackcover{SIMAD-MAN-RCP-2026}{Manual Resepsionis v1.3}
+\makebackcover{Panduan Resepsionis SIMAD}
 
 \end{document}
