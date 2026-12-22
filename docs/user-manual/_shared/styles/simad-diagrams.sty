@@ -92,7 +92,7 @@
   \node[simadboxgreen, above right=0.5mm and 7mm of mentor] (ok) {Disetujui\\{\tiny Jam Kerja Dihitung Ulang}};
   \node[simadboxred, below right=0.5mm and 7mm of mentor] (no) {Ditolak\\{\tiny Wajib Tulis Alasan}};
   \node[simadboxnavy, below=9mm of issue] (ovr) {Ubah Langsung\\oleh Mentor};
-  \node[simadbox, right=of ovr, draw=simadslate] (ovrn) {Jam Masuk, Pulang,\\atau Tidak Valid\\{\tiny Tanpa hitung ulang durasi}};
+  \node[simadbox, right=of ovr, draw=simadslate] (ovrn) {Jam Masuk, Pulang,\\atau Tidak Valid\\{\tiny Tanpa hitung ulang jam kerja}};
 
   \draw[simadarrow] (issue) -- (req);
   \draw[simadarrow] (req) -- (mentor);
@@ -141,7 +141,7 @@
   \node[simadboxgreen, right=of gen] (d1) {Hari ke-1 s.d. 15\\{\tiny File PDF Bisa Diunduh}};
   \node[simadboxgold, right=of d1] (h3) {Pengingat H-3\\{\tiny Notifikasi Otomatis}};
   \node[simadboxred, right=of h3] (exp) {Lewat 15 Hari\\{\tiny File PDF Dihapus Otomatis}};
-  \node[simadboxgreen, below=6mm of gen, minimum width=56mm] (qr) {Cek Keaslian QR (Menu Verifikasi) — BERLAKU SELAMANYA};
+  \node[simadboxgreen, below=6mm of gen, minimum width=56mm] (qr) {Cek Keaslian QR (Menu Verifikasi): Berlaku Selamanya};
 
   \draw[simadarrow] (wait) -- (gen);
   \draw[simadarrow] (gen) -- (d1);
@@ -161,7 +161,7 @@
 \resizebox{\textwidth}{!}{%
 \begin{tikzpicture}[node distance=6mm]
   \node[simadbox] (end) {Magang Selesai /\\Sertifikat Terbit};
-  \node[simadboxgold, right=of end] (idle) {Tidak Login 60 Hari\\{\tiny Dicek Tiap Pukul 04:00 WIB}};
+  \node[simadboxgold, right=of end] (idle) {Tidak Login 60 Hari\\{\tiny Diarsipkan Otomatis}};
   \node[simadboxnavy, right=of idle] (sum) {Ringkasan Disimpan\\{\tiny Kampus, Nilai \& Rekap}};
   \node[simadboxred, right=of sum] (purge) {Rincian Lama Dihapus\\{\tiny Absen Harian \& Berkas}};
   \node[simadboxgreen, right=of purge] (done) {Arsip Alumni\\{\tiny Statistik \& QR Tetap Ada}};
