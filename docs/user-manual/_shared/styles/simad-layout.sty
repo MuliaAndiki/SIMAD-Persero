@@ -41,8 +41,8 @@
 }
 
 % Penyimpanan metadata header/footer dokumen
-\newcommand{\simaddocshort}{SIMAD User Manual}
-\newcommand{\simaddoccode}{SIMAD-DOC}
+\newcommand{\simaddocshort}{Panduan Pengguna SIMAD}
+\newcommand{\simaddoccode}{}
 \newcommand{\setsimaddocmeta}[2]{%
   \renewcommand{\simaddocshort}{#1}%
   \renewcommand{\simaddoccode}{#2}%
@@ -69,7 +69,7 @@
 }
 
 \fancyfoot[L]{%
-  {\fontsize{7.5}{9}\selectfont\color{simadmuted}\simaddoccode\ \textbullet\ Dokumentasi Resmi Internal}%
+  {\fontsize{7.5}{9}\selectfont\color{simadmuted}\simaddocshort\ \textbullet\ PT PLN (Persero)}%
 }
 \fancyfoot[R]{%
   \tikz[baseline=-0.5ex]\node[
@@ -93,7 +93,7 @@
   \renewcommand{\footrulewidth}{0pt}%
   \renewcommand{\headrule}{}%
   \renewcommand{\footrule}{\noindent{\color{simadline}\hrule height 0.4pt}\vspace{3pt}}%
-  \fancyfoot[L]{{\fontsize{7.5}{9}\selectfont\color{simadmuted}\simaddoccode\ \textbullet\ Dokumentasi Resmi Internal}}%
+  \fancyfoot[L]{{\fontsize{7.5}{9}\selectfont\color{simadmuted}\simaddocshort\ \textbullet\ PT PLN (Persero)}}%
   \fancyfoot[R]{%
     \tikz[baseline=-0.5ex]\node[
       fill=simadnavy,
