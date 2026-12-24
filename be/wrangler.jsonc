@@ -9,6 +9,7 @@
   "preview_urls": false,
   "keep_vars": true,
   "alias": {
+    "@prisma/client": "./prisma/generated/worker/client.ts",
     "sharp": "./src/shims/sharp.worker.ts",
     "pino-pretty": "./src/shims/empty.worker.ts",
     "@elysia/opentelemetry": "./src/shims/empty.worker.ts"
