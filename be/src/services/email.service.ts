@@ -10,11 +10,24 @@ export interface MailOptions {
   html?: string;
 }
 
-const resendApiKey = env.RESEND_API_KEY ?? process.env.RESEND_API_KEY ?? '';
-const isConfigured = resendApiKey !== '' && !resendApiKey.startsWith('xxxx');
+let cachedResendKey = '';
+let cachedResendClient: Resend | null = null;
 
-const resend = isConfigured ? new Resend(resendApiKey) : null;
-const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
+function resolveResendClient(): { client: Resend | null; fromEmail: string } {
+  const resendApiKey = (env.RESEND_API_KEY ?? process.env.RESEND_API_KEY ?? '').trim();
+  const isConfigured = resendApiKey !== '' && !resendApiKey.startsWith('xxxx');
+  const fromEmail =
+    env.RESEND_FROM_EMAIL || process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev';
+
+  if (!isConfigured) {
+    return { client: null, fromEmail };
+  }
+  if (!cachedResendClient || cachedResendKey !== resendApiKey) {
+    cachedResendClient = new Resend(resendApiKey);
+    cachedResendKey = resendApiKey;
+  }
+  return { client: cachedResendClient, fromEmail };
+}
 
 const MONTHS_ID = [
   'Januari',
@@ -55,7 +68,9 @@ export async function sendEmail(options: MailOptions): Promise<void> {
   const resolvedText =
     options.text?.trim() || (options.html ? htmlToPlainText(options.html) : undefined);
 
-  if (!isConfigured || !resend) {
+  const { client: resend, fromEmail } = resolveResendClient();
+
+  if (!resend) {
     getLogger().info(
       {
         to: options.to,
@@ -70,7 +85,7 @@ export async function sendEmail(options: MailOptions): Promise<void> {
 
   try {
     const { data, error } = await resend.emails.send({
-      from: FROM_EMAIL,
+      from: fromEmail,
       to: options.to,
       subject: options.subject,
       text: resolvedText,

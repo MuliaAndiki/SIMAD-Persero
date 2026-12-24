@@ -1,0 +1,43 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "simad-be-staging",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "nodejs_compat_populate_process_env"],
+  "minify": true,
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
+  "alias": {
+    "sharp": "./src/shims/sharp.worker.ts",
+    "pino-pretty": "./src/shims/empty.worker.ts",
+    "@elysia/opentelemetry": "./src/shims/empty.worker.ts"
+  },
+  "routes": [
+    {
+      "pattern": "api-staging.simad-pln.my.id",
+      "custom_domain": true
+    }
+  ],
+  "vars": {
+    "NODE_ENV": "production",
+    "APP_ENV": "staging",
+    "PORT": "5000",
+    "FRONTEND_URL": "https://www.staging.simad-pln.my.id",
+    "CORS_ORIGINS": "https://www.staging.simad-pln.my.id",
+    "LOG_LEVEL": "info",
+    "OTEL_ENABLED": "false"
+  },
+  // Opsional: aktifkan Cloudflare Hyperdrive kapan saja (Free Plan: 100.000 query/hari)
+  // untuk connection pooling regional yang jauh lebih cepat menuju PostgreSQL staging.
+  // "hyperdrive": [
+  //   {
+  //     "binding": "HYPERDRIVE",
+  //     "id": "<HYPERDRIVE_CONFIG_ID>",
+  //     "localConnectionString": "postgresql://postgres:postgres@localhost:5434/simad"
+  //   }
+  // ],
+  "observability": {
+    "enabled": true
+  }
+}
