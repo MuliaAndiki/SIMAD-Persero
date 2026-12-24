@@ -59,25 +59,50 @@ export async function GET(_request: Request, context: { params: Promise<{ role: 
     );
   }
 
-  const manualsDir = path.resolve(process.cwd(), 'content', 'manuals');
-  const filePath = path.resolve(manualsDir, spec.fileName);
+  const pdfHeaders = {
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': `inline; filename="${spec.downloadName}"`,
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+  };
 
-  if (!filePath.startsWith(`${manualsDir}${path.sep}`) || !fs.existsSync(filePath)) {
-    return applyRefreshedCookie(
-      NextResponse.json({ message: 'Berkas PDF manual belum tersedia.' }, { status: 404 }),
-    );
+  try {
+    const manualsDir = path.resolve(process.cwd(), 'content', 'manuals');
+    const filePath = path.resolve(manualsDir, spec.fileName);
+
+    if (filePath.startsWith(`${manualsDir}${path.sep}`) && fs.existsSync(filePath)) {
+      const fileBuffer = fs.readFileSync(filePath);
+      return applyRefreshedCookie(
+        new NextResponse(fileBuffer, {
+          status: 200,
+          headers: pdfHeaders,
+        }),
+      );
+    }
+  } catch {
+    // Cloudflare Workers tidak memiliki disk lokal; lanjut ke fallback remote jika tersedia
   }
 
-  const fileBuffer = fs.readFileSync(filePath);
+  const remoteBaseUrl = process.env.MANUAL_PDF_BASE_URL?.trim().replace(/\/+$/, '');
+  if (remoteBaseUrl) {
+    try {
+      const upstream = await fetch(`${remoteBaseUrl}/${encodeURIComponent(spec.fileName)}`, {
+        cache: 'no-store',
+      });
+      if (upstream.ok && upstream.body) {
+        return applyRefreshedCookie(
+          new NextResponse(upstream.body, {
+            status: 200,
+            headers: pdfHeaders,
+          }),
+        );
+      }
+    } catch {
+      // Fallback ke respons 404 di bawah
+    }
+  }
+
   return applyRefreshedCookie(
-    new NextResponse(fileBuffer, {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/pdf',
-        'Content-Disposition': `inline; filename="${spec.downloadName}"`,
-        'Cache-Control': 'private, no-store',
-        'X-Content-Type-Options': 'nosniff',
-      },
-    }),
+    NextResponse.json({ message: 'Berkas PDF manual belum tersedia.' }, { status: 404 }),
   );
 }

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import matter from 'gray-matter';
+import generatedDocsJson from './generated-docs.json';
 import {
   AUDIENCE_BASE_PATH,
   AUDIENCE_DIR_MAP,
@@ -13,6 +14,7 @@ import {
 } from './schema';
 
 const CONTENT_ROOT = path.join(process.cwd(), 'content', 'guide');
+const GENERATED_DOCS = generatedDocsJson as unknown as Record<DocAudience, DocArticle[]>;
 
 const cache = new Map<DocAudience, DocArticle[]>();
 
@@ -83,14 +85,20 @@ function estimateReadingMinutes(plainText: string): number {
   return Math.max(1, Math.ceil(words / 180));
 }
 
-function loadArticlesFromDisk(audience: DocAudience): DocArticle[] {
+export function loadArticlesFromDisk(audience: DocAudience): DocArticle[] {
   const dir = path.join(CONTENT_ROOT, AUDIENCE_DIR_MAP[audience]);
-  if (!fs.existsSync(dir)) return [];
+  let files: string[];
+  try {
+    if (!fs.existsSync(dir)) return [];
 
-  const files = fs
-    .readdirSync(dir)
-    .filter((file) => file.endsWith('.mdx'))
-    .sort();
+    files = fs
+      .readdirSync(dir)
+      .filter((file) => file.endsWith('.mdx'))
+      .sort();
+  } catch {
+    // Runtime serverless tanpa filesystem disk (mis. Cloudflare Workers V8 isolate)
+    return [];
+  }
 
   const seenSlugs = new Set<string>();
   const articles: DocArticle[] = [];
@@ -129,15 +137,21 @@ function loadArticlesFromDisk(audience: DocAudience): DocArticle[] {
   return articles;
 }
 
+function loadArticles(audience: DocAudience): DocArticle[] {
+  const fromDisk = loadArticlesFromDisk(audience);
+  if (fromDisk.length > 0) return fromDisk;
+  return GENERATED_DOCS[audience] ?? [];
+}
+
 export function listDocArticles(audience: DocAudience): DocArticle[] {
   if (process.env.NODE_ENV === 'production') {
     const hit = cache.get(audience);
     if (hit) return hit;
-    const loaded = loadArticlesFromDisk(audience);
+    const loaded = loadArticles(audience);
     cache.set(audience, loaded);
     return loaded;
   }
-  return loadArticlesFromDisk(audience);
+  return loadArticles(audience);
 }
 
 export function toDocSummary(article: DocArticle): DocSummary {
