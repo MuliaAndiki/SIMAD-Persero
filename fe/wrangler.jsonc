@@ -1,0 +1,39 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "simad-fe-staging",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "minify": true,
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "simad-fe-staging"
+    }
+  ],
+  "routes": [
+    {
+      "pattern": "www.staging.simad-pln.my.id",
+      "custom_domain": true
+    }
+  ],
+  "vars": {
+    "NEXTJS_ENV": "production",
+    "NEXT_PUBLIC_APP_ENV": "staging",
+    "NEXT_PUBLIC_APP_URL": "https://www.staging.simad-pln.my.id",
+    "NEXT_PUBLIC_BASEPATH": "/home",
+    "NEXT_PUBLIC_GATE_API": "/api",
+    "NEXT_PUBLIC_VERSION_API": "/v1",
+    "NEXT_PUBLIC_IMAGE_UNOPTIMIZED": "true"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

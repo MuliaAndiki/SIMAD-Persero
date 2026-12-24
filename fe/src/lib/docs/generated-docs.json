@@ -1,0 +1,875 @@
+{
+  "candidate": [
+    {
+      "title": "Pengenalan SIMAD",
+      "slug": "pengenalan-simad",
+      "audience": "candidate",
+      "category": "Memulai",
+      "order": 1,
+      "summary": "Gambaran umum SIMAD PT PLN (Persero), alur magang dari pendaftaran hingga sertifikat digital, serta persiapan awal calon peserta.",
+      "updated": "2026-12-20",
+      "related": [
+        "mengakses-website-dan-pwa",
+        "registrasi-dan-verifikasi-email",
+        "mengajukan-magang"
+      ],
+      "verifiedAgainst": [
+        "/home",
+        "/verify"
+      ],
+      "href": "/panduan/pengenalan-simad",
+      "readingMinutes": 3,
+      "content": "**SIMAD (Sistem Informasi Manajemen Magang & Absensi Digital)** adalah portal resmi PT PLN (Persero) untuk mengelola seluruh kegiatan magang mahasiswa dan siswa SMK secara daring mulai dari pendaftaran akun, seleksi berkas, pembuatan ID Card peserta, pencatatan absensi berbasis lokasi kantor, penilaian oleh mentor pembimbing, hingga penerbitan sertifikat digital yang dilengkapi kode QR keaslian.\n\n## Siapa yang Menggunakan SIMAD?\n\n| Peran Pengguna           | Kegiatan Utama                                                                                                                                         |\n| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |\n| **Calon Peserta Magang** | Mendaftarkan akun, mengisi biodata pendidikan & keterampilan, mengunggah dokumen lamaran, dan memantau hasil seleksi.                                  |\n| **Peserta Magang Aktif** | Membaca informasi orientasi, mengunduh ID Card, melakukan absen masuk & pulang di area kantor, mengajukan perbaikan absensi, dan mengunduh sertifikat. |\n| **Alumni Magang**        | Melihat ringkasan riwayat magang (otomatis diringkas jika akun tidak dibuka selama 60 hari setelah lulus) dan membuka tautan keaslian sertifikat.      |\n| **Mentor & Admin HR**    | Memproses seleksi, penempatan, pemantauan kehadiran, penilaian akhir, serta penerbitan sertifikat melalui buku panduan masing-masing.                  |\n\n## Tahapan Utama Pendaftaran\n\n<Screenshot\n  src=\"/docs/calon-peserta/pengenalan-simad/home.webp\"\n  alt=\"Halaman beranda publik SIMAD PT PLN (Persero)\"\n  caption=\"Tampilan halaman utama SIMAD beserta tombol pendaftaran, panduan, dan cek keaslian sertifikat.\"\n/>\n\n<Steps>\n  <Step title=\"Buat dan Konfirmasi Akun\">\n    Klik tombol **Daftar Magang** di kanan atas halaman utama SIMAD. Anda dapat\n    mendaftar dengan email aktif atau langsung menggunakan akun Google, lalu\n    klik tautan konfirmasi yang masuk ke kotak email Anda (berlaku 24 jam).\n  </Step>\n  <Step title=\"Lengkapi Profil Magang dan Keterampilan\">\n    Setelah masuk, buka menu **Profil Magang** di bilah kiri, lalu isi data\n    sekolah/kampus, jurusan, NIM/NPM/NISN, nomor telepon, serta tambahkan\n    minimal **1 keterampilan**.\n  </Step>\n  <Step title=\"Kirim Pengajuan dan Unggah Berkas\">\n    Buka menu **Pengajuan**, pilih lokasi kantor PLN tujuan, tentukan tanggal\n    mulai dan durasi magang, lalu unggah **CV** sesuai format panduan dan\n    **Surat Permohonan Fakultas/Sekolah** yang sudah ditandatangani serta\n    **berstempel resmi** dalam format PDF (maksimal **1 MB** per berkas).\n  </Step>\n  <Step title=\"Pantau Hasil Seleksi dan Persiapan Masuk\">\n    Lihat perkembangan lamaran di menu **Pengajuan**. Jika diterima, menu\n    **Orientasi** dan **ID Card** langsung terbuka agar Anda dapat mengunduh\n    kartu tanda pengenal sebelum hari pertama masuk kantor.\n  </Step>\n</Steps>\n\n<Callout type=\"info\" title=\"Cek Keaslian Sertifikat Tanpa Perlu Masuk\">\n  Kampus, sekolah, atau perusahaan dapat memeriksa keaslian sertifikat magang\n  PLN kapan saja lewat menu **Verifikasi** pada bilah atas halaman utama SIMAD\n  dengan mengetikkan kode pribadi sertifikat atau nomor sertifikat.\n</Callout>\n\n<Screenshot\n  src=\"/docs/calon-peserta/pengenalan-simad/verify.webp\"\n  alt=\"Halaman verifikasi keaslian sertifikat QR SIMAD\"\n  caption=\"Contoh hasil pemeriksaan keaslian sertifikat magang resmi melalui menu Verifikasi.\"\n/>",
+      "plainText": "SIMAD Sistem Informasi Manajemen Magang & Absensi Digital adalah portal resmi PT PLN Persero untuk mengelola seluruh kegiatan magang mahasiswa dan siswa SMK secara daring mulai dari pendaftaran akun, seleksi berkas, pembuatan ID Card peserta, pencatatan absensi berbasis lokasi kantor, penilaian oleh mentor pembimbing, hingga penerbitan sertifikat digital yang dilengkapi kode QR keaslian. Siapa yang Menggunakan SIMAD? | Peran Pengguna | Kegiatan Utama | | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | | Calon Peserta Magang | Mendaftarkan akun, mengisi biodata pendidikan & keterampilan, mengunggah dokumen lamaran, dan memantau hasil seleksi. | | Peserta Magang Aktif | Membaca informasi orientasi, mengunduh ID Card, melakukan absen masuk & pulang di area kantor, mengajukan perbaikan absensi, dan mengunduh sertifikat. | | Alumni Magang | Melihat ringkasan riwayat magang otomatis diringkas jika akun tidak dibuka selama 60 hari setelah lulus dan membuka tautan keaslian sertifikat. | | Mentor & Admin HR | Memproses seleksi, penempatan, pemantauan kehadiran, penilaian akhir, serta penerbitan sertifikat melalui buku panduan masing-masing. | Tahapan Utama Pendaftaran Tampilan halaman utama SIMAD beserta tombol pendaftaran, panduan, dan cek keaslian sertifikat. Buat dan Konfirmasi Akun Klik tombol Daftar Magang di kanan atas halaman utama SIMAD. Anda dapat mendaftar dengan email aktif atau langsung menggunakan akun Google, lalu klik tautan konfirmasi yang masuk ke kotak email Anda berlaku 24 jam . Lengkapi Profil Magang dan Keterampilan Setelah masuk, buka menu Profil Magang di bilah kiri, lalu isi data sekolah/kampus, jurusan, NIM/NPM/NISN, nomor telepon, serta tambahkan minimal 1 keterampilan . Kirim Pengajuan dan Unggah Berkas Buka menu Pengajuan , pilih lokasi kantor PLN tujuan, tentukan tanggal mulai dan durasi magang, lalu unggah CV sesuai format panduan dan Surat Permohonan Fakultas/Sekolah yang sudah ditandatangani serta berstempel resmi dalam format PDF maksimal 1 MB per berkas . Pantau Hasil Seleksi dan Persiapan Masuk Lihat perkembangan lamaran di menu Pengajuan . Jika diterima, menu Orientasi dan ID Card langsung terbuka agar Anda dapat mengunduh kartu tanda pengenal sebelum hari pertama masuk kantor. Cek Keaslian Sertifikat Tanpa Perlu Masuk Kampus, sekolah, atau perusahaan dapat memeriksa keaslian sertifikat magang PLN kapan saja lewat menu Verifikasi pada bilah atas halaman utama SIMAD dengan mengetikkan kode pribadi sertifikat atau nomor sertifikat. Contoh hasil pemeriksaan keaslian sertifikat magang resmi melalui menu Verifikasi.",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Siapa yang Menggunakan SIMAD?",
+          "id": "siapa-yang-menggunakan-simad"
+        },
+        {
+          "level": 2,
+          "text": "Tahapan Utama Pendaftaran",
+          "id": "tahapan-utama-pendaftaran"
+        }
+      ]
+    },
+    {
+      "title": "Mengakses Website & Memasang Aplikasi di Ponsel",
+      "slug": "mengakses-website-dan-pwa",
+      "audience": "candidate",
+      "category": "Memulai",
+      "order": 2,
+      "summary": "Panduan membuka portal SIMAD dari komputer atau ponsel, serta cara menambahkannya ke layar utama ponsel agar terbuka seperti aplikasi.",
+      "updated": "2026-12-19",
+      "related": [
+        "pengenalan-simad",
+        "registrasi-dan-verifikasi-email"
+      ],
+      "verifiedAgainst": [
+        "/home"
+      ],
+      "href": "/panduan/mengakses-website-dan-pwa",
+      "readingMinutes": 2,
+      "content": "SIMAD dapat langsung dibuka melalui aplikasi penjelajah internet di komputer maupun ponsel tanpa perlu mengunduh aplikasi dari Play Store atau App Store. Selain itu, Anda bisa menaruh pintasan SIMAD di layar utama ponsel agar terbuka layar penuh layaknya aplikasi biasa.\n\n## Perangkat yang Disarankan\n\n- **Komputer / Laptop:** Google Chrome, Microsoft Edge, Mozilla Firefox, atau Safari versi terbaru.\n- **Ponsel / Tablet:** Chrome (Android) atau Safari (iPhone/iPad). Gunakan ponsel dengan fitur GPS aktif agar nantinya proses absen harian di kantor berjalan lancar.\n\n## Cara Memasang Pintasan SIMAD di Ponsel\n\n<Steps>\n  <Step title=\"Buka Halaman Utama SIMAD\">\n    Buka alamat portal resmi SIMAD melalui aplikasi Chrome di Android atau Safari di iPhone.\n  </Step>\n  <Step title=\"Pilih Tambahkan ke Layar Utama\">\n    Pada Android (Chrome), ketuk ikon menu titik tiga di pojok kanan atas lalu pilih **Instal Aplikasi** atau **Tambahkan ke layar utama**. Pada iPhone (Safari), ketuk ikon **Bagikan** di bagian bawah lalu pilih **Tambah ke Layar Utama**.\n  </Step>\n  <Step title=\"Konfirmasi Pemasangan\">\n    Ketuk **Tambah** atau **Instal**. Logo SIMAD akan muncul di layar utama ponsel Anda dan langsung membuka portal saat diketuk.\n  </Step>\n</Steps>\n\n## Pembaruan Tampilan Aplikasi Otomatis\n\nApabila terdapat perbaikan atau fitur baru pada SIMAD, pemberitahuan pembaruan akan muncul secara otomatis di layar. Klik tombol muat ulang pada pemberitahuan tersebut agar Anda langsung memakai versi terbaru.\n\n<Callout type=\"tip\" title=\"Jika Tampilan Belum Berubah\">\n  Tutup seluruh tab SIMAD lalu buka kembali. Jika menggunakan komputer, Anda juga dapat menekan tombol <Kbd>Ctrl</Kbd> + <Kbd>Shift</Kbd> + <Kbd>R</Kbd> untuk memuat ulang halaman secara penuh.\n</Callout>",
+      "plainText": "SIMAD dapat langsung dibuka melalui aplikasi penjelajah internet di komputer maupun ponsel tanpa perlu mengunduh aplikasi dari Play Store atau App Store. Selain itu, Anda bisa menaruh pintasan SIMAD di layar utama ponsel agar terbuka layar penuh layaknya aplikasi biasa. Perangkat yang Disarankan - Komputer / Laptop: Google Chrome, Microsoft Edge, Mozilla Firefox, atau Safari versi terbaru. - Ponsel / Tablet: Chrome Android atau Safari iPhone/iPad . Gunakan ponsel dengan fitur GPS aktif agar nantinya proses absen harian di kantor berjalan lancar. Cara Memasang Pintasan SIMAD di Ponsel Buka Halaman Utama SIMAD Buka alamat portal resmi SIMAD melalui aplikasi Chrome di Android atau Safari di iPhone. Pilih Tambahkan ke Layar Utama Pada Android Chrome , ketuk ikon menu titik tiga di pojok kanan atas lalu pilih Instal Aplikasi atau Tambahkan ke layar utama . Pada iPhone Safari , ketuk ikon Bagikan di bagian bawah lalu pilih Tambah ke Layar Utama . Konfirmasi Pemasangan Ketuk Tambah atau Instal . Logo SIMAD akan muncul di layar utama ponsel Anda dan langsung membuka portal saat diketuk. Pembaruan Tampilan Aplikasi Otomatis Apabila terdapat perbaikan atau fitur baru pada SIMAD, pemberitahuan pembaruan akan muncul secara otomatis di layar. Klik tombol muat ulang pada pemberitahuan tersebut agar Anda langsung memakai versi terbaru. Jika Tampilan Belum Berubah Tutup seluruh tab SIMAD lalu buka kembali. Jika menggunakan komputer, Anda juga dapat menekan tombol Ctrl + Shift + R untuk memuat ulang halaman secara penuh.",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Perangkat yang Disarankan",
+          "id": "perangkat-yang-disarankan"
+        },
+        {
+          "level": 2,
+          "text": "Cara Memasang Pintasan SIMAD di Ponsel",
+          "id": "cara-memasang-pintasan-simad-di-ponsel"
+        },
+        {
+          "level": 2,
+          "text": "Pembaruan Tampilan Aplikasi Otomatis",
+          "id": "pembaruan-tampilan-aplikasi-otomatis"
+        }
+      ]
+    },
+    {
+      "title": "Registrasi Akun & Verifikasi Surel",
+      "slug": "registrasi-dan-verifikasi-email",
+      "audience": "candidate",
+      "category": "Akun",
+      "order": 3,
+      "summary": "Langkah membuat akun calon peserta baru, syarat kata sandi yang aman, konfirmasi verifikasi surel dalam 24 jam, dan cara mengirim ulang surel.",
+      "updated": "2026-12-19",
+      "related": [
+        "login-dan-pemulihan-akun",
+        "melengkapi-profil-magang",
+        "troubleshooting-calon-peserta"
+      ],
+      "verifiedAgainst": [
+        "/register",
+        "/check-email",
+        "/verify-email"
+      ],
+      "href": "/panduan/registrasi-dan-verifikasi-email",
+      "readingMinutes": 2,
+      "content": "Sebelum dapat mengirim permohonan magang, setiap calon peserta wajib mendaftarkan akun dan melakukan **verifikasi surel (email)** terlebih dahulu.\n\n## Syarat Kata Sandi yang Aman\n\nSaat mendaftar menggunakan email dan kata sandi, buatlah kata sandi yang memenuhi seluruh aturan berikut:\n\n- Minimal terdiri dari **8 karakter**.\n- Mengandung minimal **1 huruf besar** (seperti `A`–`Z`).\n- Mengandung minimal **1 huruf kecil** (seperti `a`–`z`).\n- Mengandung minimal **1 angka** (`0`–`9`).\n- Mengandung minimal **1 tanda baca atau simbol** (misalnya `!`, `@`, `#`, `$`, `%`, atau `*`).\n\n## Langkah Mendaftar Akun Baru\n\n<Screenshot src=\"/docs/calon-peserta/registrasi-dan-verifikasi-email/register.webp\" alt=\"Formulir pendaftaran akun calon peserta SIMAD\" caption=\"Halaman pendaftaran akun calon peserta dengan pilihan email pribadi atau akun Google.\" />\n\n<Steps>\n  <Step title=\"Buka Halaman Pendaftaran\">\n    Klik tombol **Daftar Magang** di pojok kanan atas halaman utama SIMAD (atau klik tautan **Daftar Peserta Magang ?** di halaman Masuk).\n  </Step>\n  <Step title=\"Isi Data Diri atau Pilih Akun Google\">\n    Ketik **Nama Lengkap** sesuai KTP/Kartu Mahasiswa, alamat **Surel (Email)** yang aktif, dan **Kata Sandi** sesuai aturan di atas. Anda juga bisa memilih tombol masuk cepat menggunakan akun Google.\n  </Step>\n  <Step title=\"Cek Kotak Masuk Surel Anda\">\n    Setelah data terkirim, layar akan menampilkan pemberitahuan untuk memeriksa email. Buka email masuk dari SIMAD lalu klik tombol atau tautan verifikasi surel yang dikirimkan.\n  </Step>\n  <Step title=\"Selesaikan Konfirmasi dan Masuk\">\n    Setelah tautan dibuka dan muncul keterangan akun aktif, silakan lanjut ke halaman **Masuk** menggunakan email dan kata sandi yang baru didaftarkan.\n  </Step>\n</Steps>\n\n<Callout type=\"warning\" title=\"Tautan Verifikasi Berlaku 24 Jam\">\n  Demi keamanan, tautan konfirmasi email hanya aktif selama **24 jam**. Jika email belum terlihat di kotak masuk, periksa folder **Spam** atau **Promosi**, lalu tekan tombol **Kirim Ulang Email Verifikasi** pada layar pemberitahuan cek email.\n</Callout>\n\n## Jika Mendaftar Menggunakan Akun Google\n\nApabila Anda mendaftar lewat tombol **Masuk dengan Google**, alamat email Anda langsung dianggap terverifikasi sehingga tidak perlu lagi membuka email konfirmasi terpisah. Anda dapat langsung mengisi menu **Profil Magang**.",
+      "plainText": "Sebelum dapat mengirim permohonan magang, setiap calon peserta wajib mendaftarkan akun dan melakukan verifikasi surel email terlebih dahulu. Syarat Kata Sandi yang Aman Saat mendaftar menggunakan email dan kata sandi, buatlah kata sandi yang memenuhi seluruh aturan berikut: - Minimal terdiri dari 8 karakter . - Mengandung minimal 1 huruf besar seperti A – Z . - Mengandung minimal 1 huruf kecil seperti a – z . - Mengandung minimal 1 angka 0 – 9 . - Mengandung minimal 1 tanda baca atau simbol misalnya ! , @ , , $ , % , atau . Langkah Mendaftar Akun Baru Halaman pendaftaran akun calon peserta dengan pilihan email pribadi atau akun Google. Buka Halaman Pendaftaran Klik tombol Daftar Magang di pojok kanan atas halaman utama SIMAD atau klik tautan Daftar Peserta Magang ? di halaman Masuk . Isi Data Diri atau Pilih Akun Google Ketik Nama Lengkap sesuai KTP/Kartu Mahasiswa, alamat Surel Email yang aktif, dan Kata Sandi sesuai aturan di atas. Anda juga bisa memilih tombol masuk cepat menggunakan akun Google. Cek Kotak Masuk Surel Anda Setelah data terkirim, layar akan menampilkan pemberitahuan untuk memeriksa email. Buka email masuk dari SIMAD lalu klik tombol atau tautan verifikasi surel yang dikirimkan. Selesaikan Konfirmasi dan Masuk Setelah tautan dibuka dan muncul keterangan akun aktif, silakan lanjut ke halaman Masuk menggunakan email dan kata sandi yang baru didaftarkan. Tautan Verifikasi Berlaku 24 Jam Demi keamanan, tautan konfirmasi email hanya aktif selama 24 jam . Jika email belum terlihat di kotak masuk, periksa folder Spam atau Promosi , lalu tekan tombol Kirim Ulang Email Verifikasi pada layar pemberitahuan cek email. Jika Mendaftar Menggunakan Akun Google Apabila Anda mendaftar lewat tombol Masuk dengan Google , alamat email Anda langsung dianggap terverifikasi sehingga tidak perlu lagi membuka email konfirmasi terpisah. Anda dapat langsung mengisi menu Profil Magang .",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Syarat Kata Sandi yang Aman",
+          "id": "syarat-kata-sandi-yang-aman"
+        },
+        {
+          "level": 2,
+          "text": "Langkah Mendaftar Akun Baru",
+          "id": "langkah-mendaftar-akun-baru"
+        },
+        {
+          "level": 2,
+          "text": "Jika Mendaftar Menggunakan Akun Google",
+          "id": "jika-mendaftar-menggunakan-akun-google"
+        }
+      ]
+    },
+    {
+      "title": "Masuk ke SIMAD & Pemulihan Kata Sandi",
+      "slug": "login-dan-pemulihan-akun",
+      "audience": "candidate",
+      "category": "Akun",
+      "order": 4,
+      "summary": "Cara masuk ke portal SIMAD menggunakan surel/kata sandi atau akun Google, serta langkah memulihkan kata sandi yang terlupa.",
+      "updated": "2026-12-19",
+      "related": [
+        "registrasi-dan-verifikasi-email",
+        "troubleshooting-calon-peserta"
+      ],
+      "verifiedAgainst": [
+        "/login",
+        "/forgot-password",
+        "/reset-password",
+        "/magic-link"
+      ],
+      "href": "/panduan/login-dan-pemulihan-akun",
+      "readingMinutes": 2,
+      "content": "Setelah akun terverifikasi, Anda dapat masuk ke portal SIMAD melalui tombol **Masuk** di bilah atas halaman utama.\n\n## Cara Masuk\n\n<Screenshot src=\"/docs/calon-peserta/login-dan-pemulihan-akun/login.webp\" alt=\"Halaman login SIMAD\" caption=\"Halaman Masuk SIMAD dengan kolom surel, kata sandi, ikon intip sandi, dan pilihan akun Google.\" />\n\n- **Surel & Kata Sandi:** Masukkan alamat surel terdaftar beserta kata sandinya, lalu tekan tombol **Masuk**. Anda dapat menekan ikon mata di sisi kanan kolom sandi untuk memastikan ketikan sudah benar.\n- **Masuk dengan Google:** Klik tombol **Masuk dengan Google** bila Anda mendaftar atau menautkan akun menggunakan surel Google.\n\n<Callout type=\"info\" title=\"Menjaga Keamanan di Perangkat Bersama\">\n  Selama Anda tidak keluar dari aplikasi, sesi masuk akan tetap aktif secara otomatis hingga **7 hari**. Jika Anda memakai komputer warnet, laboratorium kampus, atau perangkat bersama, selalu tekan **Keluar** di menu profil pojok kiri bawah setelah selesai.\n</Callout>\n\n## Cara Mengatur Ulang Kata Sandi yang Lupa\n\n<Steps>\n  <Step title=\"Klik Lupa Kata Sandi\">\n    Pada halaman **Masuk**, tekan tautan **Lupa Kata Sandi ?** di sebelah label kolom kata sandi.\n  </Step>\n  <Step title=\"Masukkan Alamat Surel Terdaftar\">\n    Ketik alamat email akun SIMAD Anda lalu kirim permintaan pemulihan kata sandi.\n  </Step>\n  <Step title=\"Buka Tautan dari Kotak Masuk\">\n    Cek kotak masuk email (termasuk folder Spam) dan klik tautan pengaturan ulang sandi. Tautan ini berlaku selama **24 jam**.\n  </Step>\n  <Step title=\"Buat Kata Sandi Baru\">\n    Masukkan kata sandi baru minimal 8 karakter (memuat huruf besar, huruf kecil, angka, dan simbol), simpan perubahan, lalu masuk kembali seperti biasa.\n  </Step>\n</Steps>\n\n## Catatan mengenai Tautan Masuk Sekali Pakai\n\nSIMAD memiliki halaman penerima tautan masuk otomatis jika suatu saat dikirim langsung oleh administrator atau sistem. Namun, saat ini **belum tersedia tombol di halaman Masuk bagi pengguna untuk meminta pengiriman tautan masuk tanpa kata sandi**. Gunakan login surel dan kata sandi atau akun Google sebagai cara utama.",
+      "plainText": "Setelah akun terverifikasi, Anda dapat masuk ke portal SIMAD melalui tombol Masuk di bilah atas halaman utama. Cara Masuk Halaman Masuk SIMAD dengan kolom surel, kata sandi, ikon intip sandi, dan pilihan akun Google. - Surel & Kata Sandi: Masukkan alamat surel terdaftar beserta kata sandinya, lalu tekan tombol Masuk . Anda dapat menekan ikon mata di sisi kanan kolom sandi untuk memastikan ketikan sudah benar. - Masuk dengan Google: Klik tombol Masuk dengan Google bila Anda mendaftar atau menautkan akun menggunakan surel Google. Menjaga Keamanan di Perangkat Bersama Selama Anda tidak keluar dari aplikasi, sesi masuk akan tetap aktif secara otomatis hingga 7 hari . Jika Anda memakai komputer warnet, laboratorium kampus, atau perangkat bersama, selalu tekan Keluar di menu profil pojok kiri bawah setelah selesai. Cara Mengatur Ulang Kata Sandi yang Lupa Klik Lupa Kata Sandi Pada halaman Masuk , tekan tautan Lupa Kata Sandi ? di sebelah label kolom kata sandi. Masukkan Alamat Surel Terdaftar Ketik alamat email akun SIMAD Anda lalu kirim permintaan pemulihan kata sandi. Buka Tautan dari Kotak Masuk Cek kotak masuk email termasuk folder Spam dan klik tautan pengaturan ulang sandi. Tautan ini berlaku selama 24 jam . Buat Kata Sandi Baru Masukkan kata sandi baru minimal 8 karakter memuat huruf besar, huruf kecil, angka, dan simbol , simpan perubahan, lalu masuk kembali seperti biasa. Catatan mengenai Tautan Masuk Sekali Pakai SIMAD memiliki halaman penerima tautan masuk otomatis jika suatu saat dikirim langsung oleh administrator atau sistem. Namun, saat ini belum tersedia tombol di halaman Masuk bagi pengguna untuk meminta pengiriman tautan masuk tanpa kata sandi . Gunakan login surel dan kata sandi atau akun Google sebagai cara utama.",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Cara Masuk",
+          "id": "cara-masuk"
+        },
+        {
+          "level": 2,
+          "text": "Cara Mengatur Ulang Kata Sandi yang Lupa",
+          "id": "cara-mengatur-ulang-kata-sandi-yang-lupa"
+        },
+        {
+          "level": 2,
+          "text": "Catatan mengenai Tautan Masuk Sekali Pakai",
+          "id": "catatan-mengenai-tautan-masuk-sekali-pakai"
+        }
+      ]
+    },
+    {
+      "title": "Melengkapi Profil Magang & Keterampilan",
+      "slug": "melengkapi-profil-magang",
+      "audience": "candidate",
+      "category": "Persiapan",
+      "order": 5,
+      "summary": "Syarat wajib sebelum mengirim permohonan magang: melengkapi data pendidikan di menu Profil Magang dan memilih minimal 1 keterampilan.",
+      "updated": "2026-12-19",
+      "related": [
+        "memilih-atau-mengusulkan-institusi",
+        "mengajukan-magang"
+      ],
+      "verifiedAgainst": [
+        "/intern/profile/intern",
+        "/intern/profile/skills"
+      ],
+      "href": "/panduan/melengkapi-profil-magang",
+      "readingMinutes": 2,
+      "content": "Menu **Pengajuan** baru bisa digunakan untuk mengirim lamaran setelah Anda melengkapi dua syarat wajib: **data Profil Magang** dan **minimal 1 keterampilan**. Di menu sebelah kiri, SIMAD menampilkan penanda progres (`0/2` hingga `2/2`) untuk memudahkan Anda mengecek kelengkapan.\n\n## Data Wajib di Menu Profil Magang\n\n<Screenshot src=\"/docs/calon-peserta/melengkapi-profil-magang/profile-intern.webp\" alt=\"Halaman profil magang dan keterampilan peserta\" caption=\"Tampilan pengisian identitas pendidikan dan daftar keterampilan pada menu Profil Magang.\" />\n\nBuka menu **Profil Magang** di bilah samping kiri dan pastikan kolom berikut terisi dengan benar:\n\n| Kolom Isian | Keterangan |\n|---|---|\n| **Institusi Pendidikan** | Pilih nama kampus atau SMK Anda dari daftar yang tersedia (atau usulkan bila belum ada). |\n| **Jurusan / Program Studi** | Pilih jurusan sesuai kampus atau sekolah asal. |\n| **NIM / NPM / NISN** | Nomor induk resmi yang nanti ikut tercetak pada **ID Card Magang**. |\n| **Nomor Telepon / WhatsApp** | Nomor aktif yang mudah dihubungi oleh Admin HR atau mentor pembimbing. |\n| **Biodata Pelengkap** | Kontak darurat, alamat tempat tinggal, tempat/tanggal lahir, jenis kelamin, dan perkenalan singkat. |\n\n<Callout type=\"tip\" title=\"Siapkan Juga Foto Profil\">\n  Foto profil belum menjadi syarat mengirim lamaran awal, tetapi nantinya **wajib dipasang** sebelum Anda bisa mengunduh **ID Card Magang**. Anda dapat mengunggah foto formal berformat JPG, PNG, atau WebP (maksimal **1 MB**) melalui menu **Profil** di pojok kiri bawah layar.\n</Callout>\n\n## Menambahkan Keterampilan\n\n<Steps>\n  <Step title=\"Buka Bagian Keterampilan\">\n    Masih di halaman **Profil Magang**, gulir ke bagian **Keterampilan** (atau buka sub-menu keterampilan yang tersedia di halaman profil).\n  </Step>\n  <Step title=\"Pilih Keahlian Anda\">\n    Cari dan pilih keterampilan yang sesuai dengan jurusan atau minat kerja Anda (misalnya pemrograman, jaringan komputer, desain grafis, atau perkantoran).\n  </Step>\n  <Step title=\"Usulkan Keterampilan Baru Jika Belum Ada\">\n    Apabila nama keahlian belum muncul di daftar, gunakan tombol **Usulkan Keterampilan**. Anda dapat memiliki maksimal **5 usulan baru yang sedang menunggu verifikasi** pada saat bersamaan.\n  </Step>\n</Steps>\n\nSetelah profil pendidikan dan minimal 1 keterampilan tersimpan (`2/2`), gembok pada menu **Pengajuan** di sebelah kiri akan langsung terbuka.",
+      "plainText": "Menu Pengajuan baru bisa digunakan untuk mengirim lamaran setelah Anda melengkapi dua syarat wajib: data Profil Magang dan minimal 1 keterampilan . Di menu sebelah kiri, SIMAD menampilkan penanda progres 0/2 hingga 2/2 untuk memudahkan Anda mengecek kelengkapan. Data Wajib di Menu Profil Magang Tampilan pengisian identitas pendidikan dan daftar keterampilan pada menu Profil Magang. Buka menu Profil Magang di bilah samping kiri dan pastikan kolom berikut terisi dengan benar: | Kolom Isian | Keterangan | |---|---| | Institusi Pendidikan | Pilih nama kampus atau SMK Anda dari daftar yang tersedia atau usulkan bila belum ada . | | Jurusan / Program Studi | Pilih jurusan sesuai kampus atau sekolah asal. | | NIM / NPM / NISN | Nomor induk resmi yang nanti ikut tercetak pada ID Card Magang . | | Nomor Telepon / WhatsApp | Nomor aktif yang mudah dihubungi oleh Admin HR atau mentor pembimbing. | | Biodata Pelengkap | Kontak darurat, alamat tempat tinggal, tempat/tanggal lahir, jenis kelamin, dan perkenalan singkat. | Siapkan Juga Foto Profil Foto profil belum menjadi syarat mengirim lamaran awal, tetapi nantinya wajib dipasang sebelum Anda bisa mengunduh ID Card Magang . Anda dapat mengunggah foto formal berformat JPG, PNG, atau WebP maksimal 1 MB melalui menu Profil di pojok kiri bawah layar. Menambahkan Keterampilan Buka Bagian Keterampilan Masih di halaman Profil Magang , gulir ke bagian Keterampilan atau buka sub-menu keterampilan yang tersedia di halaman profil . Pilih Keahlian Anda Cari dan pilih keterampilan yang sesuai dengan jurusan atau minat kerja Anda misalnya pemrograman, jaringan komputer, desain grafis, atau perkantoran . Usulkan Keterampilan Baru Jika Belum Ada Apabila nama keahlian belum muncul di daftar, gunakan tombol Usulkan Keterampilan . Anda dapat memiliki maksimal 5 usulan baru yang sedang menunggu verifikasi pada saat bersamaan. Setelah profil pendidikan dan minimal 1 keterampilan tersimpan 2/2 , gembok pada menu Pengajuan di sebelah kiri akan langsung terbuka.",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Data Wajib di Menu Profil Magang",
+          "id": "data-wajib-di-menu-profil-magang"
+        },
+        {
+          "level": 2,
+          "text": "Menambahkan Keterampilan",
+          "id": "menambahkan-keterampilan"
+        }
+      ]
+    },
+    {
+      "title": "Memilih, Mengusulkan & Memilih Ulang Institusi",
+      "slug": "memilih-atau-mengusulkan-institusi",
+      "audience": "candidate",
+      "category": "Persiapan",
+      "order": 6,
+      "summary": "Cara mencari nama kampus atau SMK resmi di menu Profil Magang, mengusulkan institusi baru, serta langkah memilih ulang bila institusi dihapus oleh admin.",
+      "updated": "2026-12-19",
+      "related": [
+        "melengkapi-profil-magang",
+        "mengajukan-magang"
+      ],
+      "verifiedAgainst": [
+        "/intern/profile/intern"
+      ],
+      "href": "/panduan/memilih-atau-mengusulkan-institusi",
+      "readingMinutes": 2,
+      "content": "SIMAD menyediakan daftar resmi **Institusi Pendidikan** untuk jenjang **Universitas** dan **Sekolah Menengah Kejuruan (SMK)**. Nama kampus/sekolah beserta logo resminya akan tampil pada profil Anda, kartu ID Card, dan data kelulusan.\n\n## Memilih Institusi yang Sudah Terdaftar\n\n1. Buka menu **Profil Magang** di bilah samping kiri.\n2. Pada kolom **Institusi Pendidikan**, ketik nama lengkap atau singkatan kampus/sekolah Anda (contoh: `USK`, `UNIMAL`, atau `SMKN 5`).\n3. Klik institusi yang sesuai, lalu pilih **Jurusan / Program Studi** Anda.\n\n## Jika Kampus atau Sekolah Anda Belum Tersedia\n\n<Steps>\n  <Step title=\"Tekan Tombol Usulkan Institusi Baru\">\n    Jika pencarian tidak menemukan kampus atau sekolah Anda, klik opsi **Usulkan Institusi Baru** tepat di kolom pemilih institusi.\n  </Step>\n  <Step title=\"Isi Data Resmi Institusi\">\n    Masukkan nama resmi institusi, singkatan yang umum dipakai, pilih jenjang pendidikan (`Universitas` atau `SMK`), lalu isi provinsi dan kota/kabupaten.\n  </Step>\n  <Step title=\"Tunggu Persetujuan Admin HR\">\n    Usulan Anda masuk dengan status **Menunggu Verifikasi**. Setiap akun dapat mengajukan maksimal **3 usulan institusi baru** dalam waktu bersamaan. Admin HR akan memeriksa kebenarannya atau menggabungkannya dengan nama resmi yang sudah ada.\n  </Step>\n</Steps>\n\n<Callout type=\"warning\" title=\"Jika Usulan Institusi Ditolak\">\n  Anda belum bisa mengirim lamaran magang selama institusi yang terpilih berstatus **Ditolak**. Segera pilih nama kampus/sekolah resmi yang benar dari daftar atau perbaiki sesuai keterangan pada notifikasi.\n</Callout>\n\n## Memilih Ulang Institusi yang Dihapus Admin\n\nApabila suatu saat Admin HR menghapus entri institusi yang tidak valid atau ganda dari daftar master (selama Anda belum menyelesaikan masa magang), pilihan institusi di profil Anda akan dikosongkan dan sistem mengirimkan **notifikasi di Lonceng Notifikasi serta email pemberitahuan agar Anda memilih ulang**. Begitu pula bila usulan institusi baru yang sedang menunggu dihapus dari antrean, pengusul menerima kabar lewat notifikasi dan email.\n\nCukup buka kembali menu **Profil Magang**, pilih institusi resmi yang tepat beserta jurusannya, lalu tekan **Simpan**.",
+      "plainText": "SIMAD menyediakan daftar resmi Institusi Pendidikan untuk jenjang Universitas dan Sekolah Menengah Kejuruan SMK . Nama kampus/sekolah beserta logo resminya akan tampil pada profil Anda, kartu ID Card, dan data kelulusan. Memilih Institusi yang Sudah Terdaftar 1. Buka menu Profil Magang di bilah samping kiri. 2. Pada kolom Institusi Pendidikan , ketik nama lengkap atau singkatan kampus/sekolah Anda contoh: USK , UNIMAL , atau SMKN 5 . 3. Klik institusi yang sesuai, lalu pilih Jurusan / Program Studi Anda. Jika Kampus atau Sekolah Anda Belum Tersedia Tekan Tombol Usulkan Institusi Baru Jika pencarian tidak menemukan kampus atau sekolah Anda, klik opsi Usulkan Institusi Baru tepat di kolom pemilih institusi. Isi Data Resmi Institusi Masukkan nama resmi institusi, singkatan yang umum dipakai, pilih jenjang pendidikan Universitas atau SMK , lalu isi provinsi dan kota/kabupaten. Tunggu Persetujuan Admin HR Usulan Anda masuk dengan status Menunggu Verifikasi . Setiap akun dapat mengajukan maksimal 3 usulan institusi baru dalam waktu bersamaan. Admin HR akan memeriksa kebenarannya atau menggabungkannya dengan nama resmi yang sudah ada. Jika Usulan Institusi Ditolak Anda belum bisa mengirim lamaran magang selama institusi yang terpilih berstatus Ditolak . Segera pilih nama kampus/sekolah resmi yang benar dari daftar atau perbaiki sesuai keterangan pada notifikasi. Memilih Ulang Institusi yang Dihapus Admin Apabila suatu saat Admin HR menghapus entri institusi yang tidak valid atau ganda dari daftar master selama Anda belum menyelesaikan masa magang , pilihan institusi di profil Anda akan dikosongkan dan sistem mengirimkan notifikasi di Lonceng Notifikasi serta email pemberitahuan agar Anda memilih ulang . Begitu pula bila usulan institusi baru yang sedang menunggu dihapus dari antrean, pengusul menerima kabar lewat notifikasi dan email. Cukup buka kembali menu Profil Magang , pilih institusi resmi yang tepat beserta jurusannya, lalu tekan Simpan .",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Memilih Institusi yang Sudah Terdaftar",
+          "id": "memilih-institusi-yang-sudah-terdaftar"
+        },
+        {
+          "level": 2,
+          "text": "Jika Kampus atau Sekolah Anda Belum Tersedia",
+          "id": "jika-kampus-atau-sekolah-anda-belum-tersedia"
+        },
+        {
+          "level": 2,
+          "text": "Memilih Ulang Institusi yang Dihapus Admin",
+          "id": "memilih-ulang-institusi-yang-dihapus-admin"
+        }
+      ]
+    },
+    {
+      "title": "Mengajukan Magang & Mengunggah Dokumen",
+      "slug": "mengajukan-magang",
+      "audience": "candidate",
+      "category": "Pendaftaran",
+      "order": 7,
+      "summary": "Ketentuan penulisan CV sesuai contoh resmi, syarat Surat Permohonan Fakultas/Sekolah berstempel resmi, unggah PDF maksimal 1 MB, serta langkah mengirim lamaran.",
+      "updated": "2026-12-20",
+      "related": [
+        "melengkapi-profil-magang",
+        "status-dan-hasil-seleksi",
+        "faq-calon-peserta"
+      ],
+      "verifiedAgainst": [
+        "/intern/application"
+      ],
+      "href": "/panduan/mengajukan-magang",
+      "readingMinutes": 5,
+      "content": "Setelah menu **Profil Magang** dan minimal 1 **Keterampilan** lengkap, menu **Pengajuan** di bilah samping kiri siap Anda gunakan untuk mengirim permohonan magang ke PT PLN (Persero).\n\n## Dokumen Persyaratan Wajib\n\nSiapkan dua berkas berikut di perangkat Anda sebelum mengisi formulir pada menu **Pengajuan**:\n\n| Jenis Berkas | Format & Ukuran | Ketentuan Wajib |\n|---|---|---|\n| **Curriculum Vitae (CV)** | PDF, maksimal **1 MB** | Tersusun rapi mencakup identitas kontak, **Tentang Saya**, **Pendidikan**, **Pengalaman**, **Sertifikat dan Pelatihan**, serta **Keterampilan**. |\n| **Surat Permohonan / Pengantar Fakultas atau Sekolah** | PDF, maksimal **1 MB** | Diterbitkan resmi oleh pihak fakultas/sekolah, bertanda tangan pimpinan berwenang, dan **wajib dibubuhi stempel resmi institusi**. |\n\n<Callout type=\"warning\" title=\"Periksa Ukuran, Kejelasan Tulisan, dan Stempel PDF\">\n  Sistem akan menolak file jika formatnya bukan PDF atau ukurannya melebihi **1 MB**. Bila ukuran file di atas 1 MB, perkecil ukuran PDF terlebih dahulu tanpa membuat teks, nomor surat, tanda tangan, maupun **cap stempel institusi** menjadi buram.\n</Callout>\n\n## Ketentuan Penulisan Curriculum Vitae (CV)\n\nSusun CV Anda dalam tata letak satu halaman atau beberapa halaman yang ringkas dan mudah dibaca Admin HR dengan memuat enam bagian berikut:\n\n1. **Identitas Diri & Kontak Pribadi (Bagian Atas):** Pasfoto formal rapi (latar polos), nama lengkap, kota/provinsi domisili, posisi atau bidang magang yang diminati, nomor telepon/WhatsApp aktif, alamat surel aktif, serta tautan LinkedIn atau portofolio (bila ada).\n2. **Tentang Saya:** Ringkasan singkat mengenai profil diri, latar belakang pendidikan atau bidang keahlian, serta kesiapan mengikuti kegiatan magang.\n3. **Pendidikan:** Tahun masuk hingga perkiraan lulus, nama kampus atau sekolah, program studi/jurusan, serta nilai rata-rata atau IPK semester terakhir.\n4. **Pengalaman:** Daftar pengalaman magang sebelumnya, praktik kerja lapangan (PKL), proyek, atau organisasi berisi nama kegiatan, tempat/instansi, tahun serta durasi bulan, dan poin tugas utama yang pernah dikerjakan.\n5. **Sertifikat dan Pelatihan:** Daftar pelatihan, kursus, atau sertifikasi kompetensi yang relevan beserta nama penyelenggara dan tahun diperoleh.\n6. **Keterampilan:** Daftar poin keahlian teknis (perangkat lunak/alat kerja) maupun keterampilan pendukung (seperti kerja tim dan komunikasi).\n\n<Screenshot\n  src=\"/docs/calon-peserta/mengajukan-magang/contoh-cv.webp\"\n  alt=\"Contoh susunan Curriculum Vitae (CV) resmi untuk pengajuan magang SIMAD\"\n  caption=\"Contoh penulisan CV sesuai standar SIMAD (identitas & kontak contoh memakai inisial demi privasi): pasfoto formal dan kontak pribadi di bagian atas, diikuti bagian Tentang Saya, Pendidikan, Pengalaman, Sertifikat dan Pelatihan, serta Keterampilan.\"\n/>\n\n## Ketentuan Surat Permohonan Fakultas atau Sekolah\n\nSurat Permohonan (Surat Pengantar) digunakan oleh Admin HR untuk memverifikasi bahwa pengajuan magang Anda diketahui dan disetujui secara resmi oleh lembaga pendidikan asal. Pastikan surat memenuhi syarat berikut sebelum diunggah:\n\n- Memakai **kop surat resmi** fakultas, jurusan/program studi, atau sekolah asal sesuai data pada menu **Profil Magang**.\n- Mencantumkan nomor dan tanggal surat resmi, tujuan kepada pimpinan unit **PT PLN (Persero)** yang dipilih, identitas lengkap pemohon (**nama lengkap**, **NIM/NPM/NISN**, jurusan/program studi, semester/tingkat), serta **rencana periode dan durasi pelaksanaan magang**.\n- Memuat **tanda tangan pejabat berwenang** (misalnya dekan, wakil dekan, ketua program studi, kepala sekolah, atau koordinator PKL) dan **stempel resmi dari fakultas atau sekolah** yang terlihat jelas (stempel basah yang dipindai jelas maupun stempel/pengesahan elektronik resmi institusi).\n\n<Screenshot\n  src=\"/docs/calon-peserta/mengajukan-magang/contoh-surat-permohonan.webp\"\n  alt=\"Contoh Surat Permohonan Fakultas atau Sekolah bertanda tangan pimpinan dan berstempel resmi\"\n  caption=\"Contoh format Surat Permohonan resmi dari fakultas/sekolah (identitas contoh disensor demi privasi): memuat kop resmi institusi, nomor & tanggal surat, tujuan unit PT PLN (Persero), biodata dan periode magang pemohon, tanda tangan pejabat berwenang, serta cap stempel resmi.\"\n/>\n\n<Callout type=\"warning\" title=\"Surat Tanpa Stempel Resmi Dapat Ditolak\">\n  Surat permohonan yang belum ditandatangani atau **belum dibubuhi stempel resmi dari fakultas/sekolah** tidak dapat disetujui oleh Admin HR. Mintalah pengesahan dan cap stempel dari bagian administrasi fakultas atau tata usaha sekolah sebelum mengunggah berkas ke SIMAD.\n</Callout>\n\n## Langkah Mengajukan Magang\n\nBerikut tampilan formulir unggah berkas serta kartu pengajuan di menu **Pengajuan**:\n\n<Screenshot\n  src=\"/docs/calon-peserta/mengajukan-magang/application-form.webp\"\n  alt=\"Formulir pengajuan baru dan kotak unggah CV serta Surat Permohonan Fakultas/Sekolah berstempel di SIMAD\"\n  caption=\"Tampilan formulir Buat Pengajuan Baru di menu Pengajuan untuk memilih tanggal, durasi, lokasi kantor, serta mengunggah CV dan Surat Permohonan Fakultas/Sekolah berstempel resmi.\"\n/>\n\n<Steps>\n  <Step title=\"Isi Rencana Penempatan Magang\">\n    Buka menu **Pengajuan**, lalu pilih **Tanggal Mulai**, tentukan **Durasi Magang** (`2–12 Bulan`), pilih **Lokasi Kantor Tujuan**, dan tuliskan **Motivasi** singkat Anda.\n  </Step>\n  <Step title=\"Lampirkan CV dan Surat Permohonan Berstempel\">\n    Unggah file **CV** (berisi identitas, Tentang Saya, Pendidikan, Pengalaman, Sertifikat, dan Keterampilan) serta **Surat Permohonan Fakultas / Sekolah** yang sudah bertanda tangan dan **berstempel resmi**, masing-masing dalam format PDF maksimal **1 MB**.\n  </Step>\n  <Step title=\"Simpan sebagai Draf Terlebih Dahulu\">\n    Saat pertama kali disimpan, pengajuan Anda tersimpan sebagai **Draf**. Pada tahap ini Anda masih bebas memeriksa ulang rincian pengajuan dan lampiran surat sebelum dikirim ke Admin HR.\n  </Step>\n  <Step title=\"Tekan Tombol Submit Pengajuan\">\n    Setelah yakin seluruh data dan dokumen benar, klik tombol **Submit Pengajuan** agar status berubah menjadi **Diajukan** dan masuk ke antrean pemeriksaan Admin HR.\n  </Step>\n</Steps>\n\n<Screenshot\n  src=\"/docs/calon-peserta/mengajukan-magang/application.webp\"\n  alt=\"Tampilan kartu pengajuan aktif berstatus Diajukan pada menu Pengajuan SIMAD\"\n  caption=\"Tampilan kartu Pengajuan Aktif setelah Anda mengirim pengajuan untuk diperiksa oleh Admin HR.\"\n/>\n\n<Callout type=\"info\" title=\"Bisakah Pengajuan Diedit atau Dibatalkan?\">\n  Pengajuan yang sudah dikirim ke Admin HR tidak dapat disunting langsung. Perubahan data atau pembatalan hanya bisa dilakukan selama pengajuan masih berstatus **Draf** di menu **Pengajuan**.\n</Callout>",
+      "plainText": "Setelah menu Profil Magang dan minimal 1 Keterampilan lengkap, menu Pengajuan di bilah samping kiri siap Anda gunakan untuk mengirim permohonan magang ke PT PLN Persero . Dokumen Persyaratan Wajib Siapkan dua berkas berikut di perangkat Anda sebelum mengisi formulir pada menu Pengajuan : | Jenis Berkas | Format & Ukuran | Ketentuan Wajib | |---|---|---| | Curriculum Vitae CV | PDF, maksimal 1 MB | Tersusun rapi mencakup identitas kontak, Tentang Saya , Pendidikan , Pengalaman , Sertifikat dan Pelatihan , serta Keterampilan . | | Surat Permohonan / Pengantar Fakultas atau Sekolah | PDF, maksimal 1 MB | Diterbitkan resmi oleh pihak fakultas/sekolah, bertanda tangan pimpinan berwenang, dan wajib dibubuhi stempel resmi institusi . | Periksa Ukuran, Kejelasan Tulisan, dan Stempel PDF Sistem akan menolak file jika formatnya bukan PDF atau ukurannya melebihi 1 MB . Bila ukuran file di atas 1 MB, perkecil ukuran PDF terlebih dahulu tanpa membuat teks, nomor surat, tanda tangan, maupun cap stempel institusi menjadi buram. Ketentuan Penulisan Curriculum Vitae CV Susun CV Anda dalam tata letak satu halaman atau beberapa halaman yang ringkas dan mudah dibaca Admin HR dengan memuat enam bagian berikut: 1. Identitas Diri & Kontak Pribadi Bagian Atas : Pasfoto formal rapi latar polos , nama lengkap, kota/provinsi domisili, posisi atau bidang magang yang diminati, nomor telepon/WhatsApp aktif, alamat surel aktif, serta tautan LinkedIn atau portofolio bila ada . 2. Tentang Saya: Ringkasan singkat mengenai profil diri, latar belakang pendidikan atau bidang keahlian, serta kesiapan mengikuti kegiatan magang. 3. Pendidikan: Tahun masuk hingga perkiraan lulus, nama kampus atau sekolah, program studi/jurusan, serta nilai rata-rata atau IPK semester terakhir. 4. Pengalaman: Daftar pengalaman magang sebelumnya, praktik kerja lapangan PKL , proyek, atau organisasi berisi nama kegiatan, tempat/instansi, tahun serta durasi bulan, dan poin tugas utama yang pernah dikerjakan. 5. Sertifikat dan Pelatihan: Daftar pelatihan, kursus, atau sertifikasi kompetensi yang relevan beserta nama penyelenggara dan tahun diperoleh. 6. Keterampilan: Daftar poin keahlian teknis perangkat lunak/alat kerja maupun keterampilan pendukung seperti kerja tim dan komunikasi . Contoh penulisan CV sesuai standar SIMAD identitas & kontak contoh memakai inisial demi privasi : pasfoto formal dan kontak pribadi di bagian atas, diikuti bagian Tentang Saya, Pendidikan, Pengalaman, Sertifikat dan Pelatihan, serta Keterampilan. Ketentuan Surat Permohonan Fakultas atau Sekolah Surat Permohonan Surat Pengantar digunakan oleh Admin HR untuk memverifikasi bahwa pengajuan magang Anda diketahui dan disetujui secara resmi oleh lembaga pendidikan asal. Pastikan surat memenuhi syarat berikut sebelum diunggah: - Memakai kop surat resmi fakultas, jurusan/program studi, atau sekolah asal sesuai data pada menu Profil Magang . - Mencantumkan nomor dan tanggal surat resmi, tujuan kepada pimpinan unit PT PLN Persero yang dipilih, identitas lengkap pemohon nama lengkap , NIM/NPM/NISN , jurusan/program studi, semester/tingkat , serta rencana periode dan durasi pelaksanaan magang . - Memuat tanda tangan pejabat berwenang misalnya dekan, wakil dekan, ketua program studi, kepala sekolah, atau koordinator PKL dan stempel resmi dari fakultas atau sekolah yang terlihat jelas stempel basah yang dipindai jelas maupun stempel/pengesahan elektronik resmi institusi . Contoh format Surat Permohonan resmi dari fakultas/sekolah identitas contoh disensor demi privasi : memuat kop resmi institusi, nomor & tanggal surat, tujuan unit PT PLN Persero , biodata dan periode magang pemohon, tanda tangan pejabat berwenang, serta cap stempel resmi. Surat Tanpa Stempel Resmi Dapat Ditolak Surat permohonan yang belum ditandatangani atau belum dibubuhi stempel resmi dari fakultas/sekolah tidak dapat disetujui oleh Admin HR. Mintalah pengesahan dan cap stempel dari bagian administrasi fakultas atau tata usaha sekolah sebelum mengunggah berkas ke SIMAD. Langkah Mengajukan Magang Berikut tampilan formulir unggah berkas serta kartu pengajuan di menu Pengajuan : Tampilan formulir Buat Pengajuan Baru di menu Pengajuan untuk memilih tanggal, durasi, lokasi kantor, serta mengunggah CV dan Surat Permohonan Fakultas/Sekolah berstempel resmi. Isi Rencana Penempatan Magang Buka menu Pengajuan , lalu pilih Tanggal Mulai , tentukan Durasi Magang 2–12 Bulan , pilih Lokasi Kantor Tujuan , dan tuliskan Motivasi singkat Anda. Lampirkan CV dan Surat Permohonan Berstempel Unggah file CV berisi identitas, Tentang Saya, Pendidikan, Pengalaman, Sertifikat, dan Keterampilan serta Surat Permohonan Fakultas / Sekolah yang sudah bertanda tangan dan berstempel resmi , masing-masing dalam format PDF maksimal 1 MB . Simpan sebagai Draf Terlebih Dahulu Saat pertama kali disimpan, pengajuan Anda tersimpan sebagai Draf . Pada tahap ini Anda masih bebas memeriksa ulang rincian pengajuan dan lampiran surat sebelum dikirim ke Admin HR. Tekan Tombol Submit Pengajuan Setelah yakin seluruh data dan dokumen benar, klik tombol Submit Pengajuan agar status berubah menjadi Diajukan dan masuk ke antrean pemeriksaan Admin HR. Tampilan kartu Pengajuan Aktif setelah Anda mengirim pengajuan untuk diperiksa oleh Admin HR. Bisakah Pengajuan Diedit atau Dibatalkan? Pengajuan yang sudah dikirim ke Admin HR tidak dapat disunting langsung. Perubahan data atau pembatalan hanya bisa dilakukan selama pengajuan masih berstatus Draf di menu Pengajuan .",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Dokumen Persyaratan Wajib",
+          "id": "dokumen-persyaratan-wajib"
+        },
+        {
+          "level": 2,
+          "text": "Ketentuan Penulisan Curriculum Vitae (CV)",
+          "id": "ketentuan-penulisan-curriculum-vitae-cv"
+        },
+        {
+          "level": 2,
+          "text": "Ketentuan Surat Permohonan Fakultas atau Sekolah",
+          "id": "ketentuan-surat-permohonan-fakultas-atau-sekolah"
+        },
+        {
+          "level": 2,
+          "text": "Langkah Mengajukan Magang",
+          "id": "langkah-mengajukan-magang"
+        }
+      ]
+    },
+    {
+      "title": "Memeriksa Status & Hasil Seleksi",
+      "slug": "status-dan-hasil-seleksi",
+      "audience": "candidate",
+      "category": "Pendaftaran",
+      "order": 8,
+      "summary": "Memahami arti setiap status lamaran magang mulai dari Draf hingga Disetujui atau Ditolak beserta langkah lanjutan setelah hasil diumumkan.",
+      "updated": "2026-12-19",
+      "related": [
+        "mengajukan-magang",
+        "faq-calon-peserta"
+      ],
+      "verifiedAgainst": [
+        "/intern/application",
+        "/intern/application/[id]"
+      ],
+      "href": "/panduan/status-dan-hasil-seleksi",
+      "readingMinutes": 2,
+      "content": "Anda dapat memantau hasil pemeriksaan lamaran kapan saja dengan membuka menu **Pengajuan** di bilah kiri lalu menekan tombol detail pada pengajuan Anda.\n\n## Arti Status Pengajuan\n\n<Screenshot src=\"/docs/calon-peserta/status-dan-hasil-seleksi/application-detail.webp\" alt=\"Halaman detail status pengajuan magang\" caption=\"Contoh tampilan rincian pengajuan yang sudah dikirim dan berstatus Diajukan.\" />\n\n| Status di Layar | Arti Status |\n|---|---|\n| **Draf** | Formulir baru disimpan sementara dan **belum dikirim** ke Admin HR. |\n| **Diajukan** | Lamaran sudah terkirim dan menunggu giliran diperiksa oleh Admin HR. |\n| **Sedang Ditinjau** | Admin HR sedang memeriksa kelengkapan dokumen serta ketersediaan kuota kantor. |\n| **Diajukan Ulang** | Penanda status pengajuan ulang bila lamaran sebelumnya diproses kembali. |\n| **Disetujui** | Selamat! Lamaran Anda diterima dan penempatan magang Anda telah dibuat. |\n| **Ditolak** | Lamaran belum dapat disetujui. Baca catatan alasan penolakan pada rincian pengajuan. |\n\n## Langkah Setelah Dinyatakan Disetujui\n\n1. Status magang Anda dimulai sebagai **Menunggu Tanggal Masuk** sampai tanggal mulai yang ditetapkan oleh Admin HR tiba.\n2. Menu **Orientasi** dan **ID Card** di bilah kiri langsung terbuka agar dapat dipelajari lebih awal.\n3. Unggah foto profil jika belum ada, lalu **unduh ID Card Magang** untuk dibawa sebagai tanda pengenal pada hari pertama datang ke kantor.\n4. Menu **Absensi** dan **Riwayat** akan terbuka otomatis pada tanggal hari pertama magang dimulai.\n\n## Langkah Jika Status Ditolak\n\n- Begitu Admin HR menetapkan keputusan (baik **Disetujui** maupun **Ditolak**), SIMAD mengirimkan **email pemberitahuan resmi** sekaligus pesan ke ikon **Lonceng Notifikasi** di layar Anda.\n- Buka email penolakan atau rincian pengajuan di menu **Pengajuan** untuk membaca alasan penolakan dari Admin HR (misalnya kuota periode penuh atau surat pengantar kurang jelas).\n- Saat ini **belum tersedia tombol khusus \"Ajukan Ulang\"** pada kartu lamaran yang ditolak. Jika ingin mencoba gelombang atau unit kantor lain, isi kembali **formulir pengajuan baru** melalui menu **Pengajuan** dengan dokumen yang telah diperbaiki.",
+      "plainText": "Anda dapat memantau hasil pemeriksaan lamaran kapan saja dengan membuka menu Pengajuan di bilah kiri lalu menekan tombol detail pada pengajuan Anda. Arti Status Pengajuan Contoh tampilan rincian pengajuan yang sudah dikirim dan berstatus Diajukan. | Status di Layar | Arti Status | |---|---| | Draf | Formulir baru disimpan sementara dan belum dikirim ke Admin HR. | | Diajukan | Lamaran sudah terkirim dan menunggu giliran diperiksa oleh Admin HR. | | Sedang Ditinjau | Admin HR sedang memeriksa kelengkapan dokumen serta ketersediaan kuota kantor. | | Diajukan Ulang | Penanda status pengajuan ulang bila lamaran sebelumnya diproses kembali. | | Disetujui | Selamat! Lamaran Anda diterima dan penempatan magang Anda telah dibuat. | | Ditolak | Lamaran belum dapat disetujui. Baca catatan alasan penolakan pada rincian pengajuan. | Langkah Setelah Dinyatakan Disetujui 1. Status magang Anda dimulai sebagai Menunggu Tanggal Masuk sampai tanggal mulai yang ditetapkan oleh Admin HR tiba. 2. Menu Orientasi dan ID Card di bilah kiri langsung terbuka agar dapat dipelajari lebih awal. 3. Unggah foto profil jika belum ada, lalu unduh ID Card Magang untuk dibawa sebagai tanda pengenal pada hari pertama datang ke kantor. 4. Menu Absensi dan Riwayat akan terbuka otomatis pada tanggal hari pertama magang dimulai. Langkah Jika Status Ditolak - Begitu Admin HR menetapkan keputusan baik Disetujui maupun Ditolak , SIMAD mengirimkan email pemberitahuan resmi sekaligus pesan ke ikon Lonceng Notifikasi di layar Anda. - Buka email penolakan atau rincian pengajuan di menu Pengajuan untuk membaca alasan penolakan dari Admin HR misalnya kuota periode penuh atau surat pengantar kurang jelas . - Saat ini belum tersedia tombol khusus \"Ajukan Ulang\" pada kartu lamaran yang ditolak. Jika ingin mencoba gelombang atau unit kantor lain, isi kembali formulir pengajuan baru melalui menu Pengajuan dengan dokumen yang telah diperbaiki.",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Arti Status Pengajuan",
+          "id": "arti-status-pengajuan"
+        },
+        {
+          "level": 2,
+          "text": "Langkah Setelah Dinyatakan Disetujui",
+          "id": "langkah-setelah-dinyatakan-disetujui"
+        },
+        {
+          "level": 2,
+          "text": "Langkah Jika Status Ditolak",
+          "id": "langkah-jika-status-ditolak"
+        }
+      ]
+    },
+    {
+      "title": "FAQ Calon Peserta",
+      "slug": "faq-calon-peserta",
+      "audience": "candidate",
+      "category": "Bantuan",
+      "order": 9,
+      "summary": "Kumpulan jawaban untuk pertanyaan umum seputar biaya, syarat pendaftaran, batas ukuran dokumen, kuota, dan tahapan seleksi.",
+      "updated": "2026-12-20",
+      "related": [
+        "mengajukan-magang",
+        "status-dan-hasil-seleksi",
+        "troubleshooting-calon-peserta"
+      ],
+      "verifiedAgainst": [
+        "/home",
+        "/register",
+        "/intern/application"
+      ],
+      "href": "/panduan/faq-calon-peserta",
+      "readingMinutes": 2,
+      "content": "## Apakah pendaftaran magang di SIMAD dipungut biaya?\n\nTidak. Seluruh tahapan pendaftaran, seleksi, presensi, hingga penerbitan sertifikat resmi PT PLN (Persero) melalui SIMAD **tidak dipungut biaya apa pun**.\n\n## Mengapa menu Pengajuan masih terkunci?\n\nMenu **Pengajuan** memerlukan dua kelengkapan wajib pada menu **Profil Magang**:\n1. Data pendidikan lengkap (nama kampus/SMK resmi atau yang sedang menunggu verifikasi, jurusan, NIM/NPM/NISN, dan nomor telepon aktif).\n2. Minimal **1 keterampilan** sudah ditambahkan pada profil Anda.\n\n## Berapa lama durasi magang yang dapat dipilih?\n\nPada formulir pengajuan, tersedia pilihan durasi mulai dari **2 bulan hingga 12 bulan**. Durasi final akan dikunci sesuai keputusan persetujuan Admin HR.\n\n## Format dan ukuran file apa saja yang diizinkan?\n\n- **CV:** PDF, maksimal **1 MB** (memuat pasfoto, kontak aktif, Tentang Saya, Pendidikan, Pengalaman, Sertifikat dan Pelatihan, serta Keterampilan).\n- **Surat Permohonan Fakultas / Sekolah:** PDF, maksimal **1 MB**, wajib memakai kop resmi institusi serta memiliki **tanda tangan pejabat berwenang dan stempel resmi fakultas atau sekolah**.\n- **Foto Profil (untuk ID Card):** JPG, PNG, atau WebP, maksimal **1 MB** (otomatis dipotong persegi dan diperkecil ukurannya agar ringan).\n\n## Apakah Surat Permohonan boleh diunggah tanpa stempel fakultas atau sekolah?\n\nTidak. Surat permohonan atau surat pengantar resmi **wajib distempel oleh pihak fakultas atau sekolah** (stempel basah yang dipindai jelas maupun pengesahan/stempel resmi elektronik) serta ditandatangani pimpinan berwenang agar dapat lolos verifikasi Admin HR. Anda dapat melihat contoh format CV dan rincian syarat berkas pada panduan **Mengajukan Magang & Mengunggah Dokumen**.\n\n## Kampus atau sekolah saya tidak muncul di daftar. Bagaimana cara mengisinya?\n\nTekan tombol **Usulkan Institusi Baru** pada kolom pemilihan institusi di menu **Profil Magang**. Anda bisa memiliki maksimal **3 usulan institusi baru** yang menunggu pemeriksaan Admin HR secara bersamaan.\n\n## Bisakah saya mengunduh ID Card sebelum hari pertama masuk kantor?\n\nBisa. Begitu lamaran Anda **Disetujui** dan status magang Anda masuk tahap **Menunggu Tanggal Masuk**, menu **ID Card** di bilah kiri langsung dapat dibuka untuk pratinjau dan unduh.\n\n## Bagaimana jika pengajuan saya ditolak?\n\nBacalah catatan alasan penolakan di rincian pengajuan Anda. Karena belum ada tombol kirim ulang otomatis pada pengajuan lama, Anda dapat langsung membuat **pengajuan baru** melalui menu **Pengajuan** setelah memperbaiki berkas atau memilih periode lain.",
+      "plainText": "Apakah pendaftaran magang di SIMAD dipungut biaya? Tidak. Seluruh tahapan pendaftaran, seleksi, presensi, hingga penerbitan sertifikat resmi PT PLN Persero melalui SIMAD tidak dipungut biaya apa pun . Mengapa menu Pengajuan masih terkunci? Menu Pengajuan memerlukan dua kelengkapan wajib pada menu Profil Magang : 1. Data pendidikan lengkap nama kampus/SMK resmi atau yang sedang menunggu verifikasi, jurusan, NIM/NPM/NISN, dan nomor telepon aktif . 2. Minimal 1 keterampilan sudah ditambahkan pada profil Anda. Berapa lama durasi magang yang dapat dipilih? Pada formulir pengajuan, tersedia pilihan durasi mulai dari 2 bulan hingga 12 bulan . Durasi final akan dikunci sesuai keputusan persetujuan Admin HR. Format dan ukuran file apa saja yang diizinkan? - CV: PDF, maksimal 1 MB memuat pasfoto, kontak aktif, Tentang Saya, Pendidikan, Pengalaman, Sertifikat dan Pelatihan, serta Keterampilan . - Surat Permohonan Fakultas / Sekolah: PDF, maksimal 1 MB , wajib memakai kop resmi institusi serta memiliki tanda tangan pejabat berwenang dan stempel resmi fakultas atau sekolah . - Foto Profil untuk ID Card : JPG, PNG, atau WebP, maksimal 1 MB otomatis dipotong persegi dan diperkecil ukurannya agar ringan . Apakah Surat Permohonan boleh diunggah tanpa stempel fakultas atau sekolah? Tidak. Surat permohonan atau surat pengantar resmi wajib distempel oleh pihak fakultas atau sekolah stempel basah yang dipindai jelas maupun pengesahan/stempel resmi elektronik serta ditandatangani pimpinan berwenang agar dapat lolos verifikasi Admin HR. Anda dapat melihat contoh format CV dan rincian syarat berkas pada panduan Mengajukan Magang & Mengunggah Dokumen . Kampus atau sekolah saya tidak muncul di daftar. Bagaimana cara mengisinya? Tekan tombol Usulkan Institusi Baru pada kolom pemilihan institusi di menu Profil Magang . Anda bisa memiliki maksimal 3 usulan institusi baru yang menunggu pemeriksaan Admin HR secara bersamaan. Bisakah saya mengunduh ID Card sebelum hari pertama masuk kantor? Bisa. Begitu lamaran Anda Disetujui dan status magang Anda masuk tahap Menunggu Tanggal Masuk , menu ID Card di bilah kiri langsung dapat dibuka untuk pratinjau dan unduh. Bagaimana jika pengajuan saya ditolak? Bacalah catatan alasan penolakan di rincian pengajuan Anda. Karena belum ada tombol kirim ulang otomatis pada pengajuan lama, Anda dapat langsung membuat pengajuan baru melalui menu Pengajuan setelah memperbaiki berkas atau memilih periode lain.",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Apakah pendaftaran magang di SIMAD dipungut biaya?",
+          "id": "apakah-pendaftaran-magang-di-simad-dipungut-biaya"
+        },
+        {
+          "level": 2,
+          "text": "Mengapa menu Pengajuan masih terkunci?",
+          "id": "mengapa-menu-pengajuan-masih-terkunci"
+        },
+        {
+          "level": 2,
+          "text": "Berapa lama durasi magang yang dapat dipilih?",
+          "id": "berapa-lama-durasi-magang-yang-dapat-dipilih"
+        },
+        {
+          "level": 2,
+          "text": "Format dan ukuran file apa saja yang diizinkan?",
+          "id": "format-dan-ukuran-file-apa-saja-yang-diizinkan"
+        },
+        {
+          "level": 2,
+          "text": "Apakah Surat Permohonan boleh diunggah tanpa stempel fakultas atau sekolah?",
+          "id": "apakah-surat-permohonan-boleh-diunggah-tanpa-stempel-fakultas-atau-sekolah"
+        },
+        {
+          "level": 2,
+          "text": "Kampus atau sekolah saya tidak muncul di daftar. Bagaimana cara mengisinya?",
+          "id": "kampus-atau-sekolah-saya-tidak-muncul-di-daftar-bagaimana-cara-mengisinya"
+        },
+        {
+          "level": 2,
+          "text": "Bisakah saya mengunduh ID Card sebelum hari pertama masuk kantor?",
+          "id": "bisakah-saya-mengunduh-id-card-sebelum-hari-pertama-masuk-kantor"
+        },
+        {
+          "level": 2,
+          "text": "Bagaimana jika pengajuan saya ditolak?",
+          "id": "bagaimana-jika-pengajuan-saya-ditolak"
+        }
+      ]
+    },
+    {
+      "title": "Kendala Umum Pendaftaran & Akun",
+      "slug": "troubleshooting-calon-peserta",
+      "audience": "candidate",
+      "category": "Bantuan",
+      "order": 10,
+      "summary": "Cara mengatasi kendala yang sering dialami calon peserta seperti surel konfirmasi tidak masuk, tautan kedaluwarsa, gagal unggah PDF, dan memilih ulang kampus.",
+      "updated": "2026-12-20",
+      "related": [
+        "registrasi-dan-verifikasi-email",
+        "login-dan-pemulihan-akun",
+        "mengajukan-magang"
+      ],
+      "verifiedAgainst": [
+        "/login",
+        "/verify-email",
+        "/intern/application"
+      ],
+      "href": "/panduan/troubleshooting-calon-peserta",
+      "readingMinutes": 3,
+      "content": "Gunakan daftar solusi berikut bila Anda menemui hambatan saat mendaftar atau mengisi berkas awal.\n\n## Email verifikasi atau atur ulang kata sandi tidak masuk\n\n- Periksa folder **Spam**, **Junk**, atau tab **Promosi** di aplikasi email Anda.\n- Pastikan penulisan alamat email tidak keliru saat mengisi formulir.\n- Tunggu 1–2 menit lalu tekan **Kirim Ulang Email Verifikasi** pada layar cek email setelah mendaftar.\n- Jika masih belum masuk dan Anda memakai email Gmail, Anda dapat mencoba masuk langsung lewat tombol **Masuk dengan Google**.\n\n## Muncul keterangan tautan sudah tidak berlaku atau kedaluwarsa\n\nTautan verifikasi email maupun atur ulang kata sandi hanya berlaku selama **24 jam** dan hanya bisa dipakai **satu kali**. Silakan minta tautan baru lewat tombol **Kirim Ulang Email Verifikasi** atau tautan **Lupa Kata Sandi ?** di halaman Masuk, lalu buka email yang paling baru diterima.\n\n## Kata sandi selalu ditolak saat mendaftar atau ubah sandi\n\nPastikan kata sandi Anda sudah memenuhi kelima syarat berikut sekaligus:\n- Panjang minimal **8 karakter**.\n- Ada minimal **1 huruf besar** (`A–Z`).\n- Ada minimal **1 huruf kecil** (`a–z`).\n- Ada minimal **1 angka** (`0–9`).\n- Ada minimal **1 simbol** (`!`, `@`, `#`, `$`, `%`, dan sejenisnya).\n\n## Gagal mengunggah atau pengajuan ditolak karena berkas CV & Surat Permohonan\n\n- Pastikan jenis file benar-benar **PDF** (bukan foto `.jpg`/`.png` atau dokumen Word `.docx`).\n- Pastikan ukuran masing-masing file **tidak lebih dari 1 MB**.\n- Bila ukuran file kebesaran, kompres PDF terlebih dahulu dengan kualitas tulisan, tanda tangan, dan cap stempel yang tetap terbaca jelas.\n- Pastikan **Surat Permohonan Fakultas/Sekolah** sudah **bertanda tangan pejabat berwenang dan memiliki stempel resmi dari fakultas atau sekolah**. Surat tanpa cap stempel institusi dapat ditolak saat diperiksa Admin HR.\n- Pastikan **CV** tersusun rapi memuat pasfoto, kontak aktif, Tentang Saya, Pendidikan, Pengalaman, Sertifikat dan Pelatihan, serta Keterampilan sesuai contoh di panduan pengajuan.\n- Pastikan koneksi internet lancar saat menyimpan **Draf**.\n\n## Diminta memilih ulang Institusi Pendidikan\n\nHal ini terjadi bila nama kampus atau sekolah yang sempat Anda pilih dihapus oleh Admin HR dari daftar master (biasanya karena entri ganda atau salah ketik). Silakan buka menu **Profil Magang**, pilih institusi resmi yang tepat beserta jurusannya, lalu simpan kembali.\n\n## Tidak ada tombol kirim tautan masuk tanpa kata sandi\n\nUntuk masuk ke akun SIMAD, gunakan **surel & kata sandi** Anda atau klik **Masuk dengan Google**. Fitur permintaan tautan masuk tanpa kata sandi belum tersedia di halaman Masuk saat ini.",
+      "plainText": "Gunakan daftar solusi berikut bila Anda menemui hambatan saat mendaftar atau mengisi berkas awal. Email verifikasi atau atur ulang kata sandi tidak masuk - Periksa folder Spam , Junk , atau tab Promosi di aplikasi email Anda. - Pastikan penulisan alamat email tidak keliru saat mengisi formulir. - Tunggu 1–2 menit lalu tekan Kirim Ulang Email Verifikasi pada layar cek email setelah mendaftar. - Jika masih belum masuk dan Anda memakai email Gmail, Anda dapat mencoba masuk langsung lewat tombol Masuk dengan Google . Muncul keterangan tautan sudah tidak berlaku atau kedaluwarsa Tautan verifikasi email maupun atur ulang kata sandi hanya berlaku selama 24 jam dan hanya bisa dipakai satu kali . Silakan minta tautan baru lewat tombol Kirim Ulang Email Verifikasi atau tautan Lupa Kata Sandi ? di halaman Masuk, lalu buka email yang paling baru diterima. Kata sandi selalu ditolak saat mendaftar atau ubah sandi Pastikan kata sandi Anda sudah memenuhi kelima syarat berikut sekaligus: - Panjang minimal 8 karakter . - Ada minimal 1 huruf besar A–Z . - Ada minimal 1 huruf kecil a–z . - Ada minimal 1 angka 0–9 . - Ada minimal 1 simbol ! , @ , , $ , % , dan sejenisnya . Gagal mengunggah atau pengajuan ditolak karena berkas CV & Surat Permohonan - Pastikan jenis file benar-benar PDF bukan foto .jpg / .png atau dokumen Word .docx . - Pastikan ukuran masing-masing file tidak lebih dari 1 MB . - Bila ukuran file kebesaran, kompres PDF terlebih dahulu dengan kualitas tulisan, tanda tangan, dan cap stempel yang tetap terbaca jelas. - Pastikan Surat Permohonan Fakultas/Sekolah sudah bertanda tangan pejabat berwenang dan memiliki stempel resmi dari fakultas atau sekolah . Surat tanpa cap stempel institusi dapat ditolak saat diperiksa Admin HR. - Pastikan CV tersusun rapi memuat pasfoto, kontak aktif, Tentang Saya, Pendidikan, Pengalaman, Sertifikat dan Pelatihan, serta Keterampilan sesuai contoh di panduan pengajuan. - Pastikan koneksi internet lancar saat menyimpan Draf . Diminta memilih ulang Institusi Pendidikan Hal ini terjadi bila nama kampus atau sekolah yang sempat Anda pilih dihapus oleh Admin HR dari daftar master biasanya karena entri ganda atau salah ketik . Silakan buka menu Profil Magang , pilih institusi resmi yang tepat beserta jurusannya, lalu simpan kembali. Tidak ada tombol kirim tautan masuk tanpa kata sandi Untuk masuk ke akun SIMAD, gunakan surel & kata sandi Anda atau klik Masuk dengan Google . Fitur permintaan tautan masuk tanpa kata sandi belum tersedia di halaman Masuk saat ini.",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Email verifikasi atau atur ulang kata sandi tidak masuk",
+          "id": "email-verifikasi-atau-atur-ulang-kata-sandi-tidak-masuk"
+        },
+        {
+          "level": 2,
+          "text": "Muncul keterangan tautan sudah tidak berlaku atau kedaluwarsa",
+          "id": "muncul-keterangan-tautan-sudah-tidak-berlaku-atau-kedaluwarsa"
+        },
+        {
+          "level": 2,
+          "text": "Kata sandi selalu ditolak saat mendaftar atau ubah sandi",
+          "id": "kata-sandi-selalu-ditolak-saat-mendaftar-atau-ubah-sandi"
+        },
+        {
+          "level": 2,
+          "text": "Gagal mengunggah atau pengajuan ditolak karena berkas CV & Surat Permohonan",
+          "id": "gagal-mengunggah-atau-pengajuan-ditolak-karena-berkas-cv-surat-permohonan"
+        },
+        {
+          "level": 2,
+          "text": "Diminta memilih ulang Institusi Pendidikan",
+          "id": "diminta-memilih-ulang-institusi-pendidikan"
+        },
+        {
+          "level": 2,
+          "text": "Tidak ada tombol kirim tautan masuk tanpa kata sandi",
+          "id": "tidak-ada-tombol-kirim-tautan-masuk-tanpa-kata-sandi"
+        }
+      ]
+    }
+  ],
+  "intern": [
+    {
+      "title": "Mengenal Beranda Peserta & Mode Arsip Alumni",
+      "slug": "dashboard-peserta",
+      "audience": "intern",
+      "category": "Ringkasan",
+      "order": 1,
+      "summary": "Memahami ringkasan informasi pada menu Beranda peserta magang, pelacak status sertifikat, serta tampilan khusus ketika akun memasuki mode arsip alumni.",
+      "updated": "2026-12-19",
+      "related": [
+        "informasi-program-magang",
+        "sertifikat-dan-verifikasi-qr",
+        "faq-peserta"
+      ],
+      "verifiedAgainst": [
+        "/intern/dashboard"
+      ],
+      "href": "/intern/guide/docs/dashboard-peserta",
+      "readingMinutes": 2,
+      "content": "Menu **Beranda** di bagian paling atas bilah samping adalah pusat ringkasan harian Anda selama menjalani magang di PT PLN (Persero) maupun setelah lulus menjadi alumni.\n\n## Informasi Utama pada Beranda\n\n<Screenshot src=\"/docs/peserta/dashboard-peserta/dashboard.webp\" alt=\"Beranda peserta magang aktif SIMAD\" caption=\"Tampilan menu Beranda peserta magang aktif yang menampilkan ringkasan kehadiran dan progres program.\" />\n\nSesuai tahap magang Anda, halaman **Beranda** menampilkan:\n\n- **Status Program & Penempatan:** Nama kantor penempatan, bidang/departemen, tanggal mulai dan selesai magang, serta nama mentor pembimbing Anda.\n- **Daftar Persiapan Awal:** Panduan cepat untuk memastikan foto profil, pengisian profil magang, informasi orientasi, dan ID Card sudah siap sebelum hari pertama masuk kantor.\n- **Ringkasan Kehadiran:** Persentase serta status presensi terbaru selama program magang sedang berjalan (**Aktif**).\n- **Pelacak Sertifikat:** Informasi status penerbitan sertifikat sejak menunggu penilaian mentor hingga siap diunduh, lengkap dengan pengingat masa simpan berkas PDF selama 15 hari.\n\n## Mode Arsip Alumni (Setelah 60 Hari Tidak Aktif)\n\n<Screenshot src=\"/docs/peserta/dashboard-peserta/alumni-archive.webp\" alt=\"Beranda alumni magang terarsip SIMAD\" caption=\"Tampilan kartu ringkasan alumni terarsip setelah akun tidak dibuka selama 60 hari.\" />\n\nSetelah magang berakhir dan akun **tidak dibuka selama 60 hari berturut-turut** (atau diringkas manual oleh Admin HR), akun Anda otomatis beralih menjadi **Arsip Alumni**.\n\nPada mode Arsip Alumni:\n- Menu kegiatan harian (seperti Absensi, Riwayat, Pengajuan, dan ID Card) tidak lagi ditampilkan agar akun Anda tetap rapi dan ringkas.\n- Menu yang tetap dapat diakses adalah **Beranda** (kartu resume alumni berisi asal kampus/sekolah, periode magang, nama mentor, rekap kehadiran, dan nilai akhir), **Sertifikat** (status kelulusan serta tautan QR keaslian), dan **Panduan**.\n- Catatan absen harian lama serta berkas lampiran pendaftaran dihapus dari penyimpanan untuk menjaga keringanan sistem, sedangkan rekapitulasi nilai, identitas alumni, dan keaslian sertifikat Anda **tetap tersimpan selamanya**.\n\n<Callout type=\"info\" title=\"Keaslian Sertifikat Tetap Berlaku Permanen\">\n  Meskipun akun memasuki mode Arsip Alumni dan berkas PDF sementara sudah kedaluwarsa setelah 15 hari, tautan keaslian QR sertifikat pada halaman **Verifikasi** tetap berlaku selamanya untuk keperluan melamar kerja atau laporan kampus.\n</Callout>",
+      "plainText": "Menu Beranda di bagian paling atas bilah samping adalah pusat ringkasan harian Anda selama menjalani magang di PT PLN Persero maupun setelah lulus menjadi alumni. Informasi Utama pada Beranda Tampilan menu Beranda peserta magang aktif yang menampilkan ringkasan kehadiran dan progres program. Sesuai tahap magang Anda, halaman Beranda menampilkan: - Status Program & Penempatan: Nama kantor penempatan, bidang/departemen, tanggal mulai dan selesai magang, serta nama mentor pembimbing Anda. - Daftar Persiapan Awal: Panduan cepat untuk memastikan foto profil, pengisian profil magang, informasi orientasi, dan ID Card sudah siap sebelum hari pertama masuk kantor. - Ringkasan Kehadiran: Persentase serta status presensi terbaru selama program magang sedang berjalan Aktif . - Pelacak Sertifikat: Informasi status penerbitan sertifikat sejak menunggu penilaian mentor hingga siap diunduh, lengkap dengan pengingat masa simpan berkas PDF selama 15 hari. Mode Arsip Alumni Setelah 60 Hari Tidak Aktif Tampilan kartu ringkasan alumni terarsip setelah akun tidak dibuka selama 60 hari. Setelah magang berakhir dan akun tidak dibuka selama 60 hari berturut-turut atau diringkas manual oleh Admin HR , akun Anda otomatis beralih menjadi Arsip Alumni . Pada mode Arsip Alumni: - Menu kegiatan harian seperti Absensi, Riwayat, Pengajuan, dan ID Card tidak lagi ditampilkan agar akun Anda tetap rapi dan ringkas. - Menu yang tetap dapat diakses adalah Beranda kartu resume alumni berisi asal kampus/sekolah, periode magang, nama mentor, rekap kehadiran, dan nilai akhir , Sertifikat status kelulusan serta tautan QR keaslian , dan Panduan . - Catatan absen harian lama serta berkas lampiran pendaftaran dihapus dari penyimpanan untuk menjaga keringanan sistem, sedangkan rekapitulasi nilai, identitas alumni, dan keaslian sertifikat Anda tetap tersimpan selamanya . Keaslian Sertifikat Tetap Berlaku Permanen Meskipun akun memasuki mode Arsip Alumni dan berkas PDF sementara sudah kedaluwarsa setelah 15 hari, tautan keaslian QR sertifikat pada halaman Verifikasi tetap berlaku selamanya untuk keperluan melamar kerja atau laporan kampus.",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Informasi Utama pada Beranda",
+          "id": "informasi-utama-pada-beranda"
+        },
+        {
+          "level": 2,
+          "text": "Mode Arsip Alumni (Setelah 60 Hari Tidak Aktif)",
+          "id": "mode-arsip-alumni-setelah-60-hari-tidak-aktif"
+        }
+      ]
+    },
+    {
+      "title": "Mengelola Profil, Foto, Sandi & Sesi Aktif",
+      "slug": "profil-dan-keamanan-akun",
+      "audience": "intern",
+      "category": "Akun",
+      "order": 2,
+      "summary": "Cara memperbarui nama dan foto profil maksimal 1 MB, mengganti alamat surel atau kata sandi, serta meninjau daftar perangkat yang sedang masuk.",
+      "updated": "2026-12-19",
+      "related": [
+        "id-card-peserta",
+        "dashboard-peserta"
+      ],
+      "verifiedAgainst": [
+        "/intern/profile",
+        "/intern/profile/edit"
+      ],
+      "href": "/intern/guide/docs/profil-dan-keamanan-akun",
+      "readingMinutes": 2,
+      "content": "Menu **Profil** (klik nama Anda di pojok kiri bawah, lalu pilih **Profil**) membantu Anda memperbarui data akun pribadi, foto untuk ID Card, alamat surel, kata sandi, dan daftar perangkat yang sedang aktif masuk.\n\n## Mengunggah atau Mengganti Foto Profil\n\n<Screenshot src=\"/docs/peserta/profil-dan-keamanan-akun/profile.webp\" alt=\"Halaman profil dan keamanan akun peserta\" caption=\"Tampilan menu Profil untuk memperbarui foto diri, identitas akun, dan pengaturan keamanan.\" />\n\nFoto profil Anda akan tampil sebagai gambar akun dan **dicetak otomatis pada sisi depan ID Card Magang**.\n\n<Steps>\n  <Step title=\"Buka Menu Profil\">\n    Klik nama Anda di pojok kiri bawah layar, lalu buka halaman **Profil** dan klik **Ganti Foto** (atau buka **Ubah Profil** untuk memperbarui nama).\n  </Step>\n  <Step title=\"Pilih dan Sesuaikan Posisi Foto (Persegi 1:1)\">\n    Pilih file foto berformat **JPG, PNG, atau WebP** (ukuran maksimal **1 MB**). Geser atau sesuaikan bingkai persegi agar wajah terlihat jelas di bagian tengah.\n  </Step>\n  <Step title=\"Simpan Perubahan\">\n    Sistem akan otomatis menyesuaikan ukuran dan memperkecil file gambar agar cepat dibuka serta langsung terpasang pada kartu ID Card Anda.\n  </Step>\n</Steps>\n\n## Menjaga Keamanan Akun\n\n- **Ganti Surel (Email):** Bila mengganti email, sistem mengirimkan tautan konfirmasi ke email baru Anda (berlaku **24 jam**). Setelah selesai diverifikasi, sistem mengirim pemberitahuan keamanan ke **email lama maupun email baru** agar perubahan langsung Anda ketahui.\n- **Ganti Kata Sandi:** Masukkan kata sandi lama diikuti kata sandi baru minimal 8 karakter (memuat huruf besar, huruf kecil, angka, dan simbol). Setiap kali kata sandi berhasil diubah atau direset, email peringatan keamanan otomatis dikirimkan ke surel akun Anda.\n- **Sesi Aktif:** Anda bisa melihat daftar perangkat yang pernah digunakan untuk masuk ke akun Anda dan memutus akses perangkat yang sudah tidak dipakai.\n- **Hapus Akun:** Pilihan ini tersedia di halaman profil bila dibutuhkan. Pastikan seluruh salinan sertifikat telah diunduh sebelum menghapus akun.\n\n<Callout type=\"warning\" title=\"Gunakan Foto Formal dan Terang\">\n  Hindari memakai foto buram, gelap, atau memakai filter berlebihan karena foto profil langsung dicetak di ID Card Magang resmi Anda.\n</Callout>",
+      "plainText": "Menu Profil klik nama Anda di pojok kiri bawah, lalu pilih Profil membantu Anda memperbarui data akun pribadi, foto untuk ID Card, alamat surel, kata sandi, dan daftar perangkat yang sedang aktif masuk. Mengunggah atau Mengganti Foto Profil Tampilan menu Profil untuk memperbarui foto diri, identitas akun, dan pengaturan keamanan. Foto profil Anda akan tampil sebagai gambar akun dan dicetak otomatis pada sisi depan ID Card Magang . Buka Menu Profil Klik nama Anda di pojok kiri bawah layar, lalu buka halaman Profil dan klik Ganti Foto atau buka Ubah Profil untuk memperbarui nama . Pilih dan Sesuaikan Posisi Foto Persegi 1:1 Pilih file foto berformat JPG, PNG, atau WebP ukuran maksimal 1 MB . Geser atau sesuaikan bingkai persegi agar wajah terlihat jelas di bagian tengah. Simpan Perubahan Sistem akan otomatis menyesuaikan ukuran dan memperkecil file gambar agar cepat dibuka serta langsung terpasang pada kartu ID Card Anda. Menjaga Keamanan Akun - Ganti Surel Email : Bila mengganti email, sistem mengirimkan tautan konfirmasi ke email baru Anda berlaku 24 jam . Setelah selesai diverifikasi, sistem mengirim pemberitahuan keamanan ke email lama maupun email baru agar perubahan langsung Anda ketahui. - Ganti Kata Sandi: Masukkan kata sandi lama diikuti kata sandi baru minimal 8 karakter memuat huruf besar, huruf kecil, angka, dan simbol . Setiap kali kata sandi berhasil diubah atau direset, email peringatan keamanan otomatis dikirimkan ke surel akun Anda. - Sesi Aktif: Anda bisa melihat daftar perangkat yang pernah digunakan untuk masuk ke akun Anda dan memutus akses perangkat yang sudah tidak dipakai. - Hapus Akun: Pilihan ini tersedia di halaman profil bila dibutuhkan. Pastikan seluruh salinan sertifikat telah diunduh sebelum menghapus akun. Gunakan Foto Formal dan Terang Hindari memakai foto buram, gelap, atau memakai filter berlebihan karena foto profil langsung dicetak di ID Card Magang resmi Anda.",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Mengunggah atau Mengganti Foto Profil",
+          "id": "mengunggah-atau-mengganti-foto-profil"
+        },
+        {
+          "level": 2,
+          "text": "Menjaga Keamanan Akun",
+          "id": "menjaga-keamanan-akun"
+        }
+      ]
+    },
+    {
+      "title": "Memahami Status & Periode Program Magang",
+      "slug": "informasi-program-magang",
+      "audience": "intern",
+      "category": "Program",
+      "order": 3,
+      "summary": "Penjelasan setiap tahapan status magang dari Menunggu Tanggal Masuk hingga Arsip Alumni serta menu apa saja yang aktif di tiap tahap.",
+      "updated": "2026-12-19",
+      "related": [
+        "orientasi-hari-pertama",
+        "id-card-peserta",
+        "dashboard-peserta"
+      ],
+      "verifiedAgainst": [
+        "/intern/dashboard",
+        "/intern/onboarding"
+      ],
+      "href": "/intern/guide/docs/informasi-program-magang",
+      "readingMinutes": 2,
+      "content": "Selama mengikuti program magang di PT PLN (Persero), status keikutsertaan Anda bergerak mengikuti tahapan berikut secara teratur.\n\n## Tahapan Status Magang & Menu yang Terbuka\n\n| Status Magang | Arti Status | Menu yang Dapat Dibuka |\n|---|---|---|\n| **Menunggu Mulai** | Pengajuan sudah disetujui dan menunggu tanggal hari pertama Anda masuk kantor. | **Beranda**, **Orientasi**, **ID Card**, **Profil**, dan **Panduan**. (Menu Absensi & Riwayat masih terkunci.) |\n| **Aktif** | Masa magang sedang berjalan pada tanggal penempatan. | Seluruh menu terbuka penuh, termasuk **Absensi**, **Riwayat**, dan pengajuan koreksi absensi. |\n| **Selesai** | Periode magang telah berakhir. Menunggu penilaian mentor dan persetujuan sertifikat Admin HR. | **Beranda**, **Riwayat** (bisa unduh rekap Excel), **Sertifikat**, **Profil**, dan **Panduan**. |\n| **Sertifikat Terbit** | Admin HR telah menerbitkan sertifikat digital beserta kode QR keaslian. | **Beranda**, **Riwayat**, **Sertifikat** (unduh PDF 15 hari & cek QR), **Profil**, dan **Panduan**. |\n| **Arsip Alumni** | Akun diringkas setelah 60 hari tidak dibuka atau diarsipkan manual oleh Admin HR. | **Beranda** (resume alumni), **Sertifikat** (cek keaslian QR), dan **Panduan**. |\n\n## Penyesuaian Tanggal atau Penempatan\n\nJika ada penyesuaian tanggal mulai, perpanjangan masa magang, pemindahan bidang/departemen, atau pergantian mentor pembimbing, perubahan tersebut dilakukan oleh **Admin HR** dan Anda akan langsung menerima pemberitahuan lewat ikon **Lonceng Notifikasi** di pojok kanan atas.\n\n<Callout type=\"info\" title=\"Menu Absensi Belum Muncul atau Masih Terkunci?\">\n  Menu **Absensi** dan **Riwayat** otomatis terbuka begitu tanggal mulai magang tiba dan status Anda berubah menjadi **Aktif**. Sebelum hari pertama masuk, silakan baca menu **Orientasi** dan siapkan **ID Card** Anda.\n</Callout>",
+      "plainText": "Selama mengikuti program magang di PT PLN Persero , status keikutsertaan Anda bergerak mengikuti tahapan berikut secara teratur. Tahapan Status Magang & Menu yang Terbuka | Status Magang | Arti Status | Menu yang Dapat Dibuka | |---|---|---| | Menunggu Mulai | Pengajuan sudah disetujui dan menunggu tanggal hari pertama Anda masuk kantor. | Beranda , Orientasi , ID Card , Profil , dan Panduan . Menu Absensi & Riwayat masih terkunci. | | Aktif | Masa magang sedang berjalan pada tanggal penempatan. | Seluruh menu terbuka penuh, termasuk Absensi , Riwayat , dan pengajuan koreksi absensi. | | Selesai | Periode magang telah berakhir. Menunggu penilaian mentor dan persetujuan sertifikat Admin HR. | Beranda , Riwayat bisa unduh rekap Excel , Sertifikat , Profil , dan Panduan . | | Sertifikat Terbit | Admin HR telah menerbitkan sertifikat digital beserta kode QR keaslian. | Beranda , Riwayat , Sertifikat unduh PDF 15 hari & cek QR , Profil , dan Panduan . | | Arsip Alumni | Akun diringkas setelah 60 hari tidak dibuka atau diarsipkan manual oleh Admin HR. | Beranda resume alumni , Sertifikat cek keaslian QR , dan Panduan . | Penyesuaian Tanggal atau Penempatan Jika ada penyesuaian tanggal mulai, perpanjangan masa magang, pemindahan bidang/departemen, atau pergantian mentor pembimbing, perubahan tersebut dilakukan oleh Admin HR dan Anda akan langsung menerima pemberitahuan lewat ikon Lonceng Notifikasi di pojok kanan atas. Menu Absensi Belum Muncul atau Masih Terkunci? Menu Absensi dan Riwayat otomatis terbuka begitu tanggal mulai magang tiba dan status Anda berubah menjadi Aktif . Sebelum hari pertama masuk, silakan baca menu Orientasi dan siapkan ID Card Anda.",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Tahapan Status Magang & Menu yang Terbuka",
+          "id": "tahapan-status-magang-menu-yang-terbuka"
+        },
+        {
+          "level": 2,
+          "text": "Penyesuaian Tanggal atau Penempatan",
+          "id": "penyesuaian-tanggal-atau-penempatan"
+        }
+      ]
+    },
+    {
+      "title": "Panduan Orientasi & Persiapan Hari Pertama",
+      "slug": "orientasi-hari-pertama",
+      "audience": "intern",
+      "category": "Program",
+      "order": 4,
+      "summary": "Informasi jadwal hadir, aturan berpakaian, tata tertib kantor, nama mentor pembimbing, dan perlengkapan yang perlu disiapkan pada hari pertama magang.",
+      "updated": "2026-12-19",
+      "related": [
+        "id-card-peserta",
+        "absensi-check-in-check-out"
+      ],
+      "verifiedAgainst": [
+        "/intern/onboarding"
+      ],
+      "href": "/intern/guide/docs/orientasi-hari-pertama",
+      "readingMinutes": 2,
+      "content": "Menu **Orientasi** di bilah samping kiri memuat informasi lengkap untuk mempersiapkan kedatangan hari pertama Anda di kantor PT PLN (Persero).\n\n## Apa Saja yang Bisa Dilihat di Menu Orientasi?\n\n<Screenshot src=\"/docs/peserta/orientasi-hari-pertama/onboarding.webp\" alt=\"Halaman informasi orientasi hari pertama peserta\" caption=\"Halaman menu Orientasi yang menyajikan lokasi kantor, bidang penempatan, nama mentor, dan tata tertib.\" />\n\n- **Unit Kantor & Alamat Penempatan:** Memastikan Anda datang ke gedung yang tepat dan berada di area kantor yang benar saat nantinya melakukan absensi.\n- **Bidang / Departemen & Mentor Pembimbing:** Mengetahui unit kerja dan nama pembimbing lapangan yang mengarahkan aktivitas harian serta mengevaluasi hasil magang Anda.\n- **Jadwal Hadir & Tata Tertib:** Ketentuan jam datang dan pulang, aturan pakaian rapi/formal di lingkungan PT PLN (Persero), serta etika kerja selama magang.\n\n## Daftar Persiapan Sebelum Hari Pertama\n\n<Steps>\n  <Step title=\"Periksa Foto Profil & NIM/NPM\">\n    Buka menu **Profil** dan **Profil Magang** untuk memastikan foto formal, nama lengkap, NIM/NPM/NISN, dan asal kampus/sekolah sudah benar.\n  </Step>\n  <Step title=\"Unduh ID Card Magang\">\n    Buka menu **ID Card**, periksa tampilan sisi depan dan belakang kartu, lalu unduh berkas PDF-nya untuk dicetak dan dibawa saat melapor pada hari pertama.\n  </Step>\n  <Step title=\"Pastikan Fitur Lokasi (GPS) Ponsel Aktif\">\n    Nyalakan layanan lokasi berakurasi tinggi pada ponsel Anda agar proses absen masuk dan pulang berjalan mulus ketika status magang sudah **Aktif**.\n  </Step>\n</Steps>\n\n<Callout type=\"info\" title=\"Tidak Perlu Menekan Tombol Persetujuan\">\n  Halaman **Orientasi** bersifat informasi bacaan. Anda **tidak perlu mencentang kotak atau mengirim formulir apa pun** di halaman ini; begitu Admin HR memulai masa magang Anda (atau saat tanggal masuk resmi tiba), status orientasi otomatis selesai, fitur absensi langsung aktif, dan sistem mengirimkan email pemberitahuan hari pertama ke surel Anda.\n</Callout>",
+      "plainText": "Menu Orientasi di bilah samping kiri memuat informasi lengkap untuk mempersiapkan kedatangan hari pertama Anda di kantor PT PLN Persero . Apa Saja yang Bisa Dilihat di Menu Orientasi? Halaman menu Orientasi yang menyajikan lokasi kantor, bidang penempatan, nama mentor, dan tata tertib. - Unit Kantor & Alamat Penempatan: Memastikan Anda datang ke gedung yang tepat dan berada di area kantor yang benar saat nantinya melakukan absensi. - Bidang / Departemen & Mentor Pembimbing: Mengetahui unit kerja dan nama pembimbing lapangan yang mengarahkan aktivitas harian serta mengevaluasi hasil magang Anda. - Jadwal Hadir & Tata Tertib: Ketentuan jam datang dan pulang, aturan pakaian rapi/formal di lingkungan PT PLN Persero , serta etika kerja selama magang. Daftar Persiapan Sebelum Hari Pertama Periksa Foto Profil & NIM/NPM Buka menu Profil dan Profil Magang untuk memastikan foto formal, nama lengkap, NIM/NPM/NISN, dan asal kampus/sekolah sudah benar. Unduh ID Card Magang Buka menu ID Card , periksa tampilan sisi depan dan belakang kartu, lalu unduh berkas PDF-nya untuk dicetak dan dibawa saat melapor pada hari pertama. Pastikan Fitur Lokasi GPS Ponsel Aktif Nyalakan layanan lokasi berakurasi tinggi pada ponsel Anda agar proses absen masuk dan pulang berjalan mulus ketika status magang sudah Aktif . Tidak Perlu Menekan Tombol Persetujuan Halaman Orientasi bersifat informasi bacaan. Anda tidak perlu mencentang kotak atau mengirim formulir apa pun di halaman ini; begitu Admin HR memulai masa magang Anda atau saat tanggal masuk resmi tiba , status orientasi otomatis selesai, fitur absensi langsung aktif, dan sistem mengirimkan email pemberitahuan hari pertama ke surel Anda.",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Apa Saja yang Bisa Dilihat di Menu Orientasi?",
+          "id": "apa-saja-yang-bisa-dilihat-di-menu-orientasi"
+        },
+        {
+          "level": 2,
+          "text": "Daftar Persiapan Sebelum Hari Pertama",
+          "id": "daftar-persiapan-sebelum-hari-pertama"
+        }
+      ]
+    },
+    {
+      "title": "Pratinjau & Unduh ID Card Magang",
+      "slug": "id-card-peserta",
+      "audience": "intern",
+      "category": "Program",
+      "order": 5,
+      "summary": "Cara melihat pratinjau sisi depan dan belakang ID Card Magang, melengkapi syarat foto & NIM, serta mengunduh format kartu atau kertas A4.",
+      "updated": "2026-12-19",
+      "related": [
+        "profil-dan-keamanan-akun",
+        "orientasi-hari-pertama",
+        "troubleshooting-peserta"
+      ],
+      "verifiedAgainst": [
+        "/intern/id-card"
+      ],
+      "href": "/intern/guide/docs/id-card-peserta",
+      "readingMinutes": 2,
+      "content": "Menu **ID Card** sudah dapat dibuka sejak lamaran Anda disetujui (saat status masih **Menunggu Tanggal Masuk**) hingga **Sertifikat Terbit**. ID Card ini berfungsi sebagai tanda pengenal peserta sekaligus bukti penerimaan yang dibawa pada hari pertama datang ke kantor.\n\n## Syarat Sebelum Mengunduh ID Card\n\nPastikan dua kelengkapan berikut sudah terisi terlebih dahulu:\n1. **Foto Profil** formal (diunggah lewat menu **Profil → Ubah Profil / Ganti Foto**).\n2. **NIM / NPM / NISN** dan asal **Institusi Pendidikan** yang benar pada menu **Profil Magang**.\n\n## Langkah Melihat Pratinjau dan Mengunduh\n\n<Screenshot src=\"/docs/peserta/id-card-peserta/id-card-desktop.webp\" alt=\"Pratinjau ID Card Magang SIMAD desktop\" caption=\"Tampilan pratinjau sisi depan dan belakang ID Card Magang di menu ID Card pada layar komputer.\" />\n\n<Screenshot src=\"/docs/peserta/id-card-peserta/id-card-mobile.webp\" alt=\"Pratinjau ID Card Magang SIMAD mobile\" caption=\"Tampilan menu ID Card yang mudah dibalik dan diunduh langsung melalui ponsel.\" />\n\n<Steps>\n  <Step title=\"Buka Menu ID Card\">\n    Pilih menu **ID Card** di bilah kiri (pada komputer) atau bilah navigasi bawah (pada ponsel).\n  </Step>\n  <Step title=\"Periksa Sisi Depan dan Belakang\">\n    Gunakan tombol pengalih (**Depan / Belakang**) untuk membalik kartu secara langsung dan memastikan foto diri, nama lengkap, NIM/NPM, serta logo kampus/sekolah sudah terlihat pas.\n  </Step>\n  <Step title=\"Pilih Format Cetak PDF\">\n    Unduh salah satu format yang Anda butuhkan:\n    - **Ukuran Kartu Standar (`55 × 85 mm`, 2 halaman PDF)** — cocok bila ingin dicetak langsung ke kartu PVC/plastik seukuran KTP.\n    - **Lembar Kertas A4 (Depan & Belakang Berdampingan)** — praktis dicetak sendiri memakai printer biasa, lalu digunting atau dilaminasi ke dalam wadah tanda pengenal.\n  </Step>\n</Steps>\n\n<Callout type=\"warning\" title=\"Digunakan Sebagai Identitas Fisik, Bukan Kartu Tap Absen\">\n  Ukuran kartu mengikuti standar kartu pengenal fisik agar nyaman dimasukkan ke plastik tempat kartu (*ID card holder*). Saat ini SIMAD **belum memakai mesin tap kartu** untuk absensi—seluruh pencatatan hadir dan pulang tetap dilakukan dari menu **Absensi** menggunakan GPS ponsel.\n</Callout>",
+      "plainText": "Menu ID Card sudah dapat dibuka sejak lamaran Anda disetujui saat status masih Menunggu Tanggal Masuk hingga Sertifikat Terbit . ID Card ini berfungsi sebagai tanda pengenal peserta sekaligus bukti penerimaan yang dibawa pada hari pertama datang ke kantor. Syarat Sebelum Mengunduh ID Card Pastikan dua kelengkapan berikut sudah terisi terlebih dahulu: 1. Foto Profil formal diunggah lewat menu Profil → Ubah Profil / Ganti Foto . 2. NIM / NPM / NISN dan asal Institusi Pendidikan yang benar pada menu Profil Magang . Langkah Melihat Pratinjau dan Mengunduh Tampilan pratinjau sisi depan dan belakang ID Card Magang di menu ID Card pada layar komputer. Tampilan menu ID Card yang mudah dibalik dan diunduh langsung melalui ponsel. Buka Menu ID Card Pilih menu ID Card di bilah kiri pada komputer atau bilah navigasi bawah pada ponsel . Periksa Sisi Depan dan Belakang Gunakan tombol pengalih Depan / Belakang untuk membalik kartu secara langsung dan memastikan foto diri, nama lengkap, NIM/NPM, serta logo kampus/sekolah sudah terlihat pas. Pilih Format Cetak PDF Unduh salah satu format yang Anda butuhkan: - Ukuran Kartu Standar 55 × 85 mm , 2 halaman PDF — cocok bila ingin dicetak langsung ke kartu PVC/plastik seukuran KTP. - Lembar Kertas A4 Depan & Belakang Berdampingan — praktis dicetak sendiri memakai printer biasa, lalu digunting atau dilaminasi ke dalam wadah tanda pengenal. Digunakan Sebagai Identitas Fisik, Bukan Kartu Tap Absen Ukuran kartu mengikuti standar kartu pengenal fisik agar nyaman dimasukkan ke plastik tempat kartu ID card holder . Saat ini SIMAD belum memakai mesin tap kartu untuk absensi—seluruh pencatatan hadir dan pulang tetap dilakukan dari menu Absensi menggunakan GPS ponsel.",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Syarat Sebelum Mengunduh ID Card",
+          "id": "syarat-sebelum-mengunduh-id-card"
+        },
+        {
+          "level": 2,
+          "text": "Langkah Melihat Pratinjau dan Mengunduh",
+          "id": "langkah-melihat-pratinjau-dan-mengunduh"
+        }
+      ]
+    },
+    {
+      "title": "Prosedur Absensi Masuk & Pulang (Check-In & Check-Out)",
+      "slug": "absensi-check-in-check-out",
+      "audience": "intern",
+      "category": "Presensi",
+      "order": 6,
+      "summary": "Langkah melakukan absen masuk (Check-In) dan pulang (Check-Out) harian saat status magang Aktif beserta ketentuan jam hadir kantor.",
+      "updated": "2026-12-19",
+      "related": [
+        "gps-dan-geofencing",
+        "riwayat-dan-koreksi-absensi",
+        "troubleshooting-peserta"
+      ],
+      "verifiedAgainst": [
+        "/intern/attendance"
+      ],
+      "href": "/intern/guide/docs/absensi-check-in-check-out",
+      "readingMinutes": 2,
+      "content": "Pencatatan kehadiran harian dilakukan melalui menu **Absensi** apabila masa magang Anda sudah berstatus **Aktif**.\n\n## Ketentuan Jam Absen Harian (WIB)\n\nSetiap kantor penempatan PLN dapat mengatur jadwalnya masing-masing melalui Admin HR. Aturan **bawaan standar** dalam zona waktu **WIB** adalah sebagai berikut:\n\n| Kegiatan | Rentang Jam Bawaan | Keterangan Status |\n|---|---|---|\n| **Absen Masuk (Check-In)** | `06:00 – 10:00` WIB | Absen lewat dari pukul **`08:00` WIB** tercatat **Terlambat**. |\n| **Absen Pulang (Check-Out)** | `16:00 – 20:00` WIB | Melengkapi kehadiran hari kerja menjadi **Selesai**. |\n| **Hari Sabtu & Minggu** | Libur | Kecuali unit kantor Anda memang menjadwalkan masuk akhir pekan. |\n\n<Callout type=\"info\" title=\"Catatan Perbedaan Teks di Dialog Peta\">\n  Pada sebagian jendela peta lokasi, tertulis panduan jam `08:00–10:00` dan `17:00–20:00` WIB. Selalu ikuti **jadwal resmi yang berlaku di kantor penempatan Anda** atau konfirmasi kepada mentor pembimbing.\n</Callout>\n\n## Langkah Melakukan Absen Masuk / Pulang\n\n<Screenshot src=\"/docs/peserta/absensi-check-in-check-out/attendance-desktop.webp\" alt=\"Halaman presensi harian desktop SIMAD\" caption=\"Tampilan menu Absensi pada layar komputer.\" />\n\n<Screenshot src=\"/docs/peserta/absensi-check-in-check-out/attendance-mobile.webp\" alt=\"Halaman presensi harian mobile SIMAD\" caption=\"Tampilan menu Absensi yang nyaman ditekan melalui layar ponsel saat berada di kantor.\" />\n\n<Steps>\n  <Step title=\"Buka Menu Absensi & Pastikan GPS Menyala\">\n    Buka menu **Absensi** lalu izinkan aplikasi penjelajah internet membaca lokasi Anda. Pastikan Anda sudah tiba di dalam area kantor penempatan.\n  </Step>\n  <Step title=\"Periksa Titik Lokasi Anda pada Peta\">\n    Buka tampilan peta lokasi untuk memastikan posisi Anda masuk di dalam lingkaran area kantor.\n  </Step>\n  <Step title=\"Tekan Tombol Check-In atau Check-Out\">\n    Tekan **Check-In** saat tiba di kantor dan **Check-Out** saat jam pulang. Sistem otomatis mencatat waktu resmi, titik lokasi, serta jarak Anda dari kantor.\n  </Step>\n</Steps>\n\n<Callout type=\"warning\" title=\"Tidak Ada Kolom Catatan Saat Menekan Absen\">\n  Saat menekan tombol Check-In maupun Check-Out, **tidak tersedia kolom catatan pekerjaan**. Apabila terjadi kendala (seperti lupa absen pulang atau titik GPS melompat keluar area kantor), ajukan **koreksi absensi** melalui menu **Riwayat**.\n</Callout>",
+      "plainText": "Pencatatan kehadiran harian dilakukan melalui menu Absensi apabila masa magang Anda sudah berstatus Aktif . Ketentuan Jam Absen Harian WIB Setiap kantor penempatan PLN dapat mengatur jadwalnya masing-masing melalui Admin HR. Aturan bawaan standar dalam zona waktu WIB adalah sebagai berikut: | Kegiatan | Rentang Jam Bawaan | Keterangan Status | |---|---|---| | Absen Masuk Check-In | 06:00 – 10:00 WIB | Absen lewat dari pukul 08:00 WIB tercatat Terlambat . | | Absen Pulang Check-Out | 16:00 – 20:00 WIB | Melengkapi kehadiran hari kerja menjadi Selesai . | | Hari Sabtu & Minggu | Libur | Kecuali unit kantor Anda memang menjadwalkan masuk akhir pekan. | Catatan Perbedaan Teks di Dialog Peta Pada sebagian jendela peta lokasi, tertulis panduan jam 08:00–10:00 dan 17:00–20:00 WIB. Selalu ikuti jadwal resmi yang berlaku di kantor penempatan Anda atau konfirmasi kepada mentor pembimbing. Langkah Melakukan Absen Masuk / Pulang Tampilan menu Absensi pada layar komputer. Tampilan menu Absensi yang nyaman ditekan melalui layar ponsel saat berada di kantor. Buka Menu Absensi & Pastikan GPS Menyala Buka menu Absensi lalu izinkan aplikasi penjelajah internet membaca lokasi Anda. Pastikan Anda sudah tiba di dalam area kantor penempatan. Periksa Titik Lokasi Anda pada Peta Buka tampilan peta lokasi untuk memastikan posisi Anda masuk di dalam lingkaran area kantor. Tekan Tombol Check-In atau Check-Out Tekan Check-In saat tiba di kantor dan Check-Out saat jam pulang. Sistem otomatis mencatat waktu resmi, titik lokasi, serta jarak Anda dari kantor. Tidak Ada Kolom Catatan Saat Menekan Absen Saat menekan tombol Check-In maupun Check-Out, tidak tersedia kolom catatan pekerjaan . Apabila terjadi kendala seperti lupa absen pulang atau titik GPS melompat keluar area kantor , ajukan koreksi absensi melalui menu Riwayat .",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Ketentuan Jam Absen Harian (WIB)",
+          "id": "ketentuan-jam-absen-harian-wib"
+        },
+        {
+          "level": 2,
+          "text": "Langkah Melakukan Absen Masuk / Pulang",
+          "id": "langkah-melakukan-absen-masuk-pulang"
+        }
+      ]
+    },
+    {
+      "title": "Penggunaan Lokasi GPS, Batas Area Kantor & Akurasi",
+      "slug": "gps-dan-geofencing",
+      "audience": "intern",
+      "category": "Presensi",
+      "order": 7,
+      "summary": "Memahami cara kerja batas radius lokasi kantor (geofencing), faktor ketepatan GPS di ponsel vs laptop, serta tips agar absen tercatat sah.",
+      "updated": "2026-12-19",
+      "related": [
+        "absensi-check-in-check-out",
+        "riwayat-dan-koreksi-absensi",
+        "troubleshooting-peserta"
+      ],
+      "verifiedAgainst": [
+        "/intern/attendance",
+        "/intern/history/[id]"
+      ],
+      "href": "/intern/guide/docs/gps-dan-geofencing",
+      "readingMinutes": 2,
+      "content": "SIMAD menggunakan pembatasan area lokasi berbasis peta (*geofencing*) sesuai titik koordinat dan batas jarak (dalam satuan meter) kantor penempatan Anda.\n\n## Cara Kerja Validasi Lokasi Kantor\n\nSetiap kali Anda menekan **Check-In** atau **Check-Out**, sistem mencatat informasi lokasi berikut:\n- Titik posisi Anda pada peta saat tombol absen ditekan.\n- **Jarak posisi** Anda terhadap gedung kantor penempatan.\n- **Tingkat ketepatan sinyal GPS** perangkat Anda.\n- Status apakah lokasi Anda **berada di dalam atau di luar batas area kantor**.\n\nApabila sistem mendeteksi Anda berada di luar area kantor, status absensi dapat tercatat **Tidak Valid** atau **Menunggu Tinjauan**, sehingga **belum dihitung hadir penuh** sebelum diajukan perbaikannya dan disetujui mentor.\n\n## Pengaruh Kehadiran ke Penilaian Akhir\n\nNilai aspek **Kedisiplinan & Kehadiran** pada formulir penilaian mentor dihitung otomatis dan dikunci oleh sistem berdasarkan catatan absensi hari kerja Anda:\n- **Hadir Tepat Waktu:** bernilai **100%**.\n- **Hadir Terlambat:** bernilai **75%**.\n- **Tidak Hadir (Alpha), Tidak Valid, atau Menunggu Tinjauan:** bernilai **0%**.\n\n## Tips Agar Sinyal GPS Lebih Akurat\n\n- Lakukan absen menggunakan **ponsel dengan GPS menyala** (pilih mode **Lokasi Akurat / High Accuracy** di setelan ponsel), hindari laptop/komputer kantor yang sering menebak lokasi berdasarkan jaringan internet kabel.\n- Jangan menekan tombol absen di ruang bawah tanah atau di bagian tengah gedung berdinding tebal jika sinyal peta belum stabil.\n- Setelah membuka halaman peta, tunggu 3–5 detik sampai jarak lokasi pada layar terlihat stabil berada di dalam area kantor.\n- Jika posisi tetap meleset karena hujan deras atau pantulan sinyal gedung, simpan tangkapan layar bukti keberadaan Anda di kantor lalu ajukan **koreksi absensi** melalui menu **Riwayat**.",
+      "plainText": "SIMAD menggunakan pembatasan area lokasi berbasis peta geofencing sesuai titik koordinat dan batas jarak dalam satuan meter kantor penempatan Anda. Cara Kerja Validasi Lokasi Kantor Setiap kali Anda menekan Check-In atau Check-Out , sistem mencatat informasi lokasi berikut: - Titik posisi Anda pada peta saat tombol absen ditekan. - Jarak posisi Anda terhadap gedung kantor penempatan. - Tingkat ketepatan sinyal GPS perangkat Anda. - Status apakah lokasi Anda berada di dalam atau di luar batas area kantor . Apabila sistem mendeteksi Anda berada di luar area kantor, status absensi dapat tercatat Tidak Valid atau Menunggu Tinjauan , sehingga belum dihitung hadir penuh sebelum diajukan perbaikannya dan disetujui mentor. Pengaruh Kehadiran ke Penilaian Akhir Nilai aspek Kedisiplinan & Kehadiran pada formulir penilaian mentor dihitung otomatis dan dikunci oleh sistem berdasarkan catatan absensi hari kerja Anda: - Hadir Tepat Waktu: bernilai 100% . - Hadir Terlambat: bernilai 75% . - Tidak Hadir Alpha , Tidak Valid, atau Menunggu Tinjauan: bernilai 0% . Tips Agar Sinyal GPS Lebih Akurat - Lakukan absen menggunakan ponsel dengan GPS menyala pilih mode Lokasi Akurat / High Accuracy di setelan ponsel , hindari laptop/komputer kantor yang sering menebak lokasi berdasarkan jaringan internet kabel. - Jangan menekan tombol absen di ruang bawah tanah atau di bagian tengah gedung berdinding tebal jika sinyal peta belum stabil. - Setelah membuka halaman peta, tunggu 3–5 detik sampai jarak lokasi pada layar terlihat stabil berada di dalam area kantor. - Jika posisi tetap meleset karena hujan deras atau pantulan sinyal gedung, simpan tangkapan layar bukti keberadaan Anda di kantor lalu ajukan koreksi absensi melalui menu Riwayat .",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Cara Kerja Validasi Lokasi Kantor",
+          "id": "cara-kerja-validasi-lokasi-kantor"
+        },
+        {
+          "level": 2,
+          "text": "Pengaruh Kehadiran ke Penilaian Akhir",
+          "id": "pengaruh-kehadiran-ke-penilaian-akhir"
+        },
+        {
+          "level": 2,
+          "text": "Tips Agar Sinyal GPS Lebih Akurat",
+          "id": "tips-agar-sinyal-gps-lebih-akurat"
+        }
+      ]
+    },
+    {
+      "title": "Riwayat Absensi, Unduh Excel & Pengajuan Koreksi",
+      "slug": "riwayat-dan-koreksi-absensi",
+      "audience": "intern",
+      "category": "Presensi",
+      "order": 8,
+      "summary": "Cara melihat kalender riwayat kehadiran, memeriksa peta rincian lokasi, mengunduh rekap Excel saat selesai, dan mengajukan koreksi absensi.",
+      "updated": "2026-12-19",
+      "related": [
+        "absensi-check-in-check-out",
+        "gps-dan-geofencing"
+      ],
+      "verifiedAgainst": [
+        "/intern/history",
+        "/intern/history/[id]"
+      ],
+      "href": "/intern/guide/docs/riwayat-dan-koreksi-absensi",
+      "readingMinutes": 2,
+      "content": "Menu **Riwayat** di bilah samping kiri menampilkan seluruh catatan kehadiran Anda dalam bentuk kalender bulanan beserta rincian lengkap untuk setiap tanggal.\n\n## Melihat Rincian Kehadiran per Tanggal\n\n<Screenshot src=\"/docs/peserta/riwayat-dan-koreksi-absensi/history.webp\" alt=\"Kalender riwayat absensi peserta\" caption=\"Tampilan kalender bulanan pada menu Riwayat lengkap dengan warna status kehadiran setiap hari.\" />\n\n<Screenshot src=\"/docs/peserta/riwayat-dan-koreksi-absensi/history-detail.webp\" alt=\"Detail absensi dan form koreksi peserta\" caption=\"Tampilan rincian tanggal di menu Riwayat yang memperlihatkan waktu masuk, jarak lokasi, dan tombol koreksi absensi.\" />\n\nKlik salah satu tanggal pada kalender **Riwayat** untuk membuka informasi:\n- Jam **Masuk** dan jam **Pulang** beserta total lama kerja pada hari tersebut.\n- Status kehadiran (**Selesai**, **Terlambat**, **Tidak Hadir**, **Tidak Valid**, atau **Menunggu Tinjauan**).\n- Peta lokasi titik presensi lengkap dengan keterangan jarak Anda dari kantor.\n\n## Cara Mengajukan Koreksi Absensi\n\nPengajuan **koreksi absensi** hanya dilakukan dari menu **Riwayat** (bukan dari menu Absensi harian):\n\n<Steps>\n  <Step title=\"Buka Tanggal yang Bermasalah di Kalender Riwayat\">\n    Pada kalender **Riwayat**, klik kartu hari berwarna merah (**Tidak Hadir** atau **Tidak Valid**) untuk masuk ke rincian tanggal tersebut.\n  </Step>\n  <Step title=\"Pilih Jenis Perbaikan yang Diajukan\">\n    Pilih jenis koreksi sesuai kebutuhan: memperbaiki **Jam Masuk**, memperbaiki **Jam Pulang**, memperbaiki **Jam Masuk & Pulang**, atau memperbaiki **Status Tidak Valid** (karena GPS meleset di kantor).\n  </Step>\n  <Step title=\"Tuliskan Alasan & Lampirkan Bukti\">\n    Jelaskan penyebab kendala secara singkat dan jujur (minimal **5 karakter**), lampirkan foto/tangkapan layar bukti bila ada (maksimal **1 MB**), lalu kirim pengajuan.\n  </Step>\n  <Step title=\"Tunggu Pemeriksaan Mentor\">\n    Pengajuan Anda berstatus **Menunggu Persetujuan**. Mentor pembimbing dapat menerima atau menolak pengajuan disertai catatan. Jika disetujui, status kehadiran dan total jam kerja hari itu otomatis diperbarui.\n  </Step>\n</Steps>\n\n## Mengunduh Rekap Kehadiran ke Excel\n\nSetelah masa magang Anda berakhir dan berstatus **Selesai** (atau **Sertifikat Terbit**), tombol unduh **Excel** akan muncul di menu **Riwayat**. Unduh dan simpan salinannya sebelum akun memasuki mode Arsip Alumni jika diperlukan untuk syarat laporan kampus/sekolah.",
+      "plainText": "Menu Riwayat di bilah samping kiri menampilkan seluruh catatan kehadiran Anda dalam bentuk kalender bulanan beserta rincian lengkap untuk setiap tanggal. Melihat Rincian Kehadiran per Tanggal Tampilan kalender bulanan pada menu Riwayat lengkap dengan warna status kehadiran setiap hari. Tampilan rincian tanggal di menu Riwayat yang memperlihatkan waktu masuk, jarak lokasi, dan tombol koreksi absensi. Klik salah satu tanggal pada kalender Riwayat untuk membuka informasi: - Jam Masuk dan jam Pulang beserta total lama kerja pada hari tersebut. - Status kehadiran Selesai , Terlambat , Tidak Hadir , Tidak Valid , atau Menunggu Tinjauan . - Peta lokasi titik presensi lengkap dengan keterangan jarak Anda dari kantor. Cara Mengajukan Koreksi Absensi Pengajuan koreksi absensi hanya dilakukan dari menu Riwayat bukan dari menu Absensi harian : Buka Tanggal yang Bermasalah di Kalender Riwayat Pada kalender Riwayat , klik kartu hari berwarna merah Tidak Hadir atau Tidak Valid untuk masuk ke rincian tanggal tersebut. Pilih Jenis Perbaikan yang Diajukan Pilih jenis koreksi sesuai kebutuhan: memperbaiki Jam Masuk , memperbaiki Jam Pulang , memperbaiki Jam Masuk & Pulang , atau memperbaiki Status Tidak Valid karena GPS meleset di kantor . Tuliskan Alasan & Lampirkan Bukti Jelaskan penyebab kendala secara singkat dan jujur minimal 5 karakter , lampirkan foto/tangkapan layar bukti bila ada maksimal 1 MB , lalu kirim pengajuan. Tunggu Pemeriksaan Mentor Pengajuan Anda berstatus Menunggu Persetujuan . Mentor pembimbing dapat menerima atau menolak pengajuan disertai catatan. Jika disetujui, status kehadiran dan total jam kerja hari itu otomatis diperbarui. Mengunduh Rekap Kehadiran ke Excel Setelah masa magang Anda berakhir dan berstatus Selesai atau Sertifikat Terbit , tombol unduh Excel akan muncul di menu Riwayat . Unduh dan simpan salinannya sebelum akun memasuki mode Arsip Alumni jika diperlukan untuk syarat laporan kampus/sekolah.",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Melihat Rincian Kehadiran per Tanggal",
+          "id": "melihat-rincian-kehadiran-per-tanggal"
+        },
+        {
+          "level": 2,
+          "text": "Cara Mengajukan Koreksi Absensi",
+          "id": "cara-mengajukan-koreksi-absensi"
+        },
+        {
+          "level": 2,
+          "text": "Mengunduh Rekap Kehadiran ke Excel",
+          "id": "mengunduh-rekap-kehadiran-ke-excel"
+        }
+      ]
+    },
+    {
+      "title": "Sertifikat Digital QR, Batas Simpan 15 Hari & Verifikasi",
+      "slug": "sertifikat-dan-verifikasi-qr",
+      "audience": "intern",
+      "category": "Kelulusan",
+      "order": 9,
+      "summary": "Prosedur penerbitan sertifikat digital dengan kode QR resmi, batas waktu unduh berkas PDF selama 15 hari, dan cara memeriksa keaslian sertifikat.",
+      "updated": "2026-12-20",
+      "related": [
+        "dashboard-peserta",
+        "informasi-program-magang"
+      ],
+      "verifiedAgainst": [
+        "/intern/certificate",
+        "/verify"
+      ],
+      "href": "/intern/guide/docs/sertifikat-dan-verifikasi-qr",
+      "readingMinutes": 2,
+      "content": "Setelah masa magang berakhir (**Selesai**), mentor sudah memfinalisasi nilai evaluasi Anda, dan Admin HR menyetujui penerbitannya, sertifikat resmi Anda dapat dibuka melalui menu **Sertifikat** di bilah samping kiri.\n\n## Pengesahan Resmi Menggunakan Kode QR\n\n<Screenshot src=\"/docs/peserta/sertifikat-dan-verifikasi-qr/certificate.webp\" alt=\"Halaman sertifikat digital QR peserta\" caption=\"Tampilan menu Sertifikat yang menampilkan kode pribadi sertifikat, tombol verifikasi QR, dan masa simpan file PDF.\" />\n\nSertifikat magang SIMAD PT PLN (Persero) disahkan secara elektronik menggunakan **Kode QR Resmi** dan **kode pribadi sertifikat** (misalnya `SIMAD-XXXX-XXXX`), tanpa membutuhkan gambar tanda tangan basah atau stempel manual lagi.\n\nSiapa pun (pihak kampus, sekolah, maupun perusahaan perekrut) dapat memeriksa keaslian sertifikat Anda kapan saja melalui menu **Verifikasi** di bilah atas halaman utama SIMAD—baik dengan memindai QR Code maupun mengetikkan nomor/kode sertifikat. Informasi yang ditampilkan mencakup nama peserta, asal institusi, unit & bidang penempatan, periode magang, dan status pengesahan resmi. Jika Anda membuka halaman pemeriksaan QR saat sedang masuk akun SIMAD, tombol kembali di pojok kiri atas serta tombol **Dashboard** di bilah atas akan langsung mengembalikan Anda ke menu **Sertifikat** atau **Dashboard** pribadi Anda.\n\n## Batas Simpan File PDF Selama 15 Hari\n\n<Callout type=\"warning\" title=\"Unduh File PDF Sebelum Hari ke-15\">\n  Begitu sertifikat disetujui atau dibuat ulang PDF-nya (maupun jika ditunda oleh HR), sistem langsung mengirimkan **email pemberitahuan beserta kode verifikasi QR** dan pesan di Lonceng Notifikasi. Untuk menjaga ruang penyimpanan tetap ringan, file **PDF sertifikat siap cetak hanya tersimpan selama 15 hari** sejak diterbitkan, disertai email dan notifikasi pengingat ulang **3 hari sebelum** batas waktunya berakhir.\n</Callout>\n\n| Waktu Akses | Unduh File PDF di Menu Sertifikat | Halaman Cek Keaslian QR (`Verifikasi`) |\n|---|---|---|\n| **Hari ke-1 s.d. ke-15** | Dapat diunduh langsung | Aktif & dapat dicek selamanya |\n| **Lewat dari 15 hari** | File PDF sementara sudah dihapus otomatis (muncul pesan masa simpan habis) | **Tetap aktif & sah selamanya** |\n\nJika masa simpan 15 hari sudah terlewat dan Anda memerlukan kembali berkas PDF cetaknya, hubungi **Admin HR** unit penempatan agar berkas sertifikat dibuatkan ulang.",
+      "plainText": "Setelah masa magang berakhir Selesai , mentor sudah memfinalisasi nilai evaluasi Anda, dan Admin HR menyetujui penerbitannya, sertifikat resmi Anda dapat dibuka melalui menu Sertifikat di bilah samping kiri. Pengesahan Resmi Menggunakan Kode QR Tampilan menu Sertifikat yang menampilkan kode pribadi sertifikat, tombol verifikasi QR, dan masa simpan file PDF. Sertifikat magang SIMAD PT PLN Persero disahkan secara elektronik menggunakan Kode QR Resmi dan kode pribadi sertifikat misalnya SIMAD-XXXX-XXXX , tanpa membutuhkan gambar tanda tangan basah atau stempel manual lagi. Siapa pun pihak kampus, sekolah, maupun perusahaan perekrut dapat memeriksa keaslian sertifikat Anda kapan saja melalui menu Verifikasi di bilah atas halaman utama SIMAD—baik dengan memindai QR Code maupun mengetikkan nomor/kode sertifikat. Informasi yang ditampilkan mencakup nama peserta, asal institusi, unit & bidang penempatan, periode magang, dan status pengesahan resmi. Jika Anda membuka halaman pemeriksaan QR saat sedang masuk akun SIMAD, tombol kembali di pojok kiri atas serta tombol Dashboard di bilah atas akan langsung mengembalikan Anda ke menu Sertifikat atau Dashboard pribadi Anda. Batas Simpan File PDF Selama 15 Hari Unduh File PDF Sebelum Hari ke-15 Begitu sertifikat disetujui atau dibuat ulang PDF-nya maupun jika ditunda oleh HR , sistem langsung mengirimkan email pemberitahuan beserta kode verifikasi QR dan pesan di Lonceng Notifikasi. Untuk menjaga ruang penyimpanan tetap ringan, file PDF sertifikat siap cetak hanya tersimpan selama 15 hari sejak diterbitkan, disertai email dan notifikasi pengingat ulang 3 hari sebelum batas waktunya berakhir. | Waktu Akses | Unduh File PDF di Menu Sertifikat | Halaman Cek Keaslian QR Verifikasi | |---|---|---| | Hari ke-1 s.d. ke-15 | Dapat diunduh langsung | Aktif & dapat dicek selamanya | | Lewat dari 15 hari | File PDF sementara sudah dihapus otomatis muncul pesan masa simpan habis | Tetap aktif & sah selamanya | Jika masa simpan 15 hari sudah terlewat dan Anda memerlukan kembali berkas PDF cetaknya, hubungi Admin HR unit penempatan agar berkas sertifikat dibuatkan ulang.",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Pengesahan Resmi Menggunakan Kode QR",
+          "id": "pengesahan-resmi-menggunakan-kode-qr"
+        },
+        {
+          "level": 2,
+          "text": "Batas Simpan File PDF Selama 15 Hari",
+          "id": "batas-simpan-file-pdf-selama-15-hari"
+        }
+      ]
+    },
+    {
+      "title": "Notifikasi & Pengingat Penting",
+      "slug": "notifikasi-dan-pengingat",
+      "audience": "intern",
+      "category": "Umum",
+      "order": 10,
+      "summary": "Cara melihat pemberitahuan status pengajuan, penugasan mentor, hasil koreksi absensi, pengumuman HR, dan pengingat masa simpan sertifikat.",
+      "updated": "2026-12-19",
+      "related": [
+        "sertifikat-dan-verifikasi-qr",
+        "dashboard-peserta"
+      ],
+      "verifiedAgainst": [
+        "/notifications"
+      ],
+      "href": "/intern/guide/docs/notifikasi-dan-pengingat",
+      "readingMinutes": 2,
+      "content": "Seluruh kabar penting terkait akun dan magang Anda dikirimkan langsung melalui ikon **Lonceng Notifikasi** di pojok kanan atas layar.\n\n## Jenis Pemberitahuan yang Masuk\n\n<Screenshot src=\"/docs/peserta/notifikasi-dan-pengingat/notifications.webp\" alt=\"Halaman notifikasi peserta SIMAD\" caption=\"Daftar pemberitahuan lengkap yang dapat dibuka dengan mengeklik ikon Lonceng Notifikasi.\" />\n\n- **Perkembangan Lamaran & Magang (Lonceng & Email):** Kabar saat lamaran diterima atau ditolak (beserta alasan HR), jadwal masuk diperbarui, masa magang resmi dimulai, diperpanjang, pindah bidang/mentor, atau saat magang berakhir.\n- **Pembimbing & Kehadiran (Lonceng & Web Push):** Informasi penunjukan/penggantian mentor pembimbing serta keputusan disetujui/ditolaknya pengajuan koreksi absensi Anda di ikon lonceng dan notifikasi peramban.\n- **Penilaian Akhir & Sertifikat QR (Lonceng & Email):** Kabar begitu mentor mengunci nilai akhir, email hari pertama saat sertifikat diterbitkan atau dibuat ulang (maupun alasan jika ditunda HR), serta pengingat **3 hari sebelum** batas unduh berkas PDF 15 hari berakhir.\n- **Usulan Kampus/Keterampilan (Lonceng & Email):** Kabar persetujuan/penggabungan usulan baru, termasuk email dan notifikasi bila institusi lama dihapus oleh Admin HR sehingga Anda perlu memilih ulang di menu **Profil Magang**.\n- **Keamanan Akun & Pengumuman (Lonceng & Email):** Email peringatan keamanan otomatis apabila kata sandi diubah/direset atau alamat surel akun diperbarui, serta pengumuman penting dari tim HR PT PLN (Persero).\n\n## Mengelola Notifikasi\n\n- Klik ikon lonceng lalu buka pesan untuk menandainya sebagai sudah dibaca.\n- Apabila muncul permintaan izin notifikasi dari ponsel atau komputer Anda, pilih **Izinkan** agar pengingat penting tetap muncul meskipun halaman SIMAD sedang tidak dibuka.",
+      "plainText": "Seluruh kabar penting terkait akun dan magang Anda dikirimkan langsung melalui ikon Lonceng Notifikasi di pojok kanan atas layar. Jenis Pemberitahuan yang Masuk Daftar pemberitahuan lengkap yang dapat dibuka dengan mengeklik ikon Lonceng Notifikasi. - Perkembangan Lamaran & Magang Lonceng & Email : Kabar saat lamaran diterima atau ditolak beserta alasan HR , jadwal masuk diperbarui, masa magang resmi dimulai, diperpanjang, pindah bidang/mentor, atau saat magang berakhir. - Pembimbing & Kehadiran Lonceng & Web Push : Informasi penunjukan/penggantian mentor pembimbing serta keputusan disetujui/ditolaknya pengajuan koreksi absensi Anda di ikon lonceng dan notifikasi peramban. - Penilaian Akhir & Sertifikat QR Lonceng & Email : Kabar begitu mentor mengunci nilai akhir, email hari pertama saat sertifikat diterbitkan atau dibuat ulang maupun alasan jika ditunda HR , serta pengingat 3 hari sebelum batas unduh berkas PDF 15 hari berakhir. - Usulan Kampus/Keterampilan Lonceng & Email : Kabar persetujuan/penggabungan usulan baru, termasuk email dan notifikasi bila institusi lama dihapus oleh Admin HR sehingga Anda perlu memilih ulang di menu Profil Magang . - Keamanan Akun & Pengumuman Lonceng & Email : Email peringatan keamanan otomatis apabila kata sandi diubah/direset atau alamat surel akun diperbarui, serta pengumuman penting dari tim HR PT PLN Persero . Mengelola Notifikasi - Klik ikon lonceng lalu buka pesan untuk menandainya sebagai sudah dibaca. - Apabila muncul permintaan izin notifikasi dari ponsel atau komputer Anda, pilih Izinkan agar pengingat penting tetap muncul meskipun halaman SIMAD sedang tidak dibuka.",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Jenis Pemberitahuan yang Masuk",
+          "id": "jenis-pemberitahuan-yang-masuk"
+        },
+        {
+          "level": 2,
+          "text": "Mengelola Notifikasi",
+          "id": "mengelola-notifikasi"
+        }
+      ]
+    },
+    {
+      "title": "FAQ Peserta (Termasuk Status Jurnal, Laporan Akhir & Kartu Tap)",
+      "slug": "faq-peserta",
+      "audience": "intern",
+      "category": "Bantuan",
+      "order": 11,
+      "summary": "Jawaban jujur seputar pertanyaan yang sering ditanyakan peserta: ketersediaan jurnal harian, laporan akhir, fungsi ID Card, penilaian kehadiran, dan arsip alumni.",
+      "updated": "2026-12-19",
+      "related": [
+        "absensi-check-in-check-out",
+        "riwayat-dan-koreksi-absensi",
+        "sertifikat-dan-verifikasi-qr"
+      ],
+      "verifiedAgainst": [
+        "/intern/dashboard",
+        "/intern/attendance",
+        "/intern/id-card",
+        "/intern/certificate"
+      ],
+      "href": "/intern/guide/docs/faq-peserta",
+      "readingMinutes": 2,
+      "content": "## Apakah SIMAD memiliki menu pengisian jurnal harian / logbook?\n\n**Saat ini belum tersedia.** Walaupun beberapa teks pengantar di halaman depan atau daftar kategori video sempat menyebut kata *logbook* atau *jurnal*, fitur pencatatan kegiatan harian belum tersedia di akun peserta. Ikuti arahan mentor pembimbing apabila unit kerja Anda meminta buku catatan kegiatan terpisah di luar SIMAD.\n\n## Apakah laporan akhir magang diunggah ke SIMAD?\n\n**Saat ini belum tersedia.** Fitur unggah laporan akhir maupun penilaian laporan akhir belum tersedia di portal SIMAD. Serahkan laporan akhir magang secara langsung kepada mentor pembimbing atau ikuti prosedur bidang penempatan Anda.\n\n## Apakah ID Card bisa ditempelkan ke mesin tap kartu untuk absensi?\n\n**Belum.** Kartu ID Card pada SIMAD dicetak sesuai ukuran kartu tanda pengenal standar (`55 × 85 mm`) agar mudah dibawa ke lingkungan kantor. Seluruh absensi masuk dan pulang dilakukan langsung dari menu **Absensi** di portal SIMAD menggunakan GPS ponsel.\n\n## Di mana saya bisa mengajukan koreksi absensi?\n\nBuka menu **Riwayat** di bilah kiri (bukan di menu Absensi harian), klik tanggal berwarna merah yang ingin diperbaiki, lalu isi formulir koreksi absensi beserta alasannya.\n\n## Bagaimana cara kerja nilai Kedisiplinan & Kehadiran saya?\n\nNilai Kedisiplinan & Kehadiran dihitung otomatis oleh sistem dari catatan absensi hari kerja selama magang berlangsung: hadir tepat waktu bernilai **100%**, hadir terlambat bernilai **75%**, sedangkan tidak hadir, tidak valid, atau masih menunggu tinjauan bernilai **0%**.\n\n## Apa dampaknya jika akun tidak saya buka selama 60 hari setelah magang selesai?\n\nAkun Anda akan otomatis memasuki mode **Arsip Alumni** (jika nilai dari mentor sudah final). Rincian absensi harian serta berkas lama dibersihkan agar sistem tetap ringan, sementara **data resume magang, nilai evaluasi akhir, dan tautan cek keaslian QR sertifikat tetap tersimpan permanen**.",
+      "plainText": "Apakah SIMAD memiliki menu pengisian jurnal harian / logbook? Saat ini belum tersedia. Walaupun beberapa teks pengantar di halaman depan atau daftar kategori video sempat menyebut kata logbook atau jurnal , fitur pencatatan kegiatan harian belum tersedia di akun peserta. Ikuti arahan mentor pembimbing apabila unit kerja Anda meminta buku catatan kegiatan terpisah di luar SIMAD. Apakah laporan akhir magang diunggah ke SIMAD? Saat ini belum tersedia. Fitur unggah laporan akhir maupun penilaian laporan akhir belum tersedia di portal SIMAD. Serahkan laporan akhir magang secara langsung kepada mentor pembimbing atau ikuti prosedur bidang penempatan Anda. Apakah ID Card bisa ditempelkan ke mesin tap kartu untuk absensi? Belum. Kartu ID Card pada SIMAD dicetak sesuai ukuran kartu tanda pengenal standar 55 × 85 mm agar mudah dibawa ke lingkungan kantor. Seluruh absensi masuk dan pulang dilakukan langsung dari menu Absensi di portal SIMAD menggunakan GPS ponsel. Di mana saya bisa mengajukan koreksi absensi? Buka menu Riwayat di bilah kiri bukan di menu Absensi harian , klik tanggal berwarna merah yang ingin diperbaiki, lalu isi formulir koreksi absensi beserta alasannya. Bagaimana cara kerja nilai Kedisiplinan & Kehadiran saya? Nilai Kedisiplinan & Kehadiran dihitung otomatis oleh sistem dari catatan absensi hari kerja selama magang berlangsung: hadir tepat waktu bernilai 100% , hadir terlambat bernilai 75% , sedangkan tidak hadir, tidak valid, atau masih menunggu tinjauan bernilai 0% . Apa dampaknya jika akun tidak saya buka selama 60 hari setelah magang selesai? Akun Anda akan otomatis memasuki mode Arsip Alumni jika nilai dari mentor sudah final . Rincian absensi harian serta berkas lama dibersihkan agar sistem tetap ringan, sementara data resume magang, nilai evaluasi akhir, dan tautan cek keaslian QR sertifikat tetap tersimpan permanen .",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Apakah SIMAD memiliki menu pengisian jurnal harian / logbook?",
+          "id": "apakah-simad-memiliki-menu-pengisian-jurnal-harian-logbook"
+        },
+        {
+          "level": 2,
+          "text": "Apakah laporan akhir magang diunggah ke SIMAD?",
+          "id": "apakah-laporan-akhir-magang-diunggah-ke-simad"
+        },
+        {
+          "level": 2,
+          "text": "Apakah ID Card bisa ditempelkan ke mesin tap kartu untuk absensi?",
+          "id": "apakah-id-card-bisa-ditempelkan-ke-mesin-tap-kartu-untuk-absensi"
+        },
+        {
+          "level": 2,
+          "text": "Di mana saya bisa mengajukan koreksi absensi?",
+          "id": "di-mana-saya-bisa-mengajukan-koreksi-absensi"
+        },
+        {
+          "level": 2,
+          "text": "Bagaimana cara kerja nilai Kedisiplinan & Kehadiran saya?",
+          "id": "bagaimana-cara-kerja-nilai-kedisiplinan-kehadiran-saya"
+        },
+        {
+          "level": 2,
+          "text": "Apa dampaknya jika akun tidak saya buka selama 60 hari setelah magang selesai?",
+          "id": "apa-dampaknya-jika-akun-tidak-saya-buka-selama-60-hari-setelah-magang-selesai"
+        }
+      ]
+    },
+    {
+      "title": "Kendala Umum Presensi, ID Card & Sertifikat",
+      "slug": "troubleshooting-peserta",
+      "audience": "intern",
+      "category": "Bantuan",
+      "order": 12,
+      "summary": "Langkah praktis mengatasi kendala harian peserta aktif: tombol absen terkunci, izin lokasi GPS ditolak, status tidak valid, gagal unduh ID Card, atau berkas PDF sertifikat kedaluwarsa.",
+      "updated": "2026-12-19",
+      "related": [
+        "gps-dan-geofencing",
+        "riwayat-dan-koreksi-absensi",
+        "id-card-peserta",
+        "sertifikat-dan-verifikasi-qr"
+      ],
+      "verifiedAgainst": [
+        "/intern/attendance",
+        "/intern/id-card",
+        "/intern/certificate"
+      ],
+      "href": "/intern/guide/docs/troubleshooting-peserta",
+      "readingMinutes": 2,
+      "content": "Gunakan panduan singkat di bawah ini apabila Anda menemui kendala saat menjalani masa magang.\n\n## Tombol Check-In / Check-Out tidak muncul atau terkunci\n\n- Periksa di menu **Beranda** apakah status magang Anda sudah berubah menjadi **Aktif** (bila masih **Menunggu Mulai**, menu Absensi memang belum dibuka sampai tanggal hari pertama tiba).\n- Pastikan hari ini bukan hari libur akhir pekan (Sabtu/Minggu).\n- Pastikan waktu saat ini masuk ke rentang jam absen masuk atau pulang yang ditetapkan di kantor Anda.\n\n## Izin lokasi GPS ditolak atau titik peta meleset\n\n- Pada aplikasi penjelajah internet di ponsel (Chrome/Safari), ketuk ikon gembok atau setelan di sebelah alamat situs, lalu ubah izin **Lokasi / Location** menjadi **Izinkan / Allow**.\n- Aktifkan layanan GPS ponsel dengan mode akurasi tinggi.\n- Berdirilah di area dekat jendela atau ruang terbuka sebentar lalu muat ulang halaman **Absensi**.\n\n## Absensi tercatat Tidak Valid padahal sudah di dalam kantor\n\n- Hal ini dapat terjadi bila sinyal GPS mendadak melompat keluar radius gedung saat tombol absen ditekan.\n- Buka menu **Riwayat** di bilah kiri, klik tanggal yang tercatat Tidak Valid, lalu ajukan **koreksi absensi** dengan memilih opsi penyesuaian status **Tidak Valid** disertai alasan dan bukti foto keberadaan di kantor.\n\n## Tombol unduh ID Card belum bisa ditekan\n\n- Pastikan **Foto Profil** formal Anda sudah diunggah lewat menu **Profil → Ubah Profil / Ganti Foto**.\n- Pastikan **NIM / NPM / NISN** dan **Institusi Pendidikan** sudah tersimpan lengkap di menu **Profil Magang**.\n\n## Muncul keterangan berkas PDF sertifikat sudah habis masa simpannya\n\nIni berarti masa simpan sementara file PDF sertifikat (**15 hari** sejak terbit) telah berakhir sehingga file cetaknya sudah dibersihkan oleh sistem. Jangan khawatir—tautan pemeriksaan keaslian QR sertifikat Anda di halaman **Verifikasi** tetap berlaku permanen. Silakan hubungi **Admin HR** unit penempatan bila Anda membutuhkan file PDF-nya kembali untuk dibuatkan ulang.",
+      "plainText": "Gunakan panduan singkat di bawah ini apabila Anda menemui kendala saat menjalani masa magang. Tombol Check-In / Check-Out tidak muncul atau terkunci - Periksa di menu Beranda apakah status magang Anda sudah berubah menjadi Aktif bila masih Menunggu Mulai , menu Absensi memang belum dibuka sampai tanggal hari pertama tiba . - Pastikan hari ini bukan hari libur akhir pekan Sabtu/Minggu . - Pastikan waktu saat ini masuk ke rentang jam absen masuk atau pulang yang ditetapkan di kantor Anda. Izin lokasi GPS ditolak atau titik peta meleset - Pada aplikasi penjelajah internet di ponsel Chrome/Safari , ketuk ikon gembok atau setelan di sebelah alamat situs, lalu ubah izin Lokasi / Location menjadi Izinkan / Allow . - Aktifkan layanan GPS ponsel dengan mode akurasi tinggi. - Berdirilah di area dekat jendela atau ruang terbuka sebentar lalu muat ulang halaman Absensi . Absensi tercatat Tidak Valid padahal sudah di dalam kantor - Hal ini dapat terjadi bila sinyal GPS mendadak melompat keluar radius gedung saat tombol absen ditekan. - Buka menu Riwayat di bilah kiri, klik tanggal yang tercatat Tidak Valid, lalu ajukan koreksi absensi dengan memilih opsi penyesuaian status Tidak Valid disertai alasan dan bukti foto keberadaan di kantor. Tombol unduh ID Card belum bisa ditekan - Pastikan Foto Profil formal Anda sudah diunggah lewat menu Profil → Ubah Profil / Ganti Foto . - Pastikan NIM / NPM / NISN dan Institusi Pendidikan sudah tersimpan lengkap di menu Profil Magang . Muncul keterangan berkas PDF sertifikat sudah habis masa simpannya Ini berarti masa simpan sementara file PDF sertifikat 15 hari sejak terbit telah berakhir sehingga file cetaknya sudah dibersihkan oleh sistem. Jangan khawatir—tautan pemeriksaan keaslian QR sertifikat Anda di halaman Verifikasi tetap berlaku permanen. Silakan hubungi Admin HR unit penempatan bila Anda membutuhkan file PDF-nya kembali untuk dibuatkan ulang.",
+      "headings": [
+        {
+          "level": 2,
+          "text": "Tombol Check-In / Check-Out tidak muncul atau terkunci",
+          "id": "tombol-check-in-check-out-tidak-muncul-atau-terkunci"
+        },
+        {
+          "level": 2,
+          "text": "Izin lokasi GPS ditolak atau titik peta meleset",
+          "id": "izin-lokasi-gps-ditolak-atau-titik-peta-meleset"
+        },
+        {
+          "level": 2,
+          "text": "Absensi tercatat Tidak Valid padahal sudah di dalam kantor",
+          "id": "absensi-tercatat-tidak-valid-padahal-sudah-di-dalam-kantor"
+        },
+        {
+          "level": 2,
+          "text": "Tombol unduh ID Card belum bisa ditekan",
+          "id": "tombol-unduh-id-card-belum-bisa-ditekan"
+        },
+        {
+          "level": 2,
+          "text": "Muncul keterangan berkas PDF sertifikat sudah habis masa simpannya",
+          "id": "muncul-keterangan-berkas-pdf-sertifikat-sudah-habis-masa-simpannya"
+        }
+      ]
+    }
+  ]
+}

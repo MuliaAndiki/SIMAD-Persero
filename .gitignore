@@ -10,3 +10,12 @@ be/.env
 .env
 .env.*
 !.env.example
+!.env.staging.example
+!**/.env.staging.example
+
+# Cloudflare Workers & OpenNext artifacts
+fe/.open-next
+fe/.wrangler
+fe/.dev.vars
+fe/.dev.vars.*
+fe/cloudflare-env.d.ts
