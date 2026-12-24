@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { AppError } from '@/http/error';
+import { detectImageFormat, isSharpAvailable } from '@/utils/image-codec.util';
 import sharp from 'sharp';
 
 /**
@@ -93,6 +94,18 @@ export async function optimizeUploadedMedia(
 ): Promise<{ buffer: Buffer; mimeType: string }> {
   if (mimeType === 'application/pdf') {
     return { buffer, mimeType };
+  }
+
+  // Di Cloudflare Workers (`sharp` native tidak tersedia): validasi magic bytes gambar
+  // dan teruskan buffer langsung ke R2 (frontend sudah melakukan kompresi <= 1 MB).
+  if (!isSharpAvailable(sharp)) {
+    const detected = detectImageFormat(buffer);
+    if (detected === 'unknown') {
+      throw new AppError(422, 'File gambar tidak valid atau format tidak didukung');
+    }
+    const resolvedMime =
+      detected === 'jpeg' ? 'image/jpeg' : detected === 'png' ? 'image/png' : 'image/webp';
+    return { buffer, mimeType: resolvedMime };
   }
 
   const opts: OptimizeUploadedMediaOptions =

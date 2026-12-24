@@ -2,6 +2,13 @@ generator client {
   provider = "prisma-client-js"
 }
 
+generator workerClient {
+  provider      = "prisma-client"
+  output        = "./generated/worker"
+  runtime       = "workerd"
+  compilerBuild = "small"
+}
+
 datasource db {
   provider = "postgresql"
 }

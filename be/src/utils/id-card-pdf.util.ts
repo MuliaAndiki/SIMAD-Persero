@@ -22,6 +22,12 @@ import {
   type IdCardLayoutField,
 } from '@/config/id-card.layout';
 import type { IdCardPrintLayoutMode } from '@/types/id-card.types';
+import {
+  decodePngToRgba,
+  flattenRgbaOnWhiteToRgb,
+  isSharpAvailable,
+  parseJpegDimensions,
+} from '@/utils/image-codec.util';
 import { normalizePdfTypography } from '@/utils/pdf.util';
 import { getR2Object, isAllowedR2Key } from '@/utils/r2-utils';
 import sharp from 'sharp';
@@ -204,7 +210,50 @@ async function loadImageBytes(
 async function prepareOpaqueBackground(
   bytes: Buffer,
   name: string,
-): Promise<PdfImageResource & { imgW: number; imgH: number }> {
+): Promise<(PdfImageResource & { imgW: number; imgH: number }) | null> {
+  if (!isSharpAvailable(sharp)) {
+    const jpegDims = parseJpegDimensions(bytes);
+    if (jpegDims) {
+      return {
+        name,
+        imgW: jpegDims.width,
+        imgH: jpegDims.height,
+        drawW: CARD_W,
+        drawH: CARD_H,
+        objectCount: 1,
+        build: (n) => [
+          streamObj(
+            n,
+            `/Type /XObject /Subtype /Image /Width ${jpegDims.width} /Height ${jpegDims.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`,
+            bytes,
+          ),
+        ],
+      };
+    }
+
+    const decodedPng = decodePngToRgba(bytes);
+    if (decodedPng) {
+      const rgb = flattenRgbaOnWhiteToRgb(decodedPng.rgba, decodedPng.width, decodedPng.height);
+      const rgbDeflated = deflateSync(rgb, { level: 6 });
+      return {
+        name,
+        imgW: decodedPng.width,
+        imgH: decodedPng.height,
+        drawW: CARD_W,
+        drawH: CARD_H,
+        objectCount: 1,
+        build: (n) => [
+          streamObj(
+            n,
+            `/Type /XObject /Subtype /Image /Width ${decodedPng.width} /Height ${decodedPng.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode`,
+            rgbDeflated,
+          ),
+        ],
+      };
+    }
+    return null;
+  }
+
   const { data, info } = await sharp(bytes)
     .rotate()
     .flatten({ background: '#ffffff' })
@@ -295,12 +344,43 @@ async function preparePhotoResource(
   bytes: Buffer,
   name: string,
   field: IdCardLayoutField,
-): Promise<PdfImageResource> {
+): Promise<PdfImageResource | null> {
   const rawW = ((field.widthPct ?? 38) / 100) * CARD_W * field.scale;
   const rawH = ((field.heightPct ?? 25.5) / 100) * CARD_H * field.scale;
   const isCircle = field.shape === 'circle';
   const drawW = isCircle ? Math.min(rawW, rawH) : rawW;
   const drawH = isCircle ? Math.min(rawW, rawH) : rawH;
+
+  if (!isSharpAvailable(sharp)) {
+    const jpegDims = parseJpegDimensions(bytes);
+    if (jpegDims) {
+      return {
+        name,
+        drawW,
+        drawH,
+        objectCount: 1,
+        build: (n) => [
+          streamObj(
+            n,
+            `/Type /XObject /Subtype /Image /Width ${jpegDims.width} /Height ${jpegDims.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`,
+            bytes,
+          ),
+        ],
+      };
+    }
+    const decodedPng = decodePngToRgba(bytes);
+    if (decodedPng) {
+      return buildFlateRgbaResource(
+        name,
+        decodedPng.rgba,
+        decodedPng.width,
+        decodedPng.height,
+        drawW,
+        drawH,
+      );
+    }
+    return null;
+  }
 
   const pxScale = 5; // ~360 DPI pada ukuran 55x85mm
   const pxW = Math.max(48, Math.round(drawW * pxScale));
@@ -354,9 +434,53 @@ async function prepareLogoResource(
   bytes: Buffer,
   name: string,
   field: IdCardLayoutField,
-): Promise<PdfImageResource> {
+): Promise<PdfImageResource | null> {
   const boxW = ((field.widthPct ?? 26) / 100) * CARD_W * field.scale;
   const boxH = ((field.heightPct ?? 11.5) / 100) * CARD_H * field.scale;
+
+  if (!isSharpAvailable(sharp)) {
+    const fitBox = (imgW: number, imgH: number) => {
+      const aspect = imgW / Math.max(1, imgH);
+      let drawW = boxW;
+      let drawH = boxW / aspect;
+      if (drawH > boxH) {
+        drawH = boxH;
+        drawW = boxH * aspect;
+      }
+      return { drawW, drawH };
+    };
+
+    const jpegDims = parseJpegDimensions(bytes);
+    if (jpegDims) {
+      const { drawW, drawH } = fitBox(jpegDims.width, jpegDims.height);
+      return {
+        name,
+        drawW,
+        drawH,
+        objectCount: 1,
+        build: (n) => [
+          streamObj(
+            n,
+            `/Type /XObject /Subtype /Image /Width ${jpegDims.width} /Height ${jpegDims.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`,
+            bytes,
+          ),
+        ],
+      };
+    }
+    const decodedPng = decodePngToRgba(bytes);
+    if (decodedPng) {
+      const { drawW, drawH } = fitBox(decodedPng.width, decodedPng.height);
+      return buildFlateRgbaResource(
+        name,
+        decodedPng.rgba,
+        decodedPng.width,
+        decodedPng.height,
+        drawW,
+        drawH,
+      );
+    }
+    return null;
+  }
 
   const pxScale = 5;
   const maxPxW = Math.max(32, Math.round(boxW * pxScale));

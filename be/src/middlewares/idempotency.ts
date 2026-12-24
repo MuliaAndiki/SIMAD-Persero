@@ -1,5 +1,6 @@
 import type { AppContext } from '@/contex';
 import { ErrorCodes } from '@/http/error-codes';
+import { isCloudflareWorker } from '@/utils/runtime.util';
 
 /**
  * Idempotency (API spec §29).
@@ -56,9 +57,13 @@ export function clearIdempotencyStore(): void {
   store.clear();
 }
 
-const sweepTimer = setInterval(sweepExpiredEntries, 60_000);
-if (typeof sweepTimer.unref === 'function') {
-  sweepTimer.unref();
+let lastSweepAt = 0;
+
+if (!isCloudflareWorker()) {
+  const sweepTimer = setInterval(sweepExpiredEntries, 60_000);
+  if (typeof sweepTimer.unref === 'function') {
+    sweepTimer.unref();
+  }
 }
 
 function getScopedKey(c: AppContext): string | null {
@@ -96,6 +101,10 @@ export const idempotency = (options: IdempotencyOptions = {}) => {
       }
 
       const now = Date.now();
+      if (isCloudflareWorker() && now - lastSweepAt >= 60_000) {
+        lastSweepAt = now;
+        sweepExpiredEntries();
+      }
       const entry = store.get(key);
 
       if (entry) {
@@ -148,7 +157,11 @@ export const idempotency = (options: IdempotencyOptions = {}) => {
       }
 
       const rawResponse = c.response ?? c.responseValue;
-      if (rawResponse instanceof Response && rawResponse.status >= 200 && rawResponse.status < 300) {
+      if (
+        rawResponse instanceof Response &&
+        rawResponse.status >= 200 &&
+        rawResponse.status < 300
+      ) {
         try {
           const cloned = rawResponse.clone();
           const body = await cloned.arrayBuffer();
