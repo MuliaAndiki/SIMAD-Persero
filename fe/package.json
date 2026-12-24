@@ -6,6 +6,13 @@
     "dev": "bun --bun next dev",
     "build": "bun --bun next build",
     "start": "bun --bun next start",
+    "docs:bundle": "bun run scripts/generate-docs-bundle.ts",
+    "cf:build": "bun run docs:bundle && CLOUDFLARE_BUILD=true bun --bun next build --webpack && CLOUDFLARE_BUILD=true bunx opennextjs-cloudflare build --skipNextBuild",
+    "cf:build:staging": "bun run scripts/cf-staging.ts build",
+    "cf:preview:staging": "bun run scripts/cf-staging.ts preview",
+    "cf:deploy:staging": "bun run scripts/cf-staging.ts deploy",
+    "cf:secrets:staging": "bun run scripts/cf-staging.ts secrets",
+    "cf:typegen": "bunx wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "lint": "biome check src",
     "lint:fix": "biome check --write --unsafe src",
     "format": "biome format --write src",
@@ -78,6 +85,7 @@
     "@biomejs/biome": "1.9.4",
     "@eslint/eslintrc": "^3.3.5",
     "@iconify/react": "^5.2.1",
+    "@opennextjs/cloudflare": "^1.21.2",
     "@tailwindcss/postcss": "^4.3.0",
     "@types/leaflet": "^1.9.22",
     "@types/node": "^20.19.41",
@@ -93,6 +101,7 @@
     "eslint-plugin-import": "^2.32.0",
     "prettier": "^3.8.3",
     "tailwindcss": "^4.3.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "^4.177.0"
   }
 }

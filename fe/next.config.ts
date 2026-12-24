@@ -3,17 +3,28 @@ import { computePublicAssetsVersion } from '@/utils/pwa-assets.server';
 import type { NextConfig } from 'next';
 import { PHASE_PRODUCTION_BUILD } from 'next/constants';
 
-const createNextConfig = (phase: string): NextConfig => {
+const createNextConfig = async (phase: string): Promise<NextConfig> => {
+  const isCloudflareBuild = process.env.CLOUDFLARE_BUILD === 'true';
+
+  // Hanya aktifkan bindings Cloudflare lokal jika diminta eksplisit dan bukan di Vercel
+  if (process.env.OPENNEXT_CF_DEV === 'true' && !process.env.VERCEL) {
+    const { initOpenNextCloudflareForDev } = await import('@opennextjs/cloudflare');
+    await initOpenNextCloudflareForDev();
+  }
+
   const isProdBuild = phase === PHASE_PRODUCTION_BUILD;
   const resolvedBuildId = isProdBuild
     ? process.env.NEXT_PUBLIC_BUILD_ID?.trim() ||
       process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) ||
+      process.env.GITHUB_SHA?.slice(0, 12) ||
+      process.env.WORKERS_CI_COMMIT_SHA?.slice(0, 12) ||
       process.env.SOURCE_COMMIT?.slice(0, 12) ||
       `simad-${Date.now()}`
     : 'dev';
   const resolvedAssetVersion = computePublicAssetsVersion();
 
   return {
+    ...(isCloudflareBuild ? { output: 'standalone' as const } : {}),
     env: {
       NEXT_PUBLIC_BUILD_ID: resolvedBuildId,
       NEXT_PUBLIC_ASSET_VERSION: resolvedAssetVersion,
@@ -23,8 +34,11 @@ const createNextConfig = (phase: string): NextConfig => {
       styledComponents: true,
     },
     images: {
-      // Unoptimized untuk development, optimized untuk production
-      unoptimized: process.env.NODE_ENV === 'development',
+      // Unoptimized untuk development atau Cloudflare Workers Free Plan; Vercel production tetap optimized
+      unoptimized:
+        process.env.NODE_ENV === 'development' ||
+        isCloudflareBuild ||
+        process.env.NEXT_PUBLIC_IMAGE_UNOPTIMIZED === 'true',
       remotePatterns: [
         {
           protocol: 'https',
