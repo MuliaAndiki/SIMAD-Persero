@@ -101,8 +101,8 @@ function runCommand(cmd: string[], env: Record<string, string>, stdinText?: stri
 }
 
 function generateWorkerPrisma(baseEnv: Record<string, string>): void {
-  console.log('[be:cf-staging] Generating Prisma 7 workerd client (workerClient)...');
-  runCommand(['bunx', 'prisma', 'generate', '--generator', 'workerClient'], baseEnv);
+  console.log('[be:cf-staging] Generating Prisma 7 clients (Bun + workerd)...');
+  runCommand(['bunx', 'prisma', 'generate'], baseEnv);
 }
 
 function main() {

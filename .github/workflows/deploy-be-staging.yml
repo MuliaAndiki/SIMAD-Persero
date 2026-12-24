@@ -74,8 +74,8 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Generate Prisma 7 workerd client
-        run: bun run prisma:generate:worker
+      - name: Generate Prisma 7 clients (including workerd client)
+        run: bun run prisma:generate
 
       - name: Deploy Backend Worker (simad-be-staging)
         env:
