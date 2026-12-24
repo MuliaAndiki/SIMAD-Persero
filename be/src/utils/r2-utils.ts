@@ -6,7 +6,6 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 
-const accountId = env.CLOUDFLARE_ACCOUNT_ID;
 const bucketName = 'simad';
 const sertifikatPrefix = 'sertifikat';
 const avatarsPrefix = 'avatars';
@@ -28,16 +27,37 @@ export const ALLOWED_R2_FOLDERS = [
 
 export type UploadR2Folder = (typeof ALLOWED_R2_FOLDERS)[number];
 
-const R2_PUBLIC_URL = (env.PUBLIC_R2_URL ?? '').replace(/\/$/, '');
+let cachedR2Client: S3Client | null = null;
+let cachedR2CacheKey = '';
 
-const R2 = new S3Client({
-  region: 'auto',
-  endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
-  credentials: {
-    accessKeyId: env.ACCESS_KEY_ID,
-    secretAccessKey: env.SECRET_ACCESS_KEY,
-  },
-});
+function getR2AccountId(): string {
+  return (env.R2_ACCOUNT_ID || env.CLOUDFLARE_ACCOUNT_ID || '').trim();
+}
+
+function getR2PublicUrl(): string {
+  return (env.PUBLIC_R2_URL ?? '').replace(/\/$/, '');
+}
+
+function getR2Client(): S3Client {
+  const accountId = getR2AccountId();
+  const accessKeyId = env.ACCESS_KEY_ID || '';
+  const secretAccessKey = env.SECRET_ACCESS_KEY || '';
+  const cacheKey = `${accountId}:${accessKeyId}`;
+
+  if (!cachedR2Client || cachedR2CacheKey !== cacheKey) {
+    cachedR2Client = new S3Client({
+      region: 'auto',
+      endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+      credentials: {
+        accessKeyId,
+        secretAccessKey,
+      },
+    });
+    cachedR2CacheKey = cacheKey;
+  }
+
+  return cachedR2Client;
+}
 
 /**
  * Mengekstrak object key dari URL R2 atau path.
@@ -83,7 +103,7 @@ export function resolveR2Folder(contentType: string, folder?: string): UploadR2F
  */
 export async function getR2Object(key: string) {
   const cleanKey = extractR2Key(key);
-  return await R2.send(
+  return await getR2Client().send(
     new GetObjectCommand({
       Bucket: bucketName,
       Key: cleanKey,
@@ -100,7 +120,7 @@ export async function uploadToR2(
   key: string,
   contentType: string,
 ): Promise<string> {
-  await R2.send(
+  await getR2Client().send(
     new PutObjectCommand({
       Bucket: bucketName,
       Key: key,
@@ -109,7 +129,8 @@ export async function uploadToR2(
     }),
   );
 
-  const base = R2_PUBLIC_URL || `https://${accountId}.r2.cloudflarestorage.com/${bucketName}`;
+  const accountId = getR2AccountId();
+  const base = getR2PublicUrl() || `https://${accountId}.r2.cloudflarestorage.com/${bucketName}`;
   return `${base}/${key}`;
 }
 
@@ -123,7 +144,7 @@ export async function deleteFromR2(fileUrlOrKey: string): Promise<void> {
       throw new Error('Kunci objek R2 kosong');
     }
 
-    await R2.send(new DeleteObjectCommand({ Bucket: bucketName, Key: key }));
+    await getR2Client().send(new DeleteObjectCommand({ Bucket: bucketName, Key: key }));
   } catch (error) {
     console.error('Failed to delete file from R2:', error);
     throw new Error('Gagal menghapus file dari R2');

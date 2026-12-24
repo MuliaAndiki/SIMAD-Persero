@@ -19,3 +19,8 @@ fe/.wrangler
 fe/.dev.vars
 fe/.dev.vars.*
 fe/cloudflare-env.d.ts
+be/.wrangler
+be/.dev.vars
+be/.dev.vars.*
+be/prisma/generated
+be/cloudflare-env.d.ts

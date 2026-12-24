@@ -19,7 +19,9 @@
       "apps/mobile/ios",
       "apps/mobile/script",
       "apps/mobile/.vscode",
-      "**/prisma/migrations"
+      "**/prisma/migrations",
+      "**/prisma/generated",
+      "**/.wrangler"
     ]
   },
   "formatter": {

@@ -1,0 +1,145 @@
+name: Deploy BE Staging (Cloudflare Workers - ElysiaJS + Prisma)
+
+on:
+  push:
+    branches:
+      - staging
+  workflow_dispatch:
+
+concurrency:
+  group: be-staging-cloudflare
+  cancel-in-progress: true
+
+jobs:
+  deploy-be-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: staging
+      url: https://api-staging.simad-pln.my.id
+    defaults:
+      run:
+        working-directory: be
+
+    steps:
+      - name: Guard branch (prevent accidental deploy from main)
+        working-directory: .
+        run: |
+          if [ "${{ github.ref_name }}" = "main" ]; then
+            echo "::error::Workflow ini khusus untuk staging Cloudflare Workers, bukan production (main)!"
+            exit 1
+          fi
+          echo "Deploying backend branch '${{ github.ref_name }}' to https://api-staging.simad-pln.my.id"
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (for Wrangler & workerd)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Verify required staging BE secrets
+        working-directory: .
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          INTERNAL_API_SECRET: ${{ secrets.INTERNAL_API_SECRET || secrets.NEXT_INTERNAL_API_SECRET }}
+          PUBLIC_R2_URL: ${{ secrets.PUBLIC_R2_URL || secrets.NEXT_PUBLIC_R2_URL }}
+          ACCESS_KEY_ID: ${{ secrets.ACCESS_KEY_ID || secrets.NEXT_ACCESS_KEY_ID }}
+          SECRET_ACCESS_KEY: ${{ secrets.SECRET_ACCESS_KEY || secrets.NEXT_SECRET_ACCESS_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID || secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_CALENDER_API: ${{ secrets.GOOGLE_CALENDER_API }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY || secrets.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+        run: |
+          for var in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID DATABASE_URL JWT_SECRET INTERNAL_API_SECRET PUBLIC_R2_URL ACCESS_KEY_ID SECRET_ACCESS_KEY RESEND_API_KEY RESEND_FROM_EMAIL GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET GOOGLE_CALENDER_API VAPID_PUBLIC_KEY VAPID_PRIVATE_KEY VAPID_SUBJECT; do
+            if [ -z "${!var}" ]; then
+              echo "::error::GitHub Secret '$var' belum diisi pada environment 'staging'!"
+              exit 1
+            fi
+          done
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Generate Prisma 7 workerd client
+        run: bun run prisma:generate:worker
+
+      - name: Deploy Backend Worker (simad-be-staging)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bunx wrangler deploy
+
+      - name: Sync Worker Runtime Secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          INTERNAL_API_SECRET: ${{ secrets.INTERNAL_API_SECRET || secrets.NEXT_INTERNAL_API_SECRET }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY || secrets.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID || secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_CALENDER_API: ${{ secrets.GOOGLE_CALENDER_API }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM_EMAIL: ${{ secrets.RESEND_FROM_EMAIL }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID || secrets.NEXT_CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PUBLIC_R2_URL: ${{ secrets.PUBLIC_R2_URL || secrets.NEXT_PUBLIC_R2_URL }}
+          ACCESS_KEY_ID: ${{ secrets.ACCESS_KEY_ID || secrets.NEXT_ACCESS_KEY_ID }}
+          SECRET_ACCESS_KEY: ${{ secrets.SECRET_ACCESS_KEY || secrets.NEXT_SECRET_ACCESS_KEY }}
+        run: |
+          bun -e '
+            const keys = [
+              "DATABASE_URL",
+              "JWT_SECRET",
+              "INTERNAL_API_SECRET",
+              "CRON_SECRET",
+              "VAPID_PUBLIC_KEY",
+              "VAPID_PRIVATE_KEY",
+              "VAPID_SUBJECT",
+              "GOOGLE_CLIENT_ID",
+              "GOOGLE_CLIENT_SECRET",
+              "GOOGLE_CALENDER_API",
+              "RESEND_API_KEY",
+              "RESEND_FROM_EMAIL",
+              "CLOUDFLARE_ACCOUNT_ID",
+              "R2_ACCOUNT_ID",
+              "PUBLIC_R2_URL",
+              "ACCESS_KEY_ID",
+              "SECRET_ACCESS_KEY"
+            ];
+            const payload = {};
+            for (const k of keys) {
+              if (process.env[k]) payload[k] = process.env[k];
+            }
+            console.log(JSON.stringify(payload));
+          ' | bunx wrangler secret bulk
+
+      - name: Smoke check staging backend endpoints
+        working-directory: .
+        env:
+          INTERNAL_API_SECRET: ${{ secrets.INTERNAL_API_SECRET || secrets.NEXT_INTERNAL_API_SECRET }}
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors \
+            -H "x-internal-api-key: ${INTERNAL_API_SECRET}" \
+            https://api-staging.simad-pln.my.id/api/v1/health/warmup || \
+            echo "::warning::Warmup check belum merespons (wajar jika SSL Custom Domain baru pertama kali diprovisioning oleh Cloudflare)."
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 --retry-all-errors \
+            https://api-staging.simad-pln.my.id/health || \
+            echo "::warning::Health DB check gagal atau sedang warming up. Pastikan DATABASE_URL publik staging dapat dijangkau & migrasi Prisma sudah dijalankan."
