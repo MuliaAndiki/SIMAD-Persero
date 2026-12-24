@@ -1,5 +1,6 @@
 import type { AppContext } from '@/contex';
 import { ErrorCodes } from '@/http/error-codes';
+import { isCloudflareWorker } from '@/utils/runtime.util';
 
 /**
  * Rate Limiting (API spec §28).
@@ -53,10 +54,14 @@ export function clearRateLimitBuckets(): void {
   buckets.clear();
 }
 
-// Sweep berkala supaya Map tidak membengkak pada traffic tinggi.
-const sweepTimer = setInterval(sweepExpiredBuckets, 60_000);
-if (typeof sweepTimer.unref === 'function') {
-  sweepTimer.unref();
+let lastSweepAt = 0;
+
+// Sweep berkala supaya Map tidak membengkak pada traffic tinggi (tidak jalan di global scope Workers).
+if (!isCloudflareWorker()) {
+  const sweepTimer = setInterval(sweepExpiredBuckets, 60_000);
+  if (typeof sweepTimer.unref === 'function') {
+    sweepTimer.unref();
+  }
 }
 
 function getClientIp(c: AppContext): string {
@@ -86,6 +91,10 @@ export const keyByLoginEmail = (c: AppContext): string => {
 export const rateLimit = (options: RateLimitOptions) => ({
   beforeHandle: (c: AppContext) => {
     const now = Date.now();
+    if (isCloudflareWorker() && now - lastSweepAt >= 60_000) {
+      lastSweepAt = now;
+      sweepExpiredBuckets();
+    }
     const identity = options.keyGenerator?.(c) ?? getClientIp(c);
     const key = `${options.keyPrefix}:${identity}`;
 

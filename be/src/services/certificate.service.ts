@@ -1,5 +1,4 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import legacyCertificateSettings from '@/config/certificate-settings.json';
 import {
   type CertificateLayoutField,
   DEFAULT_CERTIFICATE_LAYOUT,
@@ -76,8 +75,6 @@ export interface EffectiveCertificateSetting {
   certificateNumberFormat: string;
   isActive: boolean;
 }
-
-const SETTINGS_FILE_PATH = path.resolve(__dirname, '../config/certificate-settings.json');
 
 /**
  * Service layer modul Certificate.
@@ -380,20 +377,17 @@ class CertificateService {
 
   // ─── Multi-Office Certificate Settings & Layout (PostgreSQL DB) ───
 
-  /** Membaca fallback baca-saja dari file legacy JSON bila belum ada baris global di DB. */
+  /** Membaca fallback baca-saja dari konfigurasi legacy JSON bila belum ada baris global di DB. */
   private readLegacyJsonDefaults(): CertificateSettings {
     try {
-      if (fs.existsSync(SETTINGS_FILE_PATH)) {
-        const raw = fs.readFileSync(SETTINGS_FILE_PATH, 'utf-8');
-        const parsed = JSON.parse(raw) as CertificateSettings;
-        return {
-          signerName: parsed.signerName?.trim() || DEFAULT_SIGNER_NAME,
-          signerRole: parsed.signerRole?.trim() || DEFAULT_SIGNER_ROLE,
-          templateUrl: parsed.templateUrl || '',
-          certificateNumberFormat: parsed.certificateNumberFormat || DEFAULT_CERT_FORMAT,
-          layout: sanitizeLayout(parsed.layout) ?? undefined,
-        };
-      }
+      const parsed = legacyCertificateSettings as CertificateSettings;
+      return {
+        signerName: parsed.signerName?.trim() || DEFAULT_SIGNER_NAME,
+        signerRole: parsed.signerRole?.trim() || DEFAULT_SIGNER_ROLE,
+        templateUrl: parsed.templateUrl || '',
+        certificateNumberFormat: parsed.certificateNumberFormat || DEFAULT_CERT_FORMAT,
+        layout: sanitizeLayout(parsed.layout) ?? undefined,
+      };
     } catch {
       // fallback default
     }

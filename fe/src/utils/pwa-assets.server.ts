@@ -35,10 +35,12 @@ export function computePublicAssetsVersion(): string {
       hashedCount += 1;
     }
 
-    if (hashedCount === 0) return PWA_ASSET_VERSION;
+    if (hashedCount === 0) {
+      return process.env.NEXT_PUBLIC_ASSET_VERSION?.trim() || PWA_ASSET_VERSION;
+    }
     return `${PWA_ASSET_VERSION}-${hash.digest('hex').slice(0, 8)}`;
   } catch {
-    return PWA_ASSET_VERSION;
+    return process.env.NEXT_PUBLIC_ASSET_VERSION?.trim() || PWA_ASSET_VERSION;
   }
 }
 

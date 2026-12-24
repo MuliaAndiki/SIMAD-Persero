@@ -1,0 +1,125 @@
+name: Deploy FE Staging (Cloudflare Workers - OpenNext)
+
+on:
+  push:
+    branches:
+      - staging
+  workflow_dispatch:
+
+concurrency:
+  group: fe-staging-cloudflare
+  cancel-in-progress: true
+
+jobs:
+  deploy-staging:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: staging
+      url: https://www.staging.simad-pln.my.id
+    defaults:
+      run:
+        working-directory: fe
+
+    steps:
+      - name: Guard branch (prevent accidental deploy from main)
+        working-directory: .
+        run: |
+          if [ "${{ github.ref_name }}" = "main" ]; then
+            echo "::error::Workflow ini khusus untuk staging Cloudflare Workers, bukan production (main / Vercel)!"
+            exit 1
+          fi
+          echo "Deploying branch '${{ github.ref_name }}' to https://www.staging.simad-pln.my.id"
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (for Wrangler & OpenNext workerd)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Verify required staging secrets
+        working-directory: .
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NEXT_PUBLIC_BACKEND_URL: ${{ secrets.NEXT_PUBLIC_BACKEND_URL }}
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+          AUTH_SECRET_KEY: ${{ secrets.AUTH_SECRET_KEY }}
+          NEXT_INTERNAL_API_SECRET: ${{ secrets.NEXT_INTERNAL_API_SECRET }}
+        run: |
+          for var in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID NEXT_PUBLIC_BACKEND_URL NEXT_PUBLIC_GOOGLE_CLIENT_ID AUTH_SECRET_KEY NEXT_INTERNAL_API_SECRET; do
+            if [ -z "${!var}" ]; then
+              echo "::error::GitHub Secret '$var' belum diisi pada environment 'staging'!"
+              exit 1
+            fi
+          done
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build OpenNext Cloudflare bundle (without deploy token in env)
+        env:
+          CLOUDFLARE_BUILD: 'true'
+          GITHUB_SHA: ${{ github.sha }}
+          NEXT_PUBLIC_APP_ENV: staging
+          NEXT_PUBLIC_APP_URL: https://www.staging.simad-pln.my.id
+          NEXT_PUBLIC_BACKEND_URL: ${{ secrets.NEXT_PUBLIC_BACKEND_URL }}
+          NEXT_PUBLIC_BASEPATH: /home
+          NEXT_PUBLIC_GATE_API: /api
+          NEXT_PUBLIC_VERSION_API: /v1
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+          NEXT_PUBLIC_INTERNAL_API_SECRET: ${{ secrets.NEXT_PUBLIC_INTERNAL_API_SECRET || secrets.NEXT_INTERNAL_API_SECRET }}
+          NEXT_PUBLIC_R2_URL: ${{ secrets.NEXT_PUBLIC_R2_URL }}
+          NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ secrets.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+          NEXT_PUBLIC_IMAGE_UNOPTIMIZED: 'true'
+          AUTH_SECRET_KEY: ${{ secrets.AUTH_SECRET_KEY }}
+          NEXT_INTERNAL_API_SECRET: ${{ secrets.NEXT_INTERNAL_API_SECRET }}
+          NEXT_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.NEXT_CLOUDFLARE_ACCOUNT_ID }}
+          NEXT_ACCESS_KEY_ID: ${{ secrets.NEXT_ACCESS_KEY_ID }}
+          NEXT_SECRET_ACCESS_KEY: ${{ secrets.NEXT_SECRET_ACCESS_KEY }}
+        run: bun run cf:build
+
+      - name: Deploy to Cloudflare Workers (simad-fe-staging)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bunx opennextjs-cloudflare deploy
+
+      - name: Sync Worker Runtime Secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AUTH_SECRET_KEY: ${{ secrets.AUTH_SECRET_KEY }}
+          NEXT_INTERNAL_API_SECRET: ${{ secrets.NEXT_INTERNAL_API_SECRET }}
+          NEXT_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.NEXT_CLOUDFLARE_ACCOUNT_ID }}
+          NEXT_ACCESS_KEY_ID: ${{ secrets.NEXT_ACCESS_KEY_ID }}
+          NEXT_SECRET_ACCESS_KEY: ${{ secrets.NEXT_SECRET_ACCESS_KEY }}
+        run: |
+          bun -e '
+            const keys = [
+              "AUTH_SECRET_KEY",
+              "NEXT_INTERNAL_API_SECRET",
+              "NEXT_CLOUDFLARE_ACCOUNT_ID",
+              "NEXT_ACCESS_KEY_ID",
+              "NEXT_SECRET_ACCESS_KEY"
+            ];
+            const payload = {};
+            for (const k of keys) {
+              if (process.env[k]) payload[k] = process.env[k];
+            }
+            console.log(JSON.stringify(payload));
+          ' | bunx wrangler secret bulk
+
+      - name: Smoke check staging endpoint
+        working-directory: .
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors \
+            https://www.staging.simad-pln.my.id/api/app-version || \
+            echo "::warning::Smoke check belum merespons (wajar jika SSL Custom Domain baru pertama kali diprovisioning oleh Cloudflare)."

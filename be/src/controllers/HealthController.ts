@@ -19,7 +19,7 @@ class HealthController {
         database: 'connected',
         latencyMs: dbResult.latencyMs,
         timestamp: new Date().toISOString(),
-        uptimeSeconds: Math.round(process.uptime()),
+        uptimeSeconds: typeof process.uptime === 'function' ? Math.round(process.uptime()) : 0,
       };
 
       if (!c?.json) {

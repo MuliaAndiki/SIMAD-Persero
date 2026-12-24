@@ -9,11 +9,18 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { deflateSync } from 'node:zlib';
 import {
   type CertificateLayoutField,
   DEFAULT_CERTIFICATE_LAYOUT,
 } from '@/config/certificate.layout';
 import { CERTIFICATE_CONFIG } from '@/config/certificate.template.config';
+import {
+  decodePngToRgba,
+  flattenRgbaOnWhiteToRgb,
+  isSharpAvailable,
+  parseJpegDimensions,
+} from '@/utils/image-codec.util';
 import { encodeQrMatrix } from '@/utils/qr.util';
 import { getR2Object, isAllowedR2Key } from '@/utils/r2-utils';
 import sharp from 'sharp';
@@ -191,7 +198,46 @@ function streamObj(num: number, dict: string, data: Buffer): Buffer {
   ]);
 }
 
-async function prepareJpeg(bytes: Buffer): Promise<PdfImage> {
+async function prepareJpeg(bytes: Buffer): Promise<PdfImage | null> {
+  if (!isSharpAvailable(sharp)) {
+    // Fallback pure-JS untuk Cloudflare Workers (mendukung JPEG & PNG tanpa native addon)
+    const jpegDims = parseJpegDimensions(bytes);
+    if (jpegDims) {
+      return {
+        w: jpegDims.width,
+        h: jpegDims.height,
+        hasMask: false,
+        build: (n) => [
+          streamObj(
+            n,
+            `/Type /XObject /Subtype /Image /Width ${jpegDims.width} /Height ${jpegDims.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode`,
+            bytes,
+          ),
+        ],
+      };
+    }
+
+    const decodedPng = decodePngToRgba(bytes);
+    if (decodedPng) {
+      const rgb = flattenRgbaOnWhiteToRgb(decodedPng.rgba, decodedPng.width, decodedPng.height);
+      const rgbDeflated = deflateSync(rgb, { level: 6 });
+      return {
+        w: decodedPng.width,
+        h: decodedPng.height,
+        hasMask: false,
+        build: (n) => [
+          streamObj(
+            n,
+            `/Type /XObject /Subtype /Image /Width ${decodedPng.width} /Height ${decodedPng.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /FlateDecode`,
+            rgbDeflated,
+          ),
+        ],
+      };
+    }
+
+    return null;
+  }
+
   const qualitySteps = [90, 82, 72, 60] as const;
   let best: { data: Buffer; width: number; height: number } | null = null;
 

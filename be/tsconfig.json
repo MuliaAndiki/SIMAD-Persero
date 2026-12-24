@@ -19,5 +19,5 @@
     }
   },
   "include": ["src", "scripts", "types", "api", "prisma", "prisma.config.ts"],
-  "exclude": ["node_modules", "dist", ".vercel"]
+  "exclude": ["node_modules", "dist", ".vercel", ".wrangler"]
 }
