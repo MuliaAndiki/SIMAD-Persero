@@ -161,6 +161,38 @@ class CronController {
       `Alumni archive job completed. Archived: ${result.archivedCount}, Purged attendance: ${result.purgedAttendanceRows}, Purged files: ${result.purgedFileCount}, Failed: ${result.failedCount}.`,
     );
   }
+
+  /**
+   * Preview log database (IotAttendanceLog, AuditLog, ActivityLog, RefreshToken)
+   * yang telah melewati masa retensi (default 30 hari).
+   * GET /api/v1/cron/cleanup/logs/preview?retentionDays=30
+   */
+  public async previewExpiredLogs(c: AppContext) {
+    const result = await cleanupService.previewLogRetention(c.query?.retentionDays);
+
+    return HttpResponse(c).ok(
+      result,
+      undefined,
+      `Found ${result.eligible.total} log/token record(s) older than ${result.retentionDays} days eligible for cleanup.`,
+    );
+  }
+
+  /**
+   * Hapus otomatis log database & refresh token kedaluwarsa melewati masa retensi (default 30 hari).
+   * POST /api/v1/cron/cleanup/logs?retentionDays=30
+   */
+  public async cleanupExpiredLogs(c: AppContext) {
+    const result = await cleanupService.pruneExpiredLogs({
+      retentionDays: c.query?.retentionDays,
+      actorUserId: c.user?.id,
+    });
+
+    return HttpResponse(c).ok(
+      result,
+      undefined,
+      `Log retention cleanup completed (${result.retentionDays} days). Deleted ${result.totalDeleted} record(s).`,
+    );
+  }
 }
 
 export default new CronController();

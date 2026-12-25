@@ -1,7 +1,64 @@
+import { AppError } from '@/http/error';
 import { createAuditLog } from '@/utils/audit.util';
 import { getLogger } from '@/utils/logger';
 import { deleteFromR2 } from '@/utils/r2-utils';
 import prisma from '../../prisma/client';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const DEFAULT_LOG_RETENTION_DAYS = 30;
+export const MIN_LOG_RETENTION_DAYS = 7;
+export const DEFAULT_LOG_PRUNE_BATCH_SIZE = 1000;
+export const DEFAULT_LOG_PRUNE_MAX_BATCHES = 50;
+
+export interface LogRetentionPreviewResult {
+  retentionDays: number;
+  cutoffDate: Date;
+  eligible: {
+    iotAttendanceLogs: number;
+    auditLogs: number;
+    activityLogs: number;
+    refreshTokens: number;
+    total: number;
+  };
+}
+
+export interface LogRetentionCleanupResult {
+  retentionDays: number;
+  cutoffDate: Date;
+  deleted: {
+    iotAttendanceLogs: number;
+    auditLogs: number;
+    activityLogs: number;
+    refreshTokens: number;
+  };
+  totalDeleted: number;
+  hasMore: boolean;
+  auditSummaryRecorded: boolean;
+}
+
+interface PrunableLogDelegate {
+  findMany: (args: {
+    where: Record<string, unknown>;
+    select: { id: true };
+    orderBy: Array<Record<string, 'asc' | 'desc'>>;
+    take: number;
+  }) => Promise<Array<{ id: string }>>;
+  deleteMany: (args: { where: { id: { in: string[] } } }) => Promise<{ count: number }>;
+}
+
+function buildLogRetentionFilters(cutoffDate: Date) {
+  return {
+    iotAttendanceLog: { createdAt: { lt: cutoffDate } },
+    auditLog: { createdAt: { lt: cutoffDate } },
+    activityLog: { createdAt: { lt: cutoffDate } },
+    refreshToken: {
+      OR: [
+        { expiresAt: { not: null, lt: cutoffDate } },
+        { revokedAt: { not: null, lt: cutoffDate } },
+      ],
+    },
+  };
+}
 
 /**
  * Service untuk cleanup/maintenance data.
@@ -462,6 +519,204 @@ class CleanupService {
     return {
       deletedCount: deletedFileIds.length,
       deletedFileIds,
+    };
+  }
+
+  /**
+   * Memvalidasi jumlah hari retensi log (default 30 hari, minimal 7 hari).
+   * Query eksplisit di bawah 7 hari ditolak dengan HTTP 400 untuk mencegah
+   * terhapusnya log operasional & IoT tap berjalan secara tidak sengaja.
+   */
+  public resolveLogRetentionDays(rawDays?: unknown): number {
+    if (rawDays !== undefined && rawDays !== null && String(rawDays).trim() !== '') {
+      if (typeof rawDays !== 'string' && typeof rawDays !== 'number') {
+        throw new AppError(400, `Parameter retentionDays minimal ${MIN_LOG_RETENTION_DAYS} hari.`);
+      }
+      const parsed = Number(rawDays);
+      if (!Number.isInteger(parsed) || parsed < MIN_LOG_RETENTION_DAYS) {
+        throw new AppError(400, `Parameter retentionDays minimal ${MIN_LOG_RETENTION_DAYS} hari.`);
+      }
+      return parsed;
+    }
+
+    const envRaw =
+      typeof process !== 'undefined' ? process.env?.LOG_RETENTION_DAYS?.trim() : undefined;
+    if (envRaw) {
+      const parsedEnv = Number(envRaw);
+      if (Number.isInteger(parsedEnv) && parsedEnv >= MIN_LOG_RETENTION_DAYS) {
+        return parsedEnv;
+      }
+    }
+
+    return DEFAULT_LOG_RETENTION_DAYS;
+  }
+
+  private async pruneModelInBatches(
+    delegate: PrunableLogDelegate,
+    where: Record<string, unknown>,
+    batchSize: number,
+    maxBatches: number,
+  ): Promise<{ deletedCount: number; hasMore: boolean }> {
+    let deletedCount = 0;
+    let batches = 0;
+
+    while (batches < maxBatches) {
+      const rows = await delegate.findMany({
+        where,
+        select: { id: true },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        take: batchSize,
+      });
+
+      if (rows.length === 0) {
+        return { deletedCount, hasMore: false };
+      }
+
+      const ids = rows.map((row) => row.id);
+      const result = await delegate.deleteMany({
+        where: { id: { in: ids } },
+      });
+      deletedCount += result.count;
+      batches += 1;
+
+      if (rows.length < batchSize) {
+        return { deletedCount, hasMore: false };
+      }
+    }
+
+    const remaining = await delegate.findMany({
+      where,
+      select: { id: true },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: 1,
+    });
+    return { deletedCount, hasMore: remaining.length > 0 };
+  }
+
+  /**
+   * Menghitung jumlah log & token usang yang melewati masa retensi tanpa memodifikasi database.
+   */
+  public async previewLogRetention(
+    retentionDaysInput?: unknown,
+    now = new Date(),
+  ): Promise<LogRetentionPreviewResult> {
+    const retentionDays = this.resolveLogRetentionDays(retentionDaysInput);
+    const cutoffDate = new Date(now.getTime() - retentionDays * DAY_MS);
+    const filters = buildLogRetentionFilters(cutoffDate);
+
+    const [iotAttendanceLogs, auditLogs, activityLogs, refreshTokens] = await Promise.all([
+      prisma.iotAttendanceLog.count({ where: filters.iotAttendanceLog }),
+      prisma.auditLog.count({ where: filters.auditLog }),
+      prisma.activityLog.count({ where: filters.activityLog }),
+      prisma.refreshToken.count({ where: filters.refreshToken }),
+    ]);
+
+    return {
+      retentionDays,
+      cutoffDate,
+      eligible: {
+        iotAttendanceLogs,
+        auditLogs,
+        activityLogs,
+        refreshTokens,
+        total: iotAttendanceLogs + auditLogs + activityLogs + refreshTokens,
+      },
+    };
+  }
+
+  /**
+   * Menghapus log database yang berusia lebih dari `retentionDays` (default 30 hari) secara bertahap:
+   * `IotAttendanceLog`, `AuditLog`, `ActivityLog`, serta `RefreshToken` kedaluwarsa/dicabut.
+   * `AttendanceLog` (GPS harian peserta) sengaja dipertahankan hingga arsip alumni 60 hari.
+   */
+  public async pruneExpiredLogs(options?: {
+    retentionDays?: unknown;
+    actorUserId?: string;
+    batchSize?: number;
+    maxBatchesPerTable?: number;
+    now?: Date;
+  }): Promise<LogRetentionCleanupResult> {
+    const retentionDays = this.resolveLogRetentionDays(options?.retentionDays);
+    const now = options?.now ?? new Date();
+    const cutoffDate = new Date(now.getTime() - retentionDays * DAY_MS);
+    const batchSize = Math.max(1, Math.floor(options?.batchSize ?? DEFAULT_LOG_PRUNE_BATCH_SIZE));
+    const maxBatches = Math.max(
+      1,
+      Math.floor(options?.maxBatchesPerTable ?? DEFAULT_LOG_PRUNE_MAX_BATCHES),
+    );
+    const filters = buildLogRetentionFilters(cutoffDate);
+
+    const iotRes = await this.pruneModelInBatches(
+      prisma.iotAttendanceLog as unknown as PrunableLogDelegate,
+      filters.iotAttendanceLog,
+      batchSize,
+      maxBatches,
+    );
+    const auditRes = await this.pruneModelInBatches(
+      prisma.auditLog as unknown as PrunableLogDelegate,
+      filters.auditLog,
+      batchSize,
+      maxBatches,
+    );
+    const activityRes = await this.pruneModelInBatches(
+      prisma.activityLog as unknown as PrunableLogDelegate,
+      filters.activityLog,
+      batchSize,
+      maxBatches,
+    );
+    const refreshRes = await this.pruneModelInBatches(
+      prisma.refreshToken as unknown as PrunableLogDelegate,
+      filters.refreshToken,
+      batchSize,
+      maxBatches,
+    );
+
+    const deleted = {
+      iotAttendanceLogs: iotRes.deletedCount,
+      auditLogs: auditRes.deletedCount,
+      activityLogs: activityRes.deletedCount,
+      refreshTokens: refreshRes.deletedCount,
+    };
+    const totalDeleted =
+      deleted.iotAttendanceLogs + deleted.auditLogs + deleted.activityLogs + deleted.refreshTokens;
+    const hasMore = iotRes.hasMore || auditRes.hasMore || activityRes.hasMore || refreshRes.hasMore;
+
+    let auditSummaryRecorded = false;
+    if (
+      totalDeleted > 0 &&
+      (prisma as unknown as { auditLog?: { create?: unknown } }).auditLog?.create
+    ) {
+      try {
+        await createAuditLog(prisma, {
+          userId: options?.actorUserId ?? null,
+          module: 'CLEANUP',
+          action: 'PRUNE_EXPIRED_LOGS',
+          tableName: 'logs_retention',
+          newData: {
+            retentionDays,
+            cutoffAt: cutoffDate.toISOString(),
+            deleted,
+            totalDeleted,
+            hasMore,
+            preservedTables: ['attendance_logs'],
+          },
+        });
+        auditSummaryRecorded = true;
+      } catch (auditErr) {
+        getLogger().warn(
+          { err: auditErr },
+          '[CleanupService] Gagal mencatat ringkasan AuditLog pembersihan log',
+        );
+      }
+    }
+
+    return {
+      retentionDays,
+      cutoffDate,
+      deleted,
+      totalDeleted,
+      hasMore,
+      auditSummaryRecorded,
     };
   }
 }

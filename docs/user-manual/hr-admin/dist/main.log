@@ -1,4 +1,4 @@
-This is XeTeX, Version 3.141592653-2.6-0.999995 (TeX Live 2023/Debian) (preloaded format=xelatex 2026.5.9)  25 DEC 2026 15:26
+This is XeTeX, Version 3.141592653-2.6-0.999995 (TeX Live 2023/Debian) (preloaded format=xelatex 2026.5.9)  25 DEC 2026 17:19
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1697,9 +1697,10 @@ File: assets/screenshots/12-reports.png Graphic file (type bmp)
 ]
 File: assets/screenshots/13-archives.png Graphic file (type bmp)
 <assets/screenshots/13-archives.png>
+ [25]
 File: assets/screenshots/14-audit-logs.png Graphic file (type bmp)
 <assets/screenshots/14-audit-logs.png>
- [25])
+)
 (./chapters/10-master-data.tex [26] [27
 
 ]
@@ -1790,4 +1791,4 @@ Here is how much of TeX's memory you used:
  1348 hyphenation exceptions out of 8191
  101i,16n,147p,1193b,1137s stack positions out of 10000i,1000n,20000p,200000b,200000s
 
-Output written on dist/main.xdv (41 pages, 794280 bytes).
+Output written on dist/main.xdv (41 pages, 796660 bytes).

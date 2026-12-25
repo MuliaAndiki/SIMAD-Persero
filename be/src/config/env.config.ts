@@ -12,6 +12,7 @@ const envSchema = z.object({
   CORS_ORIGINS: z.string().optional(),
   INTERNAL_API_SECRET: z.string(),
   IOT_TAP_COOLDOWN_SECONDS: z.string().optional(),
+  LOG_RETENTION_DAYS: z.string().optional(),
   CRON_SECRET: z.string().optional(),
   VAPID_PUBLIC_KEY: z.string(),
   VAPID_PRIVATE_KEY: z.string(),

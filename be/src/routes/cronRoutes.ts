@@ -68,6 +68,9 @@ class CronRouter {
     this.cronRouter.get('/cleanup/archives/preview', async (c: AppContext) =>
       cronController.previewAlumniArchives(c),
     );
+    this.cronRouter.get('/cleanup/logs/preview', async (c: AppContext) =>
+      cronController.previewExpiredLogs(c),
+    );
 
     // Destructive cleanup endpoints — POST only (tidak boleh dijalankan lewat HTTP GET)
     this.cronRouter.post('/cleanup/users', async (c: AppContext) =>
@@ -81,6 +84,9 @@ class CronRouter {
     );
     this.cronRouter.post('/cleanup/archives', async (c: AppContext) =>
       cronController.cleanupAlumniArchives(c),
+    );
+    this.cronRouter.post('/cleanup/logs', async (c: AppContext) =>
+      cronController.cleanupExpiredLogs(c),
     );
   }
 }

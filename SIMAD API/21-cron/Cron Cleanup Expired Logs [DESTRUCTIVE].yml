@@ -1,0 +1,32 @@
+info:
+  name: "Cron Cleanup Expired Logs [DESTRUCTIVE]"
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/cron/cleanup/logs"
+  params:
+    - name: retentionDays
+      value: "30"
+      type: query
+      description: Batas hari retensi log (minimal 7, default 30)
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{cronSecret}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  [DESTRUCTIVE] Auth: Authorization Bearer {{cronSecret}} + x-internal-api-key.
+  Menghapus secara bertahap (batched) IotAttendanceLog, AuditLog, ActivityLog, serta RefreshToken kedaluwarsa/dicabut yang berusia lebih dari retentionDays (default 30 hari), tanpa menghapus AttendanceLog GPS peserta aktif.
+  Jalankan /cleanup/logs/preview terlebih dahulu sebelum eksekusi manual.

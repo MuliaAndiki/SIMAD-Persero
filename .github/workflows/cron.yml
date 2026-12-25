@@ -126,3 +126,19 @@ jobs:
             -H "Authorization: Bearer $CRON_SECRET" \
             -H "x-internal-api-key: $INTERNAL_API_SECRET" \
             "${NORMALIZED_URL}/api/v1/cron/cleanup/archives"
+
+      - name: Run 30-day log & expired token retention cleanup
+        run: |
+          echo "Running 30-day log retention cleanup at ${NORMALIZED_URL}/api/v1/cron/cleanup/logs..."
+          curl \
+            --fail-with-body \
+            --show-error \
+            --retry 3 \
+            --retry-delay 10 \
+            --retry-all-errors \
+            --connect-timeout 30 \
+            --max-time 180 \
+            -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "x-internal-api-key: $INTERNAL_API_SECRET" \
+            "${NORMALIZED_URL}/api/v1/cron/cleanup/logs"

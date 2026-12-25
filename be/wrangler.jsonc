@@ -29,6 +29,10 @@
     "LOG_LEVEL": "info",
     "OTEL_ENABLED": "false"
   },
+  // Cloudflare Cron Triggers memakai zona waktu UTC: 21:30 UTC = 04:30 WIB (Asia/Jakarta).
+  "triggers": {
+    "crons": ["30 21 * * *"]
+  },
   // Opsional: aktifkan Cloudflare Hyperdrive kapan saja (Free Plan: 100.000 query/hari)
   // untuk connection pooling regional yang jauh lebih cepat menuju PostgreSQL staging.
   // "hyperdrive": [
