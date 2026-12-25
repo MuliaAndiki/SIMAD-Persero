@@ -96,6 +96,7 @@ export interface ReceptionistDashboardData<TDate = string> {
     officeName: string | null;
     checkInAt: TDate | null;
     checkInStatus: string | null;
+    checkInMethod?: string | null;
     attendanceStatus: string | null;
   }>;
 }

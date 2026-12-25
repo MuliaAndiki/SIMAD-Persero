@@ -14,6 +14,7 @@ import healthService from '@/services/api/health.service';
 import idCardService from '@/services/api/id-card.service';
 import institutionService from '@/services/api/institution.service';
 import internshipService from '@/services/api/internship.service';
+import iotService from '@/services/api/iot.service';
 import notificationService from '@/services/api/notification.service';
 import officeService from '@/services/api/office.service';
 import quotaService from '@/services/api/quota.service';
@@ -43,6 +44,7 @@ class Api {
   static Quota = WrapApi(quotaService);
   static Certificate = WrapApi(certificateService);
   static IdCard = WrapApi(idCardService);
+  static Iot = WrapApi(iotService);
   static Notification = WrapApi(notificationService);
   static Supervisor = WrapApi(supervisorService);
   static Receptionist = WrapApi(receptionistService);

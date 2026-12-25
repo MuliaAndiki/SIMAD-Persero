@@ -1,6 +1,6 @@
 # SIMAD Documentation Audit
 
-**Tanggal Audit:** 19 Desember 2026  
+**Tanggal Audit:** 25 Desember 2026  
 **Basis Kode:** `/home/muliaandiki/TA/SIMAD` (`fe/`, `be/`, `be/prisma/schema.prisma`)  
 **Cakupan:** Seluruh modul Publik, Autentikasi, Peserta Magang (`intern`), Mentor (`supervisor`), HR Admin (`hr_admin`), serta batasan Resepsionis (`receptionist`).
 
@@ -38,7 +38,7 @@
 | Calon Peserta / Intern | Profil Magang + Keterampilan terpadu, usul institusi (maks 3 `PENDING`) & skill (maks 5 `PENDING`), pilih ulang institusi terhapus | Tersedia | `/intern/profile/intern`, `/intern/profile/skills` |
 | Calon Peserta | Pengajuan magang (CV terstruktur berstandar panduan + Surat Permohonan bertanda tangan, mencantumkan periode, & berstempel resmi fakultas/sekolah, PDF maks 1 MB; panduan memuat contoh tersensor/inisial), draft/edit/submit/batal, detail status | Tersedia | `/intern/application`, `/intern/application/[id]` |
 | Peserta | Orientasi (informasi baca-saja: jadwal, pakaian, tata tertib, mentor) | Tersedia (baca-saja) | `/intern/onboarding` |
-| Peserta (termasuk `PENDING`) | ID Card preview depan/belakang (flip 3D), unduh PDF CR80 `55×85 mm` & lembar A4 | Tersedia | `/intern/id-card` |
+| Peserta (termasuk `PENDING`) | ID Card preview depan/belakang (flip 3D), unduh PDF CR80 `55×85 mm` & lembar A4, serta status koneksi Kartu RFID, reader lobi unit & tap terakhir (`rfidConnection`) | Tersedia | `/intern/id-card`, `GET /api/v1/id-cards/me` |
 | Peserta (`ACTIVE`) | Absensi check-in/out berbasis GPS & geofence multi-kantor | Tersedia | `/intern/attendance` |
 | Peserta (`ACTIVE`) | Riwayat absensi (kalender Bulanan), detail + peta Leaflet, ekspor Excel (saat `COMPLETED`) | Tersedia | `/intern/history`, `/intern/history/[id]` |
 | Peserta (`ACTIVE`) | Pengajuan koreksi absensi (jam masuk/pulang/keduanya/invalid + bukti maks 1 MB) | Tersedia | Dari `/intern/history` & `/intern/history/[id]` |
@@ -60,6 +60,9 @@
 | HR Admin | Rekapitulasi penilaian (baca-saja) & Log Audit | Tersedia | `/hr_admin/evaluations/*`, `/hr_admin/audit-logs` |
 | HR Admin | Konfigurasi Keterampilan & Universitas/Institusi (kurasi, gabungkan, unggah `.webp`, hapus dengan deteksi 409) | Tersedia | `/hr_admin/skills`, `/hr_admin/universities/*` |
 | HR Admin | Builder Sertifikat QR-only & Builder ID Card depan/belakang (global & override per kantor) | Tersedia | `/hr_admin/certificate-setting/*`, `/hr_admin/id-card-setting/*` |
+| HR Admin | Manajemen Perangkat IoT RFID (Self-Provisioning Claim, API Key sekali tampil, rotasi kunci, toggle mode), Kartu RFID & Quick-Scan (`409 replaceExisting`), Log & metrik keandalan Tabel 3.8 | Tersedia | `/hr_admin/iot`, `be/src/routes/iotAdminRoutes.ts`, `iotGatewayRoutes.ts` |
+| Resepsionis | Manajemen Kartu & Alat RFID khusus kantor penempatan (Quick-Scan `ENROLLMENT`, binding peserta aktif unit, blokir kartu hilang, log unit) | Tersedia | `/receptionist/iot`, `be/src/routes/iotAdminRoutes.ts` |
+| Lintas Peran | Penanda kanal presensi hybrid (`GPS` / `RFID` / `CORRECTION` / `MANUAL`) di absensi hari ini, riwayat, monitoring mentor, dashboard resepsionis, laporan HR & ekspor Excel | Tersedia | `AttendanceMethodBadge.tsx`, `be/src/services/{attendance,reporting,dashboard}.service.ts` |
 | HR Admin | CMS Panduan lama (`guide_contents`) | Tersedia | `/hr_admin/guides/*` |
 
 ### 2.2 Tidak Tersedia (Jangan Ditulis sebagai Prosedur)
@@ -68,7 +71,7 @@
 |---|---|---|
 | **Jurnal / Logbook Harian** | **Tidak ada** (hanya teks pemasaran di landing & label kategori `LOGBOOK` di CMS) | Tidak ada model Prisma, route, atau UI |
 | **Pengumpulan / Penilaian Laporan Akhir** | **Tidak ada** (hanya teks pemasaran & label kategori `FINAL_REPORT` di CMS) | Tidak ada model Prisma, route, atau UI |
-| **Absensi Smart Card / RFID (tap ESP32/NFC)** | **Tidak ada** (`RFID` hanya disebut sebagai komentar dimensi cetak kartu CR80 `55×85 mm`) | `be/src/config/id-card.layout.ts`, `be/src/utils/id-card-pdf.util.ts` |
+| **Tap ID Card PDF sebagai Kartu RFID** | **Terpisah** (ID Card cetak PDF adalah identitas visual; absensi RFID memakai Kartu RFID fisik terdaftar terpisah di `/hr_admin/iot` atau `/receptionist/iot`) | `be/src/services/rfid-card.service.ts`, `be/src/utils/id-card-pdf.util.ts` |
 | **Input Catatan Peserta saat Check-In/Check-Out** | **Tidak ada** (field `notes` hanya dipakai untuk label hari libur/override) | `AttendanceLocationDialog.tsx`, `CheckInDto`/`CheckOutDto` |
 | **Deteksi Fake GPS Aktif di Client/Server** | **Tidak aktif** (kolom & UI log ada, namun FE mengirim `fakeGpsDetected: false` hardcoded saat check-in dan tidak mengirimnya saat check-out) | `fe/src/app/(private)/intern/attendance/_containers/attendance.tsx` |
 | **Tombol Kirim Magic Link** | **Tidak ada UI** (backend `POST /auth/magic-link/send` ada, hanya halaman verifikasi `/magic-link` yang aktif) | `fe/src/app/(auth)/` |
@@ -149,4 +152,4 @@
 
 ## 5. Batasan Peran Resepsionis (Manual Resmi Tersedia)
 
-Role `receptionist` hanya bersifat baca-saja untuk operasional kantor terkait (`/receptionist/dashboard`, `/availability`, `/applications`, `/interns`). Tidak dapat menyetujui pengajuan, mengelola master data, menilai, menerbitkan sertifikat, melihat laporan/arsip/audit log, atau mengubah nama/kantor pada profil sendiri (dikelola HR Admin melalui RBAC `PATCH /users/profile`). Panduan resmi tersedia di `docs/user-manual/receptionist/` (`SIMAD-Manual-Receptionist.pdf`).
+Role `receptionist` berfokus pada operasional kantor penempatan terkait (`/receptionist/dashboard`, `/availability`, `/applications`, `/interns`, serta manajemen kartu & Quick-Scan perangkat RFID khusus unit kantornya di `/receptionist/iot`). Tidak dapat menyetujui pengajuan, mengelola master data/klaim perangkat baru/rotasi API Key, menilai, menerbitkan sertifikat, melihat laporan global/arsip/audit log, atau mengubah nama/kantor pada profil sendiri (dikelola HR Admin melalui RBAC `PATCH /users/profile`). Panduan resmi tersedia di `docs/user-manual/receptionist/` (`SIMAD-Manual-Receptionist.pdf`).

@@ -1,4 +1,4 @@
-This is XeTeX, Version 3.141592653-2.6-0.999995 (TeX Live 2023/Debian) (preloaded format=xelatex 2026.5.9)  22 DEC 2026 09:44
+This is XeTeX, Version 3.141592653-2.6-0.999995 (TeX Live 2023/Debian) (preloaded format=xelatex 2026.5.9)  25 DEC 2026 15:26
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1545,25 +1545,23 @@ LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
 > Step: execute table commands.
 > Step: calculate cell and line sizes.
 LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
-(Font)              scaled to size 8.3pt on input line 39.
+(Font)              scaled to size 8.3pt on input line 41.
 LaTeX Font Info:    Font shape `TU/Lato(0)/m/n' will be
-(Font)              scaled to size 7.06277pt on input line 39.
+(Font)              scaled to size 7.06277pt on input line 41.
 > Step: build the whole table.
 LaTeX Font Info:    Font shape `TU/Lato(0)/m/n' will be
-(Font)              scaled to size 6.29692pt on input line 45.
+(Font)              scaled to size 6.29692pt on input line 47.
 LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
-(Font)              scaled to size 7.4pt on input line 45.
+(Font)              scaled to size 7.4pt on input line 47.
 LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
-(Font)              scaled to size 5.0pt on input line 45.
+(Font)              scaled to size 5.0pt on input line 47.
 LaTeX Font Info:    Font shape `TU/Lato(0)/b/n' will be
-(Font)              scaled to size 7.56134pt on input line 45.
-) (./chapters/02-login-dashboard.tex
+(Font)              scaled to size 7.56134pt on input line 47.
 LaTeX Font Info:    Font shape `TU/Lato(0)/b/n' will be
-(Font)              scaled to size 6.30112pt on input line 1.
+(Font)              scaled to size 6.30112pt on input line 47.
+ [2
 
-[2
-
-] [3] [4
+]) (./chapters/02-login-dashboard.tex [3] [4
 
 ]
 LaTeX Font Info:    Font shape `TU/Lato(0)/m/n' will be
@@ -1614,19 +1612,21 @@ File: assets/screenshots/05-application-detail.png Graphic file (type bmp)
 ]
 File: assets/screenshots/06-interns-list.png Graphic file (type bmp)
 <assets/screenshots/06-interns-list.png>
-) (./chapters/06-profil-keamanan.tex [14
+ [14
 
-] [15
+])
+(./chapters/06-profil-keamanan.tex [15] [16
 
 ]
 File: assets/screenshots/07-profile.png Graphic file (type bmp)
 <assets/screenshots/07-profile.png>
- [16
+ [17
 
 ]
 File: assets/screenshots/08-profile-edit.png Graphic file (type bmp)
 <assets/screenshots/08-profile-edit.png>
-) (./chapters/07-faq-troubleshooting.tex [17] [18
+)
+(./chapters/07-faq-troubleshooting.tex [18] [19
 
 ]
 > Step: init table outer spec.
@@ -1637,16 +1637,16 @@ File: assets/screenshots/08-profile-edit.png Graphic file (type bmp)
 > Step: execute table commands.
 > Step: calculate cell and line sizes.
 LaTeX Font Info:    Font shape `TU/Lato(0)/b/n' will be
-(Font)              scaled to size 6.97324pt on input line 37.
+(Font)              scaled to size 6.97324pt on input line 38.
 LaTeX Font Info:    Font shape `TU/Lato(0)/m/it' will be
-(Font)              scaled to size 7.06277pt on input line 37.
+(Font)              scaled to size 7.06277pt on input line 38.
 > Step: build the whole table.
 )
-Underfull \hbox (badness 10000) in paragraph at lines 37--54
+Underfull \hbox (badness 10000) in paragraph at lines 38--54
 
  []
 
-[19
+[20
 
 ]
 File: ../_shared/assets/simad-logo.png Graphic file (type bmp)
@@ -1655,7 +1655,7 @@ LaTeX Font Info:    Font shape `TU/Parkinsans(1)/m/n' will be
 (Font)              scaled to size 22.0pt on input line 56.
 LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
 (Font)              scaled to size 10.5pt on input line 56.
- [20
+ [21
 
 ] 
 enddocument/afterlastpage: lastpage setting LastPage.
@@ -1665,15 +1665,15 @@ LaTeX2e <2023-11-01> patch level 1
 L3 programming layer <2024-01-22>
  ***********
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: B3C63F0014A9A28E0F9EDF198C3D7228;5850.
+(rerunfilecheck)             Checksum: 91B6F9B7304F5A6BEDA20A6B7CE19426;6106.
  ) 
 Here is how much of TeX's memory you used:
- 40525 strings out of 474878
- 870925 string characters out of 5762517
- 1957627 words of memory out of 5000000
- 61828 multiletter control sequences out of 15000+600000
- 564439 words of font info for 139 fonts, out of 8000000 for 9000
+ 40546 strings out of 474878
+ 871653 string characters out of 5762517
+ 1961627 words of memory out of 5000000
+ 61848 multiletter control sequences out of 15000+600000
+ 564541 words of font info for 139 fonts, out of 8000000 for 9000
  1348 hyphenation exceptions out of 8191
  101i,16n,147p,1193b,1572s stack positions out of 10000i,1000n,20000p,200000b,200000s
 
-Output written on dist/main.xdv (23 pages, 441392 bytes).
+Output written on dist/main.xdv (24 pages, 472628 bytes).

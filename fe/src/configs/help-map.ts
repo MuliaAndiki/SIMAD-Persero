@@ -132,10 +132,26 @@ const HELP_RULES: HelpRule[] = [
     }),
   },
   {
+    prefix: '/hr_admin/iot',
+    resolve: () => ({
+      href: '/api/docs/manual/hr-admin',
+      label: 'Manual HR/Admin (PDF)',
+      externalTab: true,
+    }),
+  },
+  {
     prefix: '/hr_admin',
     resolve: () => ({
       href: '/api/docs/manual/hr-admin',
       label: 'Manual HR/Admin (PDF)',
+      externalTab: true,
+    }),
+  },
+  {
+    prefix: '/receptionist/iot',
+    resolve: () => ({
+      href: '/api/docs/manual/receptionist',
+      label: 'Manual Resepsionis (PDF)',
       externalTab: true,
     }),
   },

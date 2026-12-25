@@ -1,10 +1,10 @@
 # Fdb version 4
-["xdvipdfmx"] 1797907478.33889 "dist/main.xdv" "dist/main.pdf" "dist/main" 1797907479.8483 0
-  "dist/main.xdv" 1797907478.21073 564284 18240e1ed189e31668ff7fcea0cd87a6 "xelatex"
+["xdvipdfmx"] 1798187179.05185 "dist/main.xdv" "dist/main.pdf" "dist/main" 1798187180.57704 0
+  "dist/main.xdv" 1798187178.96557 566728 2286a33fb88a10e023271ff81ccf78dc "xelatex"
   (generated)
   "dist/main.pdf"
   (rewritten before read)
-["xelatex"] 1797907473.20411 "main.tex" "dist/main.xdv" "main" 1797907479.84654 0
+["xelatex"] 1798187173.83919 "main.tex" "dist/main.xdv" "main" 1798187180.57527 0
   "../_shared/assets/simad-logo.png" 1797656406.27039 172448 479b5c9aa736eda08e98665d993790cc ""
   "../_shared/simad-manual.cls" 1797656491.19372 1139 26f373c78f42f95148fae1f965e41848 ""
   "../_shared/styles/simad-colors.sty" 1797656461.42739 1005 a07b9af03e4b8c83fc91dc2faccfdb72 ""
@@ -234,14 +234,14 @@
   "chapters/01-pengenalan.tex" 1797907429.41887 3018 03c0b5be85e50261b4b2362ce808cb90 ""
   "chapters/02-login-dashboard.tex" 1797907429.88887 3136 2f5e84bedaa3d49b1d4061ff21770137 ""
   "chapters/03-peserta-bimbingan.tex" 1797907430.26387 2035 1ce96cdda291a7dfd32a360efeff9391 ""
-  "chapters/04-absensi-override.tex" 1797907430.67187 3263 f3eaaf441712f3ac608d71e991140066 ""
+  "chapters/04-absensi-override.tex" 1798187143.93271 3406 058a9554c565b61bc6484f58022ff252 ""
   "chapters/05-koreksi-absensi.tex" 1797907431.02287 2398 7eaa493a56ff3714d1143853a4224d89 ""
   "chapters/06-penilaian-magang.tex" 1797907431.37787 5438 b2a2a30f864cabca4c5f115f162f2538 ""
   "chapters/07-profil-keamanan.tex" 1797907431.73587 1914 01bd9aee1c6fb6c7a171fcbe2e6265d5 ""
-  "chapters/08-faq-troubleshooting.tex" 1797907432.06787 3061 1872d646288c1413d4cf44461656ad38 ""
-  "dist/main.aux" 1797907478.20886 7303 272cfdd6ddc38c2cd118b0daf97d96e3 "xelatex"
-  "dist/main.out" 1797907478.20986 6652 bb11ff6df4fcac9e0af981c3b9b76898 "xelatex"
-  "dist/main.toc" 1797907478.21073 2558 aa1bd875eb1edfd2f33d3af7f37bab13 "xelatex"
+  "chapters/08-faq-troubleshooting.tex" 1798187144.44871 3230 5ec0f5107f8ae6c43f3d36676576ef5c ""
+  "dist/main.aux" 1798187178.9635 7303 272cfdd6ddc38c2cd118b0daf97d96e3 "xelatex"
+  "dist/main.out" 1798187178.9645 6652 bb11ff6df4fcac9e0af981c3b9b76898 "xelatex"
+  "dist/main.toc" 1798187178.96541 2558 aa1bd875eb1edfd2f33d3af7f37bab13 "xelatex"
   "main.tex" 1797907229.95188 3355 8d3128f779fa0e640bb0a63ac57c308d ""
   (generated)
   "dist/main.aux"

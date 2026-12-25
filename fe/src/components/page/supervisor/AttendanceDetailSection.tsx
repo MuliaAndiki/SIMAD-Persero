@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/atoms/car
 import { TableLoader } from '@/components/atoms/loading';
 import { AttendanceDetailField } from '@/components/organisms/attendance/AttendanceDetailField';
 import { AttendanceLogsTable } from '@/components/organisms/attendance/AttendanceLogsTable';
+import { AttendanceMethodPair } from '@/components/organisms/attendance/AttendanceMethodBadge';
 import { AttendanceOverridesList } from '@/components/organisms/attendance/AttendanceOverridesList';
 import { AttendanceStatusBadge } from '@/components/organisms/attendance/AttendanceStatusBadge';
 import { AttendanceViolationsList } from '@/components/organisms/attendance/AttendanceViolationsList';
@@ -157,6 +158,19 @@ export function AttendanceDetailSection({ state, actions }: AttendanceDetailSect
               <AttendanceDetailField
                 label="Durasi Kerja"
                 value={formatMinutes(detail.totalWorkMinutes)}
+              />
+              <AttendanceDetailField
+                label="Kanal Presensi"
+                value={
+                  detail.checkInMethod || detail.checkOutMethod ? (
+                    <AttendanceMethodPair
+                      checkInMethod={detail.checkInMethod}
+                      checkOutMethod={detail.checkOutMethod}
+                    />
+                  ) : (
+                    '-'
+                  )
+                }
               />
             </CardContent>
             {detail.notes ? (

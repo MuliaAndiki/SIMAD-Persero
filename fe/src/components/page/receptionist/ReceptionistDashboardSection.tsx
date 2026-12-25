@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/atoms/select';
+import { AttendanceMethodBadge } from '@/components/organisms/attendance/AttendanceMethodBadge';
 import { ReceptionistDepartmentChart } from '@/components/organisms/dashboard/ReceptionistDepartmentChart';
 import { DataCard } from '@/components/organisms/table/DataCard';
 import { DataTableCard } from '@/components/organisms/table/DataTableCard';
@@ -421,7 +422,10 @@ export function ReceptionistDashboardSection({
                         </span>
                       </td>
                       <td className="px-4 py-3.5">
-                        {renderCheckInStatusBadge(item.checkInStatus)}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {renderCheckInStatusBadge(item.checkInStatus)}
+                          <AttendanceMethodBadge method={item.checkInMethod} />
+                        </div>
                       </td>
                       <td className="px-4 py-3.5">
                         <StatusBadge status={item.attendanceStatus} />
@@ -452,7 +456,12 @@ export function ReceptionistDashboardSection({
                     },
                     {
                       label: 'Status Masuk',
-                      value: renderCheckInStatusBadge(item.checkInStatus),
+                      value: (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {renderCheckInStatusBadge(item.checkInStatus)}
+                          <AttendanceMethodBadge method={item.checkInMethod} />
+                        </div>
+                      ),
                       spanFull: true,
                     },
                   ]}

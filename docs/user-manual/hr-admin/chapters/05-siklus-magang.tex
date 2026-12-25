@@ -1,6 +1,6 @@
 \sectiondivider{05}{Pengelolaan Masa Aktif Peserta Magang}{Daftar tindakan admin untuk mendampingi perjalanan peserta: memulai magang, mengubah tanggal masuk, memperpanjang, memindah bidang, hingga mengarsipkan.}{\faUserClock}
 
-\chapterintro{Menu \textbf{Operasional $\rightarrow$ Magang} menjadi pusat pengelolaan seluruh peserta dari status menunggu masuk hingga selesai dan diarsipkan.}{Estimasi baca: 4 menit \textbullet\ Lokasi Menu: Operasional $\rightarrow$ Magang}
+\chapterintro{Menu \textbf{Operasional $\rightarrow$ Magang} menjadi pusat pengelolaan seluruh peserta dari status menunggu masuk hingga selesai dan diarsipkan, dilengkapi pengelolaan perangkat dan kartu presensi RFID pada menu \textbf{Konfigurasi $\rightarrow$ Perangkat \& Kartu RFID}.}{Estimasi baca: 5 menit \textbullet\ Lokasi Menu: Operasional $\rightarrow$ Magang, Konfigurasi $\rightarrow$ Perangkat \& Kartu RFID}
 
 \section{Tindakan yang Tersedia pada Masa Magang}
 
@@ -28,4 +28,18 @@ Tindakan Admin & Status Awal & Perubahan di Aplikasi \\
 
 \begin{tipbox}[Gunakan Ubah Tanggal Masuk Sebelum Hari Pertama]
 Apabila ada perubahan jadwal kedatangan peserta yang masih berstatus \textbf{Menunggu}, segera perbarui melalui tindakan \textbf{Ubah Tanggal Masuk} agar waktu mulainya tetap sesuai kehadiran fisik di kantor.
+\end{tipbox}
+
+\section{Mengelola Perangkat Pembaca \& Kartu RFID}
+
+Menu \textbf{Konfigurasi $\rightarrow$ Perangkat \& Kartu RFID} digunakan tim HR untuk mengelola mesin pembaca kartu di tiap unit kantor PLN beserta kartu RFID yang dipakai peserta magang:
+
+\begin{itemize}
+  \item \textbf{Tab Perangkat IoT:} Lihat daftar alat yang terhubung beserta status aktifnya (\textbf{Online} atau \textbf{Offline}). Untuk alat baru yang menyala, gunakan tombol \textbf{Klaim Alat} dengan memasukkan kode 6 karakter dari layar alat serta unit kantornya. Bila mendaftarkan alat secara manual atau mengganti kunci keamanan alat, simpan kunci yang muncul satu kali di layar sebelum menutup jendela.
+  \item \textbf{Tab Kartu RFID \& Pindai Cepat:} Klik \textbf{Daftarkan Kartu RFID}, pilih perangkat pembaca di unit terkait, lalu tekan \textbf{Aktifkan Mode Pindai}. Tempelkan kartu baru ke alat hingga nomor seri terisi otomatis, kemudian pilih peserta magang aktif. Satu peserta hanya boleh memiliki satu kartu aktif; apabila peserta sudah punya kartu aktif, konfirmasi pergantian agar kartu lama otomatis dinonaktifkan. Bila kartu hilang, pilih tindakan \textbf{Cabut / Blokir Kartu} dan tuliskan alasannya.
+  \item \textbf{Tab Log \& Keandalan:} Pantau ringkasan jumlah tap masuk/pulang, persentase keberhasilan pembacaan kartu, rata-rata waktu tanggap mesin, serta catatan tiap kali peserta menempelkan kartu.
+\end{itemize}
+
+\begin{tipbox}[Kembalikan Alat ke Mode Presensi]
+Setelah selesai memindai kartu baru, pastikan status alat kembali ke \textbf{Mode Presensi} agar peserta yang menempelkan kartu di lobi langsung tercatat masuk atau pulang.
 \end{tipbox}

@@ -20,6 +20,7 @@ import { Badge } from '@/components/atoms/badge';
 import { Button } from '@/components/atoms/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/atoms/card';
 import { AttendanceCorrectionDialog } from '@/components/organisms/attendance/AttendanceCorrectionDialog';
+import { AttendanceMethodBadge } from '@/components/organisms/attendance/AttendanceMethodBadge';
 import { CorrectionStatusDialog } from '@/components/organisms/attendance/CorrectionStatusDialog';
 import { formatMinutes } from '@/components/organisms/attendance/attendance-format';
 import type { AttendanceDetailResponse } from '@/types/api/attendance.types';
@@ -117,12 +118,14 @@ function CheckPointCard({
   icon: Icon,
   time,
   status,
+  method,
   log,
 }: {
   title: string;
   icon: typeof LogIn;
   time: string | null;
   status: string | null;
+  method?: string | null;
   log?: {
     insideGeofence: boolean | null;
     distanceMeter: number | null;
@@ -138,7 +141,7 @@ function CheckPointCard({
           <Icon className={`size-4 ${valid ? 'text-emerald-500' : 'text-red-500'}`} />
           {title}
         </CardTitle>
-        <CardDescription>
+        <CardDescription className="flex flex-wrap items-center gap-1.5">
           {status ? (
             <Badge variant={getAttendanceStatusVariant(status)}>
               {getAttendanceStatusLabel(status)}
@@ -146,6 +149,7 @@ function CheckPointCard({
           ) : (
             'Belum tercatat'
           )}
+          <AttendanceMethodBadge method={method} />
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-2 text-sm">
@@ -286,6 +290,7 @@ export function AttendanceDetailSection({ state, service }: AttendanceDetailSect
               icon={LogIn}
               time={detail.checkInAt}
               status={detail.checkInStatus}
+              method={detail.checkInMethod}
               log={checkInLog}
             />
             <CheckPointCard
@@ -293,6 +298,7 @@ export function AttendanceDetailSection({ state, service }: AttendanceDetailSect
               icon={LogOut}
               time={detail.checkOutAt}
               status={detail.checkOutStatus}
+              method={detail.checkOutMethod}
               log={checkOutLog}
             />
           </div>

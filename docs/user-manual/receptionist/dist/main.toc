@@ -3,7 +3,7 @@
 \contentsline {chapter}{\numberline {1}Pengenalan Peran Resepsionis}{1}{chapter.1}%
 \contentsline {section}{\numberline {1.1}Tugas Utama Resepsionis di SIMAD}{2}{section.1.1}%
 \contentsline {section}{\numberline {1.2}Pembagian Tugas Antarperan}{2}{section.1.2}%
-\contentsline {section}{\numberline {1.3}Alur Perjalanan Peserta Magang}{2}{section.1.3}%
+\contentsline {section}{\numberline {1.3}Alur Perjalanan Peserta Magang}{3}{section.1.3}%
 \contentsline {chapter}{\numberline {2}Masuk ke Sistem \& Beranda Resepsionis}{4}{chapter.2}%
 \contentsline {section}{\numberline {2.1}Masuk ke Portal SIMAD}{5}{section.2.1}%
 \contentsline {section}{\numberline {2.2}Membaca Halaman Beranda Resepsionis}{5}{section.2.2}%
@@ -17,9 +17,10 @@
 \contentsline {chapter}{\numberline {5}Memantau Daftar Peserta Magang Aktif}{13}{chapter.5}%
 \contentsline {section}{\numberline {5.1}Kotak Pencarian \& Saringan Hari}{14}{section.5.1}%
 \contentsline {section}{\numberline {5.2}Membaca Kartu Informasi Peserta}{14}{section.5.2}%
-\contentsline {chapter}{\numberline {6}Profil Akun, Kata Sandi \& Pengaturan Data}{15}{chapter.6}%
-\contentsline {section}{\numberline {6.1}Pengaturan yang Bisa Diubah Mandiri}{16}{section.6.1}%
-\contentsline {section}{\numberline {6.2}Mengapa Nama Lengkap \& Kantor Dikelola oleh Admin HR?}{16}{section.6.2}%
-\contentsline {chapter}{\numberline {7}Tanya Jawab \& Solusi Kendala}{18}{chapter.7}%
-\contentsline {section}{\numberline {7.1}Pertanyaan yang Sering Diajukan}{19}{section.7.1}%
-\contentsline {section}{\numberline {7.2}Penanganan Kendala Cepat}{19}{section.7.2}%
+\contentsline {section}{\numberline {5.3}Mengelola Kartu \& Alat RFID Unit}{15}{section.5.3}%
+\contentsline {chapter}{\numberline {6}Profil Akun, Kata Sandi \& Pengaturan Data}{16}{chapter.6}%
+\contentsline {section}{\numberline {6.1}Pengaturan yang Bisa Diubah Mandiri}{17}{section.6.1}%
+\contentsline {section}{\numberline {6.2}Mengapa Nama Lengkap \& Kantor Dikelola oleh Admin HR?}{17}{section.6.2}%
+\contentsline {chapter}{\numberline {7}Tanya Jawab \& Solusi Kendala}{19}{chapter.7}%
+\contentsline {section}{\numberline {7.1}Pertanyaan yang Sering Diajukan}{20}{section.7.1}%
+\contentsline {section}{\numberline {7.2}Penanganan Kendala Cepat}{20}{section.7.2}%
