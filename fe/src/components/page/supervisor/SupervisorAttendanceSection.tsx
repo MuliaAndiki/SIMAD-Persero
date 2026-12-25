@@ -11,6 +11,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/atoms/select';
+import { AttendanceMethodBadge } from '@/components/organisms/attendance/AttendanceMethodBadge';
 import { OverrideAttendanceModal } from '@/components/organisms/attendance/OverrideAttendanceModal';
 import { DataCard } from '@/components/organisms/table/DataCard';
 import { DataTableCard } from '@/components/organisms/table/DataTableCard';
@@ -125,16 +126,20 @@ export function SupervisorAttendanceSection({ state, actions }: SupervisorAttend
     ];
   };
 
-  const renderTimeBlock = (dateString: string | null | undefined) => {
+  const renderTimeBlock = (
+    dateString: string | null | undefined,
+    method?: string | null,
+  ) => {
     if (!dateString) return <span className="text-muted-foreground">-</span>;
     const formatted = formatDateTime(dateString);
     const [datePart, timePart] = formatted.split(', ');
     if (!timePart) return <span>{formatted}</span>;
 
     return (
-      <div className="flex flex-col">
+      <div className="flex flex-col gap-1">
         <span className="font-semibold text-foreground">{timePart}</span>
         <span className="text-xs text-muted-foreground">{datePart}</span>
+        <AttendanceMethodBadge method={method} />
       </div>
     );
   };
@@ -360,8 +365,12 @@ export function SupervisorAttendanceSection({ state, actions }: SupervisorAttend
                     <td className="px-4 py-4">
                       <span className="break-words">{row.internship.department?.name ?? '-'}</span>
                     </td>
-                    <td className="px-4 py-4">{renderTimeBlock(att?.checkInAt)}</td>
-                    <td className="px-4 py-4">{renderTimeBlock(att?.checkOutAt)}</td>
+                    <td className="px-4 py-4">
+                      {renderTimeBlock(att?.checkInAt, att?.checkInMethod)}
+                    </td>
+                    <td className="px-4 py-4">
+                      {renderTimeBlock(att?.checkOutAt, att?.checkOutMethod)}
+                    </td>
                     <td className="px-4 py-4">
                       <StatusBadge status={att?.attendanceStatus ?? null} />
                     </td>
@@ -390,11 +399,21 @@ export function SupervisorAttendanceSection({ state, actions }: SupervisorAttend
                   },
                   {
                     label: 'Masuk',
-                    value: formatShortTime(att?.checkInAt),
+                    value: (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span>{formatShortTime(att?.checkInAt)}</span>
+                        <AttendanceMethodBadge method={att?.checkInMethod} />
+                      </div>
+                    ),
                   },
                   {
                     label: 'Pulang',
-                    value: formatShortTime(att?.checkOutAt),
+                    value: (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span>{formatShortTime(att?.checkOutAt)}</span>
+                        <AttendanceMethodBadge method={att?.checkOutMethod} />
+                      </div>
+                    ),
                   },
                 ]}
                 menuItems={buildRowActions(row)}

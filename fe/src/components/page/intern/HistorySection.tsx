@@ -9,6 +9,7 @@ import {
   TooltipTrigger,
 } from '@/components/atoms/tooltip';
 import { AttendanceCorrectionDialog } from '@/components/organisms/attendance/AttendanceCorrectionDialog';
+import { AttendanceMethodPair } from '@/components/organisms/attendance/AttendanceMethodBadge';
 import { CorrectionStatusDialog } from '@/components/organisms/attendance/CorrectionStatusDialog';
 import Api from '@/services/props.service';
 import type { AttendanceResponse } from '@/types/api/attendance.types';
@@ -281,6 +282,11 @@ function DayCard({
           <Badge variant="default" className="mt-1 w-fit">
             {statusLabel}
           </Badge>
+          <AttendanceMethodPair
+            checkInMethod={record.checkInMethod}
+            checkOutMethod={record.checkOutMethod}
+            className="mt-0.5"
+          />
 
           <div className="mt-auto flex flex-col gap-1 pt-2 text-xs text-muted-foreground">
             <span className="flex items-center gap-1">
@@ -493,6 +499,10 @@ function CompactDayCard({
             <Badge variant="default" className="text-[11px]">
               {statusLabel}
             </Badge>
+            <AttendanceMethodPair
+              checkInMethod={record.checkInMethod}
+              checkOutMethod={record.checkOutMethod}
+            />
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
             <span className="flex items-center gap-1">

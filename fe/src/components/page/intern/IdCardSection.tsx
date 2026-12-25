@@ -12,6 +12,7 @@ import {
   CardTitle,
 } from "@/components/atoms/card";
 import { IdCardFlipPreview } from "@/components/organisms/id-card/IdCardFlipPreview";
+import { InternRfidConnectionCard } from "@/components/organisms/id-card/InternRfidConnectionCard";
 import type {
   IdCardPrintLayoutMode,
   MyIdCardResponse,
@@ -46,11 +47,13 @@ export interface IdCardSectionState {
   errorMessage?: string;
   data?: MyIdCardResponse | null;
   isPreparingPreview?: boolean;
+  isRefreshing?: boolean;
 }
 
 export interface IdCardSectionService {
   onOpenPreview: (layout: IdCardPrintLayoutMode) => void;
   onRetry?: () => void;
+  onRefresh?: () => void;
 }
 
 export interface IdCardSectionProps {
@@ -604,6 +607,16 @@ export function IdCardSection({ state, service }: IdCardSectionProps) {
               </Card>
             </div>
           </div>
+
+          {data.eligible ? (
+            <InternRfidConnectionCard
+              connection={data.rfidConnection}
+              officeName={data.profile.officeName}
+              canUseGpsAttendance={data.internshipStatus === "ACTIVE"}
+              isRefreshing={state.isRefreshing}
+              onRefresh={service.onRefresh}
+            />
+          ) : null}
         </>
       )}
     </section>

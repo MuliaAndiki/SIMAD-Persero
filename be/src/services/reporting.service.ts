@@ -130,6 +130,8 @@ class ReportingService {
       checkOutAt: a.checkOutAt,
       checkInStatus: a.checkInStatus,
       checkOutStatus: a.checkOutStatus,
+      checkInMethod: a.checkInMethod ?? null,
+      checkOutMethod: a.checkOutMethod ?? null,
       status: a.attendanceStatus,
       totalWorkMinutes: a.totalWorkMinutes,
     }));

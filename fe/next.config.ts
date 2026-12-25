@@ -30,7 +30,7 @@ const createNextConfig = async (phase: string): Promise<NextConfig> => {
   );
 
   return {
-    transpilePackages: ['@simad/shared'],
+    transpilePackages: ['@simad/shared', 'next-mdx-remote'],
     ...(isCloudflareBuild
       ? {
           output: 'standalone' as const,

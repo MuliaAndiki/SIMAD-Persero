@@ -18,7 +18,28 @@ import { WIB_OFFSET_MS, getWibParts } from '@/utils/date.util';
 import { generateClaimCode, generateDeviceCode, generateIotApiKey } from '@/utils/iot.util';
 import prisma from '../../prisma/client';
 
-const DEVICE_ONLINE_THRESHOLD_MS = 2 * 60 * 1000; // 2 menit
+export const IOT_DEVICE_ONLINE_THRESHOLD_MS = 2 * 60 * 1000; // 2 menit
+
+/**
+ * Helper terpusat untuk menilai apakah perangkat pembaca RFID sedang online
+ * berdasarkan status aktif, status provisioning ACTIVE, dan heartbeat terakhir.
+ */
+export function isIotDeviceOnline(
+  device: {
+    isActive?: boolean;
+    provisioningStatus?: string | null;
+    lastSeenAt?: Date | string | null;
+  },
+  nowMs = Date.now(),
+): boolean {
+  if (!device.isActive || device.provisioningStatus !== IotProvisioningStatus.ACTIVE) {
+    return false;
+  }
+  if (!device.lastSeenAt) return false;
+  const seen = device.lastSeenAt instanceof Date ? device.lastSeenAt : new Date(device.lastSeenAt);
+  if (Number.isNaN(seen.getTime())) return false;
+  return nowMs - seen.getTime() <= IOT_DEVICE_ONLINE_THRESHOLD_MS;
+}
 const PENDING_API_KEY_TTL_MS = 15 * 60 * 1000; // 15 menit setelah klaim HR Admin
 
 function hasRole(user: AuthUser, role: string): boolean {
@@ -76,12 +97,11 @@ class IotDeviceService {
 
   private serialize(device: any) {
     const lastSeenAt = device.lastSeenAt ? new Date(device.lastSeenAt) : null;
-    const isOnline = Boolean(
-      device.isActive &&
-        device.provisioningStatus === IotProvisioningStatus.ACTIVE &&
-        lastSeenAt &&
-        Date.now() - lastSeenAt.getTime() <= DEVICE_ONLINE_THRESHOLD_MS,
-    );
+    const isOnline = isIotDeviceOnline({
+      isActive: device.isActive,
+      provisioningStatus: device.provisioningStatus,
+      lastSeenAt,
+    });
 
     return {
       id: device.id,

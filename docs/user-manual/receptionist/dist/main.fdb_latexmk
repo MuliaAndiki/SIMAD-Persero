@@ -1,10 +1,10 @@
 # Fdb version 4
-["xdvipdfmx"] 1797907499.40787 "dist/main.xdv" "dist/main.pdf" "dist/main" 1797907500.66728 0
-  "dist/main.xdv" 1797907499.31186 441392 ad88acf9d13ab028393e410036d1b876 "xelatex"
+["xdvipdfmx"] 1798187201.36905 "dist/main.xdv" "dist/main.pdf" "dist/main" 1798187202.58517 0
+  "dist/main.xdv" 1798187201.27037 472628 71e0370dcc8e6ed7b6ce314c42d54aeb "xelatex"
   (generated)
   "dist/main.pdf"
   (rewritten before read)
-["xelatex"] 1797907495.87334 "main.tex" "dist/main.xdv" "main" 1797907500.66553 0
+["xelatex"] 1798187197.37758 "main.tex" "dist/main.xdv" "main" 1798187202.58334 0
   "../_shared/assets/simad-logo.png" 1797656406.27039 172448 479b5c9aa736eda08e98665d993790cc ""
   "../_shared/simad-manual.cls" 1797656491.19372 1139 26f373c78f42f95148fae1f965e41848 ""
   "../_shared/styles/simad-colors.sty" 1797656461.42739 1005 a07b9af03e4b8c83fc91dc2faccfdb72 ""
@@ -229,16 +229,16 @@
   "assets/screenshots/06-interns-list.png" 1797657417.06221 76275 c240fdfa691b311a8820b609c102886b ""
   "assets/screenshots/07-profile.png" 1797657425.51541 92445 44a7ee9d9f1cc4d4f0df536245a683bb ""
   "assets/screenshots/08-profile-edit.png" 1797657443.59871 67282 79f2893f88bdbc89049453e005d58133 ""
-  "chapters/01-pengenalan-peran.tex" 1797907457.91586 3274 84c6621f8e66152021688b5061c38fde ""
+  "chapters/01-pengenalan-peran.tex" 1798187142.15872 3666 de309c8e9ccdbc3f75a919a107383957 ""
   "chapters/02-login-dashboard.tex" 1797907458.25587 2638 737fdba112b4cb0c49f7887b27d870c3 ""
   "chapters/03-ketersediaan-slot.tex" 1797907458.55287 2207 b127b074c02a05d587d0d98d457f48e0 ""
   "chapters/04-pengajuan-magang.tex" 1797907458.84086 2443 f6942aa0bcff604bb9f05e65bb498cea ""
-  "chapters/05-peserta-magang.tex" 1797907459.14187 1913 50c88da98a8e0055f600bcccd6d20fac ""
+  "chapters/05-peserta-magang.tex" 1798187142.69972 3263 f961cf9099b714430ae5fadc01121ad0 ""
   "chapters/06-profil-keamanan.tex" 1797907459.43286 2487 ce5c41c283f18baf8283ec35dae618e5 ""
-  "chapters/07-faq-troubleshooting.tex" 1797907459.74486 3088 f1e6f16a99a4815b19c9374cc149cca2 ""
-  "dist/main.aux" 1797907499.31086 5812 b375231fddf4324f92bd9789533a2b49 "xelatex"
-  "dist/main.out" 1797907499.31186 5850 b3c63f0014a9a28e0f9edf198c3d7228 "xelatex"
-  "dist/main.toc" 1797907499.31186 2225 66c82535fd91989be763449036ae3040 "xelatex"
+  "chapters/07-faq-troubleshooting.tex" 1798187143.39872 3480 873029a069cc560c73bd2b17456c1984 ""
+  "dist/main.aux" 1798187201.26937 5947 762adbf11a21f775a552e6620293ad1f "xelatex"
+  "dist/main.out" 1798187201.27037 6106 91b6f9b7304f5a6beda20a6b7ce19426 "xelatex"
+  "dist/main.toc" 1798187201.27037 2319 48f79e368cdcfe8c841fbee73f81f79f "xelatex"
   "main.tex" 1797907230.28888 3422 362f1f5a85b90544a30d46c2d02afe0c ""
   (generated)
   "dist/main.aux"

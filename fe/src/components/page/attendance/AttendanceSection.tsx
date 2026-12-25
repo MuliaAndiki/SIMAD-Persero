@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from "@/components/atoms/card";
 import { StatCard } from "@/components/organisms/dashboard/StatCard";
+import { AttendanceMethodBadge } from "@/components/organisms/attendance/AttendanceMethodBadge";
 import { DEFAULT_ATTENDANCE_HOURS } from "@/constants/attendance.constants";
 import type {
   AttendanceOfficeInfo,
@@ -179,8 +180,9 @@ function TodayCard({
           <div className="flex flex-col gap-3 text-sm">
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">Check-in</span>
-              <span className="flex items-center gap-2 font-medium text-foreground">
+              <span className="flex flex-wrap items-center justify-end gap-1.5 font-medium text-foreground">
                 {formatTime(today.checkInAt)}
+                <AttendanceMethodBadge method={today.checkInMethod} />
                 <Badge
                   variant={getAttendanceStatusVariant(today.checkInStatus)}
                 >
@@ -190,8 +192,9 @@ function TodayCard({
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-muted-foreground">Check-out</span>
-              <span className="flex items-center gap-2 font-medium text-foreground">
+              <span className="flex flex-wrap items-center justify-end gap-1.5 font-medium text-foreground">
                 {formatTime(today.checkOutAt)}
+                <AttendanceMethodBadge method={today.checkOutMethod} />
                 <Badge
                   variant={getAttendanceStatusVariant(today.checkOutStatus)}
                 >

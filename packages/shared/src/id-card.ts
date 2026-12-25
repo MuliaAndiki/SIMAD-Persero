@@ -101,6 +101,42 @@ export interface InternIdCardProfileData<TDate = string> {
   periodText: string;
 }
 
+export interface InternRfidConnectionCard<TDate = string> {
+  id: string;
+  uid: string;
+  label: string | null;
+  status: string;
+  issuedAt: TDate | null;
+  revokedAt: TDate | null;
+  revokeReason: string | null;
+}
+
+export interface InternRfidOfficeReader<TDate = string> {
+  id: string;
+  name: string;
+  isOnline: boolean;
+  mode: string;
+  lastSeenAt: TDate | null;
+}
+
+export interface InternRfidLastTap<TDate = string> {
+  id: string;
+  action: string;
+  result: string;
+  reasonCode: string | null;
+  deviceName: string | null;
+  tappedAt: TDate;
+}
+
+export interface InternRfidConnectionInfo<TDate = string> {
+  isBound: boolean;
+  card: InternRfidConnectionCard<TDate> | null;
+  readersTotal: number;
+  readersOnline: number;
+  readers: InternRfidOfficeReader<TDate>[];
+  lastTap: InternRfidLastTap<TDate> | null;
+}
+
 export interface MyIdCardResponse<TDate = string> {
   eligible: boolean;
   canDownload: boolean;
@@ -117,4 +153,5 @@ export interface MyIdCardResponse<TDate = string> {
     frontLayout: IdCardLayoutField[];
     backLayout: IdCardLayoutField[];
   };
+  rfidConnection?: InternRfidConnectionInfo<TDate> | null;
 }
