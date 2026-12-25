@@ -6,17 +6,20 @@ import {
 } from '@/config/id-card.layout';
 import { BadRequestError, ForbiddenError, NotFoundError } from '@/http/error';
 import FileService from '@/services/file.service';
+import { isIotDeviceOnline } from '@/services/iot-device.service';
 import type { AuthUser } from '@/types/auth.types';
 import type {
   IdCardDispositionMode,
   IdCardPrintLayoutMode,
   IdCardSettingResponse,
   InternIdCardProfileData,
+  InternRfidConnectionInfo,
   MyIdCardResponse,
   SaveIdCardLayoutBody,
   UpsertIdCardSettingBody,
 } from '@/types/id-card.types';
 import { InternshipStatus } from '@/types/internship.types';
+import { IotAttendanceAction, IotProvisioningStatus, RfidCardStatus } from '@/types/iot.types';
 import { createAuditLog } from '@/utils/audit.util';
 import { generateIdCardPdf } from '@/utils/id-card-pdf.util';
 import { Prisma } from '@prisma/client';
@@ -497,11 +500,116 @@ class IdCardService {
   }
 
   /**
+   * Memuat status koneksi kartu RFID peserta, kesiapan reader lobi kantor penempatan,
+   * serta aktivitas tap kartu terakhir secara paralel.
+   */
+  private async resolveInternRfidConnection(
+    internProfileId: string,
+    internshipId: string,
+    officeLocationId: string | null | undefined,
+  ): Promise<InternRfidConnectionInfo> {
+    const [cards, devices, lastTapRow] = await Promise.all([
+      prisma.rfidCard.findMany({
+        where: { internProfileId, deletedAt: null },
+        orderBy: [{ createdAt: 'desc' }],
+        take: 5,
+        select: {
+          id: true,
+          uid: true,
+          label: true,
+          status: true,
+          issuedAt: true,
+          revokedAt: true,
+          revokeReason: true,
+        },
+      }),
+      officeLocationId
+        ? prisma.iotDevice.findMany({
+            where: {
+              officeLocationId,
+              deletedAt: null,
+              isActive: true,
+              provisioningStatus: {
+                in: [IotProvisioningStatus.CLAIMED, IotProvisioningStatus.ACTIVE],
+              },
+            },
+            orderBy: [{ name: 'asc' }],
+            select: {
+              id: true,
+              name: true,
+              mode: true,
+              provisioningStatus: true,
+              isActive: true,
+              lastSeenAt: true,
+            },
+          })
+        : Promise.resolve([]),
+      prisma.iotAttendanceLog.findFirst({
+        where: {
+          internshipId,
+          action: { in: [IotAttendanceAction.CHECK_IN, IotAttendanceAction.CHECK_OUT] },
+        },
+        orderBy: [{ createdAt: 'desc' }],
+        select: {
+          id: true,
+          action: true,
+          result: true,
+          reasonCode: true,
+          createdAt: true,
+          device: { select: { name: true } },
+        },
+      }),
+    ]);
+
+    const selectedCard = cards.find((c) => c.status === RfidCardStatus.ACTIVE) ?? cards[0] ?? null;
+
+    const readers = devices.map((d) => ({
+      id: d.id,
+      name: d.name,
+      isOnline: isIotDeviceOnline(d),
+      mode: d.mode,
+      lastSeenAt: d.lastSeenAt ?? null,
+    }));
+
+    return {
+      isBound: Boolean(selectedCard && selectedCard.status === RfidCardStatus.ACTIVE),
+      card: selectedCard
+        ? {
+            id: selectedCard.id,
+            uid: selectedCard.uid,
+            label: selectedCard.label ?? null,
+            status: selectedCard.status,
+            issuedAt: selectedCard.issuedAt ?? null,
+            revokedAt: selectedCard.revokedAt ?? null,
+            revokeReason: selectedCard.revokeReason ?? null,
+          }
+        : null,
+      readersTotal: readers.length,
+      readersOnline: readers.filter((r) => r.isOnline).length,
+      readers,
+      lastTap: lastTapRow
+        ? {
+            id: lastTapRow.id,
+            action: lastTapRow.action,
+            result: lastTapRow.result,
+            reasonCode: lastTapRow.reasonCode ?? null,
+            deviceName: lastTapRow.device?.name ?? null,
+            tappedAt: lastTapRow.createdAt,
+          }
+        : null,
+    };
+  }
+
+  /**
    * Data ID Card milik peserta maupun calon peserta magang yang sedang login.
    * Calon peserta tetap menerima data profil + layout aktif untuk pratinjau langsung,
    * sedangkan `canDownload` hanya bernilai true setelah pengajuan disetujui HR & profil lengkap.
    */
-  public async getMyIdCard(userId: string): Promise<MyIdCardResponse> {
+  public async getMyIdCard(
+    userId: string,
+    options: { includeRfid?: boolean } = {},
+  ): Promise<MyIdCardResponse> {
+    const includeRfid = options.includeRfid ?? true;
     const user = await this.findUserPreviewBundle(userId);
     const internship = user?.internProfile?.internships?.[0] ?? null;
     const latestApplication = user?.internProfile?.applications?.[0] ?? null;
@@ -521,6 +629,7 @@ class IdCardService {
         applicationStatus: null,
         profile: null,
         setting,
+        rfidConnection: null,
       };
     }
 
@@ -531,6 +640,15 @@ class IdCardService {
     const status = internship?.status ?? null;
     const applicationStatus = latestApplication?.status ?? null;
     const eligible = Boolean(status && ELIGIBLE_ID_CARD_STATUSES.has(status));
+
+    const rfidConnection =
+      includeRfid && eligible && user.internProfile?.id && internship?.id
+        ? await this.resolveInternRfidConnection(
+            user.internProfile.id,
+            internship.id,
+            internship.officeLocationId,
+          )
+        : null;
 
     const missingFields: Array<'photo' | 'studentNumber' | 'institutionLogo'> = [];
     if (!profile.photoUrl) missingFields.push('photo');
@@ -580,6 +698,7 @@ class IdCardService {
       applicationStatus,
       profile,
       setting,
+      rfidConnection,
     };
   }
 
@@ -591,7 +710,7 @@ class IdCardService {
     printMode: IdCardPrintLayoutMode = 'card',
     disposition: IdCardDispositionMode = 'attachment',
   ): Promise<{ buffer: Buffer; fileName: string; contentType: string }> {
-    const info = await this.getMyIdCard(userId);
+    const info = await this.getMyIdCard(userId, { includeRfid: false });
     if (!info.eligible || !info.profile) {
       throw new ForbiddenError(
         info.reason || 'Anda belum memiliki status magang yang disetujui untuk mengunduh ID Card.',

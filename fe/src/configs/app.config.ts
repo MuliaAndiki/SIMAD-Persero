@@ -16,6 +16,7 @@ import {
   LayoutTemplate,
   type LucideIcon,
   MapPin,
+  Radio,
   ScrollText,
   SlidersHorizontal,
   User,
@@ -343,6 +344,11 @@ export const SIDEBAR_MENU_HR_ADMIN: SidebarMenuItem[] = [
         icon: IdCard,
       },
       {
+        name: "Perangkat & Kartu RFID",
+        url: "/hr_admin/iot",
+        icon: Radio,
+      },
+      {
         name: "Panduan",
         url: "/hr_admin/guides",
         icon: BookOpen,
@@ -404,6 +410,13 @@ export const SIDEBAR_MENU_RECEPTIONIST: SidebarMenuItem[] = [
     mobileLabel: "Peserta",
     url: "/receptionist/interns",
     icon: Users,
+    subMenu: [],
+  },
+  {
+    name: "Kartu & Alat RFID",
+    mobileLabel: "RFID",
+    url: "/receptionist/iot",
+    icon: Radio,
     subMenu: [],
   },
 ];

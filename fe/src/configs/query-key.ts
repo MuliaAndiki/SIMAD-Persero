@@ -188,4 +188,14 @@ export const queryKey = {
     settingsList: () => ['id-card', 'settingsList'] as const,
     setting: (scope: string) => ['id-card', 'setting', scope] as const,
   },
+
+  iotRoot: () => ['iot'] as const,
+  iot: {
+    devices: (query?: Record<string, any>) => ['iot', 'devices', query] as const,
+    deviceDetail: (deviceId: string) => ['iot', 'deviceDetail', deviceId] as const,
+    latestScan: (deviceId: string, windowSeconds?: number) =>
+      ['iot', 'latestScan', deviceId, windowSeconds] as const,
+    cards: (query?: Record<string, any>) => ['iot', 'cards', query] as const,
+    logs: (query?: Record<string, any>) => ['iot', 'logs', query] as const,
+  },
 } as const;

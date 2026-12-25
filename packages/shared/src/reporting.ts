@@ -62,6 +62,8 @@ export interface AttendanceReportRow
   institution: string;
   department: string;
   office: string;
+  checkInMethod?: string | null;
+  checkOutMethod?: string | null;
   status: string | null;
 }
 

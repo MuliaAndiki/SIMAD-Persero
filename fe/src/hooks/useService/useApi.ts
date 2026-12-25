@@ -14,6 +14,7 @@ import { useHealth } from './health/useHealth';
 import { useIdCard } from './id-card/useIdCard';
 import { useInstitution } from './institution/useInstitution';
 import { useInternship } from './internship/useInternship';
+import { useIot } from './iot/useIot';
 import { useNotification } from './notification/useNotification';
 import { useOffice } from './office/useOffice';
 import { useQuota } from './quota/useQuota';
@@ -62,5 +63,6 @@ export function useApi() {
     certificate: useCertificate(),
     idCard: useIdCard(),
     notification: useNotification(),
+    iot: useIot(),
   };
 }

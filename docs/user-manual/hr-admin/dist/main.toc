@@ -14,6 +14,7 @@
 \contentsline {section}{\numberline {4.2}Departemen \& Lokasi Kantor (Area Absen)}{9}{section.4.2}%
 \contentsline {chapter}{\numberline {5}Pengelolaan Masa Aktif Peserta Magang}{11}{chapter.5}%
 \contentsline {section}{\numberline {5.1}Tindakan yang Tersedia pada Masa Magang}{12}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Mengelola Perangkat Pembaca \& Kartu RFID}{13}{section.5.2}%
 \contentsline {chapter}{\numberline {6}Pengelolaan Akun Mentor \& Resepsionis}{14}{chapter.6}%
 \contentsline {section}{\numberline {6.1}Mengelola Akun Mentor}{15}{section.6.1}%
 \contentsline {section}{\numberline {6.2}Mengelola Akun Resepsionis}{15}{section.6.2}%
@@ -38,4 +39,4 @@
 \contentsline {section}{\numberline {12.1}Langkah Menjaga Keamanan Akun}{33}{section.12.1}%
 \contentsline {chapter}{\numberline {13}Tanya Jawab \& Solusi Kendala}{34}{chapter.13}%
 \contentsline {section}{\numberline {13.1}Pertanyaan yang Sering Diajukan}{35}{section.13.1}%
-\contentsline {section}{\numberline {13.2}Ringkasan Cepat Penanganan Kendala}{35}{section.13.2}%
+\contentsline {section}{\numberline {13.2}Ringkasan Cepat Penanganan Kendala}{36}{section.13.2}%

@@ -596,6 +596,7 @@ class DashboardService {
       officeName: a.internship?.officeLocation?.name ?? null,
       checkInAt: a.checkInAt,
       checkInStatus: a.checkInStatus,
+      checkInMethod: a.checkInMethod ?? null,
       attendanceStatus: a.attendanceStatus,
     }));
 

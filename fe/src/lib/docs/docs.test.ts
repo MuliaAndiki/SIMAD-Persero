@@ -79,7 +79,13 @@ describe('Contextual Help Map (longest prefix match)', () => {
     expect(resolveHelpTarget('/hr_admin/archives', { role: 'hr_admin' })?.href).toBe(
       '/api/docs/manual/hr-admin',
     );
+    expect(resolveHelpTarget('/hr_admin/iot', { role: 'hr_admin' })?.href).toBe(
+      '/api/docs/manual/hr-admin',
+    );
     expect(resolveHelpTarget('/receptionist/dashboard', { role: 'receptionist' })?.href).toBe(
+      '/api/docs/manual/receptionist',
+    );
+    expect(resolveHelpTarget('/receptionist/iot', { role: 'receptionist' })?.href).toBe(
       '/api/docs/manual/receptionist',
     );
   });

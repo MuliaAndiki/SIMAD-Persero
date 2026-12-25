@@ -21,6 +21,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/atoms/select';
+import {
+  AttendanceMethodBadge,
+  AttendanceMethodPair,
+} from '@/components/organisms/attendance/AttendanceMethodBadge';
 import { FilteredExcelExportDialog } from '@/components/organisms/reporting/FilteredExcelExportDialog';
 import { ReportError } from '@/components/organisms/reporting/ReportError';
 import { DataCard } from '@/components/organisms/table/DataCard';
@@ -884,8 +888,18 @@ export function AttendanceReportTable({
                           <td className="px-4 py-3.5">
                             <StatusBadge status={row.status} />
                           </td>
-                          <td className="px-4 py-3.5 whitespace-nowrap">{row.checkInAt ?? '-'}</td>
-                          <td className="px-4 py-3.5 whitespace-nowrap">{row.checkOutAt ?? '-'}</td>
+                          <td className="px-4 py-3.5 whitespace-nowrap">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span>{row.checkInAt ?? '-'}</span>
+                              <AttendanceMethodBadge method={row.checkInMethod} />
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5 whitespace-nowrap">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span>{row.checkOutAt ?? '-'}</span>
+                              <AttendanceMethodBadge method={row.checkOutMethod} />
+                            </div>
+                          </td>
                           <td className="px-4 py-3.5 text-muted-foreground whitespace-nowrap">
                             {row.totalWorkMinutes != null ? (
                               <span className="inline-flex items-center gap-1">
@@ -928,6 +942,19 @@ export function AttendanceReportTable({
                           label: 'Jam Masuk / Keluar',
                           value: `${row.checkInAt ?? '-'} / ${row.checkOutAt ?? '-'}`,
                         },
+                        ...(row.checkInMethod || row.checkOutMethod
+                          ? [
+                              {
+                                label: 'Kanal Presensi',
+                                value: (
+                                  <AttendanceMethodPair
+                                    checkInMethod={row.checkInMethod}
+                                    checkOutMethod={row.checkOutMethod}
+                                  />
+                                ),
+                              },
+                            ]
+                          : []),
                         {
                           label: 'Durasi Kerja',
                           value: row.totalWorkMinutes != null ? `${row.totalWorkMinutes} mnt` : '-',

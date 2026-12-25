@@ -1,4 +1,4 @@
-This is XeTeX, Version 3.141592653-2.6-0.999995 (TeX Live 2023/Debian) (preloaded format=xelatex 2026.5.9)  22 DEC 2026 09:44
+This is XeTeX, Version 3.141592653-2.6-0.999995 (TeX Live 2023/Debian) (preloaded format=xelatex 2026.5.9)  25 DEC 2026 15:26
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -1732,39 +1732,39 @@ File: assets/screenshots/17-guides-cms.png Graphic file (type bmp)
 > Step: execute table commands.
 > Step: calculate cell and line sizes.
 LaTeX Font Info:    Font shape `TU/Lato(0)/m/n' will be
-(Font)              scaled to size 7.06277pt on input line 43.
+(Font)              scaled to size 7.06277pt on input line 47.
 LaTeX Font Info:    Font shape `TU/Lato(0)/b/n' will be
-(Font)              scaled to size 6.97324pt on input line 43.
-LaTeX Font Info:    Calculating math sizes for size <8.3> on input line 43.
+(Font)              scaled to size 6.97324pt on input line 47.
+LaTeX Font Info:    Calculating math sizes for size <8.3> on input line 47.
 
 
 LaTeX Font Warning: Font shape `OML/cmm/m/it' in size <4.15> not available
-(Font)              size <5> substituted on input line 43.
+(Font)              size <5> substituted on input line 47.
 
 
 LaTeX Font Warning: Font shape `OMS/cmsy/m/n' in size <4.15> not available
-(Font)              size <5> substituted on input line 43.
+(Font)              size <5> substituted on input line 47.
 
 
 LaTeX Font Warning: Font shape `OT1/cmr/m/n' in size <4.15> not available
-(Font)              size <5> substituted on input line 43.
+(Font)              size <5> substituted on input line 47.
 
 > Step: build the whole table.
 )
-Underfull \hbox (badness 10000) in paragraph at lines 43--60
+Underfull \hbox (badness 10000) in paragraph at lines 47--60
 
  []
 
 [35
 
-]
+] [36]
 File: ../_shared/assets/simad-logo.png Graphic file (type bmp)
 <../_shared/assets/simad-logo.png>
 LaTeX Font Info:    Font shape `TU/Parkinsans(1)/m/n' will be
 (Font)              scaled to size 22.0pt on input line 62.
 LaTeX Font Info:    Font shape `TU/Parkinsans(0)/m/n' will be
 (Font)              scaled to size 10.5pt on input line 62.
- [36
+ [37
 
 ] 
 enddocument/afterlastpage: lastpage setting LastPage.
@@ -1779,15 +1779,15 @@ LaTeX Font Warning: Size substitutions with differences
 (Font)              up to 0.85pt have occurred.
 
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: BB888EBDCDEB0192489EE1928E956B60;10318.
+(rerunfilecheck)             Checksum: E167661B8A0123C39F7EEC30FDDB3FBD;10614.
  ) 
 Here is how much of TeX's memory you used:
- 40959 strings out of 474878
- 882237 string characters out of 5762517
- 1956627 words of memory out of 5000000
- 62213 multiletter control sequences out of 15000+600000
- 569580 words of font info for 165 fonts, out of 8000000 for 9000
+ 40960 strings out of 474878
+ 882253 string characters out of 5762517
+ 1957627 words of memory out of 5000000
+ 62214 multiletter control sequences out of 15000+600000
+ 569617 words of font info for 165 fonts, out of 8000000 for 9000
  1348 hyphenation exceptions out of 8191
  101i,16n,147p,1193b,1137s stack positions out of 10000i,1000n,20000p,200000b,200000s
 
-Output written on dist/main.xdv (40 pages, 764148 bytes).
+Output written on dist/main.xdv (41 pages, 794280 bytes).

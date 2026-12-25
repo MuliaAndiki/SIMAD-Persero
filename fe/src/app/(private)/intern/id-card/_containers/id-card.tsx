@@ -242,10 +242,14 @@ export default function InternIdCardContainer() {
             myIdCardQuery.error instanceof Error ? myIdCardQuery.error.message : undefined,
           data: myIdCardQuery.data,
           isPreparingPreview: isLoadingPdf && !previewOpen,
+          isRefreshing: myIdCardQuery.isFetching && !myIdCardQuery.isPending,
         }}
         service={{
           onOpenPreview: handleOpenPreview,
           onRetry: () => {
+            void myIdCardQuery.refetch();
+          },
+          onRefresh: () => {
             void myIdCardQuery.refetch();
           },
         }}
