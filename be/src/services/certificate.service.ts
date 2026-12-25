@@ -636,7 +636,7 @@ class CertificateService {
     let nextTemplateFileId: string | null | undefined = body.templateFileId;
 
     if (body.templateUrl !== undefined) {
-      const cleanedUrl = body.templateUrl.trim();
+      const cleanedUrl = (body.templateUrl ?? '').trim();
       if (!cleanedUrl) {
         nextTemplateUrl = null;
         nextTemplateFileId = null;

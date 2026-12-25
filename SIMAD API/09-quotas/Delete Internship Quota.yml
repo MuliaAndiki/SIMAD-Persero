@@ -1,0 +1,31 @@
+info:
+  name: Delete Internship Quota
+  type: http
+  seq: 6
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/v1/internship-quotas/:id"
+  params:
+    - name: id
+      value: "{{quotaId}}"
+      type: path
+      description: UUID kuota kantor
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: hr_admin.
+  Jika sudah dipakai internship, akan dinonaktifkan (isActive=false); jika belum, dihapus permanen.

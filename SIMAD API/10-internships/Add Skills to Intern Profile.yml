@@ -1,0 +1,40 @@
+info:
+  name: Add Skills to Intern Profile
+  type: http
+  seq: 18
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/internships/add-skills"
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "internProfileId": "{{internProfileId}}",
+        "skills": [
+          {
+            "skillId": "{{skillId}}",
+            "proficiency": "INTERMEDIATE"
+          }
+        ]
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: intern.
+  Menambahkan satu atau beberapa skill ke profil intern.

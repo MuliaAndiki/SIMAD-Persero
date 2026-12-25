@@ -16,6 +16,7 @@ import type {
 } from '@/types/attendance.types';
 import {
   AttendanceLogAction,
+  AttendanceMethod,
   AttendanceStatus,
   CheckInStatus,
   CheckOutStatus,
@@ -583,6 +584,7 @@ class AttendanceService {
             data: {
               checkInAt: now,
               checkInStatus,
+              checkInMethod: AttendanceMethod.GPS,
               attendanceStatus,
             },
           })
@@ -592,6 +594,7 @@ class AttendanceService {
               attendanceDate: todayDate,
               checkInAt: now,
               checkInStatus,
+              checkInMethod: AttendanceMethod.GPS,
               attendanceStatus,
             },
           });
@@ -748,6 +751,7 @@ class AttendanceService {
         data: {
           checkOutAt: now,
           checkOutStatus,
+          checkOutMethod: AttendanceMethod.GPS,
           attendanceStatus,
           totalWorkMinutes,
         },
@@ -1253,8 +1257,18 @@ class AttendanceService {
         where: { id: attendance.id },
         data:
           type === OverrideType.CHECK_IN
-            ? { checkInAt: ts, checkInStatus, attendanceStatus }
-            : { checkOutAt: ts, checkOutStatus, attendanceStatus },
+            ? {
+                checkInAt: ts,
+                checkInStatus,
+                checkInMethod: AttendanceMethod.MANUAL,
+                attendanceStatus,
+              }
+            : {
+                checkOutAt: ts,
+                checkOutStatus,
+                checkOutMethod: AttendanceMethod.MANUAL,
+                attendanceStatus,
+              },
       });
 
       return att;

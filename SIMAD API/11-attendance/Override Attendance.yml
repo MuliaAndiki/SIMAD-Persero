@@ -1,0 +1,41 @@
+info:
+  name: Override Attendance
+  type: http
+  seq: 10
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/v1/attendance/:attendanceId/override"
+  params:
+    - name: attendanceId
+      value: "{{attendanceId}}"
+      type: path
+      description: UUID absensi
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "type": "CHECK_IN",
+        "time": "08:00",
+        "reason": "Peserta hadir tepat waktu namun perangkat terkendala GPS."
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: supervisor.
+  Tipe: CHECK_IN (08:00-10:00 WIB) | CHECK_OUT (17:00-19:00 WIB) | INVALID (tanpa field time).

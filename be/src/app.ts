@@ -5,6 +5,7 @@ import { helmet } from 'elysia-helmet';
 import { env } from './config/env.config';
 import healthController from './controllers/HealthController';
 import apiRoutes from './routes/apiRoutes';
+import iotGatewayRoutes from './routes/iotGatewayRoutes';
 import { resolveCorsOrigins } from './utils/cors';
 import { Lifecycle } from './utils/lifecycle';
 import { isCloudflareWorker } from './utils/runtime.util';
@@ -38,6 +39,7 @@ export function createApp(options: CreateAppOptions = {}): Elysia {
 
   const lifecycle = new Lifecycle(app);
   lifecycle.setup();
+  app.use(iotGatewayRoutes);
   app.use(apiRoutes);
 
   app.get('/', () => 'Hello Elysia! Bun js');

@@ -1,0 +1,45 @@
+info:
+  name: Submit Final Evaluation
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/supervisor/internships/:id/evaluation/submit"
+  params:
+    - name: id
+      value: "{{internshipId}}"
+      type: path
+      description: UUID internship
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "disciplineScore": 92,
+        "responsibilityScore": 90,
+        "teamworkScore": 92,
+        "communicationScore": 88,
+        "technicalScore": 90,
+        "initiativeScore": 89,
+        "comments": "Sangat memuaskan, siap menerima sertifikat."
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: supervisor.
+  Memfinalisasi nilai (status FINAL), membuka gate persetujuan sertifikat HR Admin, dan mengirim notifikasi ke intern.

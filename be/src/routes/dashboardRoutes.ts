@@ -7,67 +7,61 @@ import Elysia from 'elysia';
 /**
  * Routes modul Dashboard — endpoint dipisah per role, tidak berbagi prefix
  * `/dashboard` antar role. Setiap role punya namespace sendiri, disamakan
- * dengan folder rute frontend `(private)/<ROLE>/dashboard`:
- * - GET /intern/dashboard                      (INTERN)
- * - GET /hr-admin/dashboard                    (HR_ADMIN)
- * - GET /hr-admin/dashboard/statistics         (HR_ADMIN)
- * - GET /hr-admin/dashboard/charts             (HR_ADMIN)
- * - GET /hr-admin/dashboard/recent-activities  (HR_ADMIN)
- * - GET /supervisor/dashboard                  (SUPERVISOR)
+ * dengan folder rute frontend `(private)/<ROLE>/dashboard`.
  * Source: docs/07-api-specification.md §19
  */
 class DashboardRouter {
-  public router;
+  public dashboardRouter;
 
   constructor() {
-    const internRouter = new Elysia({ prefix: '/intern/dashboard' });
-    const hrAdminRouter = new Elysia({ prefix: '/hr-admin/dashboard' });
-    const supervisorRouter = new Elysia({ prefix: '/supervisor/dashboard' });
-    const receptionistRouter = new Elysia({ prefix: '/receptionist/dashboard' });
+    this.dashboardRouter = new Elysia();
+    this.routes();
+  }
+
+  private routes() {
+    // ─── Intern Dashboard ──────────────────────────────────────────
 
     // 19.1 GET /intern/dashboard (INTERN)
-    internRouter.get('/', (c: AppContext) => dashboardController.internDashboard(c), {
-      beforeHandle: [verifyToken().beforeHandle, requireRole(['intern']).beforeHandle],
-    });
-
-    // 19.2 GET /hr-admin/dashboard (HR_ADMIN)
-    hrAdminRouter.get('/', (c: AppContext) => dashboardController.hrDashboard(c), {
-      beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
-    });
-
-    // 19.3 GET /supervisor/dashboard (SUPERVISOR)
-    supervisorRouter.get('/', (c: AppContext) => dashboardController.supervisorDashboard(c), {
-      beforeHandle: [verifyToken().beforeHandle, requireRole(['supervisor']).beforeHandle],
-    });
-
-    // 19.3a GET /supervisor/dashboard/attendance-trend (SUPERVISOR)
-    supervisorRouter.get(
-      '/attendance-trend',
-      (c: AppContext) => dashboardController.supervisorAttendanceTrend(c),
+    this.dashboardRouter.get(
+      '/intern/dashboard',
+      (c: AppContext) => dashboardController.internDashboard(c),
       {
-        beforeHandle: [verifyToken().beforeHandle, requireRole(['supervisor']).beforeHandle],
-        query: SupervisorAttendanceTrendQuery,
+        beforeHandle: [verifyToken().beforeHandle, requireRole(['intern']).beforeHandle],
       },
     );
 
-    // GET /receptionist/dashboard (RECEPTIONIST)
-    receptionistRouter.get('/', (c: AppContext) => dashboardController.receptionistDashboard(c), {
-      beforeHandle: [verifyToken().beforeHandle, requireRole(['receptionist']).beforeHandle],
-    });
+    // ─── HR Admin Dashboard & Analytics ────────────────────────────
+
+    // 19.2 GET /hr-admin/dashboard (HR_ADMIN)
+    this.dashboardRouter.get(
+      '/hr-admin/dashboard',
+      (c: AppContext) => dashboardController.hrDashboard(c),
+      {
+        beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
+      },
+    );
 
     // 19.4 GET /hr-admin/dashboard/statistics (HR_ADMIN)
-    hrAdminRouter.get('/statistics', (c: AppContext) => dashboardController.statistics(c), {
-      beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
-    });
+    this.dashboardRouter.get(
+      '/hr-admin/dashboard/statistics',
+      (c: AppContext) => dashboardController.statistics(c),
+      {
+        beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
+      },
+    );
 
     // 19.5 GET /hr-admin/dashboard/charts (HR_ADMIN)
-    hrAdminRouter.get('/charts', (c: AppContext) => dashboardController.charts(c), {
-      beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
-    });
+    this.dashboardRouter.get(
+      '/hr-admin/dashboard/charts',
+      (c: AppContext) => dashboardController.charts(c),
+      {
+        beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
+      },
+    );
 
     // 19.6 GET /hr-admin/dashboard/recent-activities (HR_ADMIN)
-    hrAdminRouter.get(
-      '/recent-activities',
+    this.dashboardRouter.get(
+      '/hr-admin/dashboard/recent-activities',
       (c: AppContext) => dashboardController.recentActivities(c),
       {
         beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
@@ -75,12 +69,38 @@ class DashboardRouter {
       },
     );
 
-    this.router = new Elysia()
-      .use(internRouter)
-      .use(hrAdminRouter)
-      .use(supervisorRouter)
-      .use(receptionistRouter);
+    // ─── Supervisor Dashboard ──────────────────────────────────────
+
+    // 19.3 GET /supervisor/dashboard (SUPERVISOR)
+    this.dashboardRouter.get(
+      '/supervisor/dashboard',
+      (c: AppContext) => dashboardController.supervisorDashboard(c),
+      {
+        beforeHandle: [verifyToken().beforeHandle, requireRole(['supervisor']).beforeHandle],
+      },
+    );
+
+    // 19.3a GET /supervisor/dashboard/attendance-trend (SUPERVISOR)
+    this.dashboardRouter.get(
+      '/supervisor/dashboard/attendance-trend',
+      (c: AppContext) => dashboardController.supervisorAttendanceTrend(c),
+      {
+        beforeHandle: [verifyToken().beforeHandle, requireRole(['supervisor']).beforeHandle],
+        query: SupervisorAttendanceTrendQuery,
+      },
+    );
+
+    // ─── Receptionist Dashboard ────────────────────────────────────
+
+    // GET /receptionist/dashboard (RECEPTIONIST)
+    this.dashboardRouter.get(
+      '/receptionist/dashboard',
+      (c: AppContext) => dashboardController.receptionistDashboard(c),
+      {
+        beforeHandle: [verifyToken().beforeHandle, requireRole(['receptionist']).beforeHandle],
+      },
+    );
   }
 }
 
-export default new DashboardRouter().router;
+export default new DashboardRouter().dashboardRouter;

@@ -145,7 +145,9 @@ class InternshipRouter {
       },
     );
 
-    //
+    // ─── Intern Profile & Skills Routes ────────────────────────
+
+    // POST /internships/profile (INTERN)
     this.internshipRouter.post(
       '/profile',
       (c: AppContext) => internshipController.internProfile(c),
@@ -154,6 +156,8 @@ class InternshipRouter {
         body: CreateProfileInternDto,
       },
     );
+
+    // GET /internships/profile (INTERN)
     this.internshipRouter.get(
       '/profile',
       (c: AppContext) => internshipController.getInternProfile(c),
@@ -161,9 +165,13 @@ class InternshipRouter {
         beforeHandle: [verifyToken().beforeHandle, requireRole(['intern']).beforeHandle],
       },
     );
+
+    // GET /internships/skill (Authenticated)
     this.internshipRouter.get('/skill', (c: AppContext) => internshipController.getSkillAll(c), {
       beforeHandle: [verifyToken().beforeHandle],
     });
+
+    // POST /internships/skill (HR_ADMIN, SUPERVISOR)
     this.internshipRouter.post('/skill', (c: AppContext) => internshipController.createSkill(c), {
       beforeHandle: [
         verifyToken().beforeHandle,
@@ -171,6 +179,8 @@ class InternshipRouter {
       ],
       body: CreateSkillDto,
     });
+
+    // POST /internships/propose-skill (INTERN)
     this.internshipRouter.post(
       '/propose-skill',
       (c: AppContext) => internshipController.proposeSkill(c),
@@ -179,6 +189,8 @@ class InternshipRouter {
         body: ProposeSkillDto,
       },
     );
+
+    // PUT /internships/skill/:id (HR_ADMIN, SUPERVISOR)
     this.internshipRouter.put(
       '/skill/:id',
       (c: AppContext) => internshipController.updateSkill(c),
@@ -190,6 +202,8 @@ class InternshipRouter {
         body: UpdateSkillDto,
       },
     );
+
+    // PATCH /internships/skill/:id/verify (HR_ADMIN, SUPERVISOR)
     this.internshipRouter.patch(
       '/skill/:id/verify',
       (c: AppContext) => internshipController.verifySkill(c),
@@ -201,6 +215,8 @@ class InternshipRouter {
         body: VerifySkillDto,
       },
     );
+
+    // POST /internships/skill/:id/merge (HR_ADMIN, SUPERVISOR)
     this.internshipRouter.post(
       '/skill/:id/merge',
       (c: AppContext) => internshipController.mergeSkill(c),
@@ -212,6 +228,8 @@ class InternshipRouter {
         body: MergeSkillDto,
       },
     );
+
+    // DELETE /internships/skill/:id (HR_ADMIN, SUPERVISOR)
     this.internshipRouter.delete(
       '/skill/:id',
       (c: AppContext) => internshipController.deleteSkill(c),
@@ -222,6 +240,8 @@ class InternshipRouter {
         ],
       },
     );
+
+    // POST /internships/add-skills (INTERN)
     this.internshipRouter.post(
       '/add-skills',
       (c: AppContext) => internshipController.AddSkillInternShip(c),
@@ -229,6 +249,8 @@ class InternshipRouter {
         beforeHandle: [verifyToken().beforeHandle, requireRole(['intern']).beforeHandle],
       },
     );
+
+    // DELETE /internships/remove-skill/:skillId (INTERN)
     this.internshipRouter.delete(
       '/remove-skill/:skillId',
       (c: AppContext) => internshipController.removeSkillInternShip(c),

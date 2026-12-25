@@ -1,0 +1,31 @@
+info:
+  name: Get IoT Device Detail
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/iot/devices/:deviceId"
+  params:
+    - name: deviceId
+      value: "{{iotDeviceId}}"
+      type: path
+      description: UUID perangkat IoT
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint manajemen /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Roles: hr_admin (semua kantor), receptionist (khusus perangkat di kantor penempatannya).
+  Mengembalikan detail perangkat IoT beserta 10 riwayat log terakhir.

@@ -1,0 +1,17 @@
+{
+  "name": "simad-monorepo",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "be",
+    "fe"
+  ],
+  "scripts": {
+    "dev:be": "bun --filter simad-persero dev",
+    "dev:fe": "bun --filter next-shadcn-base dev",
+    "build:be": "bun --filter simad-persero build",
+    "build:fe": "bun --filter next-shadcn-base build",
+    "typecheck:shared": "bun --filter @simad/shared typecheck",
+    "typecheck": "bun run typecheck:shared && bun run build:be"
+  }
+}

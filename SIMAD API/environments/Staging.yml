@@ -1,0 +1,122 @@
+name: Staging
+variables:
+  - name: baseUrl
+    value: https://api-staging.simad-pln.my.id
+    description: Base URL backend SIMAD lokal (env Dev)
+  - name: internalApiKey
+    value: 7c829b0d1e2f3a4b5c6d7e8f9a0b1c2d3e4fxa6b7c8d9e0f1a2b3c4d5e6f7a8z
+    description: Nilai header x-internal-api-key dari be/.env INTERNAL_API_SECRET
+  - name: cronSecret
+    value: ""
+    description: Bearer token CRON_SECRET untuk endpoint /api/v1/cron/*
+  - name: accessToken
+    value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjYxOTA5MjE0LWRkOTMtNGNiYy1hOTgyLWY4M2M2MGQwMzU5MyIsImVtYWlsIjoiYWRtaW5Ac2ltYWQuY29tIiwiZnVsbE5hbWUiOiJBZG1pbiBTSU1BRCIsImlhdCI6MTc5ODEwNTY5NCwiZXhwIjoxNzk4MTA5Mjk0fQ.-3Q9Fui2SKJnlX0iT8L5haC4h87XsH6w0wnO7HcSB5Y
+    description: JWT Access Token (otomatis terisi setelah menjalankan 01 - Auth / Login)
+  - name: refreshToken
+    value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjYxOTA5MjE0LWRkOTMtNGNiYy1hOTgyLWY4M2M2MGQwMzU5MyIsImVtYWlsIjoiYWRtaW5Ac2ltYWQuY29tIiwiZnVsbE5hbWUiOiJBZG1pbiBTSU1BRCIsImlhdCI6MTc5ODEwNTY5NCwiZXhwIjoxNzk4NzEwNDk0fQ.CCSOIweyF0nlvNYTXABpxzN2VllurlvXLt3pB7e5vy4
+    description: JWT Refresh Token (otomatis terisi setelah menjalankan 01 - Auth / Login)
+  - name: adminEmail
+    value: admin@simad.com
+    description: Akun HR_ADMIN bawaan prisma/seed.ts
+  - name: adminPassword
+    value: Admin@12345
+    description: Password HR_ADMIN bawaan prisma/seed.ts
+  - name: userId
+    value: 61909214-dd93-4cbc-a982-f83c60d03593
+    description: UUID user aktif / target
+  - name: sessionId
+    value: ""
+    description: UUID sesi refresh token
+  - name: officeId
+    value: ""
+    description: UUID lokasi kantor (OfficeLocation)
+  - name: departmentId
+    value: ""
+    description: UUID departemen (Department)
+  - name: institutionId
+    value: ""
+    description: UUID institusi (Institution)
+  - name: fileId
+    value: ""
+    description: UUID file upload (File)
+  - name: internProfileId
+    value: ""
+    description: UUID profil intern (InternProfile)
+  - name: skillId
+    value: ""
+    description: UUID master skill (Skill)
+  - name: applicationId
+    value: ""
+    description: UUID pengajuan magang (InternshipApplication)
+  - name: quotaId
+    value: ""
+    description: UUID kuota kantor (InternshipQuota)
+  - name: internshipId
+    value: 955577df-32bc-4204-8c70-7cf131e8ff02
+    description: UUID magang (Internship)
+  - name: attendanceId
+    value: ""
+    description: UUID absensi harian (Attendance)
+  - name: correctionId
+    value: ""
+    description: UUID permohonan koreksi absensi
+  - name: certificateId
+    value: ""
+    description: UUID sertifikat digital
+  - name: verificationCode
+    value: ""
+    description: Verification token QR sertifikat
+  - name: guideId
+    value: ""
+    description: UUID panduan/tutorial
+  - name: guideSlug
+    value: panduan-pendaftaran-magang
+    description: Slug panduan (bawaan prisma/seed.ts)
+  - name: notificationId
+    value: ""
+    description: UUID notifikasi
+  - name: supervisorId
+    value: ""
+    description: UUID akun supervisor
+  - name: assignmentId
+    value: ""
+    description: UUID supervisor assignment
+  - name: receptionistId
+    value: ""
+    description: UUID akun resepsionis
+  - name: auditId
+    value: ""
+    description: UUID audit log
+  - name: emailVerifyToken
+    value: ""
+    description: Token verifikasi email
+  - name: magicLinkToken
+    value: ""
+    description: Token magic link login
+  - name: resetPasswordToken
+    value: ""
+    description: Token reset password
+  - name: changeEmailToken
+    value: ""
+    description: Token konfirmasi ubah email
+  - name: iotDeviceId
+    value: ""
+    description: UUID perangkat IoT (otomatis terisi setelah Register / Provision Poll / Claim)
+  - name: iotDeviceCode
+    value: ""
+    description: Kode perangkat IoT (mis. IOT-UID-001, otomatis terisi setelah Register / Claim)
+  - name: iotChipId
+    value: ESP32S3-SIMAD-001
+    description: Identitas chip ESP32-S3 untuk uji Self-Provisioning Poll
+  - name: iotClaimCode
+    value: ""
+    description: Kode klaim 6 karakter dari Provision Poll / layar OLED (otomatis terisi)
+  - name: iotApiKey
+    value: ""
+    description: Kredensial X-API-Key perangkat IoT (otomatis terisi saat Register Manual / Poll Claim / Rotate Key)
+  - name: rfidCardId
+    value: ""
+    description: UUID kartu RFID (otomatis terisi setelah Register RFID Card)
+  - name: rfidUid
+    value: A1B2C3D4
+    description: UID kartu RFID heksadesimal (otomatis terisi dari Quick-Scan atau diisi manual)

@@ -61,6 +61,9 @@ model User {
   verifiedInstitutions      Institution[]                 @relation("InstitutionVerifiedBy")
   proposedSkills            Skill[]                       @relation("SkillProposedBy")
   verifiedSkills            Skill[]                       @relation("SkillVerifiedBy")
+  registeredIotDevices      IotDevice[]                   @relation("IotDeviceRegisteredBy")
+  issuedRfidCards           RfidCard[]                    @relation("RfidCardIssuedBy")
+  revokedRfidCards          RfidCard[]                    @relation("RfidCardRevokedBy")
 
   @@index([avatarFileId])
   @@index([lastActiveAt])
@@ -212,6 +215,7 @@ model OfficeLocation {
   internshipQuotas       InternshipQuota[]
   certificateSettings    CertificateSetting[]
   idCardSettings         IdCardSetting[]
+  iotDevices             IotDevice[]
 
   @@map("office_locations")
 }
@@ -310,6 +314,7 @@ model InternProfile {
   user             User                    @relation(fields: [userId], references: [id])
   applications     InternshipApplication[]
   internships      Internship[]
+  rfidCards        RfidCard[]
 
   @@index([institutionId])
   @@index([majorId])
@@ -444,6 +449,7 @@ model Internship {
   supervisorAssignments SupervisorAssignment[]
   correctionRequests    AttendanceCorrectionRequest[]
   evaluation            InternshipEvaluation?
+  iotAttendanceLogs     IotAttendanceLog[]
 
   @@index([internProfileId])
   @@index([departmentId])
@@ -514,6 +520,12 @@ model Attendance {
   checkOutAt           DateTime?                     @map("check_out_at") @db.Timestamp(6)
   checkInStatus        String?                       @map("check_in_status") @db.VarChar(30)
   checkOutStatus       String?                       @map("check_out_status") @db.VarChar(30)
+  /// Metode presensi masuk — GPS | RFID | CORRECTION | MANUAL
+  checkInMethod        String?                       @map("check_in_method") @db.VarChar(20)
+  /// Metode presensi pulang — GPS | RFID | CORRECTION | MANUAL
+  checkOutMethod       String?                       @map("check_out_method") @db.VarChar(20)
+  checkInDeviceId      String?                       @map("check_in_device_id") @db.Uuid
+  checkOutDeviceId     String?                       @map("check_out_device_id") @db.Uuid
   attendanceStatus     String?                       @map("attendance_status") @db.VarChar(30)
   totalWorkMinutes     Int?                          @map("total_work_minutes")
   notes                String?
@@ -523,11 +535,18 @@ model Attendance {
   attendanceOverrides  AttendanceOverride[]
   attendanceViolations AttendanceViolation[]
   correctionRequests   AttendanceCorrectionRequest[]
+  iotAttendanceLogs    IotAttendanceLog[]
+  checkInDevice        IotDevice?                    @relation("AttendanceCheckInDevice", fields: [checkInDeviceId], references: [id], onDelete: SetNull)
+  checkOutDevice       IotDevice?                    @relation("AttendanceCheckOutDevice", fields: [checkOutDeviceId], references: [id], onDelete: SetNull)
   internship           Internship                    @relation(fields: [internshipId], references: [id])
 
   @@unique([internshipId, attendanceDate])
   @@index([attendanceDate])
   @@index([attendanceDate, attendanceStatus])
+  @@index([checkInMethod])
+  @@index([checkOutMethod])
+  @@index([checkInDeviceId])
+  @@index([checkOutDeviceId])
   @@map("attendances")
 }
 
@@ -832,4 +851,110 @@ model ActivityLog {
   @@index([userId])
   @@index([createdAt])
   @@map("activity_logs")
+}
+
+// ─── IoT RFID Hybrid Attendance (Tugas Akhir — Gambar 3.8 & 3.9) ──────────────
+
+model IotDevice {
+  id                     String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  deviceCode             String?            @unique @map("device_code") @db.VarChar(50)
+  chipId                 String?            @unique @map("chip_id") @db.VarChar(64)
+  claimCode              String?            @map("claim_code") @db.VarChar(12)
+  /// Provisioning lifecycle — PENDING | CLAIMED | ACTIVE | REVOKED
+  provisioningStatus     String             @default("ACTIVE") @map("provisioning_status") @db.VarChar(20)
+  /// Operating mode — ATTENDANCE | ENROLLMENT (Quick-Scan kartu RFID)
+  mode                   String             @default("ATTENDANCE") @db.VarChar(20)
+  name                   String             @db.VarChar(150)
+  officeLocationId       String?            @map("office_location_id") @db.Uuid
+  apiKeyHash             String?            @map("api_key_hash") @db.VarChar(128)
+  apiKeyPrefix           String?            @map("api_key_prefix") @db.VarChar(24)
+  /// Kredensial sekali-ambil saat ESP32-S3 claim (dihapus segera setelah diambil / kedaluwarsa)
+  pendingApiKeyToken     String?            @map("pending_api_key_token") @db.VarChar(255)
+  pendingApiKeyExpiresAt DateTime?          @map("pending_api_key_expires_at") @db.Timestamp(6)
+  isActive               Boolean            @default(true) @map("is_active")
+  firmwareVersion        String?            @map("firmware_version") @db.VarChar(40)
+  ipAddress              String?            @map("ip_address") @db.VarChar(100)
+  lastSeenAt             DateTime?          @map("last_seen_at") @db.Timestamp(6)
+  registeredById         String?            @map("registered_by") @db.Uuid
+  createdAt              DateTime           @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt              DateTime           @updatedAt @map("updated_at") @db.Timestamp(6)
+  deletedAt              DateTime?          @map("deleted_at") @db.Timestamp(6)
+
+  officeLocation         OfficeLocation?    @relation(fields: [officeLocationId], references: [id], onDelete: Restrict)
+  registeredBy           User?              @relation("IotDeviceRegisteredBy", fields: [registeredById], references: [id], onDelete: SetNull)
+  attendanceLogs         IotAttendanceLog[]
+  checkInAttendances     Attendance[]       @relation("AttendanceCheckInDevice")
+  checkOutAttendances    Attendance[]       @relation("AttendanceCheckOutDevice")
+
+  @@index([officeLocationId])
+  @@index([provisioningStatus])
+  @@index([isActive])
+  @@index([lastSeenAt])
+  @@index([deletedAt])
+  @@map("iot_devices")
+}
+
+model RfidCard {
+  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Normalized uppercase hexadecimal UID (ISO/IEC 14443A, mis. "A1B2C3D4")
+  uid             String             @unique @db.VarChar(64)
+  internProfileId String?            @map("intern_profile_id") @db.Uuid
+  label           String?            @db.VarChar(100)
+  /// Card status — ACTIVE | INACTIVE | LOST | REVOKED
+  status          String             @default("ACTIVE") @db.VarChar(20)
+  issuedAt        DateTime?          @map("issued_at") @db.Timestamp(6)
+  revokedAt       DateTime?          @map("revoked_at") @db.Timestamp(6)
+  revokeReason    String?            @map("revoke_reason")
+  issuedById      String?            @map("issued_by") @db.Uuid
+  revokedById     String?            @map("revoked_by") @db.Uuid
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt       DateTime           @updatedAt @map("updated_at") @db.Timestamp(6)
+  deletedAt       DateTime?          @map("deleted_at") @db.Timestamp(6)
+
+  internProfile   InternProfile?     @relation(fields: [internProfileId], references: [id], onDelete: SetNull)
+  issuedBy        User?              @relation("RfidCardIssuedBy", fields: [issuedById], references: [id], onDelete: SetNull)
+  revokedBy       User?              @relation("RfidCardRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
+  attendanceLogs  IotAttendanceLog[]
+
+  @@index([internProfileId])
+  @@index([status])
+  @@index([internProfileId, status])
+  @@index([deletedAt])
+  @@map("rfid_cards")
+}
+
+model IotAttendanceLog {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  deviceId       String?     @map("device_id") @db.Uuid
+  deviceCodeRaw  String?     @map("device_code_raw") @db.VarChar(64)
+  rfidCardId     String?     @map("rfid_card_id") @db.Uuid
+  internshipId   String?     @map("internship_id") @db.Uuid
+  attendanceId   String?     @map("attendance_id") @db.Uuid
+  scannedUid     String?     @map("scanned_uid") @db.VarChar(64)
+  /// Action — CHECK_IN | CHECK_OUT | ENROLL_SCAN | REJECTED
+  action         String      @db.VarChar(30)
+  /// Result — SUCCESS | REJECTED | ERROR
+  result         String      @db.VarChar(30)
+  /// Structured code untuk evaluasi Tabel 3.7/3.8 & umpan balik OLED/DFPlayer
+  reasonCode     String?     @map("reason_code") @db.VarChar(80)
+  httpStatus     Int?        @map("http_status")
+  /// Latensi pemrosesan backend (ms) untuk uji keandalan PK-03 (Tabel 3.8)
+  responseTimeMs Int?        @map("response_time_ms")
+  ipAddress      String?     @map("ip_address") @db.VarChar(100)
+  message        String?
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamp(6)
+
+  device         IotDevice?  @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+  rfidCard       RfidCard?   @relation(fields: [rfidCardId], references: [id], onDelete: SetNull)
+  internship     Internship? @relation(fields: [internshipId], references: [id], onDelete: SetNull)
+  attendance     Attendance? @relation(fields: [attendanceId], references: [id], onDelete: SetNull)
+
+  @@index([deviceId, createdAt])
+  @@index([rfidCardId, createdAt])
+  @@index([internshipId, createdAt])
+  @@index([attendanceId])
+  @@index([scannedUid, createdAt])
+  @@index([result, reasonCode])
+  @@index([createdAt])
+  @@map("iot_attendance_logs")
 }

@@ -1,0 +1,38 @@
+info:
+  name: Subscribe Web Push
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/notifications/subscribe"
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/example-dev-endpoint",
+        "keys": {
+          "p256dh": "example-p256dh-public-key",
+          "auth": "example-auth-secret"
+        }
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Roles: intern, hr_admin, supervisor, receptionist.
+  Mendaftarkan perangkat browser untuk menerima Web Push notification.

@@ -1,0 +1,31 @@
+info:
+  name: Submit Application
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/applications/:id/submit"
+  params:
+    - name: id
+      value: "{{applicationId}}"
+      type: path
+      description: UUID pengajuan magang
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: intern.
+  Mengirim pengajuan (DRAFT/RESUBMITTED -> SUBMITTED). Wajib sudah melampirkan CV & Surat Permohonan Fakultas.

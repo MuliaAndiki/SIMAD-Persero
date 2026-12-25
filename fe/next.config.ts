@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { env } from '@/configs/env.config';
 import { computePublicAssetsVersion } from '@/utils/pwa-assets.server';
 import type { NextConfig } from 'next';
@@ -23,8 +24,19 @@ const createNextConfig = async (phase: string): Promise<NextConfig> => {
     : 'dev';
   const resolvedAssetVersion = computePublicAssetsVersion();
 
+  const monorepoRoot = path.resolve(
+    typeof __dirname !== 'undefined' ? __dirname : process.cwd(),
+    '..',
+  );
+
   return {
-    ...(isCloudflareBuild ? { output: 'standalone' as const } : {}),
+    transpilePackages: ['@simad/shared'],
+    ...(isCloudflareBuild
+      ? {
+          output: 'standalone' as const,
+          outputFileTracingRoot: monorepoRoot,
+        }
+      : {}),
     env: {
       NEXT_PUBLIC_BUILD_ID: resolvedBuildId,
       NEXT_PUBLIC_ASSET_VERSION: resolvedAssetVersion,

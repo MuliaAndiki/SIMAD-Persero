@@ -1,0 +1,41 @@
+info:
+  name: Update Supervisor Account
+  type: http
+  seq: 6
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/v1/supervisors/:supervisorId"
+  params:
+    - name: supervisorId
+      value: "{{supervisorId}}"
+      type: path
+      description: UUID user supervisor
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "fullName": "Ir. Hendra Wijaya, M.T.",
+        "departmentId": "{{departmentId}}",
+        "officeId": "{{officeId}}",
+        "isActive": true
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: hr_admin.

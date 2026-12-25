@@ -1,11 +1,19 @@
+/**
+ * Types modul Receptionist (Backend).
+ * Query, schedule, & overview di-re-export dari `@simad/shared/receptionist`.
+ */
+import type {
+  ReceptionistOfficeOverview,
+  ReceptionistOfficeSchedule,
+} from '@simad/shared/receptionist';
 import type { IDepartment, IUser } from './models.types';
 
-export type ReceptionistQuery = Partial<{
-  page: number;
-  limit: number;
-  officeId: string;
-  keyword: string;
-}>;
+export type {
+  ReceptionistOfficeOverview,
+  ReceptionistOfficeSchedule,
+  ReceptionistParams,
+  ReceptionistQuery,
+} from '@simad/shared/receptionist';
 
 export type ReceptionistResponse = Pick<
   IUser,
@@ -29,25 +37,6 @@ export type ReceptionistResponse = Pick<
     address?: string | null;
     radiusMeter?: number | null;
   } | null;
-};
-
-export type ReceptionistOfficeSchedule = {
-  checkInStart: string | null;
-  checkInEnd: string | null;
-  lateAfter: string | null;
-  checkOutStart: string | null;
-  checkOutEnd: string | null;
-  allowWeekend: boolean;
-  usingDefaultSchedule: boolean;
-};
-
-export type ReceptionistOfficeOverview = {
-  activeInternsCount: number;
-  pendingApplicationsCount: number;
-  approvedApplicationsCount: number;
-  totalInternsCount: number;
-  departmentsCount: number;
-  recordedActionsCount: number;
 };
 
 export type ReceptionistDetailResponse = ReceptionistResponse & {
