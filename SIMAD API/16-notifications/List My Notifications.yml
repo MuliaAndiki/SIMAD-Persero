@@ -1,0 +1,34 @@
+info:
+  name: List My Notifications
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/notifications"
+  params:
+    - name: page
+      value: "1"
+      type: query
+      description: Halaman (min 1)
+    - name: limit
+      value: "10"
+      type: query
+      description: Jumlah per halaman (1-100)
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Roles: intern, hr_admin, supervisor, receptionist.

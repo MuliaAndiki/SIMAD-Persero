@@ -1,0 +1,31 @@
+info:
+  name: Delete Notification
+  type: http
+  seq: 10
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/v1/notifications/:notificationId"
+  params:
+    - name: notificationId
+      value: "{{notificationId}}"
+      type: path
+      description: UUID notifikasi
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Roles: intern, hr_admin, supervisor, receptionist.
+  Menandai notifikasi sebagai dismissed (isDismissed=true) bagi pengguna.

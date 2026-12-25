@@ -1,0 +1,44 @@
+info:
+  name: Get My Corrections
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/attendance/corrections/me"
+  params:
+    - name: page
+      value: "1"
+      type: query
+      description: Halaman (min 1)
+    - name: limit
+      value: "10"
+      type: query
+      description: Jumlah per halaman (1-100)
+    - name: status
+      value: PENDING
+      type: query
+      disabled: true
+      description: "PENDING | APPROVED | REJECTED | CANCELLED"
+    - name: correctionType
+      value: CHECK_IN
+      type: query
+      disabled: true
+      description: "CHECK_IN | CHECK_OUT | BOTH | INVALID_OVERRIDE"
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: intern.

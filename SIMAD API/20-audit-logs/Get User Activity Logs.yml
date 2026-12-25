@@ -1,0 +1,58 @@
+info:
+  name: Get User Activity Logs
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/audit-logs/users/:userId"
+  params:
+    - name: userId
+      value: "{{userId}}"
+      type: path
+      description: UUID user
+    - name: page
+      value: "1"
+      type: query
+      description: Halaman
+    - name: limit
+      value: "10"
+      type: query
+      description: Jumlah per halaman
+    - name: module
+      value: ""
+      type: query
+      disabled: true
+      description: Filter modul
+    - name: action
+      value: ""
+      type: query
+      disabled: true
+      description: Filter aksi
+    - name: startDate
+      value: ""
+      type: query
+      disabled: true
+      description: Tanggal mulai
+    - name: endDate
+      value: ""
+      type: query
+      disabled: true
+      description: Tanggal akhir
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: hr_admin.

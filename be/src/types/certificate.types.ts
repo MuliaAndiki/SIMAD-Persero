@@ -1,4 +1,12 @@
-// Types for the Certificate module.
+/**
+ * Types modul Certificate (Backend).
+ * Enum, DTO request/query, & layout fields di-re-export dari `@simad/shared/certificate`.
+ * Tipe respons dengan `Date` Prisma dipertahankan di file ini.
+ */
+import type {
+  CertificateApprovalStatusValue,
+  SaveCertificateLayoutBody as SharedSaveCertificateLayoutBody,
+} from '@simad/shared/certificate';
 import type {
   ICertificate,
   ICertificateTemplate,
@@ -9,69 +17,27 @@ import type {
   IUser,
 } from './models.types';
 
-export const CertificateApprovalStatus = {
-  WAITING_EVALUATION: 'WAITING_EVALUATION',
-  WAITING_APPROVAL: 'WAITING_APPROVAL',
-  APPROVED: 'APPROVED',
-  GENERATED: 'GENERATED',
-  REJECTED: 'REJECTED',
-} as const;
+export {
+  CertificateApprovalStatus,
+  type ApproveCertificateBody,
+  type CertificateApprovalStatusValue,
+  type CertificateLayoutField,
+  type CertificateParams,
+  type CertificateQuery,
+  type CertificateSettingsResponse,
+  type CertificateVerifyParams,
+  type CertificateVerifyResponse,
+  type CertificateVerifyResultData,
+  type GenerateCertificateBody,
+  type OfficeCertificateSettingResponse,
+  type RejectCertificateBody,
+  type UpdateCertificateSettingsBody,
+  type UpsertCertificateSettingBody,
+  type UpsertOfficeCertificateSettingBody,
+} from '@simad/shared/certificate';
 
-export type CertificateApprovalStatusValue =
-  (typeof CertificateApprovalStatus)[keyof typeof CertificateApprovalStatus];
-
-/** POST /certificates/generate body */
-export type GenerateCertificateBody = {
-  internshipId: IInternship['id'];
-};
-
-/** PATCH /certificates/:id/approve */
-export type ApproveCertificateBody = {
-  notes?: string;
-};
-
-/** PATCH /certificates/:id/reject */
-export type RejectCertificateBody = {
-  reason: string;
-};
-
-/** POST/PATCH /certificate-settings body (pengesahan QR-only tanpa upload tanda tangan) */
-export type UpsertCertificateSettingBody = {
-  officeLocationId: string;
-  signerName: string;
-  signerRole: string;
-  stampFileId?: string | null;
-  templateFileId?: string | null;
-  layout?: unknown;
-  certificateNumberFormat?: string;
-  isActive?: boolean;
-};
-
-/** PATCH /certificate-settings/general body */
-export type UpdateCertificateSettingsBody = {
-  signerName?: string;
-  signerRole?: string;
-  templateFileId?: string | null;
-  templateUrl?: string;
-  certificateNumberFormat?: string;
-};
-
-/** PATCH /certificate-settings/layout body */
-export type SaveCertificateLayoutBody = {
-  officeLocationId?: string | null;
-  fields: unknown;
-};
-
-/** GET /certificates query */
-export type CertificateQuery = Partial<{
-  page: number;
-  limit: number;
-  status: string;
-  approvalStatus: CertificateApprovalStatusValue;
-  officeLocationId: string;
-  departmentId: string;
-  keyword: string;
-}>;
+/** PATCH /certificate-settings/layout body (backend menerima payload mentah sebelum sanitasi). */
+export type SaveCertificateLayoutBody = SharedSaveCertificateLayoutBody<unknown>;
 
 /** Serialized certificate returned to clients. */
 export type CertificateResponse = {

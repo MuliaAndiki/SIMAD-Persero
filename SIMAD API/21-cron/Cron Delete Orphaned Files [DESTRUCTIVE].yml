@@ -1,0 +1,32 @@
+info:
+  name: "Cron Delete Orphaned Files [DESTRUCTIVE]"
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/cron/cleanup/files"
+  params:
+    - name: gracePeriod
+      value: "60"
+      type: query
+      description: Masa tenggang hari (default 60)
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{cronSecret}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  [DESTRUCTIVE] Auth: Authorization Bearer {{cronSecret}} + x-internal-api-key.
+  Menghapus PERMANEN file yatim (orphan) melewati gracePeriod.
+  Alias: GET /api/v1/cron/cleanup/files.

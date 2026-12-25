@@ -1,0 +1,41 @@
+info:
+  name: List Guides
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/guides"
+  params:
+    - name: category
+      value: REGISTRATION
+      type: query
+      disabled: true
+      description: "GENERAL | REGISTRATION | ATTENDANCE | CORRECTION | CERTIFICATE"
+    - name: isPublished
+      value: "true"
+      type: query
+      disabled: true
+      description: "true | false (hanya HR Admin yang bisa melihat draf)"
+    - name: keyword
+      value: ""
+      type: query
+      disabled: true
+      description: Kata kunci judul/konten
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Optional Auth (publik tanpa token hanya melihat isPublished=true; HR Admin dengan Bearer token dapat melihat seluruh panduan termasuk draf).

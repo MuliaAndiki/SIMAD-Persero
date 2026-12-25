@@ -1,0 +1,32 @@
+info:
+  name: "Cron Delete Inactive Users [DESTRUCTIVE]"
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/cron/cleanup/users"
+  params:
+    - name: gracePeriod
+      value: "30"
+      type: query
+      description: Masa tenggang hari (default 30)
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{cronSecret}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  [DESTRUCTIVE] Auth: Authorization Bearer {{cronSecret}} + x-internal-api-key.
+  Menghapus PERMANEN akun nonaktif melewati gracePeriod. Jalankan /cleanup/preview terlebih dahulu!
+  Alias: GET /api/v1/cron/cleanup/users.

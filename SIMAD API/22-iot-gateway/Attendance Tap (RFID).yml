@@ -1,0 +1,39 @@
+info:
+  name: Attendance Tap (RFID)
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/iot/attendance/tap"
+  headers:
+    - name: X-API-Key
+      value: "{{iotApiKey}}"
+      description: "Kredensial unik per-perangkat IoT (KNF-02); tidak memakai x-internal-api-key web"
+    - name: X-Device-Code
+      value: "{{iotDeviceCode}}"
+      disabled: true
+      description: "Opsional: anti-spoofing, bila dikirim wajib cocok dengan deviceCode pemilik X-API-Key"
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "uid": "{{rfidUid}}"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Auth: X-API-Key perangkat IoT (tanpa x-internal-api-key web).
+  Hybrid Attendance Engine (Tabel 3.6 + Catatan Pak Imam):
+  - Mode ATTENDANCE: validasi 9 langkah (UID -> Kartu -> Peserta -> Magang ACTIVE -> Kantor Penempatan -> Cooldown 60s -> Hari Kerja & Jadwal WIB -> pg_advisory_xact_lock -> Check-In / Check-Out).
+  - Mode ENROLLMENT: mencatat ENROLL_SCAN agar Web Admin/Resepsionis menerima UID lewat endpoint latest-scan (Gambar 3.8B).
+  - Server-Authoritative Timestamp: field timestamp opsional dari klien selalu diabaikan.
+  - Respons menyertakan payload `feedback { oledLine1, oledLine2, audioTrack }` untuk OLED 128x64 & DFPlayer Mini.

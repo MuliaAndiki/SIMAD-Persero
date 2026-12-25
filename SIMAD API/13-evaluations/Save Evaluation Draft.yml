@@ -1,0 +1,45 @@
+info:
+  name: Save Evaluation Draft
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/supervisor/internships/:id/evaluation"
+  params:
+    - name: id
+      value: "{{internshipId}}"
+      type: path
+      description: UUID internship
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "disciplineScore": 90,
+        "responsibilityScore": 88,
+        "teamworkScore": 92,
+        "communicationScore": 85,
+        "technicalScore": 89,
+        "initiativeScore": 87,
+        "comments": "Draf penilaian sementara: kinerja sangat baik dan proaktif."
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: supervisor.
+  Menyimpan draf penilaian (status DRAFT). Nilai 0-100 per aspek.

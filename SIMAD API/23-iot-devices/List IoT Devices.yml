@@ -1,0 +1,60 @@
+info:
+  name: List IoT Devices
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/iot/devices"
+  params:
+    - name: page
+      value: "1"
+      type: query
+      description: Halaman (min 1)
+    - name: limit
+      value: "20"
+      type: query
+      description: Jumlah per halaman (1-100)
+    - name: officeLocationId
+      value: "{{officeId}}"
+      type: query
+      disabled: true
+      description: Filter UUID kantor (khusus HR Admin; Resepsionis otomatis dibatasi kantornya)
+    - name: provisioningStatus
+      value: ACTIVE
+      type: query
+      disabled: true
+      description: Filter status provisioning (PENDING | CLAIMED | ACTIVE | REVOKED)
+    - name: mode
+      value: ATTENDANCE
+      type: query
+      disabled: true
+      description: Filter mode operasi (ATTENDANCE | ENROLLMENT)
+    - name: isActive
+      value: "true"
+      type: query
+      disabled: true
+      description: Filter status aktif (true | false)
+    - name: search
+      value: ""
+      type: query
+      disabled: true
+      description: Pencarian nama, deviceCode, chipId, atau claimCode
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint manajemen /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Roles: hr_admin (seluruh kantor), receptionist (otomatis dibatasi pada kantor penempatannya).
+  Mengembalikan daftar perangkat IoT beserta indikator `isOnline` (lastSeenAt <= 2 menit).

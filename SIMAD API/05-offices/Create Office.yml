@@ -1,0 +1,58 @@
+info:
+  name: Create Office
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/offices"
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "PLN UID Aceh — Banda Aceh",
+        "address": "Jl. Teuku Daud Beureueh No. 172, Banda Aceh",
+        "latitude": 5.5577,
+        "longitude": 95.3222,
+        "radiusMeter": 150,
+        "departmentIds": [
+          "{{departmentId}}"
+        ],
+        "attendanceSetting": {
+          "checkInStart": "07:00",
+          "checkInEnd": "10:00",
+          "checkOutStart": "17:00",
+          "checkOutEnd": "20:00",
+          "lateAfter": "08:00",
+          "allowWeekend": false
+        }
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        const data = body?.data ?? body;
+        const val = data?.id;
+        if (val) bru.setEnvVar("officeId", val);
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: hr_admin.
+  Membuat lokasi kantor baru beserta geofence dan attendanceSetting. Otomatis menyimpan officeId ke env Dev.

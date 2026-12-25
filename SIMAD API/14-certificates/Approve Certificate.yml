@@ -1,0 +1,39 @@
+info:
+  name: Approve Certificate
+  type: http
+  seq: 7
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/v1/certificates/:id/approve"
+  params:
+    - name: id
+      value: "{{certificateId}}"
+      type: path
+      description: UUID certificate atau internshipId
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "notes": "Disetujui HR Admin untuk penerbitan sertifikat."
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: hr_admin.
+  Menyetujui & langsung men-generate PDF sertifikat + kirim notifikasi ke intern.

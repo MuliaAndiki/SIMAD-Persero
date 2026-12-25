@@ -2,11 +2,20 @@ FROM oven/bun:1.3 AS build
 
 WORKDIR /app
 
-COPY package.json bun.lock prisma.config.ts ./
-COPY prisma ./prisma/
-RUN bun install
+# Salin manifest workspace & lockfile root (Docker build context = root repo `.`)
+COPY package.json bun.lock ./
+COPY packages/shared/package.json ./packages/shared/
+COPY be/package.json be/prisma.config.ts ./be/
+COPY fe/package.json ./fe/
+COPY be/prisma ./be/prisma/
 
-COPY . .
+# Instal hanya dependensi Backend + @simad/shared (tanpa dependensi Frontend)
+RUN bun install --frozen-lockfile --filter './be' --filter './packages/shared'
+
+COPY packages/shared ./packages/shared
+COPY be ./be
+
+WORKDIR /app/be
 
 RUN bun run prisma:generate
 

@@ -1,0 +1,49 @@
+info:
+  name: Register & Bind RFID Card
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/iot/cards"
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint manajemen /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "uid": "{{rfidUid}}",
+        "internProfileId": "{{internProfileId}}",
+        "label": "Kartu ID Magang PLN",
+        "replaceExisting": false
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        const data = body?.data ?? body;
+        if (data?.id) bru.setEnvVar("rfidCardId", data.id);
+        if (data?.uid) bru.setEnvVar("rfidUid", data.uid);
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Roles: hr_admin (semua kantor), receptionist (hanya untuk peserta pada kantor penempatannya).
+  Aturan bisnis:
+  - UID otomatis dinormalisasi ke heksadesimal huruf besar tanpa pemisah (4/7/10 byte ISO 14443A).
+  - Maks 1 kartu `ACTIVE` per peserta: menolak 409 jika peserta sudah punya kartu aktif, kecuali `replaceExisting: true` (mencabut kartu lama secara atomik dalam `$transaction`).
+  - Otomatis menyimpan `id` kartu ke env `rfidCardId`.

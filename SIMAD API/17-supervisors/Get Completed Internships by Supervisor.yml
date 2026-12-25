@@ -1,0 +1,50 @@
+info:
+  name: Get Completed Internships by Supervisor
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/supervisors/internships"
+  params:
+    - name: page
+      value: "1"
+      type: query
+      description: Halaman (min 1)
+    - name: limit
+      value: "10"
+      type: query
+      description: Jumlah per halaman (1-100)
+    - name: keyword
+      value: ""
+      type: query
+      disabled: true
+      description: Kata kunci
+    - name: officeId
+      value: "{{officeId}}"
+      type: query
+      disabled: true
+      description: Filter UUID kantor
+    - name: departmentId
+      value: "{{departmentId}}"
+      type: query
+      disabled: true
+      description: Filter UUID departemen
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: supervisor.
+  CATATAN: Di be/src/routes/supervisorRoutes.ts, route ini didaftarkan setelah GET /:supervisorId sehingga di Elysia berpotensi tertangkap sebagai /:supervisorId dengan validasi UUID gagal bila belum dipindah ke atas dynamic route.

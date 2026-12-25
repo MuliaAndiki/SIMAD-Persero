@@ -18,6 +18,7 @@ import healthRoutes from './healthRoutes';
 import idCardRoutes from './idCardRoutes';
 import institutionRoutes from './institutionRoutes';
 import internshipRoutes from './internshipRoutes';
+import iotAdminRoutes from './iotAdminRoutes';
 import notificationRoutes from './notificationRoutes';
 import officeRoutes from './officeRoutes';
 import quotaRoutes from './quotaRoutes';
@@ -53,6 +54,7 @@ class ApiRouter {
       .use(institutionRoutes)
       .use(applicationRoutes)
       .use(internshipRoutes)
+      .use(iotAdminRoutes)
       .use(archiveRoutes)
       .use(quotaRoutes)
       .use(attendanceRoutes)

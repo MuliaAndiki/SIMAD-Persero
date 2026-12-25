@@ -1,0 +1,39 @@
+info:
+  name: Reject Correction
+  type: http
+  seq: 7
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/v1/supervisor/attendance-corrections/:id/reject"
+  params:
+    - name: id
+      value: "{{correctionId}}"
+      type: path
+      description: UUID pengajuan koreksi
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "supervisorNotes": "Bukti pendukung tidak sesuai dengan jam kehadiran."
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: supervisor.
+  supervisorNotes wajib diisi minimal 3 karakter.

@@ -1,3 +1,5 @@
+node_modules
+**/node_modules
 fe/node_modules
 fe/.env
 fe/.next

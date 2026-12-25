@@ -1,0 +1,34 @@
+info:
+  name: Remove Supervisor Assignment
+  type: http
+  seq: 9
+
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/v1/supervisors/:supervisorId/assignments/:assignmentId"
+  params:
+    - name: supervisorId
+      value: "{{supervisorId}}"
+      type: path
+      description: UUID user supervisor
+    - name: assignmentId
+      value: "{{assignmentId}}"
+      type: path
+      description: UUID supervisor assignment
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: hr_admin.

@@ -1,9 +1,5 @@
-export type InstitutionQuery = Partial<{
-  page: number;
-  limit: number;
-  keyword: string;
-  educationLevelId: string;
-  province: string;
-  city: string;
-  verificationStatus: string;
-}>;
+/**
+ * Types modul Institution (Backend).
+ * Di-re-export dari sumber kebenaran tunggal `@simad/shared/institution`.
+ */
+export * from '@simad/shared/institution';

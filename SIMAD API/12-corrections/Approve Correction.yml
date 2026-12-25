@@ -1,0 +1,39 @@
+info:
+  name: Approve Correction
+  type: http
+  seq: 6
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/v1/supervisor/attendance-corrections/:id/approve"
+  params:
+    - name: id
+      value: "{{correctionId}}"
+      type: path
+      description: UUID pengajuan koreksi
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "supervisorNotes": "Disetujui, peserta memang hadir di ruangan."
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: supervisor.
+  Update Attendance + catat AttendanceOverride & AttendanceLog + kirim notifikasi ke intern.

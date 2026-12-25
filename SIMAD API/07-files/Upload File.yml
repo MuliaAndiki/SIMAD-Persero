@@ -1,0 +1,59 @@
+info:
+  name: Upload File
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/files/upload"
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: multipart-form
+    data:
+      - name: file
+        type: file
+        value: []
+        description: File PDF/JPG/JPEG/PNG/WebP maksimal 5 MB
+      - name: folder
+        type: text
+        value: cv
+        description: "avatars | cv | surat-pengantar | univImage | certificate-templates | signatures | corrections | fileuniv"
+      - name: url
+        type: text
+        value: ""
+        disabled: true
+        description: Alternatif registrasi public URL R2 langsung
+      - name: originalName
+        type: text
+        value: dokumen.pdf
+        disabled: true
+      - name: mimeType
+        type: text
+        value: application/pdf
+        disabled: true
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        const data = body?.data ?? body;
+        const val = data?.id;
+        if (val) bru.setEnvVar("fileId", val);
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Roles: semua user terautentikasi (Rate limit: 10 req/menit).
+  Upload file ke Cloudflare R2 dan simpan metadata ke tabel files. Otomatis menyimpan fileId ke env Dev.

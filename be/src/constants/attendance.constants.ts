@@ -1,14 +1,11 @@
+import { DEFAULT_ATTENDANCE_HOURS } from '@simad/shared/attendance';
+
 /**
- * Sumber kebenaran tunggal untuk default jadwal absensi SIMAD (WIB / UTC+7).
- * Dipakai konsisten oleh AttendanceService, OfficeService, dan prisma/seed.ts.
+ * Sumber kebenaran tunggal untuk default jadwal absensi SIMAD (WIB / UTC+7)
+ * berasal dari `@simad/shared/attendance`.
+ * File ini menambahkan helper konversi Postgres `@db.Time` khusus backend.
  */
-export const DEFAULT_ATTENDANCE_HOURS = {
-  checkInStart: '06:00',
-  checkInEnd: '10:00',
-  lateAfter: '08:00',
-  checkOutStart: '16:00',
-  checkOutEnd: '20:00',
-} as const;
+export { DEFAULT_ATTENDANCE_HOURS };
 
 export const MAX_ATTENDANCE_EXPORT_ROWS = 10_000;
 export const ATTENDANCE_EXPORT_BATCH_SIZE = 1_000;

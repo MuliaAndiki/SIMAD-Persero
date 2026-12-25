@@ -1,0 +1,27 @@
+info:
+  name: Cron Service Warmup
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/cron/warmup"
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{cronSecret}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Auth: Authorization Bearer {{cronSecret}} + x-internal-api-key.
+  Membangunkan service HTTP (sesuai .github/workflows/cron.yml).
+  Alias: GET /api/v1/cron/warmup dan GET/POST /cron/warmup (tanpa x-internal-api-key).

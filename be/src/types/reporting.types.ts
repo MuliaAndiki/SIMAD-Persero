@@ -1,38 +1,17 @@
-// Types for the Reporting module.
-// Diturunkan dari base model (models.types.ts) memakai Utility Types.
-// Source: docs/07-api-specification.md §26, docs/04-business-rules.md §28
-import type { IAttendance, ICertificate, IDepartment, IInternship } from './models.types';
+/**
+ * Types modul Reporting (Backend).
+ * Query & ringkasan laporan di-re-export dari `@simad/shared/reporting`.
+ * Baris laporan dengan `Date` Prisma dipertahankan di file ini.
+ */
+import type { IAttendance, ICertificate, IInternship } from './models.types';
 
-/** GET /reports/attendance query (BR-REPORT-003 / BR-REPORT-004). */
-export type ReportingQuery = Partial<{
-  officeLocationId: string;
-  departmentId: IDepartment['id'];
-  internshipId: IInternship['id'];
-  month: number;
-  year: number;
-  format: string;
-  page: number;
-  limit: number;
-}>;
-
-/** GET /reports/internships & /reports/internships/export query. */
-export type InternshipReportQuery = Partial<{
-  status: string;
-  officeLocationId: string;
-  departmentId: string;
-  search: string;
-}>;
-
-export type CertificateRetentionFilter = 'ALL' | 'ACTIVE' | 'WARNING' | 'EXPIRED';
-
-/** GET /reports/certificates & /reports/certificates/export query. */
-export type CertificateReportQuery = Partial<{
-  departmentId: string;
-  officeLocationId: string;
-  internshipStatus: string;
-  retentionStatus: CertificateRetentionFilter;
-  search: string;
-}>;
+export type {
+  CertificateReportQuery,
+  CertificateRetentionFilter,
+  DashboardReportData,
+  InternshipReportQuery,
+  ReportingQuery,
+} from '@simad/shared/reporting';
 
 /** Row laporan absensi — 26.1 Attendance Report. */
 export type AttendanceReportRow = {
@@ -80,22 +59,4 @@ export type CertificateReportRow = {
   fileExpiresAt: ICertificate['fileExpiresAt'];
   fileDeletedAt: ICertificate['fileDeletedAt'];
   generatedBy: string;
-};
-
-/** Ringkasan laporan dashboard — 26.4 Dashboard Report. */
-export type DashboardReportData = {
-  totalDepartments: number;
-  totalOffices: number;
-  totalInterns: number;
-  totalApplications: number;
-  pendingApplications: number;
-  approvedApplications: number;
-  activeInternships: number;
-  completedInternships: number;
-  archivedInternships: number;
-  uniqueAlumniInstitutions: number;
-  totalSupervisors: number;
-  totalAttendance: number;
-  attendanceToday: number;
-  certificatesGenerated: number;
 };

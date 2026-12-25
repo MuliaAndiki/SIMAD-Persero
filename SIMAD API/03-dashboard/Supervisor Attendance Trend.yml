@@ -1,0 +1,31 @@
+info:
+  name: Supervisor Attendance Trend
+  type: http
+  seq: 7
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/supervisor/dashboard/attendance-trend"
+  params:
+    - name: days
+      value: "7"
+      type: query
+      description: "Jumlah hari tren (1-90, default 7)"
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: supervisor.
+  Tren kehadiran harian peserta bimbingan selama N hari terakhir.

@@ -1,0 +1,41 @@
+info:
+  name: Reject Application
+  type: http
+  seq: 10
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/v1/applications/:id/reject"
+  params:
+    - name: id
+      value: "{{applicationId}}"
+      type: path
+      description: UUID pengajuan magang
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+    - name: Idempotency-Key
+      value: "{{$guid}}"
+      description: "UUID unik untuk mencegah eksekusi ganda (opsional, direkomendasikan)"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "reason": "Kuota periode yang diajukan penuh atau dokumen surat pengantar belum lengkap."
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: hr_admin (mendukung Idempotency-Key). Hanya untuk status SUBMITTED / UNDER_REVIEW.

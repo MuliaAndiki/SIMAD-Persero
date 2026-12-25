@@ -1,0 +1,23 @@
+info:
+  name: List Public Offices
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/offices/public"
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Public (tanpa Bearer token, tetap butuh x-internal-api-key).
+  Daftar lokasi kantor untuk landing page.

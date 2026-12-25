@@ -1,0 +1,42 @@
+info:
+  name: Update IoT Device
+  type: http
+  seq: 5
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/v1/iot/devices/:deviceId"
+  params:
+    - name: deviceId
+      value: "{{iotDeviceId}}"
+      type: path
+      description: UUID perangkat IoT
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint manajemen /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Reader RFID Lobi Utama (Updated)",
+        "officeLocationId": "{{officeId}}",
+        "isActive": true,
+        "mode": "ATTENDANCE"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: hr_admin.
+  Memperbarui nama, lokasi kantor, status aktif (`isActive`), mode operasi, atau versi firmware perangkat IoT.
