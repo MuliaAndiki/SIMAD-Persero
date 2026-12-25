@@ -1,0 +1,39 @@
+info:
+  name: Rotate IoT Device API Key
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/iot/devices/:deviceId/rotate-key"
+  params:
+    - name: deviceId
+      value: "{{iotDeviceId}}"
+      type: path
+      description: UUID perangkat IoT
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint manajemen /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        const data = body?.data ?? body;
+        if (data?.apiKey) bru.setEnvVar("iotApiKey", data.apiKey);
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: hr_admin.
+  Mengganti `X-API-Key` perangkat IoT dengan kunci baru (kunci lama langsung tidak berlaku). Otomatis memperbarui env `iotApiKey`.

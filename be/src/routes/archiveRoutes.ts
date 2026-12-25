@@ -7,6 +7,10 @@ import Elysia from 'elysia';
 
 const idempotencyMiddleware = idempotency();
 
+/**
+ * Routes modul Archive (Alumni Retention & Analytics).
+ * Base URL: /archives
+ */
 class ArchiveRouter {
   public archiveRouter;
 
@@ -16,36 +20,43 @@ class ArchiveRouter {
   }
 
   private routes() {
-    this.archiveRouter
-      // GET /archives/summary (HR_ADMIN)
-      .get('/summary', (c: AppContext) => archiveController.summary(c), {
-        beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
-        query: ArchiveQueryDto,
-      })
-      // GET /archives/alumni (HR_ADMIN)
-      .get('/alumni', (c: AppContext) => archiveController.listAlumni(c), {
-        beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
-        query: ArchiveQueryDto,
-      })
-      // GET /archives/alumni/export (HR_ADMIN)
-      .get('/alumni/export', (c: AppContext) => archiveController.exportAlumni(c), {
-        beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
-        query: ArchiveQueryDto,
-      })
-      // GET /archives/preview (HR_ADMIN)
-      .get('/preview', (c: AppContext) => archiveController.preview(c), {
-        beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
-      })
-      // POST /archives/run (HR_ADMIN)
-      .post('/run', (c: AppContext) => archiveController.runBatch(c), {
-        beforeHandle: [
-          verifyToken().beforeHandle,
-          requireRole(['hr_admin']).beforeHandle,
-          idempotencyMiddleware.beforeHandle,
-        ],
-        afterHandle: [idempotencyMiddleware.afterHandle],
-        body: RunArchiveBodyDto,
-      });
+    // ─── Analytics & Alumni Export (HR_ADMIN) ──────────────────────
+
+    // GET /archives/summary (HR_ADMIN)
+    this.archiveRouter.get('/summary', (c: AppContext) => archiveController.summary(c), {
+      beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
+      query: ArchiveQueryDto,
+    });
+
+    // GET /archives/alumni (HR_ADMIN)
+    this.archiveRouter.get('/alumni', (c: AppContext) => archiveController.listAlumni(c), {
+      beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
+      query: ArchiveQueryDto,
+    });
+
+    // GET /archives/alumni/export (HR_ADMIN)
+    this.archiveRouter.get('/alumni/export', (c: AppContext) => archiveController.exportAlumni(c), {
+      beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
+      query: ArchiveQueryDto,
+    });
+
+    // ─── Batch Archival Preview & Execution (HR_ADMIN) ─────────────
+
+    // GET /archives/preview (HR_ADMIN)
+    this.archiveRouter.get('/preview', (c: AppContext) => archiveController.preview(c), {
+      beforeHandle: [verifyToken().beforeHandle, requireRole(['hr_admin']).beforeHandle],
+    });
+
+    // POST /archives/run (HR_ADMIN)
+    this.archiveRouter.post('/run', (c: AppContext) => archiveController.runBatch(c), {
+      beforeHandle: [
+        verifyToken().beforeHandle,
+        requireRole(['hr_admin']).beforeHandle,
+        idempotencyMiddleware.beforeHandle,
+      ],
+      afterHandle: [idempotencyMiddleware.afterHandle],
+      body: RunArchiveBodyDto,
+    });
   }
 }
 

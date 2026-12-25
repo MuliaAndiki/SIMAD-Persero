@@ -1,0 +1,30 @@
+info:
+  name: Get Office Certificate Setting
+  type: http
+  seq: 12
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/certificate-settings/:officeLocationId"
+  params:
+    - name: officeLocationId
+      value: "{{officeId}}"
+      type: path
+      description: UUID lokasi kantor
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: hr_admin.

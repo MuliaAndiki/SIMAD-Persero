@@ -1,0 +1,47 @@
+info:
+  name: Check Quota Availability
+  type: http
+  seq: 1
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/internship-quotas/availability"
+  params:
+    - name: officeLocationId
+      value: "{{officeId}}"
+      type: query
+      disabled: true
+      description: "UUID kantor atau 'ALL' untuk seluruh kantor"
+    - name: departmentId
+      value: "{{departmentId}}"
+      type: query
+      disabled: true
+      description: Filter UUID departemen spesifik
+    - name: startDate
+      value: 2027-01-15
+      type: query
+      disabled: true
+      description: Tanggal mulai periode (YYYY-MM-DD)
+    - name: endDate
+      value: 2027-04-15
+      type: query
+      disabled: true
+      description: Tanggal selesai periode (YYYY-MM-DD)
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Roles: hr_admin, receptionist, supervisor.
+  Menghitung sisa slot kantor & per departemen berdasarkan overlap magang PENDING/ACTIVE.

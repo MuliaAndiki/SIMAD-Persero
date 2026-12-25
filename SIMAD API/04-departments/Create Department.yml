@@ -1,0 +1,45 @@
+info:
+  name: Create Department
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/departments"
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "code": "DIST",
+        "name": "Distribusi & Pelayanan",
+        "description": "Bidang distribusi tenaga listrik dan pelayanan pelanggan."
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        const data = body?.data ?? body;
+        const val = data?.id;
+        if (val) bru.setEnvVar("departmentId", val);
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: hr_admin.
+  Membuat departemen baru (code unik). Otomatis menyimpan departmentId ke env Dev.

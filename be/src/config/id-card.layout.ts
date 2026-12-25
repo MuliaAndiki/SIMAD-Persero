@@ -19,34 +19,14 @@ export const ID_CARD_DEFAULT_ASSET_FILES = {
   back: 'ID_CARD_BACK.png',
 } as const;
 
-export type IdCardSide = 'front' | 'back';
-export type IdCardFieldType = 'photo' | 'logo' | 'system' | 'custom';
-export type IdCardPhotoShape = 'rounded' | 'circle' | 'square';
+import type {
+  IdCardFieldType,
+  IdCardLayoutField,
+  IdCardPhotoShape,
+  IdCardSide,
+} from '@simad/shared/id-card';
 
-export interface IdCardLayoutField {
-  id: string;
-  label: string;
-  type: IdCardFieldType;
-  xPct: number;
-  yPct: number;
-  scale: number;
-  widthPct?: number;
-  heightPct?: number;
-  visible?: boolean;
-  text: string;
-  color?: string;
-  bold?: boolean;
-  italic?: boolean;
-  uppercase?: boolean;
-  align?: 'center' | 'left' | 'right';
-  letterSpacing?: string;
-  baseEm?: number;
-  maxWidthPct?: number;
-  shape?: IdCardPhotoShape;
-  borderRadiusPct?: number;
-  borderColor?: string;
-  borderWidth?: number;
-}
+export type { IdCardFieldType, IdCardLayoutField, IdCardPhotoShape, IdCardSide };
 
 /**
  * Tata letak default Sisi Depan diselaraskan pada area kosong template

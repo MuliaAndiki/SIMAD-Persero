@@ -1,0 +1,39 @@
+info:
+  name: Toggle IoT Device Mode (Quick-Scan)
+  type: http
+  seq: 6
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/v1/iot/devices/:deviceId/mode"
+  params:
+    - name: deviceId
+      value: "{{iotDeviceId}}"
+      type: path
+      description: UUID perangkat IoT
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint manajemen /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "mode": "ENROLLMENT"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Roles: hr_admin (semua kantor), receptionist (khusus perangkat kantor penempatannya).
+  Mengubah mode perangkat antara `ATTENDANCE` (presensi normal) dan `ENROLLMENT` (Quick-Scan pendaftaran kartu RFID — Gambar 3.8B).

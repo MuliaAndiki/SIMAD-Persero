@@ -1,0 +1,40 @@
+info:
+  name: Revoke RFID Card
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/iot/cards/:cardId/revoke"
+  params:
+    - name: cardId
+      value: "{{rfidCardId}}"
+      type: path
+      description: UUID kartu RFID
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint manajemen /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "status": "REVOKED",
+        "reason": "Kartu hilang atau masa magang berakhir"
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Roles: hr_admin (semua kantor), receptionist (office-scoped).
+  Memblokir/mencabut kartu RFID (`status`: `REVOKED` atau `LOST`) tanpa menghapus riwayat `IotAttendanceLog`.

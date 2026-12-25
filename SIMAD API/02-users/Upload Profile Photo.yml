@@ -1,0 +1,43 @@
+info:
+  name: Upload Profile Photo
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/users/profile/photo"
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: multipart-form
+    data:
+      - name: photo
+        type: file
+        value: []
+        description: File gambar JPG/JPEG/PNG/WebP maks 5 MB
+      - name: url
+        type: text
+        value: ""
+        disabled: true
+        description: Alternatif jika sudah punya public URL R2
+      - name: originalName
+        type: text
+        value: avatar.png
+        disabled: true
+        description: Nama file asli (opsional bersama url)
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Roles: intern, hr_admin, supervisor, receptionist (Rate limit: 10 req/menit).
+  Pilih file gambar di field 'photo' (JPG/PNG/WebP maks 5 MB), atau aktifkan field 'url' jika registrasi URL R2.

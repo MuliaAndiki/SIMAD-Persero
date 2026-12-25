@@ -1,21 +1,16 @@
-// Types for the Audit Log module.
-// Diturunkan dari base model (models.types.ts) memakai Utility Types.
-// Source: docs/07-api-specification.md §27, docs/04-business-rules.md §26
-import type { IAuditLog, IUser } from './models.types';
+/**
+ * Types modul Audit Log (Backend).
+ * Query & `AuditLogUser` di-re-export dari `@simad/shared/audit-log`.
+ */
+import type { AuditLogUser } from '@simad/shared/audit-log';
+import type { IAuditLog } from './models.types';
 
-/** GET /audit-logs query (BR-AUDIT-003). */
-export type AuditLogQuery = Partial<{
-  page: number;
-  limit: number;
-  module: IAuditLog['module'];
-  action: IAuditLog['action'];
-  userId: IUser['id'];
-  startDate: string;
-  endDate: string;
-}>;
-
-/** User ringkas pada audit log. */
-export type AuditLogUser = Pick<IUser, 'id' | 'fullName' | 'email'>;
+export type {
+  AuditLogParams,
+  AuditLogQuery,
+  AuditLogUser,
+  AuditLogUserParams,
+} from '@simad/shared/audit-log';
 
 /** Representasi audit log (BR-AUDIT-003). */
 export type AuditLogResponse = {

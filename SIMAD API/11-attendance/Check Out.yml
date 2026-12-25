@@ -1,0 +1,39 @@
+info:
+  name: Check Out
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/attendance/check-out"
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+    - name: Idempotency-Key
+      value: "{{$guid}}"
+      description: "UUID unik untuk mencegah eksekusi ganda (opsional, direkomendasikan)"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "latitude": -6.2088,
+        "longitude": 106.8456,
+        "accuracy": 12.5
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: intern (Rate limit: 1 req/10 detik, mendukung Idempotency-Key).
+  Window default check-out: 17:00 - 20:00 WIB.

@@ -1,0 +1,27 @@
+info:
+  name: Cron Internship Automation
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/cron/internship"
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{cronSecret}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Auth: Authorization Bearer {{cronSecret}} + x-internal-api-key.
+  Menjalankan auto-start (PENDING -> ACTIVE) & auto-complete (ACTIVE -> COMPLETED).
+  Alias: GET /api/v1/cron/internship dan GET/POST /cron/internship.

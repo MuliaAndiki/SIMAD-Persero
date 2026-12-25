@@ -1,0 +1,47 @@
+info:
+  name: Create Correction Request
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/attendance/corrections"
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "attendanceId": "{{attendanceId}}",
+        "correctionType": "CHECK_IN",
+        "requestedCheckIn": "2026-12-08T01:00:00.000Z",
+        "reason": "Sinyal GPS gagal terkunci di dalam gedung saat jam masuk.",
+        "evidenceFileId": "{{fileId}}"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        const data = body?.data ?? body;
+        const val = data?.id;
+        if (val) bru.setEnvVar("correctionId", val);
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: intern.
+  correctionType: CHECK_IN | CHECK_OUT | BOTH | INVALID_OVERRIDE. Otomatis menyimpan correctionId ke env Dev.

@@ -1,7 +1,11 @@
 /**
- * Types modul Supervisor.
- * Diturunkan dari base model (models.types.ts) memakai Utility Types.
+ * Types modul Supervisor (Backend).
+ * Query, params, & summary di-re-export dari `@simad/shared/supervisor`.
  */
+import type {
+  SupervisorAssignmentEvaluationRef as SharedSupervisorAssignmentEvaluationRef,
+  SupervisorDetailSummary,
+} from '@simad/shared/supervisor';
 import type {
   IDepartment,
   IInternProfile,
@@ -10,17 +14,15 @@ import type {
   IUser,
 } from './models.types';
 
-export type SupervisorQuery = Partial<{
-  page: number;
-  limit: number;
-  keyword: string;
-  officeId: string;
-  departmentId: string;
-}>;
+export type {
+  AssignInternBody,
+  SupervisorAssignmentParams,
+  SupervisorDetailSummary,
+  SupervisorParams,
+  SupervisorQuery,
+} from '@simad/shared/supervisor';
 
-export type AssignInternBody = {
-  internshipId: IInternship['id'];
-};
+export type SupervisorAssignmentEvaluationRef = SharedSupervisorAssignmentEvaluationRef<Date>;
 
 export type SupervisorResponse = Pick<
   IUser,
@@ -45,14 +47,6 @@ export type SupervisorResponse = Pick<
     address?: string | null;
     radiusMeter?: number | null;
   } | null;
-};
-
-export type SupervisorAssignmentEvaluationRef = {
-  id: string;
-  status: string;
-  finalScore: number | null;
-  grade: string | null;
-  submittedAt: Date | null;
 };
 
 export type SupervisorAssignmentResponse = {
@@ -80,14 +74,6 @@ export type SupervisorAssignmentResponse = {
   } | null;
 };
 
-export type SupervisorDetailSummary = {
-  totalAssignmentsCount: number;
-  activeAssignmentsCount: number;
-  completedInternshipsCount: number;
-  evaluationsTotalCount: number;
-  evaluationsFinalCount: number;
-};
-
 export type SupervisorDetailResponse = SupervisorResponse & {
   assignments: SupervisorAssignmentResponse[];
   pastAssignments: SupervisorAssignmentResponse[];
@@ -110,7 +96,10 @@ export type CreateSupervisorBody = Pick<
   password: string;
   bypassEmailVerification?: boolean;
 };
-export type UpdateSupervisorBody = Partial<Omit<CreateSupervisorBody, 'bypassEmailVerification'>> & {
+
+export type UpdateSupervisorBody = Partial<
+  Omit<CreateSupervisorBody, 'bypassEmailVerification'>
+> & {
   isActive?: boolean;
   emailVerified?: boolean;
 };

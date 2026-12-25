@@ -1,0 +1,56 @@
+info:
+  name: Approve Application
+  type: http
+  seq: 9
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/v1/applications/:id/approve"
+  params:
+    - name: id
+      value: "{{applicationId}}"
+      type: path
+      description: UUID pengajuan magang
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+    - name: Idempotency-Key
+      value: "{{$guid}}"
+      description: "UUID unik untuk mencegah eksekusi ganda (opsional, direkomendasikan)"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "departmentId": "{{departmentId}}",
+        "officeLocationId": "{{officeId}}",
+        "supervisorId": "{{supervisorId}}",
+        "actualStartDate": "2027-01-15",
+        "actualEndDate": "2027-04-15",
+        "notes": "Disetujui HR Admin dan ditempatkan sesuai kuota."
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        const data = body?.data ?? body;
+        const val = data?.internship?.id;
+        if (val) bru.setEnvVar("internshipId", val);
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: hr_admin (mendukung Idempotency-Key).
+  Validasi kuota dengan PostgreSQL advisory lock, membuat Internship (PENDING) + SupervisorAssignment, dan mengirim email. Otomatis menyimpan internshipId ke env Dev.

@@ -1,0 +1,53 @@
+info:
+  name: Upsert Intern Profile
+  type: http
+  seq: 12
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/internships/profile"
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "userId": "{{userId}}",
+        "institutionId": "{{institutionId}}",
+        "name": "Teknik Informatika",
+        "studentNumber": "2208107010001",
+        "phone": "081234567890",
+        "emergencyContact": "081298765432",
+        "address": "Jl. Teuku Nyak Arief No. 10, Banda Aceh",
+        "birthPlace": "Banda Aceh",
+        "birthDate": "2003-05-20",
+        "gender": "MALE",
+        "bio": "Mahasiswa tingkat akhir yang tertarik pada rekayasa perangkat lunak."
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        const data = body?.data ?? body;
+        const val = data?.id;
+        if (val) bru.setEnvVar("internProfileId", val);
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: intern.
+  Membuat atau memperbarui profil intern (field 'name' adalah nama jurusan / InstitutionMajor). Otomatis menyimpan internProfileId ke env Dev.

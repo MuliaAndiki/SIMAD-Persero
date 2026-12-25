@@ -1,0 +1,42 @@
+info:
+  name: Preview File Stream
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/files/preview"
+  params:
+    - name: fileId
+      value: "{{fileId}}"
+      type: query
+      description: UUID file di database
+    - name: key
+      value: ""
+      type: query
+      disabled: true
+      description: Object key di bucket R2
+    - name: url
+      value: ""
+      type: query
+      disabled: true
+      description: Public URL R2
+    - name: download
+      value: "false"
+      type: query
+      disabled: true
+      description: "true untuk attachment, false untuk inline"
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Public (butuh x-internal-api-key). Stream objek R2 berdasarkan fileId, key, atau url.

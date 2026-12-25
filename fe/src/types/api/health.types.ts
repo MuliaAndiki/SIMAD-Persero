@@ -1,12 +1,4 @@
 /**
- * Tipe payload & respons modul Health (Backend & Database Ping).
+ * Tipe modul Health (Frontend) — re-export penuh dari `@simad/shared/health`.
  */
-
-export interface HealthResponse {
-  status: 'healthy' | 'unhealthy';
-  server: 'online' | 'offline';
-  database: 'connected' | 'disconnected';
-  latencyMs: number;
-  timestamp: string;
-  uptimeSeconds?: number;
-}
+export * from '@simad/shared/health';

@@ -7,7 +7,13 @@ import {
   type CreateCorrectionBody,
   type RejectCorrectionBody,
 } from '@/types/correction.types';
-import { AttendanceLogAction, AttendanceStatus, CheckInStatus, CheckOutStatus } from '@/types/attendance.types';
+import {
+  AttendanceLogAction,
+  AttendanceMethod,
+  AttendanceStatus,
+  CheckInStatus,
+  CheckOutStatus,
+} from '@/types/attendance.types';
 import notificationService from '@/services/notification.service';
 import prisma from '../../prisma/client';
 
@@ -361,6 +367,7 @@ class CorrectionService {
       ) {
         if (correction.requestedCheckIn) {
           updateAttendanceData.checkInAt = correction.requestedCheckIn;
+          updateAttendanceData.checkInMethod = AttendanceMethod.CORRECTION;
           effectiveCheckIn = correction.requestedCheckIn;
         }
         updateAttendanceData.checkInStatus = CheckInStatus.PRESENT;
@@ -373,6 +380,7 @@ class CorrectionService {
       ) {
         if (correction.requestedCheckOut) {
           updateAttendanceData.checkOutAt = correction.requestedCheckOut;
+          updateAttendanceData.checkOutMethod = AttendanceMethod.CORRECTION;
           effectiveCheckOut = correction.requestedCheckOut;
         }
         updateAttendanceData.checkOutStatus = CheckOutStatus.COMPLETED;

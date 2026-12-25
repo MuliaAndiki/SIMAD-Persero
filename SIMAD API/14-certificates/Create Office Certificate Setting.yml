@@ -1,0 +1,38 @@
+info:
+  name: Create Office Certificate Setting
+  type: http
+  seq: 13
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/certificate-settings"
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "officeLocationId": "{{officeId}}",
+        "signerName": "Drs. Ahmad Yani",
+        "signerRole": "Senior Manager Keuangan, Komunikasi & Umum",
+        "certificateNumberFormat": "SIMAD/{OFFICE_CODE}/{YEAR}/{NUM}",
+        "isActive": true
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: hr_admin.
+  Opsional tambahkan signatureFileId, stampFileId, templateFileId (UUID file).

@@ -1,0 +1,31 @@
+info:
+  name: Cancel Correction Request
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/attendance/corrections/:id/cancel"
+  params:
+    - name: id
+      value: "{{correctionId}}"
+      type: path
+      description: UUID pengajuan koreksi
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: intern.
+  Hanya berlaku untuk koreksi berstatus PENDING.

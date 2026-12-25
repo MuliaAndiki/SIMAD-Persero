@@ -1,0 +1,42 @@
+info:
+  name: Update RFID Card
+  type: http
+  seq: 3
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/v1/iot/cards/:cardId"
+  params:
+    - name: cardId
+      value: "{{rfidCardId}}"
+      type: path
+      description: UUID kartu RFID
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint manajemen /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "internProfileId": "{{internProfileId}}",
+        "label": "Kartu ID Magang PLN (Updated)",
+        "status": "ACTIVE",
+        "replaceExisting": false
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Roles: hr_admin (semua kantor), receptionist (office-scoped).
+  Memperbarui label, memindahkan/mengikat `internProfileId` (atau `null` untuk melepas ikatan), atau mengubah status kartu (`ACTIVE | INACTIVE | LOST | REVOKED`).

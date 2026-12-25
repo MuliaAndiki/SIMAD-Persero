@@ -1,0 +1,43 @@
+info:
+  name: Refresh Token
+  type: http
+  seq: 10
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/auth/refresh-token"
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "refreshToken": "{{refreshToken}}"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        const data = body?.data ?? body;
+        const accessToken = data?.accessToken ?? data?.tokens?.accessToken;
+        const refreshToken = data?.refreshToken ?? data?.tokens?.refreshToken;
+        const userId = data?.user?.id;
+        if (accessToken) bru.setEnvVar("accessToken", accessToken);
+        if (refreshToken) bru.setEnvVar("refreshToken", refreshToken);
+        if (userId) bru.setEnvVar("userId", userId);
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Menukar refreshToken untuk memperoleh accessToken baru. Otomatis memperbarui env accessToken/refreshToken.

@@ -1,0 +1,50 @@
+info:
+  name: Register IoT Device (Manual)
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/iot/devices"
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint manajemen /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Reader RFID Lobi Utama PLN UID Aceh",
+        "officeLocationId": "{{officeId}}",
+        "deviceCode": "IOT-UID-001",
+        "mode": "ATTENDANCE",
+        "isActive": true,
+        "firmwareVersion": "1.0.0"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        const data = body?.data ?? body;
+        if (data?.device?.id) bru.setEnvVar("iotDeviceId", data.device.id);
+        if (data?.device?.deviceCode) bru.setEnvVar("iotDeviceCode", data.device.deviceCode);
+        if (data?.apiKey) bru.setEnvVar("iotApiKey", data.apiKey);
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: hr_admin.
+  Mendaftarkan perangkat IoT secara manual dan menampilkan X-API-Key satu kali (otomatis disimpan ke env iotDeviceId, iotDeviceCode, dan iotApiKey).
+  Field `deviceCode` bersifat opsional; jika dikosongkan akan dibangkitkan otomatis.

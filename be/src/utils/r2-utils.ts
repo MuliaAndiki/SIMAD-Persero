@@ -5,27 +5,14 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
+import { ALLOWED_R2_FOLDERS, type UploadR2Folder } from '@simad/shared/file';
 
 const bucketName = 'simad';
 const sertifikatPrefix = 'sertifikat';
 const avatarsPrefix = 'avatars';
 const fileUnivPrefix = 'fileuniv';
 
-export const ALLOWED_R2_FOLDERS = [
-  'avatars',
-  'cv',
-  'surat-pengantar',
-  'univImage',
-  'skillImage',
-  'certificate-templates',
-  'id-card-templates',
-  'signatures',
-  'sertifikat',
-  'fileuniv',
-  'corrections',
-] as const;
-
-export type UploadR2Folder = (typeof ALLOWED_R2_FOLDERS)[number];
+export { ALLOWED_R2_FOLDERS, type UploadR2Folder };
 
 let cachedR2Client: S3Client | null = null;
 let cachedR2CacheKey = '';

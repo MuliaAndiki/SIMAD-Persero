@@ -1,0 +1,86 @@
+info:
+  name: List IoT Logs & Reliability Metrics
+  type: http
+  seq: 6
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/iot/logs"
+  params:
+    - name: page
+      value: "1"
+      type: query
+      description: Halaman (min 1)
+    - name: limit
+      value: "20"
+      type: query
+      description: Jumlah per halaman (1-100)
+    - name: deviceId
+      value: "{{iotDeviceId}}"
+      type: query
+      disabled: true
+      description: Filter berdasarkan UUID perangkat IoT
+    - name: rfidCardId
+      value: "{{rfidCardId}}"
+      type: query
+      disabled: true
+      description: Filter berdasarkan UUID kartu RFID
+    - name: internshipId
+      value: "{{internshipId}}"
+      type: query
+      disabled: true
+      description: Filter berdasarkan UUID internship
+    - name: officeLocationId
+      value: "{{officeId}}"
+      type: query
+      disabled: true
+      description: Filter UUID kantor (khusus HR Admin)
+    - name: action
+      value: CHECK_IN
+      type: query
+      disabled: true
+      description: Filter aksi (CHECK_IN | CHECK_OUT | ENROLL_SCAN | REJECTED)
+    - name: result
+      value: SUCCESS
+      type: query
+      disabled: true
+      description: Filter hasil (SUCCESS | REJECTED | ERROR)
+    - name: reasonCode
+      value: OK_CHECK_IN
+      type: query
+      disabled: true
+      description: Filter kode alasan terstruktur (mis. OK_CHECK_IN, DUPLICATE_COOLDOWN, OFFICE_MISMATCH)
+    - name: startDate
+      value: "2026-12-01"
+      type: query
+      disabled: true
+      description: Tanggal awal filter WIB (YYYY-MM-DD)
+    - name: endDate
+      value: "2026-12-31"
+      type: query
+      disabled: true
+      description: Tanggal akhir filter WIB (YYYY-MM-DD)
+    - name: search
+      value: ""
+      type: query
+      disabled: true
+      description: Pencarian UID, deviceCodeRaw, reasonCode, atau pesan log
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint manajemen /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Roles: hr_admin (semua kantor), receptionist (office-scoped), supervisor (peserta binaan / kantornya).
+  Mengembalikan daftar log tap RFID terpaginasi beserta ringkasan metrik keandalan (Tabel 3.8) pada `meta.summary`:
+  `total`, `successCount`, `rejectedCount`, `errorCount`, `successRatePct`, dan `avgResponseTimeMs`.

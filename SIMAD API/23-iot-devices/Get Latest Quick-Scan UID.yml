@@ -1,0 +1,44 @@
+info:
+  name: Get Latest Quick-Scan UID
+  type: http
+  seq: 8
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/iot/devices/:deviceId/latest-scan"
+  params:
+    - name: deviceId
+      value: "{{iotDeviceId}}"
+      type: path
+      description: UUID perangkat IoT
+    - name: windowSeconds
+      value: "60"
+      type: query
+      description: Jendela pencarian scan terbaru dalam detik (5-300, default 60)
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint manajemen /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        const data = body?.data ?? body;
+        if (data?.scan?.uid) bru.setEnvVar("rfidUid", data.scan.uid);
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Roles: hr_admin (semua kantor), receptionist (khusus perangkat kantor penempatannya).
+  Mengambil UID kartu RFID terbaru yang di-tap pada mode `ENROLLMENT` dalam jendela waktu tertentu (Gambar 3.8B, tanpa WebSocket).
+  Otomatis menyimpan `scan.uid` ke env `rfidUid` agar siap langsung dipakai di "Register & Bind RFID Card".

@@ -1,0 +1,41 @@
+{
+  "name": "@simad/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./common": "./src/common.ts",
+    "./models": "./src/models.ts",
+    "./health": "./src/health.ts",
+    "./auth": "./src/auth.ts",
+    "./office": "./src/office.ts",
+    "./department": "./src/department.ts",
+    "./internship": "./src/internship.ts",
+    "./application": "./src/application.ts",
+    "./attendance": "./src/attendance.ts",
+    "./correction": "./src/correction.ts",
+    "./quota": "./src/quota.ts",
+    "./certificate": "./src/certificate.ts",
+    "./id-card": "./src/id-card.ts",
+    "./evaluation": "./src/evaluation.ts",
+    "./archive": "./src/archive.ts",
+    "./dashboard": "./src/dashboard.ts",
+    "./reporting": "./src/reporting.ts",
+    "./notification": "./src/notification.ts",
+    "./guide": "./src/guide.ts",
+    "./supervisor": "./src/supervisor.ts",
+    "./receptionist": "./src/receptionist.ts",
+    "./institution": "./src/institution.ts",
+    "./file": "./src/file.ts",
+    "./audit-log": "./src/audit-log.ts",
+    "./user": "./src/user.ts",
+    "./iot": "./src/iot.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

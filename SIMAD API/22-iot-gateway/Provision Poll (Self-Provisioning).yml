@@ -1,0 +1,45 @@
+info:
+  name: Provision Poll (Self-Provisioning)
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/iot/provision/poll"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "chipId": "{{iotChipId}}",
+        "firmwareVersion": "1.0.0",
+        "ipAddress": "192.168.1.50"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const body = res.getBody();
+        const data = body?.data ?? body;
+        if (data?.deviceId) bru.setEnvVar("iotDeviceId", data.deviceId);
+        if (data?.claimCode) bru.setEnvVar("iotClaimCode", data.claimCode);
+        if (data?.deviceCode) bru.setEnvVar("iotDeviceCode", data.deviceCode);
+        if (data?.apiKey) bru.setEnvVar("iotApiKey", data.apiKey);
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Auth: Publik khusus perangkat ESP32-S3 (tanpa x-internal-api-key maupun X-API-Key, dibatasi rate limit 30 req/menit per IP).
+  Alur Self-Provisioning Claim (Gambar 3.8A):
+  1. Poll pertama dengan chipId baru -> status PENDING + 6-karakter claimCode (otomatis tersimpan ke env iotDeviceId & iotClaimCode).
+  2. Jalankan "23 - IoT Devices / Claim Pending IoT Device" sebagai HR Admin.
+  3. Poll ulang dengan chipId yang sama -> menerima X-API-Key satu kali (otomatis tersimpan ke env iotApiKey) dan status berubah ke ACTIVE.
+  4. Poll berikutnya mengembalikan ALREADY_ACTIVE tanpa mengirim ulang kredensial.

@@ -1,0 +1,59 @@
+info:
+  name: List All Evaluations (HR Admin)
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/hr-admin/evaluations"
+  params:
+    - name: page
+      value: "1"
+      type: query
+      description: Halaman (min 1)
+    - name: limit
+      value: "10"
+      type: query
+      description: Jumlah per halaman (1-100)
+    - name: status
+      value: FINAL
+      type: query
+      disabled: true
+      description: "DRAFT | SUBMITTED | REVISION_REQUIRED | FINAL"
+    - name: supervisorId
+      value: "{{supervisorId}}"
+      type: query
+      disabled: true
+      description: Filter UUID supervisor
+    - name: departmentId
+      value: "{{departmentId}}"
+      type: query
+      disabled: true
+      description: Filter UUID departemen
+    - name: officeLocationId
+      value: "{{officeId}}"
+      type: query
+      disabled: true
+      description: Filter UUID kantor
+    - name: keyword
+      value: ""
+      type: query
+      disabled: true
+      description: Cari nama peserta
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: hr_admin.

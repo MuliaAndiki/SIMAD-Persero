@@ -1,0 +1,43 @@
+info:
+  name: Update Office
+  type: http
+  seq: 5
+
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/v1/offices/:officeId"
+  params:
+    - name: officeId
+      value: "{{officeId}}"
+      type: path
+      description: UUID lokasi kantor
+  headers:
+    - name: x-internal-api-key
+      value: "{{internalApiKey}}"
+      description: "Wajib untuk seluruh endpoint /api/v1/*"
+    - name: Content-Type
+      value: application/json
+  auth:
+    type: bearer
+    token: "{{accessToken}}"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "PLN UID Aceh — Updated",
+        "radiusMeter": 200,
+        "attendanceSetting": {
+          "lateAfter": "08:00",
+          "allowWeekend": false
+        }
+      }
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Role: hr_admin.
